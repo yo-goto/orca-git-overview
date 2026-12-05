@@ -1,5 +1,9 @@
 # Git Overview
 
+> Hardened fork of [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview).
+> Nothing is scanned until you set **Trusted folders**, the parent folder of a single-repository
+> workspace is no longer scanned, and repositories whose own config can run commands are skipped.
+
 Orca's Source Control shows one repository at a time. If your project is a folder with several
 repositories and no common `.git` (for example `project/api`, `project/web`, `project/docs`), you
 end up opening each one to find out which has pending work, which is behind its remote and which
@@ -15,10 +19,9 @@ of [Orca](https://github.com/stablyai/orca): status at a glance, a summary ("3 w
 | --- | --- |
 | A folder whose sub-folders are **independent git repositories** (each with its own `.git`, no `.git` in the parent) | **This plugin.** It finds them by scanning the folder. |
 | A folder workspace with **worktrees attached in Orca** | Orca's native Source Control, which builds its per-repo cards from attached-worktree lineage and never scans the disk. |
-| A single repository | Orca's native Source Control. |
+| A single repository | Orca's native Source Control. The plugin lists that repository and its worktrees (`git worktree list`). |
 
-The plugin does not manage worktrees and does not list worktrees you attached in Orca. It reads plain
-sub-repositories straight from disk.
+The plugin does not manage worktrees. It reads repositories straight from disk.
 
 ## How it relates to Orca's Source Control
 
@@ -41,32 +44,45 @@ Everything is read-only except the explicit **Switch** and **Fetch** actions.
 ## Requirements
 
 - Orca `>= 1.4.248`
-- `git` >= 2.24 on `PATH` (the graph uses `--end-of-options`, branch switching uses `git switch`)
-- Repositories must have `.git` as a **directory** to open diffs in the central tab (linked worktrees, where `.git` is a file, are not supported for that feature).
+- `git` >= 2.36 on `PATH` (`git worktree list -z`, `rev-parse --path-format`, `config --show-scope`)
 
 ## How repositories are found
 
 The plugin looks at the active workspace: if its folder contains git repositories as direct children,
-those are listed; if the workspace is itself a repository, its siblings are listed. Otherwise it falls
-back to the **Container folder** setting.
+those are listed; if the workspace is itself a repository, that repository and its other worktrees are
+listed (a bare repository itself is not). Otherwise it falls back to the **Container folder** setting.
+Folders starting with `.` are not scanned.
+
+Only folders inside **Trusted folders** are scanned, compared after resolving symlinks (`realpath`).
+For each repository, the working tree, the git directory and the common directory (for worktrees,
+the target of the `.git` file) must all be inside a trusted folder. With bare repositories or Orca
+worktrees, the repository and its worktrees often live in different places (for example
+`~/development` and `~/orca/workspaces`): list both.
 
 ## Settings
 
 | Key | Meaning |
 | --- | --- |
-| `rootDir` | Absolute path of a folder whose children are git repositories (fallback only). |
+| `trustedDirs` | Absolute paths separated by `:` or new lines (`~/` allowed). Empty = nothing is scanned. |
+| `rootDir` | Absolute path of a folder whose children are git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
 ## Security notes
 
 The plugin runs as a `trusted-worker`: its worker has your user's access and executes `git` (and, for
-the native diff, the `orca` CLI). Every request is validated: repositories must be children of the scanned
-folder, file paths must be relative without `..`, commit hashes must be hexadecimal, and untracked files
+the native diff, the `orca` CLI). Every request is validated: repositories must be ones the last scan found
+and accepted, file paths must be relative without `..`, commit hashes must be hexadecimal, and untracked files
 cannot be read through symlinks that leave the repository. Temporary diff files are written to
-`.orca-overview/` in the repository (excluded locally through `.git/info/exclude`, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.orca-overview/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
+`.orca-overview/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.orca-overview/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
 
-**Trust model.** The plugin assumes the *tracked content* of a repository can be hostile, not its `.git` folder. Background reads run `git` with `core.fsmonitor=false`, `color.ui=never`, no optional index locks and no external diff or textconv drivers. The explicit **Fetch** and **Switch** actions are different: they run `git` with the repository's own configuration (`core.sshCommand`, credential helpers, hooks such as `post-checkout`), exactly as if you ran them in a terminal. Do not use them on repositories whose `.git` you received from someone you do not trust.
+**Trust model.** Background reads run `git` every 120 seconds even with the panel closed, so the plugin checks each repository before running anything else in it:
+
+- Before any other command, `git config --list --show-scope` (which runs nothing) is read. A repository is skipped, with a warning in the panel, when its own config (`.git/config`, files it includes, `config.worktree`) sets a key that can run a command or move the working tree: `filter.*.{clean,smudge,process}`, a non-boolean `core.fsmonitor`, `core.{sshCommand,gitProxy,askPass,worktree,alternateRefsCommand}`, `credential.*helper`, `gpg.*program`, `diff.external`, `diff.*.{command,textconv}`, `merge.*.driver`, `remote.*.{uploadpack,receivepack}`, `protocol.*allow`, `uploadpack.packObjectsHook`. The standard `git lfs install --local` filter values are allowed. Global and system config are yours and are not checked. This is a deny list, so it may miss something.
+- Reads run with `core.fsmonitor=false`, `core.hooksPath=/dev/null`, `log.showSignature=false`, `--ignore-submodules=all` (submodules are never entered), `color.ui=never`, no optional index locks, no external diff or textconv drivers, and `GIT_CEILING_DIRECTORIES` so a broken `.git` never makes git use a parent repository.
+- `core.hooksPath` is not a reason to skip a repository (husky and similar tools use it).
+
+The explicit **Fetch** and **Switch** actions are different: they run `git` with the repository's hooks (such as `post-checkout`) and your global configuration, exactly as if you ran them in a terminal. Still, do not open folders whose `.git` you received from someone you do not trust.
 
 **Windows.** The native diff needs `orca.exe` on `PATH`; without it the plugin falls back to its own preview.
 
