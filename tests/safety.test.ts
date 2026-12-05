@@ -5,6 +5,7 @@ import {
   parseConfigZ,
   parseGitFile,
   parseTrustedDirs,
+  parseWorktreesZ,
   riskyConfigKeys,
 } from '../shared/safety';
 
@@ -93,6 +94,29 @@ test('riskyConfigKeys: boolean fsmonitor and standard git-lfs filters are allowe
     cfg(['local', 'core.fsmonitor', './hook.sh'], ['local', 'filter.lfs.clean', 'evil']),
   );
   assert.deepEqual(riskyConfigKeys(bad), ['core.fsmonitor', 'filter.lfs.clean']);
+});
+
+test('parseWorktreesZ: bare, prunable and normal entries', () => {
+  const out = [
+    'worktree /p/.bare',
+    'bare',
+    '',
+    'worktree /p/main',
+    'HEAD abc',
+    'branch refs/heads/main',
+    '',
+    'worktree /p/gone',
+    'HEAD abc',
+    'detached',
+    'prunable gitdir file points to non-existent location',
+    '',
+    '',
+  ].join('\0');
+  assert.deepEqual(parseWorktreesZ(out), [
+    { path: '/p/.bare', bare: true, prunable: false },
+    { path: '/p/main', bare: false, prunable: false },
+    { path: '/p/gone', bare: false, prunable: true },
+  ]);
 });
 
 test('parseGitFile', () => {

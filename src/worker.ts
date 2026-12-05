@@ -22,6 +22,7 @@ import {
   parseConfigZ,
   parseGitFile,
   parseTrustedDirs,
+  parseWorktreesZ,
   riskyConfigKeys,
 } from '../shared/safety';
 import { makeT, resolveLang, type Translate } from '../shared/i18n';
@@ -330,6 +331,16 @@ async function vetAll(
   return { repos, skipped };
 }
 
+export async function worktreeCandidates(repo: string): Promise<Candidate[]> {
+  const out = await git(repo, ['worktree', 'list', '--porcelain', '-z']);
+  const res: Candidate[] = [];
+  for (const w of parseWorktreesZ(out)) {
+    if (w.bare || w.prunable || !isAbsolute(w.path) || !(await isRepo(w.path))) continue;
+    res.push({ name: basename(w.path), path: w.path });
+  }
+  return res;
+}
+
 export type Discovery = {
   root: string;
   source: string;
@@ -342,14 +353,22 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   const trusted = await trustedRoots(orca);
   let root = String((await orca.settings.get('rootDir')) ?? '');
   let source = 'setting';
+  let single = false;
   if (trusted.length === 0)
     return { root: '', source, blocked: 'no-trusted-dirs', repos: [], skipped: [] };
   try {
     const pick = await pickActive(orca);
     if (pick.kind === 'ambiguous') source = 'ambiguous';
-    else if (pick.kind === 'found' && (await repoNames(pick.ws.path)).length > 0) {
-      root = pick.ws.path;
-      source = `workspace:${pick.ws.name}`;
+    else if (pick.kind === 'found') {
+      const ws = pick.ws;
+      if ((await repoNames(ws.path)).length > 0) {
+        root = ws.path;
+        source = `workspace:${ws.name}`;
+      } else if (await isRepo(ws.path)) {
+        root = ws.path;
+        source = `worktrees:${ws.name}`;
+        single = true;
+      }
     }
   } catch {
     // niente contesto: si usa il setting
@@ -358,14 +377,28 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   if (!root) return { ...none, blocked: '' };
   const realRoot = await realpath(root).catch(() => null);
   if (!realRoot || !insideAny(realRoot, trusted)) return { ...none, blocked: 'root-untrusted' };
+  if (!single)
+    return {
+      root,
+      source,
+      blocked: '',
+      ...(await vetAll(
+        (await repoNames(root)).map((name) => ({ name, path: join(root, name) })),
+        trusted,
+      )),
+    };
+  const self = await vetAll([{ name: basename(root), path: root }], trusted);
+  if (self.repos.length === 0) return { root, source, blocked: '', ...self };
+  const others = (await worktreeCandidates(root).catch(() => [])).filter(
+    (w) => w.path !== root && w.path !== realRoot,
+  );
+  const rest = await vetAll(others, trusted);
   return {
     root,
     source,
     blocked: '',
-    ...(await vetAll(
-      (await repoNames(root)).map((name) => ({ name, path: join(root, name) })),
-      trusted,
-    )),
+    repos: [...self.repos, ...rest.repos],
+    skipped: rest.skipped,
   };
 }
 

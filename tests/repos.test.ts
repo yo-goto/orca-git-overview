@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { repoStatus, vetRepo } from '../src/worker';
+import { repoStatus, vetRepo, worktreeCandidates } from '../src/worker';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -102,6 +102,21 @@ test('worktree whose git directory is outside is skipped', async () => {
   assert.equal(v.ok, false);
   assert.equal(!v.ok && v.reason, 'gitdir-outside');
   assert.deepEqual(await vetRepo(wt, [trusted, outside]), { ok: true });
+});
+
+test('bare repository with worktrees', async () => {
+  const src = repo(join(outside, 'src-for-bare'));
+  const proj = join(trusted, 'proj');
+  mkdirSync(proj);
+  sh(proj, 'clone', '-q', '--bare', src, '.bare');
+  sh(join(proj, '.bare'), 'worktree', 'add', '-q', '../main', 'main');
+  sh(join(proj, '.bare'), 'worktree', 'add', '-q', '../feat', '-b', 'feat');
+  const list = await worktreeCandidates(join(proj, 'main'));
+  assert.deepEqual(list.map((c) => c.name).sort(), ['feat', 'main']);
+  for (const c of list) assert.deepEqual(await vetRepo(c.path, [trusted]), { ok: true });
+
+  sh(join(proj, '.bare'), 'config', 'core.sshCommand', 'evil');
+  assert.equal((await vetRepo(join(proj, 'feat'), [trusted])).ok, false);
 });
 
 test('status does not enter submodules', async () => {

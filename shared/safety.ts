@@ -77,6 +77,31 @@ export function riskyConfigKeys(entries: ConfigEntry[]): string[] {
   return [...hits].sort();
 }
 
+export interface WorktreeEntry {
+  path: string;
+  bare: boolean;
+  prunable: boolean;
+}
+
+export function parseWorktreesZ(out: string): WorktreeEntry[] {
+  const res: WorktreeEntry[] = [];
+  let cur: WorktreeEntry | null = null;
+  for (const t of out.split('\0')) {
+    if (t.startsWith('worktree ')) {
+      if (cur) res.push(cur);
+      cur = { path: t.slice(9), bare: false, prunable: false };
+    } else if (!cur) continue;
+    else if (t === 'bare') cur.bare = true;
+    else if (t === 'prunable' || t.startsWith('prunable ')) cur.prunable = true;
+    else if (t === '') {
+      res.push(cur);
+      cur = null;
+    }
+  }
+  if (cur) res.push(cur);
+  return res;
+}
+
 export function parseGitFile(content: string): string | null {
   const m = /^gitdir: *(.+?)\s*$/m.exec(content);
   return m ? m[1] : null;

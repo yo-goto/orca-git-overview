@@ -8,6 +8,7 @@ const en = {
   reasonGitNotDir: '.git is not a directory (linked worktree?)',
   reasonPreviewUnsafe: '.orca-overview is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
+  sourceWorktrees: 'worktrees of the active workspace: {name}',
   sourceSetting: 'rootDir setting',
   noTrustedDirs: 'Nothing is scanned until you set Trusted folders in the plugin settings.',
   rootUntrusted: '{root} is outside the trusted folders: not scanned.',
@@ -135,6 +136,7 @@ const it: Record<Key, string> = {
   reasonPreviewUnsafe:
     '.orca-overview è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',
+  sourceWorktrees: 'worktree del workspace attivo: {name}',
   sourceSetting: 'setting rootDir',
   noTrustedDirs: 'Nessuna scansione finché non imposti le Cartelle fidate nei setting del plugin.',
   rootUntrusted: '{root} è fuori dalle cartelle fidate: non scansionata.',
