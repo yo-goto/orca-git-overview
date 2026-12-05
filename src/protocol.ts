@@ -27,6 +27,15 @@ export interface FetchResult {
 /** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
 export type OpenFailure = 'no-workspace' | 'git-not-dir' | 'preview-dir-unsafe';
 
+export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside';
+
+export interface SkippedRepo {
+  name: string;
+  path: string;
+  reason: SkipReason;
+  detail: string;
+}
+
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
 /** File con stato e righe aggiunte/tolte (`null` = binario o sconosciuto). */
@@ -81,7 +90,14 @@ export interface GraphCommit extends Commit {
 declare module 'orca' {
   interface PluginRequests {
     'repos.list': {
-      output: { root: string; source: string; repos: RepoStatus[]; tookMs: number };
+      output: {
+        root: string;
+        source: string;
+        blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
+        repos: RepoStatus[];
+        skipped: SkippedRepo[];
+        tookMs: number;
+      };
     };
     'repo.files': {
       input: { path: string };

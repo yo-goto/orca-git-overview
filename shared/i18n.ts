@@ -9,6 +9,12 @@ const en = {
   reasonPreviewUnsafe: '.orca-overview is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
   sourceSetting: 'rootDir setting',
+  noTrustedDirs: 'Nothing is scanned until you set Trusted folders in the plugin settings.',
+  rootUntrusted: '{root} is outside the trusted folders: not scanned.',
+  skippedRepos: 'Skipped {n} repositories:',
+  skipOutsideTrusted: 'outside the trusted folders',
+  skipBadGit: 'unreadable .git',
+  skipGitdirOutside: 'git directory outside the trusted folders: {detail}',
   sourceAmbiguous:
     'several workspaces share this name and branch: cannot tell which is active',
   // generali
@@ -128,6 +134,12 @@ const it: Record<Key, string> = {
     '.orca-overview è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',
   sourceSetting: 'setting rootDir',
+  noTrustedDirs: 'Nessuna scansione finché non imposti le Cartelle fidate nei setting del plugin.',
+  rootUntrusted: '{root} è fuori dalle cartelle fidate: non scansionata.',
+  skippedRepos: '{n} repo esclusi:',
+  skipOutsideTrusted: 'fuori dalle cartelle fidate',
+  skipBadGit: '.git illeggibile',
+  skipGitdirOutside: 'cartella git fuori dalle cartelle fidate: {detail}',
   sourceAmbiguous:
     'più workspace hanno questo nome e branch: non so quale sia quello attivo',
   loading: 'Carico...',

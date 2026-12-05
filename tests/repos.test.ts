@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { repoStatus } from '../src/worker';
+import { repoStatus, vetRepo } from '../src/worker';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -35,6 +35,30 @@ function repo(dir: string): string {
   return dir;
 }
 
+test('clean repository passes', async () => {
+  const r = repo(join(trusted, 'clean'));
+  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true });
+});
+
+test('repository outside the trusted folders is skipped', async () => {
+  const r = repo(join(outside, 'plain'));
+  assert.deepEqual(await vetRepo(r, [trusted]), {
+    ok: false,
+    reason: 'outside-trusted',
+    detail: '',
+  });
+});
+
+test('worktree whose git directory is outside is skipped', async () => {
+  const main = repo(join(outside, 'main-for-wt'));
+  const wt = join(trusted, 'linked');
+  sh(main, 'worktree', 'add', '-q', wt, '-b', 'linked');
+  const v = await vetRepo(wt, [trusted]);
+  assert.equal(v.ok, false);
+  assert.equal(!v.ok && v.reason, 'gitdir-outside');
+  assert.deepEqual(await vetRepo(wt, [trusted, outside]), { ok: true });
+});
+
 test('status does not enter submodules', async () => {
   const marker = join(base, 'PWNED-submodule');
   const sub = repo(join(outside, 'sub-src'));
@@ -46,7 +70,8 @@ test('status does not enter submodules', async () => {
   sh(sup, 'commit', '-q', '-m', 'sub');
   sh(join(sup, 'sub'), 'config', 'filter.x.clean', `touch ${marker}`);
   writeFileSync(join(sup, 'sub', 'a.txt'), 'dirty\n');
-  const st = await repoStatus(trusted, 'super');
+  assert.deepEqual(await vetRepo(sup, [trusted]), { ok: true });
+  const st = await repoStatus({ name: 'super', path: sup });
   assert.equal(st.error, undefined);
   assert.equal(existsSync(marker), false);
 });

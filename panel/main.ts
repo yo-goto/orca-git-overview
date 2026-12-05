@@ -18,6 +18,7 @@ import type {
   FileGroup,
   GraphCommit,
   RepoStatus,
+  SkippedRepo,
 } from '../src/protocol';
 
 declare const orca: {
@@ -83,6 +84,8 @@ const S = {
   repos: [] as RepoStatus[],
   root: '',
   source: '',
+  blocked: '' as string,
+  skipped: [] as SkippedRepo[],
   tookMs: 0,
   failure: null as string | null,
   note: '',
@@ -125,6 +128,12 @@ const openFailure = (reason: string | undefined, path: string): string =>
       : reason === 'no-workspace'
         ? t('reasonNoWorkspace', { path })
         : t('diffNotOpened');
+
+const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
+  'outside-trusted': 'skipOutsideTrusted',
+  'bad-git': 'skipBadGit',
+  'gitdir-outside': 'skipGitdirOutside',
+};
 
 /** `source` di repos.list: `workspace:NOME` oppure `setting`. */
 const sourceLabel = (s: string): string =>
@@ -247,6 +256,8 @@ async function refreshOnce(): Promise<void> {
     S.repos = a.repos;
     S.root = a.root;
     S.source = a.source;
+    S.blocked = a.blocked;
+    S.skipped = a.skipped;
     S.tookMs = a.tookMs;
     S.failure = null;
     if (S.selected && !S.repos.some((r) => r.path === S.selected)) resetDetail(null);
@@ -683,7 +694,16 @@ function viewRepos(): HTMLElement {
   const shown = (S.onlyDirty ? S.repos.filter((r) => dirtyCount(r) > 0) : S.repos)
     .slice()
     .sort((a, b) => dirtyCount(b) - dirtyCount(a) || a.name.localeCompare(b.name));
-  if (shown.length === 0) return h('div', { class: 'muted' }, t('noRepos'));
+  if (shown.length === 0)
+    return h(
+      'div',
+      { class: 'muted' },
+      S.blocked === 'no-trusted-dirs'
+        ? t('noTrustedDirs')
+        : S.blocked === 'root-untrusted'
+          ? t('rootUntrusted', { root: S.root })
+          : t('noRepos'),
+    );
   return h('div', { class: 'list' }, ...shown.map(repoRow));
 }
 
@@ -1431,6 +1451,19 @@ function render(): void {
       t('onlyDirty'),
     ),
     S.failure && h('div', { class: 'note err' }, S.failure),
+    S.skipped.length > 0 &&
+      h(
+        'div',
+        { class: 'note warn' },
+        h('div', {}, t('skippedRepos', { n: S.skipped.length })),
+        ...S.skipped.map((r) =>
+          h(
+            'div',
+            { class: 'trunc', title: r.path },
+            `${r.name}: ${t(SKIP_KEYS[r.reason], { detail: r.detail })}`,
+          ),
+        ),
+      ),
     S.note &&
       h(
         'div',

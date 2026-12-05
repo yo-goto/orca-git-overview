@@ -35,9 +35,16 @@
     ],
     "settings": [
       {
+        "key": "trustedDirs",
+        "title": "Trusted folders",
+        "description": "Absolute paths separated by ':' or new lines (~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned. Empty = nothing is scanned.",
+        "type": "string",
+        "default": ""
+      },
+      {
         "key": "rootDir",
         "title": "Container folder",
-        "description": "Absolute path of a folder whose direct children are git repositories. Used only when the active workspace does not contain repositories.",
+        "description": "Absolute path of a folder whose direct children are git repositories. Used only when the active workspace does not contain repositories. Must be inside a trusted folder.",
         "type": "string",
         "default": ""
       },
