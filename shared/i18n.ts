@@ -5,7 +5,6 @@
 const en = {
   // worker -> motivi del rifiuto di un'apertura
   reasonNoWorkspace: 'No Orca workspace registered for {path}',
-  reasonGitNotDir: '.git is not a directory (linked worktree?)',
   reasonPreviewUnsafe: '.orca-overview is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
   sourceWorktrees: 'worktrees of the active workspace: {name}',
@@ -132,7 +131,6 @@ export type Lang = 'en' | 'it';
 
 const it: Record<Key, string> = {
   reasonNoWorkspace: 'Nessun workspace Orca registrato per {path}',
-  reasonGitNotDir: '.git non è una cartella (worktree collegato?)',
   reasonPreviewUnsafe:
     '.orca-overview è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',

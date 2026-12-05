@@ -25,7 +25,7 @@ export interface FetchResult {
 }
 
 /** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
-export type OpenFailure = 'no-workspace' | 'git-not-dir' | 'preview-dir-unsafe';
+export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
 
 export type SkipReason =
   | 'outside-trusted'

@@ -935,9 +935,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     m: WsMatch,
     payload: Omit<DiffPayload, 'lang'>,
   ): Promise<{ opened: boolean; reason?: OpenFailure }> {
-    const gitDir = join(path, '.git');
-    if (!(await stat(gitDir)).isDirectory())
-      return { opened: false, reason: 'git-not-dir' };
+    const gitDir = (
+      await git(path, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
+    ).trim();
     // Fuori da `.git`: il watcher di Orca ignora quella cartella, quindi un tab già aperto
     // non vedrebbe le riscritture. La cartella è esclusa da git via `.git/info/exclude`.
     const dir = join(path, PREVIEW_DIR);

@@ -121,13 +121,11 @@ const msg = (e: unknown): string => String((e as Error)?.message ?? e);
 
 /** Motivo (codice del worker) per cui un'apertura non è riuscita, nella lingua corrente. */
 const openFailure = (reason: string | undefined, path: string): string =>
-  reason === 'git-not-dir'
-    ? t('reasonGitNotDir')
-    : reason === 'preview-dir-unsafe'
-      ? t('reasonPreviewUnsafe')
-      : reason === 'no-workspace'
-        ? t('reasonNoWorkspace', { path })
-        : t('diffNotOpened');
+  reason === 'preview-dir-unsafe'
+    ? t('reasonPreviewUnsafe')
+    : reason === 'no-workspace'
+      ? t('reasonNoWorkspace', { path })
+      : t('diffNotOpened');
 
 const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',
