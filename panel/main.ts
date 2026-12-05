@@ -696,6 +696,12 @@ function rowBtn(
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
   rowBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden), 'hide-btn');
 
+function dirSection(...args: Parameters<typeof section>): HTMLElement {
+  const d = section(...args);
+  d.classList.add('dir');
+  return d;
+}
+
 function repoRow(r: RepoStatus, tree = false): HTMLElement {
   const state = repoState(r);
   const hidden = S.hidden.has(r.path);
@@ -750,7 +756,7 @@ function repoGroupNodes(g: RepoGroup): Node[] {
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
     const vars = { n: paths.length, group: sub.path };
     out.push(
-      section(
+      dirSection(
         'r:' + sub.path,
         sub.name,
         h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
@@ -1244,7 +1250,7 @@ function treeNodes<T extends FileEntry>(
     }
     const path = `${prefix}${name}/`;
     out.push(
-      section(
+      dirSection(
         `t:${scope}:${path}`,
         name,
         h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, path)),
@@ -1709,7 +1715,8 @@ summary::before { content:'›'; flex:none; width:10px; font-size:14px; line-hei
 details[open] > summary::before { transform:rotate(90deg) }
 .stitle { font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .cnt { margin-left:auto; font-size:11px; font-weight:600; color:var(--dim) }
-.tree > details > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
+details.dir > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
+details:not(.dir) > .list { padding-left:12px }
 .tabs { display:flex; border-bottom:1px solid var(--line) }
 .tab { font:inherit; background:none; border:0; color:var(--dim); padding:5px 10px; cursor:pointer; border-bottom:2px solid transparent }
 .tab.on { color:var(--orca-foreground); border-bottom-color:var(--orca-foreground) }
