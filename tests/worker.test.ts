@@ -14,6 +14,7 @@ import {
   parseNumstatZ,
   parseRefs,
   parseStatus,
+  stageArgs,
 } from '../src/worker';
 
 test('parseStatus: branch, upstream, ahead/behind e conteggi', () => {
@@ -159,4 +160,26 @@ test('capDiff: sotto il limite non tronca, sopra sì e lo segnala', () => {
   const big = capDiff('x'.repeat(400_001));
   assert.equal(big.truncated, true);
   assert.equal(big.diff.length, 400_000);
+});
+
+test('stageArgs: literal pathspecs, validated paths, known operation', () => {
+  assert.deepEqual(stageArgs('stage', [':(glob)*', 'a b.ts']), [
+    '--literal-pathspecs',
+    'add',
+    '--',
+    ':(glob)*',
+    'a b.ts',
+  ]);
+  assert.deepEqual(stageArgs('unstage', ['new.ts', 'old.ts']), [
+    '--literal-pathspecs',
+    'reset',
+    '-q',
+    '--',
+    'new.ts',
+    'old.ts',
+  ]);
+  assert.throws(() => stageArgs('stage', []));
+  assert.throws(() => stageArgs('stage', ['../x']));
+  assert.throws(() => stageArgs('unstage', ['/etc/passwd']));
+  assert.throws(() => stageArgs('drop' as 'stage', ['a']));
 });

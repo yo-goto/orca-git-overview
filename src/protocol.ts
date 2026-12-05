@@ -136,6 +136,11 @@ declare module 'orca' {
       };
       output: { opened: boolean; reason?: OpenFailure };
     };
+    /** Writes the index (git add / git reset): only on an explicit user action. */
+    'file.stage': {
+      input: { path: string; files: string[]; op: 'stage' | 'unstage' };
+      output: { error?: string };
+    };
     'repo.branches': { input: { path: string }; output: { branches: Branch[] } };
     /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
     'repo.switch': {

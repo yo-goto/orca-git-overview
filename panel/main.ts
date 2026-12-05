@@ -213,6 +213,8 @@ const ICONS = {
   split: 'M3 5h7v14H3zM14 5h7v14h-7z',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
   eyeOff:
     'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
@@ -856,6 +858,14 @@ function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
 const isSelFile = (f: ChangedFile): boolean =>
   !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
 
+async function stageFile(repo: RepoStatus, f: ChangedFile): Promise<void> {
+  const op = f.group === 'staged' ? 'unstage' : 'stage';
+  const files = op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path];
+  const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
+  if (r?.error) S.note = `${t('lblStage')}: ${r.error}`;
+  await refresh();
+}
+
 function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
   const histOpen = S.hist?.file === f.path && isSelFile(f);
   return [
@@ -863,6 +873,10 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
     rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
     f.group !== 'untracked' &&
       rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
+    f.group !== 'conflict' &&
+      (f.group === 'staged'
+        ? rowBtn('minus', t('tipUnstage'), () => void stageFile(repo, f), 'act-btn')
+        : rowBtn('plus', t('tipStage'), () => void stageFile(repo, f), 'act-btn')),
   ];
 }
 
