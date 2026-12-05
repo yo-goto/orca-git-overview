@@ -118,7 +118,7 @@ npm install && npm run typecheck
 ## Known limitations
 
 - Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload.
-- Workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
+- The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
 
 ## License
