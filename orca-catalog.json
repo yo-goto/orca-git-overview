@@ -8,7 +8,7 @@
       "source": {
         "kind": "git",
         "url": "https://github.com/yo-goto/orca-git-overview.git",
-        "ref": "hardening"
+        "ref": "main"
       },
       "description": "For a folder of independent git repos, each with its own .git and no shared parent. See which have pending changes, are behind their remote or sit on a different branch, and fetch them all in one click. Orca's native Source Control covers attached worktrees; this covers plain sub-repos.",
       "categories": [
