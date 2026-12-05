@@ -99,6 +99,8 @@ const S = {
   /** Percorsi dei repo con un fetch in corso (spinner sulla riga). */
   fetching: new Set<string>(),
   onlyDirty: false,
+  hidden: new Set<string>(),
+  showHidden: false,
   repoView: 'tree' as 'flat' | 'tree',
   tab: 'changes' as Tab,
   selected: null as string | null,
@@ -153,6 +155,7 @@ const sourceLabel = (s: string): string =>
 
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
 const groupName = (): string => S.root.split(/[\\/]/).filter(Boolean).pop() ?? S.root;
+const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
 const selectedRepo = (): RepoStatus | null =>
   S.repos.find((r) => r.path === S.selected) ?? null;
 
@@ -212,6 +215,9 @@ const ICONS = {
     'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
+  eyeOff:
+    'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
 } as const;
 
 /** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
@@ -533,7 +539,7 @@ const FETCH_TIMEOUT_MS = 130_000;
 
 async function fetchAll(): Promise<void> {
   if (S.fetching.size) return;
-  const repos = [...S.repos];
+  const repos = activeRepos();
   const t0 = Date.now();
   const results: FetchResult[] = [];
   const queue = [...repos];
@@ -658,8 +664,33 @@ function section(
   return d;
 }
 
+function setHidden(paths: string[], hide: boolean): void {
+  for (const p of paths) {
+    if (hide) S.hidden.add(p);
+    else S.hidden.delete(p);
+  }
+  void orca.storage.set('hidden', [...S.hidden]);
+  if (S.selected && S.hidden.has(S.selected) && !S.showHidden) {
+    resetDetail(null);
+    saveView();
+  }
+  render();
+}
+
+function hideBtn(paths: string[], hidden: boolean, title: string): HTMLElement {
+  const b = iconBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden));
+  b.classList.add('hide-btn');
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+  });
+  b.addEventListener('keydown', (e) => e.stopPropagation());
+  return b;
+}
+
 function repoRow(r: RepoStatus, tree = false): HTMLElement {
   const state = repoState(r);
+  const hidden = S.hidden.has(r.path);
   const arrows =
     !r.error &&
     r.ahead + r.behind > 0 &&
@@ -667,7 +698,8 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
   return h(
     'div',
     {
-      class: 'item repo' + (r.path === S.selected ? ' cur' : ''),
+      class:
+        'item repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
       onclick: () => void select(r.path),
     },
     h(
@@ -678,6 +710,7 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
         : h('span', { class: `dot d-${state}` }),
       h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
       arrows,
+      hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
     r.error
       ? h(
@@ -704,7 +737,10 @@ function repoGroupNodes(g: RepoGroup): Node[] {
   const out: Node[] = [];
   for (const sub of g.groups) {
     const all = groupRepos(sub);
-    const dirty = all.filter((r) => dirtyCount(r) > 0).length;
+    const paths = all.map((r) => r.path);
+    const allHidden = paths.every((p) => S.hidden.has(p));
+    const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
+    const vars = { n: paths.length, group: sub.path };
     out.push(
       section(
         'r:' + sub.path,
@@ -714,6 +750,7 @@ function repoGroupNodes(g: RepoGroup): Node[] {
         all.length,
         [
           dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
+          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
         ],
       ),
     );
@@ -723,7 +760,7 @@ function repoGroupNodes(g: RepoGroup): Node[] {
 }
 
 function viewRepos(): HTMLElement {
-  const shown = S.repos
+  const shown = (S.showHidden ? S.repos : activeRepos())
     .filter((r) => !S.onlyDirty || dirtyCount(r) > 0)
     .sort(byDirtyThenName);
   if (shown.length === 0)
@@ -755,7 +792,8 @@ function setRepoView(v: 'flat' | 'tree'): void {
 
 /** Barra di riepilogo del gruppo: quanti repo, quanti da guardare. */
 function viewSummary(): HTMLElement {
-  const s = summarize(S.repos);
+  const repos = activeRepos();
+  const s = summarize(repos);
   const chips: HTMLElement[] = [
     h(
       'span',
@@ -780,7 +818,7 @@ function viewSummary(): HTMLElement {
         'span',
         {
           class: 'chip c-info',
-          title: branchGroups(S.repos)
+          title: branchGroups(repos)
             .map((g) => `${g.detached ? t('detached') : g.branch}: ${g.repos.join(', ')}`)
             .join('\n'),
         },
@@ -1456,6 +1494,8 @@ function render(): void {
   hideTip();
   const scroll = app.scrollTop;
   applyColorScheme();
+  const hiddenN = S.repos.length - activeRepos().length;
+  if (hiddenN === 0) S.showHidden = false;
   const parts: Child[] = [
     S.root &&
       h(
@@ -1477,7 +1517,7 @@ function render(): void {
         iconBtn('refresh', t('tipRefresh'), () => void refresh()),
         iconBtn(
           'download',
-          t('tipFetch', { group: groupName(), n: S.repos.length }),
+          t('tipFetch', { group: groupName(), n: activeRepos().length }),
           () => void fetchAll(),
         ),
       ),
@@ -1502,6 +1542,19 @@ function render(): void {
       h(
         'span',
         { class: 'row' },
+        hiddenN > 0 &&
+          h(
+            'button',
+            {
+              class: 'btn' + (S.showHidden ? ' primary' : ''),
+              title: t('tipShowHidden'),
+              onclick: () => {
+                S.showHidden = !S.showHidden;
+                render();
+              },
+            },
+            t('hiddenCount', { n: hiddenN }),
+          ),
         iconBtn('list', t('tipRepoFlat'), () => setRepoView('flat'), S.repoView === 'flat'),
         iconBtn('tree', t('tipRepoTree'), () => setRepoView('tree'), S.repoView === 'tree'),
       ),
@@ -1606,6 +1659,9 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .list { display:flex; flex-direction:column }
 .item { padding:4px 8px; cursor:pointer } .item:hover { background:var(--hover) }
 .item.cur { background:var(--sel) }
+.hide-btn { flex:none; padding:2px 4px; border-color:transparent; opacity:0 }
+.item:hover > .title > .hide-btn, summary:hover > .hide-btn, .hide-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
+.item.hidden { opacity:.5 }
 .list > .item { margin:0 -14px; padding:4px 14px }
 .title { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .desc { font-size:11.5px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -1661,6 +1717,9 @@ document.head.append(h('style', {}, STYLE));
 // avvio: preferenze salvate, primo caricamento, eventi, auto-refresh
 void (async () => {
   S.onlyDirty = (await orca.storage.get('onlyDirty')) === true;
+  const hidden = await orca.storage.get('hidden');
+  if (Array.isArray(hidden))
+    S.hidden = new Set(hidden.filter((p): p is string => typeof p === 'string'));
   S.repoView = (await orca.storage.get('repoView')) === 'flat' ? 'flat' : 'tree';
   const savedTab = await orca.storage.get('tab');
   if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph')
@@ -1679,7 +1738,7 @@ void (async () => {
   if (Array.isArray(view?.closed)) S.closed = new Set(view.closed);
   render();
   await refresh();
-  if (view?.selected && S.repos.some((r) => r.path === view.selected)) {
+  if (view?.selected && activeRepos().some((r) => r.path === view.selected)) {
     if (typeof view.scroll === 'number') restoreScroll = view.scroll;
     await select(view.selected);
   }
