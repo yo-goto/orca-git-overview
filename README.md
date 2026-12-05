@@ -18,6 +18,7 @@ of [Orca](https://github.com/stablyai/orca): status at a glance, a summary ("3 w
 | Your setup | Use |
 | --- | --- |
 | A folder whose sub-folders are **independent git repositories** (each with its own `.git`, no `.git` in the parent) | **This plugin.** It finds them by scanning the folder. |
+| A repository that holds other repositories in ignored folders, including bare repositories with worktrees | **This plugin.** Nested repositories are found up to **Scan depth** levels down, with their worktrees. |
 | A folder workspace with **worktrees attached in Orca** | Orca's native Source Control, which builds its per-repo cards from attached-worktree lineage and never scans the disk. |
 | A single repository | Orca's native Source Control. The plugin lists that repository and its worktrees (`git worktree list`). |
 
@@ -48,23 +49,40 @@ Everything is read-only except the explicit **Switch** and **Fetch** actions.
 
 ## How repositories are found
 
-The plugin looks at the active workspace: if its folder contains git repositories as direct children,
-those are listed; if the workspace is itself a repository, that repository and its other worktrees are
-listed (a bare repository itself is not). Otherwise it falls back to the **Container folder** setting.
-Folders starting with `.` are not scanned.
+The plugin searches the active workspace folder, itself included, for repositories up to **Scan depth**
+levels down (default 3), also inside other repositories. Folders starting with `.` and `node_modules`
+are not searched and symlinks are not followed. Each repository found also contributes its worktrees
+(`git worktree list`), wherever they are, so worktrees in hidden folders such as `.worktrees/` are listed.
+Bare repositories themselves (for example a folder whose `.git` file points to `.bare`) are not listed.
+Repositories are labelled with their path relative to the workspace folder. If the workspace contains
+no repository, the **Container folder** setting is searched the same way.
+
+For example, with `workspace/` open:
+
+```
+workspace/                    listed (workspace)
+└── projects/
+    ├── api/                  listed (projects/api)
+    └── app/                  bare container: .git -> ./.bare, not listed
+        ├── .bare/
+        ├── main/             listed (projects/app/main)
+        ├── .worktrees/topic/ listed through git worktree list
+        └── tools/            listed (nested repository)
+```
 
 Only folders inside **Trusted folders** are scanned, compared after resolving symlinks (`realpath`).
 For each repository, the working tree, the git directory and the common directory (for worktrees,
 the target of the `.git` file) must all be inside a trusted folder. With bare repositories or Orca
 worktrees, the repository and its worktrees often live in different places (for example
-`~/development` and `~/orca/workspaces`): list both.
+`~/src` and `~/orca/workspaces`): list both.
 
 ## Settings
 
 | Key | Meaning |
 | --- | --- |
 | `trustedDirs` | Absolute paths separated by `:` or new lines (`~/` allowed). Empty = nothing is scanned. |
-| `rootDir` | Absolute path of a folder whose children are git repositories (fallback only, must be inside a trusted folder). |
+| `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |
+| `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
