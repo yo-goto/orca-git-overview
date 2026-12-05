@@ -42,9 +42,18 @@
         "default": ""
       },
       {
+        "key": "scanDepth",
+        "title": "Scan depth",
+        "description": "How many folder levels below the workspace (or the container folder) are searched for repositories. Folders starting with '.' and node_modules are skipped; worktrees of found repositories are listed wherever they are.",
+        "type": "integer",
+        "default": 3,
+        "minimum": 0,
+        "maximum": 6
+      },
+      {
         "key": "rootDir",
         "title": "Container folder",
-        "description": "Absolute path of a folder whose direct children are git repositories. Used only when the active workspace does not contain repositories. Must be inside a trusted folder.",
+        "description": "Absolute path of a folder searched for git repositories (see Scan depth). Used only when the active workspace does not contain repositories. Must be inside a trusted folder.",
         "type": "string",
         "default": ""
       },

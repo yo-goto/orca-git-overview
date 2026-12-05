@@ -135,15 +135,13 @@ const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'config-error': 'skipConfigError',
 };
 
-/** `source` di repos.list: `workspace:NOME`, `worktrees:NOME` (workspace = singolo repo) oppure `setting`. */
+/** `source` di repos.list: `workspace:NOME` oppure `setting`. */
 const sourceLabel = (s: string): string =>
   s.startsWith('workspace:')
     ? t('sourceWorkspace', { name: s.slice(10) })
-    : s.startsWith('worktrees:')
-      ? t('sourceWorktrees', { name: s.slice(10) })
-      : s === 'ambiguous'
-        ? t('sourceAmbiguous')
-        : t('sourceSetting');
+    : s === 'ambiguous'
+      ? t('sourceAmbiguous')
+      : t('sourceSetting');
 
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
 const groupName = (): string => S.root.split(/[\\/]/).filter(Boolean).pop() ?? S.root;

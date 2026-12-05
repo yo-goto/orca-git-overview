@@ -213,15 +213,29 @@ async function isRepo(dir: string): Promise<boolean> {
   }
 }
 
-async function repoNames(root: string): Promise<string[]> {
+const SKIP_DIRS = new Set(['node_modules']);
+
+export function clampDepth(value: unknown): number {
+  const n = value == null || value === '' ? NaN : Number(value);
+  return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
+}
+
+export async function findRepos(root: string, depth: number): Promise<string[]> {
   if (!root) return [];
-  const entries = await readdir(root, { withFileTypes: true });
-  const names: string[] = [];
-  for (const e of entries) {
-    if (e.isDirectory() && !e.name.startsWith('.') && (await isRepo(join(root, e.name))))
-      names.push(e.name);
+  const found: string[] = [];
+  if (await isRepo(root)) found.push(root);
+  async function walk(dir: string, left: number): Promise<void> {
+    if (left <= 0) return;
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+    for (const e of entries) {
+      if (!e.isDirectory() || e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue;
+      const path = join(dir, e.name);
+      if (await isRepo(path)) found.push(path);
+      await walk(path, left - 1);
+    }
   }
-  return names.sort();
+  await walk(root, depth);
+  return found.sort();
 }
 
 type Ws = { id: string; kind: string; name: string; path: string; branch: string | null };
@@ -341,6 +355,37 @@ export async function worktreeCandidates(repo: string): Promise<Candidate[]> {
   return res;
 }
 
+async function isBare(repo: string): Promise<boolean> {
+  const out = await git(repo, ['rev-parse', '--is-bare-repository']).catch(() => '');
+  return out.trim() === 'true';
+}
+
+export async function collectRepos(
+  root: string,
+  depth: number,
+  trusted: string[],
+): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> {
+  const found = await vetAll(
+    (await findRepos(root, depth)).map((path) => ({ name: basename(path), path })),
+    trusted,
+  );
+  const seen = new Set<string>();
+  const fresh = async (c: Candidate): Promise<boolean> => {
+    const real = await realpath(c.path).catch(() => c.path);
+    if (seen.has(real)) return false;
+    seen.add(real);
+    return true;
+  };
+  const repos: Candidate[] = [];
+  for (const c of found.repos) if (!(await isBare(c.path)) && (await fresh(c))) repos.push(c);
+  const extra: Candidate[] = [];
+  for (const c of found.repos)
+    for (const w of await worktreeCandidates(c.path).catch(() => []))
+      if (await fresh(w)) extra.push(w);
+  const more = await vetAll(extra, trusted);
+  return { repos: [...repos, ...more.repos], skipped: [...found.skipped, ...more.skipped] };
+}
+
 export type Discovery = {
   root: string;
   source: string;
@@ -353,22 +398,15 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   const trusted = await trustedRoots(orca);
   let root = String((await orca.settings.get('rootDir')) ?? '');
   let source = 'setting';
-  let single = false;
+  const depth = clampDepth(await orca.settings.get('scanDepth'));
   if (trusted.length === 0)
     return { root: '', source, blocked: 'no-trusted-dirs', repos: [], skipped: [] };
   try {
     const pick = await pickActive(orca);
     if (pick.kind === 'ambiguous') source = 'ambiguous';
-    else if (pick.kind === 'found') {
-      const ws = pick.ws;
-      if ((await repoNames(ws.path)).length > 0) {
-        root = ws.path;
-        source = `workspace:${ws.name}`;
-      } else if (await isRepo(ws.path)) {
-        root = ws.path;
-        source = `worktrees:${ws.name}`;
-        single = true;
-      }
+    else if (pick.kind === 'found' && (await findRepos(pick.ws.path, depth)).length > 0) {
+      root = pick.ws.path;
+      source = `workspace:${pick.ws.name}`;
     }
   } catch {
     // niente contesto: si usa il setting
@@ -377,29 +415,7 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   if (!root) return { ...none, blocked: '' };
   const realRoot = await realpath(root).catch(() => null);
   if (!realRoot || !insideAny(realRoot, trusted)) return { ...none, blocked: 'root-untrusted' };
-  if (!single)
-    return {
-      root,
-      source,
-      blocked: '',
-      ...(await vetAll(
-        (await repoNames(root)).map((name) => ({ name, path: join(root, name) })),
-        trusted,
-      )),
-    };
-  const self = await vetAll([{ name: basename(root), path: root }], trusted);
-  if (self.repos.length === 0) return { root, source, blocked: '', ...self };
-  const others = (await worktreeCandidates(root).catch(() => [])).filter(
-    (w) => w.path !== root && w.path !== realRoot,
-  );
-  const rest = await vetAll(others, trusted);
-  return {
-    root,
-    source,
-    blocked: '',
-    repos: [...self.repos, ...rest.repos],
-    skipped: rest.skipped,
-  };
+  return { root, source, blocked: '', ...(await collectRepos(root, depth, trusted)) };
 }
 
 /** Riga utile di un errore di git: la prima `fatal:`/`error:` (senza prefisso), altrimenti l'ultima non vuota. */

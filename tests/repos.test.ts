@@ -4,7 +4,14 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { repoStatus, vetRepo, worktreeCandidates } from '../src/worker';
+import {
+  clampDepth,
+  collectRepos,
+  findRepos,
+  repoStatus,
+  vetRepo,
+  worktreeCandidates,
+} from '../src/worker';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -117,6 +124,44 @@ test('bare repository with worktrees', async () => {
 
   sh(join(proj, '.bare'), 'config', 'core.sshCommand', 'evil');
   assert.equal((await vetRepo(join(proj, 'feat'), [trusted])).ok, false);
+});
+
+test('clampDepth: default 3, range 0-6', () => {
+  assert.equal(clampDepth(undefined), 3);
+  assert.equal(clampDepth(null), 3);
+  assert.equal(clampDepth(''), 3);
+  assert.equal(clampDepth(1.5), 3);
+  assert.equal(clampDepth(0), 0);
+  assert.equal(clampDepth(9), 6);
+  assert.equal(clampDepth('2'), 2);
+});
+
+test('nested repositories, bare containers and their worktrees', async () => {
+  const ws = repo(join(trusted, 'ws'));
+  const group = join(ws, 'projects');
+  const api = repo(join(group, 'api'));
+  repo(join(ws, '.hidden'));
+  repo(join(ws, 'node_modules', 'pkg'));
+  repo(join(ws, 'a', 'b', 'c', 'd', 'too-deep'));
+
+  const src = repo(join(outside, 'src-for-container'));
+  const container = join(group, 'app');
+  mkdirSync(container);
+  sh(container, 'clone', '-q', '--bare', src, '.bare');
+  writeFileSync(join(container, '.git'), 'gitdir: ./.bare\n');
+  sh(container, 'worktree', 'add', '-q', 'main', 'main');
+  sh(container, 'worktree', 'add', '-q', '.worktrees/topic', '-b', 'topic');
+  const tools = repo(join(container, 'tools'));
+
+  const main = join(container, 'main');
+  const topic = join(container, '.worktrees', 'topic');
+  assert.deepEqual(await findRepos(ws, 3), [ws, container, main, api, tools].sort());
+  assert.deepEqual(await findRepos(ws, 1), [ws]);
+  assert.deepEqual(await findRepos(ws, 0), [ws]);
+
+  const { repos, skipped } = await collectRepos(ws, 3, [trusted]);
+  assert.deepEqual(repos.map((r) => r.path).sort(), [ws, main, api, tools, topic].sort());
+  assert.deepEqual(skipped, []);
 });
 
 test('status does not enter submodules', async () => {
