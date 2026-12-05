@@ -1,14 +1,14 @@
 {
   "catalogVersion": 2,
-  "name": "gino8080 Orca plugins",
-  "owner": "gino8080",
+  "name": "yo-goto Orca plugins",
+  "owner": "yo-goto",
   "plugins": [
     {
-      "id": "gino8080.git-overview",
+      "id": "yo-goto.git-overview",
       "source": {
         "kind": "git",
-        "url": "https://github.com/gino8080/orca-git-overview.git",
-        "ref": "main"
+        "url": "https://github.com/yo-goto/orca-git-overview.git",
+        "ref": "hardening"
       },
       "description": "For a folder of independent git repos, each with its own .git and no shared parent. See which have pending changes, are behind their remote or sit on a different branch, and fetch them all in one click. Orca's native Source Control covers attached worktrees; this covers plain sub-repos.",
       "categories": [
@@ -16,9 +16,9 @@
       ],
       "releases": [
         {
-          "version": "0.1.10",
-          "commit": "63fe974bf3fe990144934013ef6bcb426bf1b8ae",
-          "contentHash": "e11c52bea52e70b2547b30cd270a68a7240d119f719b088a8bda291388c295cd",
+          "version": "0.5.0",
+          "commit": "4ed9a90a4724de8247d2205dad28f54c25cc806f",
+          "contentHash": "4ee4203be2c0892899108c02ef040aa40a4affdbe6a2ea2d066d2091e0a911f4",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.248",
           "name": "Multi-Repo Git Overview",
