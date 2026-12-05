@@ -8,6 +8,7 @@ import {
   clampDepth,
   collectRepos,
   findRepos,
+  repoLabel,
   repoStatus,
   vetRepo,
   worktreeCandidates,
@@ -162,6 +163,21 @@ test('nested repositories, bare containers and their worktrees', async () => {
   const { repos, skipped } = await collectRepos(ws, 3, [trusted]);
   assert.deepEqual(repos.map((r) => r.path).sort(), [ws, main, api, tools, topic].sort());
   assert.deepEqual(skipped, []);
+  assert.deepEqual(repos.map((r) => r.name).sort(), [
+    'projects/api',
+    'projects/app/.worktrees/topic',
+    'projects/app/main',
+    'projects/app/tools',
+    'ws',
+  ]);
+});
+
+test('repoLabel: relative inside the roots, folder name otherwise', () => {
+  assert.equal(repoLabel(['/w'], '/w/a/b'), 'a/b');
+  assert.equal(repoLabel(['/w'], '/w'), 'w');
+  assert.equal(repoLabel(['/w', '/real/w'], '/real/w/x'), 'x');
+  assert.equal(repoLabel(['/w'], '/other/wt'), 'wt');
+  assert.equal(repoLabel(['/w'], '/wx/y'), 'y');
 });
 
 test('status does not enter submodules', async () => {

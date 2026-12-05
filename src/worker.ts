@@ -355,6 +355,14 @@ export async function worktreeCandidates(repo: string): Promise<Candidate[]> {
   return res;
 }
 
+export function repoLabel(roots: string[], path: string): string {
+  for (const root of roots) {
+    const rel = relative(root, path);
+    if (rel && !rel.startsWith('..') && !isAbsolute(rel)) return rel;
+  }
+  return basename(path);
+}
+
 async function isBare(repo: string): Promise<boolean> {
   const out = await git(repo, ['rev-parse', '--is-bare-repository']).catch(() => '');
   return out.trim() === 'true';
@@ -383,7 +391,12 @@ export async function collectRepos(
     for (const w of await worktreeCandidates(c.path).catch(() => []))
       if (await fresh(w)) extra.push(w);
   const more = await vetAll(extra, trusted);
-  return { repos: [...repos, ...more.repos], skipped: [...found.skipped, ...more.skipped] };
+  const roots = [root, await realpath(root).catch(() => root)];
+  const label = <T extends Candidate>(c: T): T => ({ ...c, name: repoLabel(roots, c.path) });
+  return {
+    repos: [...repos, ...more.repos].map(label),
+    skipped: [...found.skipped, ...more.skipped].map(label),
+  };
 }
 
 export type Discovery = {
