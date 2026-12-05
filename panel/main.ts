@@ -211,8 +211,6 @@ const ICONS = {
   tree: 'M3 3h6v5H3zM6 8v10M6 12h7M6 18h7M15 10h6v4h-6zM15 16h6v4h-6z',
   close: 'M18 6L6 18M6 6l12 12',
   split: 'M3 5h7v14H3zM14 5h7v14h-7z',
-  expand:
-    'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
@@ -677,9 +675,15 @@ function setHidden(paths: string[], hide: boolean): void {
   render();
 }
 
-function hideBtn(paths: string[], hidden: boolean, title: string): HTMLElement {
-  const b = iconBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden));
-  b.classList.add('hide-btn');
+function rowBtn(
+  name: keyof typeof ICONS,
+  title: string,
+  onclick: () => void,
+  cls: string,
+  active = false,
+): HTMLElement {
+  const b = iconBtn(name, title, onclick, active);
+  b.classList.add('row-btn', cls);
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     e.preventDefault();
@@ -687,6 +691,9 @@ function hideBtn(paths: string[], hidden: boolean, title: string): HTMLElement {
   b.addEventListener('keydown', (e) => e.stopPropagation());
   return b;
 }
+
+const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
+  rowBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden), 'hide-btn');
 
 function repoRow(r: RepoStatus, tree = false): HTMLElement {
   const state = repoState(r);
@@ -837,36 +844,33 @@ function viewSummary(): HTMLElement {
   );
 }
 
-/** Azioni sul file selezionato: il diff vive nel tab centrale, qui restano i comandi. */
-function viewFileActions(repo: RepoStatus, f: ChangedFile): HTMLElement {
-  const box = h('div', { class: 'diffbox' });
-  box.append(
-    h(
-      'div',
-      { class: 'row between' },
-      h('b', { class: 'trunc' }, f.path),
-      h(
-        'span',
-        { class: 'row' },
-        iconBtn('expand', t('tipPreview'), () => showDiff(repo, f)),
-        iconBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native')),
-        iconBtn('file', t('tipOpenFile'), () => void openFile(repo, f)),
-      ),
-    ),
-  );
-  if (f.group !== 'untracked') box.append(viewHistory(repo, f));
-  return box;
+function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
+  if (S.hist?.file === f.path && isSelFile(f)) {
+    S.hist = null;
+    render();
+    return;
+  }
+  S.selFile = { path: f.path, group: f.group };
+  void loadHistory(repo.path, f.path);
 }
 
-function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement {
+const isSelFile = (f: ChangedFile): boolean =>
+  !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
+
+function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
+  const histOpen = S.hist?.file === f.path && isSelFile(f);
+  return [
+    rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
+    rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
+    f.group !== 'untracked' &&
+      rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
+  ];
+}
+
+function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
   const H = S.hist;
-  const box = h('div', { class: 'diffbox' });
-  if (!H || H.file !== f.path)
-    return h(
-      'div',
-      {},
-      iconBtn('history', t('tipHistory'), () => void loadHistory(repo.path, f.path)),
-    );
+  if (!H || H.file !== f.path || !isSelFile(f)) return null;
+  const box = h('div', { class: 'diffbox inline-hist' });
   box.append(
     h(
       'div',
@@ -932,8 +936,10 @@ function viewChanges(repo: RepoStatus): HTMLElement {
         fileList(
           items,
           `${repo.path}:${group}`,
-          (f) => !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group,
+          isSelFile,
           (f) => showDiff(repo, f),
+          (f) => fileActions(repo, f),
+          (f) => viewHistory(repo, f),
         ),
         true,
         items.length,
@@ -948,12 +954,6 @@ function viewChanges(repo: RepoStatus): HTMLElement {
         t('filesCapped', { n: S.files.length, total: S.filesTotal }),
       ),
     );
-  if (S.selFile) {
-    const f = S.files.find(
-      (x) => x.path === S.selFile!.path && x.group === S.selFile!.group,
-    );
-    if (f) root.append(viewFileActions(repo, f));
-  }
   return root;
 }
 
@@ -1218,7 +1218,7 @@ const countFiles = <T>(n: TreeNode<T>): number =>
 function treeNodes<T extends FileEntry>(
   node: TreeNode<T>,
   scope: string,
-  row: (f: T, tree: boolean) => HTMLElement,
+  row: (f: T, tree: boolean) => Node[],
   prefix = '',
 ): Node[] {
   const out: Node[] = [];
@@ -1240,7 +1240,7 @@ function treeNodes<T extends FileEntry>(
       ),
     );
   }
-  out.push(...node.files.map((f) => row(f, true)));
+  out.push(...node.files.flatMap((f) => row(f, true)));
   return out;
 }
 
@@ -1253,6 +1253,7 @@ function fileRow(
   tree: boolean,
   selected: boolean,
   onclick: () => void,
+  actions: Child[] = [],
 ): HTMLElement {
   const i = f.path.lastIndexOf('/');
   const desc =
@@ -1269,6 +1270,7 @@ function fileRow(
       { class: 'title frow' },
       icon,
       h('span', { class: 'fname' }, f.path.slice(i + 1)),
+      ...actions,
       statNum(f.added, 'add', '+'),
       statNum(f.deleted, 'del', '-'),
       h(
@@ -1301,14 +1303,20 @@ function fileList<T extends FileEntry>(
   scope: string,
   isSelected: (f: T) => boolean,
   onSelect: (f: T) => void,
+  actions?: (f: T) => Child[],
+  below?: (f: T) => Node | null,
 ): HTMLElement {
-  const row = (f: T, tree: boolean) => fileRow(f, tree, isSelected(f), () => onSelect(f));
+  const row = (f: T, tree: boolean): Node[] => {
+    const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
+    const b = below?.(f);
+    return b ? [r, b] : [r];
+  };
   return h(
     'div',
     { class: 'list' },
     ...(S.fileView === 'tree'
       ? treeNodes(buildTree(files), scope, row)
-      : files.map((f) => row(f, false))),
+      : files.flatMap((f) => row(f, false))),
   );
 }
 
@@ -1659,8 +1667,11 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .list { display:flex; flex-direction:column }
 .item { padding:4px 8px; cursor:pointer } .item:hover { background:var(--hover) }
 .item.cur { background:var(--sel) }
-.hide-btn { flex:none; padding:2px 4px; border-color:transparent; opacity:0 }
-.item:hover > .title > .hide-btn, summary:hover > .hide-btn, .hide-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
+.row-btn { flex:none; padding:2px 4px; border-color:transparent; opacity:0 }
+.row-btn.primary { opacity:1 } .act-btn { display:none }
+.item:hover > .title > .row-btn, summary:hover > .hide-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
+.item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
+.inline-hist { margin:2px 0 6px 20px; padding-left:8px; border-left:1px solid var(--line) }
 .item.hidden { opacity:.5 }
 .list > .item { margin:0 -14px; padding:4px 14px }
 .title { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
