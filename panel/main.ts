@@ -126,15 +126,13 @@ const openFailure = (reason: string | undefined, path: string): string =>
         ? t('reasonNoWorkspace', { path })
         : t('diffNotOpened');
 
-/** `source` di repos.list: `workspace:NOME`, `parent:NOME` (workspace = singolo repo) oppure `setting`. */
+/** `source` di repos.list: `workspace:NOME` oppure `setting`. */
 const sourceLabel = (s: string): string =>
   s.startsWith('workspace:')
     ? t('sourceWorkspace', { name: s.slice(10) })
-    : s.startsWith('parent:')
-      ? t('sourceParent', { name: s.slice(7) })
-      : s === 'ambiguous'
-        ? t('sourceAmbiguous')
-        : t('sourceSetting');
+    : s === 'ambiguous'
+      ? t('sourceAmbiguous')
+      : t('sourceSetting');
 
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
 const groupName = (): string => S.root.split(/[\\/]/).filter(Boolean).pop() ?? S.root;

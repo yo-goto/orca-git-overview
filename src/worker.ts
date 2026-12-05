@@ -255,8 +255,6 @@ async function resolveRoot(
     if (ws) {
       if ((await repoNames(ws.path)).length > 0)
         return { root: ws.path, source: `workspace:${ws.name}` };
-      if (await isRepo(ws.path))
-        return { root: join(ws.path, '..'), source: `parent:${ws.name}` };
     }
   } catch {
     // niente contesto: si usa il setting

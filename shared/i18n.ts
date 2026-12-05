@@ -8,7 +8,6 @@ const en = {
   reasonGitNotDir: '.git is not a directory (linked worktree?)',
   reasonPreviewUnsafe: '.orca-overview is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
-  sourceParent: 'parent folder of the active workspace: {name}',
   sourceSetting: 'rootDir setting',
   sourceAmbiguous:
     'several workspaces share this name and branch: cannot tell which is active',
@@ -128,7 +127,6 @@ const it: Record<Key, string> = {
   reasonPreviewUnsafe:
     '.orca-overview è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',
-  sourceParent: 'cartella madre del workspace attivo: {name}',
   sourceSetting: 'setting rootDir',
   sourceAmbiguous:
     'più workspace hanno questo nome e branch: non so quale sia quello attivo',
