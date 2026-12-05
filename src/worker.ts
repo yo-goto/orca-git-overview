@@ -11,7 +11,7 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { basename, delimiter, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 import type { DiffPayload } from '../shared/diff';
@@ -46,6 +46,19 @@ const GRAPH_MAX = 2000;
 const readSlot = createLimiter(6);
 const fetchSlot = createLimiter(3);
 
+const READ_ONLY_CONFIG = [
+  '-c',
+  'core.hooksPath=/dev/null',
+  '-c',
+  'log.showSignature=false',
+  '-c',
+  'diff.submodule=short',
+  '-c',
+  'status.submoduleSummary=false',
+  '-c',
+  'submodule.recurse=false',
+];
+
 /**
  * Esegue git su un repo che può non essere fidato: niente fsmonitor (comando arbitrario da
  * `.git/config`), niente lock opzionali dell'indice (il polling non deve bloccare l'utente).
@@ -55,16 +68,18 @@ async function git(
   args: string[],
   timeout = 15_000,
   slot = readSlot,
+  mode: 'read' | 'write' = 'read',
 ): Promise<string> {
   try {
+    const base = ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never'];
     const { stdout } = await slot(() =>
       // color.ui=never: con `always` nel config dell'utente i diff arriverebbero con codici ANSI.
-      run('git', ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never', ...args], {
+      run('git', [...base, ...(mode === 'read' ? READ_ONLY_CONFIG : []), ...args], {
         cwd,
         timeout,
         killSignal: 'SIGKILL' as const,
         maxBuffer: 8 << 20,
-        env: GIT_ENV,
+        env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: dirname(cwd) },
       }),
     );
     return stdout;
@@ -139,11 +154,11 @@ export function parseStatus(
   return r;
 }
 
-async function repoStatus(root: string, name: string): Promise<RepoStatus> {
+export async function repoStatus(root: string, name: string): Promise<RepoStatus> {
   const path = join(root, name);
   try {
     const [st, stash, log] = await Promise.all([
-      git(path, ['status', '--porcelain=v2', '--branch']),
+      git(path, ['status', '--porcelain=v2', '--branch', '--ignore-submodules=all']),
       git(path, ['stash', 'list']),
       git(path, ['log', '-1', '--format=%ct%x09%s']).catch(() => ''),
     ]);
@@ -337,6 +352,7 @@ function diffArgs(file: string, group: FileGroup): string[] {
         'diff',
         '--no-ext-diff',
         '--no-textconv',
+        '--ignore-submodules=all',
         '--cached',
         '-U1000000',
         '--',
@@ -355,7 +371,15 @@ function diffArgs(file: string, group: FileGroup): string[] {
         file,
       ];
     default:
-      return ['diff', '--no-ext-diff', '--no-textconv', '-U1000000', '--', file];
+      return [
+        'diff',
+        '--no-ext-diff',
+        '--no-textconv',
+        '--ignore-submodules=all',
+        '-U1000000',
+        '--',
+        file,
+      ];
   }
 }
 
@@ -451,6 +475,7 @@ function commitDiffArgs(hash: string, file: string, origFile?: string): string[]
     'show',
     '--no-ext-diff',
     '--no-textconv',
+    '--ignore-submodules=all',
     '-m',
     '--first-parent',
     '--format=',
@@ -598,7 +623,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('repo.fetch', async ({ path }) => {
     await assertRepo(path);
     try {
-      await git(path, ['fetch', '--quiet', '--no-tags'], 120_000, fetchSlot);
+      await git(path, ['fetch', '--quiet', '--no-tags'], 120_000, fetchSlot, 'write');
     } catch (e) {
       return { error: gitErrorLine(String((e as Error).message)) };
     }
@@ -654,17 +679,31 @@ export default function activate(orca: OrcaWorkerApi): void {
     const q = ['-c', 'core.quotepath=false'];
     // Statistiche separate: un file può essere sia staged che modificato, con numeri diversi.
     const [st, numStaged, numUnstaged] = await Promise.all([
-      git(path, [...q, 'status', '--porcelain=v2', '--untracked-files=all']),
+      git(path, [
+        ...q,
+        'status',
+        '--porcelain=v2',
+        '--untracked-files=all',
+        '--ignore-submodules=all',
+      ]),
       git(path, [
         ...q,
         'diff',
         '--no-ext-diff',
+        '--ignore-submodules=all',
         '--cached',
         '--numstat',
         '-z',
         '-M',
       ]).catch(() => ''),
-      git(path, [...q, 'diff', '--no-ext-diff', '--numstat', '-z']).catch(() => ''),
+      git(path, [
+        ...q,
+        'diff',
+        '--no-ext-diff',
+        '--ignore-submodules=all',
+        '--numstat',
+        '-z',
+      ]).catch(() => ''),
     ]);
     const stats = {
       staged: parseNumstatZ(numStaged),
@@ -869,7 +908,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     await assertRepo(path);
     const args = remote ? ['switch', '--track', '--', branch] : ['switch', '--', branch];
     try {
-      await git(path, args);
+      await git(path, args, 15_000, readSlot, 'write');
       return {
         ok: true,
         message: (await translator())('switchedTo', {
@@ -955,6 +994,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       'show',
       '--no-ext-diff',
       '--no-textconv',
+      '--ignore-submodules=all',
       '-m',
       '--first-parent',
       '-M',
