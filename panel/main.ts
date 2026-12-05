@@ -428,15 +428,14 @@ async function previewDiff(
   repo: RepoStatus,
   input: { file: string; group: FileGroup; hash?: string; origFile?: string },
 ): Promise<void> {
-  S.note = t('openingDiff');
   render();
   const r = await call(t('lblDiff'), 'file.diff.open', {
     path: repo.path,
     engine: 'plugin',
     ...input,
   });
-  if (r) {
-    S.note = r.opened ? '' : openFailure(r.reason, repo.path);
+  if (r && !r.opened) {
+    S.note = openFailure(r.reason, repo.path);
     render();
   }
 }
