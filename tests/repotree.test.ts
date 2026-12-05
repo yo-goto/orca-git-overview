@@ -26,7 +26,7 @@ const shape = (g: RepoGroup): unknown => ({
   groups: g.groups.map(shape),
 });
 
-test('repoTree: raggruppa per cartella e fonde le catene con un solo figlio', () => {
+test('repoTree: groups by folder and merges single-child chains', () => {
   const tree = repoTree([
     repo('main', 1),
     repo('sub/a'),
@@ -60,7 +60,7 @@ test('repoTree: raggruppa per cartella e fonde le catene con un solo figlio', ()
   assert.equal(tree.groups[0].path, 'deep/only');
 });
 
-test('groupRepos e leafName', () => {
+test('groupRepos and leafName', () => {
   const tree = repoTree([repo('a/b/c'), repo('a/d'), repo('e')]);
   assert.deepEqual(groupRepos(tree.groups[0]).map((r) => r.name).sort(), ['a/b/c', 'a/d']);
   assert.equal(leafName(repo('a/b/c')), 'c');
