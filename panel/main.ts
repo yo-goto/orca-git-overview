@@ -1667,7 +1667,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .list { display:flex; flex-direction:column }
 .item { padding:4px 8px; cursor:pointer } .item:hover { background:var(--hover) }
 .item.cur { background:var(--sel) }
-.row-btn { flex:none; padding:2px 4px; border-color:transparent; opacity:0 }
+.row-btn { flex:none; padding:2px 4px; margin:-4px 0; border-color:transparent; opacity:0 }
 .row-btn.primary { opacity:1 } .act-btn { display:none }
 .item:hover > .title > .row-btn, summary:hover > .hide-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
 .item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
