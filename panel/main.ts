@@ -8,6 +8,13 @@ import {
   type Lang,
   type Translate,
 } from '../shared/i18n';
+import {
+  byDirtyThenName,
+  groupRepos,
+  leafName,
+  repoTree,
+  type RepoGroup,
+} from '../shared/repotree';
 import { branchGroups, dirtyCount, fetchReport, summarize } from '../shared/summary';
 import type {
   Branch,
@@ -92,6 +99,7 @@ const S = {
   /** Percorsi dei repo con un fetch in corso (spinner sulla riga). */
   fetching: new Set<string>(),
   onlyDirty: false,
+  repoView: 'tree' as 'flat' | 'tree',
   tab: 'changes' as Tab,
   selected: null as string | null,
   files: [] as ChangedFile[],
@@ -627,6 +635,7 @@ function section(
   content: Node,
   openByDefault = true,
   count?: number,
+  extra: Child[] = [],
 ): HTMLElement {
   const toggled = S.closed.has(key);
   const d = h(
@@ -637,6 +646,7 @@ function section(
       {},
       h('span', { class: 'stitle' }, title),
       count !== undefined && h('span', { class: 'cnt' }, String(count)),
+      ...extra,
     ),
     content,
   );
@@ -648,7 +658,7 @@ function section(
   return d;
 }
 
-function repoRow(r: RepoStatus): HTMLElement {
+function repoRow(r: RepoStatus, tree = false): HTMLElement {
   const state = repoState(r);
   const arrows =
     !r.error &&
@@ -666,7 +676,7 @@ function repoRow(r: RepoStatus): HTMLElement {
       S.fetching.has(r.path)
         ? h('span', { class: 'spin', title: t('fetchRunning') })
         : h('span', { class: `dot d-${state}` }),
-      h('span', { class: 'fname' }, r.name),
+      h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
       arrows,
     ),
     r.error
@@ -690,10 +700,32 @@ function repoRow(r: RepoStatus): HTMLElement {
   );
 }
 
+function repoGroupNodes(g: RepoGroup): Node[] {
+  const out: Node[] = [];
+  for (const sub of g.groups) {
+    const all = groupRepos(sub);
+    const dirty = all.filter((r) => dirtyCount(r) > 0).length;
+    out.push(
+      section(
+        'r:' + sub.path,
+        sub.name,
+        h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
+        true,
+        all.length,
+        [
+          dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
+        ],
+      ),
+    );
+  }
+  out.push(...g.repos.map((r) => repoRow(r, true)));
+  return out;
+}
+
 function viewRepos(): HTMLElement {
-  const shown = (S.onlyDirty ? S.repos.filter((r) => dirtyCount(r) > 0) : S.repos)
-    .slice()
-    .sort((a, b) => dirtyCount(b) - dirtyCount(a) || a.name.localeCompare(b.name));
+  const shown = S.repos
+    .filter((r) => !S.onlyDirty || dirtyCount(r) > 0)
+    .sort(byDirtyThenName);
   if (shown.length === 0)
     return h(
       'div',
@@ -706,7 +738,19 @@ function viewRepos(): HTMLElement {
             ? t('sourceAmbiguous')
             : t('noRepos'),
     );
-  return h('div', { class: 'list' }, ...shown.map(repoRow));
+  return h(
+    'div',
+    { class: 'list repos' },
+    ...(S.repoView === 'tree'
+      ? repoGroupNodes(repoTree(shown))
+      : shown.map((r) => repoRow(r))),
+  );
+}
+
+function setRepoView(v: 'flat' | 'tree'): void {
+  S.repoView = v;
+  void orca.storage.set('repoView', v);
+  render();
 }
 
 /** Barra di riepilogo del gruppo: quanti repo, quanti da guardare. */
@@ -1439,18 +1483,28 @@ function render(): void {
       ),
     ),
     h(
-      'label',
-      { class: 'row' },
-      h('input', {
-        type: 'checkbox',
-        checked: S.onlyDirty,
-        onchange: (e: Event) => {
-          S.onlyDirty = (e.target as HTMLInputElement).checked;
-          void orca.storage.set('onlyDirty', S.onlyDirty);
-          render();
-        },
-      }),
-      t('onlyDirty'),
+      'div',
+      { class: 'row between' },
+      h(
+        'label',
+        { class: 'row' },
+        h('input', {
+          type: 'checkbox',
+          checked: S.onlyDirty,
+          onchange: (e: Event) => {
+            S.onlyDirty = (e.target as HTMLInputElement).checked;
+            void orca.storage.set('onlyDirty', S.onlyDirty);
+            render();
+          },
+        }),
+        t('onlyDirty'),
+      ),
+      h(
+        'span',
+        { class: 'row' },
+        iconBtn('list', t('tipRepoFlat'), () => setRepoView('flat'), S.repoView === 'flat'),
+        iconBtn('tree', t('tipRepoTree'), () => setRepoView('tree'), S.repoView === 'tree'),
+      ),
     ),
     S.failure && h('div', { class: 'note err' }, S.failure),
     S.skipped.length > 0 &&
@@ -1607,6 +1661,7 @@ document.head.append(h('style', {}, STYLE));
 // avvio: preferenze salvate, primo caricamento, eventi, auto-refresh
 void (async () => {
   S.onlyDirty = (await orca.storage.get('onlyDirty')) === true;
+  S.repoView = (await orca.storage.get('repoView')) === 'flat' ? 'flat' : 'tree';
   const savedTab = await orca.storage.get('tab');
   if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph')
     S.tab = savedTab;
