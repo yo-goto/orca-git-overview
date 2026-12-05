@@ -27,7 +27,12 @@ export interface FetchResult {
 /** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
 export type OpenFailure = 'no-workspace' | 'git-not-dir' | 'preview-dir-unsafe';
 
-export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside';
+export type SkipReason =
+  | 'outside-trusted'
+  | 'bad-git'
+  | 'gitdir-outside'
+  | 'risky-config'
+  | 'config-error';
 
 export interface SkippedRepo {
   name: string;

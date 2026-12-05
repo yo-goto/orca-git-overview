@@ -35,8 +35,53 @@ function repo(dir: string): string {
   return dir;
 }
 
+function filtered(dir: string, marker: string): string {
+  repo(dir);
+  writeFileSync(join(dir, '.gitattributes'), '* filter=x\n');
+  sh(dir, 'add', '.');
+  sh(dir, 'commit', '-q', '-m', 'attr');
+  sh(dir, 'config', 'filter.x.clean', `touch ${marker}`);
+  writeFileSync(join(dir, 'a.txt'), 'changed\n');
+  return dir;
+}
+
 test('clean repository passes', async () => {
   const r = repo(join(trusted, 'clean'));
+  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true });
+});
+
+test('filter command is skipped and never runs', async () => {
+  const marker = join(base, 'PWNED-filter');
+  const r = filtered(join(trusted, 'filter'), marker);
+  const v = await vetRepo(r, [trusted]);
+  assert.deepEqual(v, { ok: false, reason: 'risky-config', detail: 'filter.x.clean' });
+  assert.equal(existsSync(marker), false);
+});
+
+test('included config and config.worktree are checked', async () => {
+  const inc = repo(join(trusted, 'include'));
+  writeFileSync(join(outside, 'inc.cfg'), '[core]\n\tsshCommand = evil\n');
+  sh(inc, 'config', 'include.path', join(outside, 'inc.cfg'));
+  assert.deepEqual(await vetRepo(inc, [trusted]), {
+    ok: false,
+    reason: 'risky-config',
+    detail: 'core.sshcommand',
+  });
+
+  const wt = repo(join(trusted, 'wtconfig'));
+  sh(wt, 'config', 'extensions.worktreeConfig', 'true');
+  sh(wt, 'config', '--worktree', 'gpg.program', 'evil');
+  assert.deepEqual(await vetRepo(wt, [trusted]), {
+    ok: false,
+    reason: 'risky-config',
+    detail: 'gpg.program',
+  });
+});
+
+test('hooksPath and standard git-lfs filters are allowed', async () => {
+  const r = repo(join(trusted, 'husky'));
+  sh(r, 'config', 'core.hooksPath', '.husky');
+  sh(r, 'config', 'filter.lfs.process', 'git-lfs filter-process');
   assert.deepEqual(await vetRepo(r, [trusted]), { ok: true });
 });
 

@@ -15,6 +15,8 @@ const en = {
   skipOutsideTrusted: 'outside the trusted folders',
   skipBadGit: 'unreadable .git',
   skipGitdirOutside: 'git directory outside the trusted folders: {detail}',
+  skipRiskyConfig: 'config can run commands: {detail}',
+  skipConfigError: 'cannot read config: {detail}',
   sourceAmbiguous:
     'several workspaces share this name and branch: cannot tell which is active',
   // generali
@@ -140,6 +142,8 @@ const it: Record<Key, string> = {
   skipOutsideTrusted: 'fuori dalle cartelle fidate',
   skipBadGit: '.git illeggibile',
   skipGitdirOutside: 'cartella git fuori dalle cartelle fidate: {detail}',
+  skipRiskyConfig: 'il config può eseguire comandi: {detail}',
+  skipConfigError: 'config illeggibile: {detail}',
   sourceAmbiguous:
     'più workspace hanno questo nome e branch: non so quale sia quello attivo',
   loading: 'Carico...',

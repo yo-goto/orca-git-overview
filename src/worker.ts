@@ -17,7 +17,13 @@ import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 import type { DiffPayload } from '../shared/diff';
 import { createLimiter, unquoteC } from '../shared/gitutil';
-import { insideAny, parseGitFile, parseTrustedDirs } from '../shared/safety';
+import {
+  insideAny,
+  parseConfigZ,
+  parseGitFile,
+  parseTrustedDirs,
+  riskyConfigKeys,
+} from '../shared/safety';
 import { makeT, resolveLang, type Translate } from '../shared/i18n';
 import { statusBarState, summarize } from '../shared/summary';
 import { pickWorkspace, type WsPick } from '../shared/workspace';
@@ -299,7 +305,15 @@ export async function vetRepo(path: string, trusted: string[]): Promise<Vet> {
   const dirs = await gitDirs(path).catch(() => null);
   if (!dirs) return skip('bad-git');
   const outside = dirs.find((d) => !insideAny(d, trusted));
-  return outside ? skip('gitdir-outside', outside) : { ok: true };
+  if (outside) return skip('gitdir-outside', outside);
+  let cfg: string;
+  try {
+    cfg = await git(path, ['config', '--list', '--show-scope', '-z']);
+  } catch (e) {
+    return skip('config-error', gitErrorLine(String((e as Error).message)));
+  }
+  const keys = riskyConfigKeys(parseConfigZ(cfg));
+  return keys.length > 0 ? skip('risky-config', keys.join(', ')) : { ok: true };
 }
 
 async function vetAll(

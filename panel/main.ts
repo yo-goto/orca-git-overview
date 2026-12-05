@@ -133,6 +133,8 @@ const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',
   'bad-git': 'skipBadGit',
   'gitdir-outside': 'skipGitdirOutside',
+  'risky-config': 'skipRiskyConfig',
+  'config-error': 'skipConfigError',
 };
 
 /** `source` di repos.list: `workspace:NOME` oppure `setting`. */
