@@ -1,5 +1,6 @@
 /** Workspace come lo elenca `workspace.list` (solo i campi usati per riconoscere quello attivo). */
 export interface WsInfo {
+  id?: string;
   name: string;
   path: string;
   branch: string | null;
@@ -17,11 +18,23 @@ const inside = (child: string, parent: string): boolean =>
  * workspace attivo (`terminalPaths`) per sceglierne uno; se non basta, si dichiara l'ambiguità
  * invece di prenderne uno a caso.
  */
+export function byWorkspaceId<T extends WsInfo>(list: T[], id: string): T | null {
+  const exact = list.filter((w) => w.id === id);
+  if (exact.length === 1) return exact[0];
+  const sep = id.indexOf('::');
+  if (sep < 0) return null;
+  const path = id.slice(sep + 2);
+  const same = list.filter((w) => w.path === path);
+  return same.length === 1 ? same[0] : null;
+}
+
 export function pickWorkspace<T extends WsInfo>(
   list: T[],
-  ctx: { displayName: string; branch: string },
+  ctx: { displayName: string; branch: string; workspaceId?: string },
   terminalPaths: string[],
 ): WsPick<T> {
+  const byId = ctx.workspaceId ? byWorkspaceId(list, ctx.workspaceId) : null;
+  if (byId) return { kind: 'found', ws: byId };
   const same = list.filter(
     (w) => w.name === ctx.displayName && (w.branch ?? '') === (ctx.branch ?? ''),
   );

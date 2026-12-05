@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pickWorkspace } from '../shared/workspace';
+import { byWorkspaceId, pickWorkspace } from '../shared/workspace';
 
 const ws = (name: string, path: string, branch: string | null = 'develop') => ({
   name,
@@ -45,4 +45,30 @@ test('pickWorkspace: omonimi senza terminali = ambiguo', () => {
 test('pickWorkspace: /ab non è dentro /a', () => {
   const list = [ws('develop', '/a'), ws('develop', '/ab')];
   assert.deepEqual(pickWorkspace(list, ctx, ['/ab/x']), { kind: 'found', ws: list[1] });
+});
+
+test('pickWorkspace: workspaceId resolves same name and branch', () => {
+  const list = [
+    { id: 'r1::/a/main', ...ws('main', '/a/main', 'main') },
+    { id: 'r2::/b/main', ...ws('main', '/b/main', 'main') },
+  ];
+  const c = { displayName: 'main', branch: 'main', workspaceId: 'r2::/b/main' };
+  assert.deepEqual(pickWorkspace(list, c, []), { kind: 'found', ws: list[1] });
+});
+
+test('byWorkspaceId: exact id, then the path after ::', () => {
+  const list = [
+    { id: 'x', ...ws('main', '/a/main', 'main') },
+    { id: 'y', ...ws('main', '/b/main', 'main') },
+  ];
+  assert.equal(byWorkspaceId(list, 'y'), list[1]);
+  assert.equal(byWorkspaceId(list, 'repo::/a/main'), list[0]);
+  assert.equal(byWorkspaceId(list, 'folder:abc'), null);
+  assert.equal(byWorkspaceId(list, 'repo::/c'), null);
+});
+
+test('pickWorkspace: unknown workspaceId falls back to name and branch', () => {
+  const list = [ws('develop', '/a/x')];
+  const c = { ...ctx, workspaceId: 'folder:zzz' };
+  assert.deepEqual(pickWorkspace(list, c, []), { kind: 'found', ws: list[0] });
 });
