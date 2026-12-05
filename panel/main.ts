@@ -702,7 +702,9 @@ function viewRepos(): HTMLElement {
         ? t('noTrustedDirs')
         : S.blocked === 'root-untrusted'
           ? t('rootUntrusted', { root: S.root })
-          : t('noRepos'),
+          : !S.root && S.source === 'ambiguous'
+            ? t('sourceAmbiguous')
+            : t('noRepos'),
     );
   return h('div', { class: 'list' }, ...shown.map(repoRow));
 }
