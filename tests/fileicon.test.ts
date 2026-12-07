@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileIconName, folderIconName } from '../shared/fileicon';
-import { DARK, LIGHT, SVG } from '../shared/fileicons.gen';
+import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 
 test('fileIconName: an exact file name wins over its extension', () => {
   assert.equal(fileIconName(DARK, 'package.json'), 'nodejs');
