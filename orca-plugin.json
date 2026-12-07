@@ -1,7 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "git-overview",
-  "name": "Multi-Repo Git Overview (dev: feat/auto-trust)",
+  "name": "Multi-Repo Git Overview",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
@@ -28,8 +28,8 @@
     "panels": [
       {
         "id": "overview",
-        "title": "Git Overview (dev: feat/auto-trust)",
-        "icon": "hammer",
+        "title": "Git Overview",
+        "icon": "layers",
         "entry": "panel/main.ts"
       }
     ],
@@ -97,8 +97,8 @@
     "statusBarItems": [
       {
         "id": "summary",
-        "text": "Git Overview (dev)",
-        "icon": "hammer"
+        "text": "Git Overview",
+        "icon": "layers"
       }
     ]
   },
