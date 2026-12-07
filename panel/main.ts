@@ -1,7 +1,7 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
 import { explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
 import { fileIconName, folderIconName } from '../shared/fileicon';
-import { DARK, LIGHT, SVG } from '../shared/fileicons.gen';
+import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
 import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';

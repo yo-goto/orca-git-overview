@@ -3,7 +3,7 @@ Git Overview bundles the following third-party material.
 Material Icon Theme for Orca
 ============================
 
-shared/fileicons.gen.ts holds the file and folder icons and the file name, extension and folder
+shared/fileicon-data.ts holds the file and folder icons and the file name, extension and folder
 tables of Material Icon Theme for Orca (stablyai.orca-material-icons) 1.2.0,
 https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons
 (commit 3c4c56d4581f01b40e49140a3374020259d2cbc9).
