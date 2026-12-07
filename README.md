@@ -166,6 +166,15 @@ pnpm run lint               # Oxlint with type-aware rules
 pnpm run format             # Oxfmt (format:check only reports)
 ```
 
+`shared/fileicons.gen.ts` is generated. To update the icons, run the generator on a checkout of
+`plugins/material-icons` from [stablyai/orca-plugins](https://github.com/stablyai/orca-plugins), passing the commit:
+
+```sh
+node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons shared/fileicons.gen.ts <commit>
+```
+
+It fails if an SVG contains scripts, event handlers or external references.
+
 ## Known limitations
 
 - Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout` or `fileIcons`.
