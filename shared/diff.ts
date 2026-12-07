@@ -86,9 +86,7 @@ header.dh b { font-weight:600 } header.dh span { opacity:.7 }
 .add-n { color:#3fb950 } .del-n { color:#f85149 }
 table { width:100%; border-collapse:collapse; table-layout:fixed }
 td { vertical-align:top; padding:0 6px; white-space:pre-wrap; overflow-wrap:anywhere }
-td.n { width:44px; text-align:right; opacity:.5; user-select:none }
-td.t { width:calc(50% - 44px) }
-td.u { width:auto }
+td.n { text-align:right; opacity:.5; user-select:none }
 tr.del td.u { background:rgba(248,81,73,.18) }
 tr.add td.u { background:rgba(63,185,80,.18) }
 td.gap { border-left:1px solid rgba(128,128,128,.3) }
@@ -167,7 +165,14 @@ export function renderDiff(root: HTMLElement, p: DiffPayload, mode: DiffMode = '
   const els = (r: Row): HTMLTableRowElement[] => (mode === 'split' ? [rowEl(r)] : unifiedEls(r));
   const tbody = document.createElement('tbody');
   const table = document.createElement('table');
-  table.append(tbody);
+  const digits = rows.reduce((max, r) => Math.max(max, String(r.oldNo ?? '').length, String(r.newNo ?? '').length), 0);
+  const cols = document.createElement('colgroup');
+  for (const numbered of mode === 'split' ? [true, false, true, false] : [true, true, false]) {
+    const col = document.createElement('col');
+    if (numbered) col.style.width = `calc(${digits}ch + 14px)`;
+    cols.append(col);
+  }
+  table.append(cols, tbody);
   let i = 0;
   while (i < rows.length) {
     if (rows[i].kind !== 'ctx') {
