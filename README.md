@@ -143,10 +143,8 @@ The explicit **Fetch**, **Switch**, **Stage** and **Unstage** actions are differ
 orca plugin validate .
 orca plugin test .          # parsers, layout, validation
 orca plugin dev watch .     # load into Orca with logs
-npm install && npm run typecheck
+npm install && npm run typecheck   # also writes the API typings into .orca/
 ```
-
-`orca plugin types` does not work on Orca 1.4.248, so `types/orca.d.ts` declares the few API pieces used.
 
 ## Known limitations
 

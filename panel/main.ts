@@ -28,18 +28,6 @@ import type {
   SkippedRepo,
 } from '../src/protocol';
 
-declare const orca: {
-  plugin: {
-    request(name: string, input?: unknown, opts?: { timeoutMs?: number }): Promise<any>;
-  };
-  on(event: string, handler: (payload: unknown) => unknown): unknown;
-  settings: { get(key: string): Promise<unknown> };
-  storage: {
-    get(key: string): Promise<unknown>;
-    set(key: string, value: unknown): Promise<void>;
-  };
-};
-
 type Requests = import('orca').PluginRequests;
 type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I }
   ? I
@@ -53,7 +41,15 @@ const req = <K extends keyof Requests>(
   input?: ReqInput<K>,
   timeoutMs?: number,
 ): Promise<ReqOutput<K>> =>
-  orca.plugin.request(name, input, timeoutMs ? { timeoutMs } : undefined);
+  (
+    orca.plugin as {
+      request(
+        name: string,
+        input?: unknown,
+        opts?: { timeoutMs?: number },
+      ): Promise<any>;
+    }
+  ).request(name, input, timeoutMs ? { timeoutMs } : undefined);
 
 // Lingua e traduttore: si impostano all'avvio dal setting `language`.
 let lang: Lang = 'en';
