@@ -9,8 +9,8 @@
     "test": "orca plugin test .",
     "validate": "orca plugin validate .",
     "lint": "oxlint --type-aware --deny-warnings",
-    "format": "oxfmt src shared panel editor tests",
-    "format:check": "oxfmt --check src shared panel editor tests"
+    "format": "oxfmt src shared panel editor tests tools",
+    "format:check": "oxfmt --check src shared panel editor tests tools"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
