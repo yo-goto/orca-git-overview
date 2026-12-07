@@ -85,6 +85,7 @@ const S = {
   graph: null as null | GraphState,
   graphRemotes: true,
   fileView: 'tree' as 'flat' | 'tree',
+  changesLayout: 'vscode' as ChangesLayout,
   hist: null as null | {
     file: string;
     commits: FileCommit[];
@@ -560,12 +561,22 @@ function repoPills(r: RepoStatus): HTMLElement[] {
   return out;
 }
 
-const GROUPS: { group: FileGroup; title: Key }[] = [
-  { group: 'conflict', title: 'groupConflicts' },
-  { group: 'staged', title: 'groupStaged' },
-  { group: 'unstaged', title: 'groupChanges' },
-  { group: 'untracked', title: 'groupUntracked' },
-];
+type ChangesLayout = 'split' | 'vscode';
+type ChangeSection = { key: string; title: Key; groups: FileGroup[] };
+
+const SECTIONS: Record<ChangesLayout, ChangeSection[]> = {
+  split: [
+    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
+    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
+    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged'] },
+    { key: 'untracked', title: 'groupUntracked', groups: ['untracked'] },
+  ],
+  vscode: [
+    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
+    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
+    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged', 'untracked'] },
+  ],
+};
 
 /** Sezione richiudibile; `S.closed` ricorda le scelte dell'utente tra un render e l'altro. */
 function section(
@@ -862,16 +873,17 @@ function viewChanges(repo: RepoStatus): HTMLElement {
   else if (S.files.length === 0) root.append(h('div', { class: 'muted' }, t('noChanges')));
   else
     root.append(h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: S.files.length })), fileViewToggle()));
-  for (const { group, title } of GROUPS) {
-    const items = S.files.filter((f) => f.group === group);
+  for (const { key, title, groups } of SECTIONS[S.changesLayout]) {
+    const items = S.files.filter((f) => groups.includes(f.group));
     if (items.length === 0) continue;
+    if (groups.length > 1) items.sort((a, b) => a.path.localeCompare(b.path));
     root.append(
       section(
-        'g:' + group,
+        'g:' + key,
         t(title),
         fileList(
           items,
-          `${repo.path}:${group}`,
+          `${repo.path}:${key}`,
           isSelFile,
           (f) => showDiff(repo, f),
           (f) => fileActions(repo, f),
@@ -1628,6 +1640,7 @@ void (async () => {
   S.graphRemotes = (await orca.storage.get('graphRemotes')) !== false;
   S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
   lang = resolveLang(await orca.settings.get('language'), navigator.language);
+  S.changesLayout = (await orca.settings.get('changesLayout')) === 'split' ? 'split' : 'vscode';
   t = makeT(lang);
   const pr = await orca.storage.get('paneR');
   if (typeof pr === 'number' && pr >= 0.1 && pr <= 0.9) S.paneR = pr;
