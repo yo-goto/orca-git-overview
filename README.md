@@ -79,7 +79,7 @@ publisher (`yo-goto`) and the source repository, with the exact command to re-ru
 for approval again.
 
 After installing, the repository at the active workspace folder is scanned right away. Other
-repositories are listed as *outside the trusted folders*: press **Trust** next to one, or **Trust <folder>** to trust
+repositories are listed as *not trusted yet*: press **Trust** next to one, or **Trust <folder>** to trust
 the whole workspace folder, or set **Trusted folders** in the plugin settings (see [Settings](#settings)).
 
 ## How repositories are found

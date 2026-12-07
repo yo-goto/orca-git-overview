@@ -787,7 +787,9 @@ function viewRepos(): HTMLElement {
           ? t('rootUntrusted', { root: S.root })
           : !S.root && S.source === 'ambiguous'
             ? t('sourceAmbiguous')
-            : t('noRepos'),
+            : S.skipped.some((r) => r.reason === 'outside-trusted')
+              ? t('noTrustedRepos')
+              : t('noRepos'),
       S.blocked &&
         S.root &&
         h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
