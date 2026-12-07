@@ -80,6 +80,7 @@ const en = {
   tabChanges: 'Changes',
   tabBranches: 'Branches',
   tabGraph: 'Graph',
+  tabExplorer: 'Explorer',
   // modifiche
   groupConflicts: 'Conflicts',
   groupStaged: 'Staged',
@@ -117,6 +118,7 @@ const en = {
   historyErr: 'History: {msg}',
   first200: 'Showing the first 200 commits',
   filesCapped: 'Showing the first {n} of {total} changed files',
+  treeCapped: 'Showing the first {n} of {total} files',
   // branch
   current: 'current',
   switchTo: 'Switch to {name}?',
@@ -220,6 +222,7 @@ const it: Record<Key, string> = {
   tabChanges: 'Modifiche',
   tabBranches: 'Branch',
   tabGraph: 'Grafo',
+  tabExplorer: 'Esplora',
   groupConflicts: 'Conflitti',
   groupStaged: 'Staged',
   groupChanges: 'Modifiche',
@@ -255,6 +258,7 @@ const it: Record<Key, string> = {
   historyErr: 'Storico: {msg}',
   first200: 'Mostrati i primi 200 commit',
   filesCapped: 'Mostrati i primi {n} file modificati su {total}',
+  treeCapped: 'Mostrati i primi {n} file su {total}',
   current: 'corrente',
   switchTo: 'Passare a {name}?',
   localBranches: 'Locali',
