@@ -158,7 +158,7 @@ export function layoutGraph(
       paths.push({ d: `M${xa},${ya}C${xa},${ya + bend} ${xb},${yb - bend} ${xb},${yb}`, colour: s.colour, committed: s.committed })
     }
   }
-  for (const key of [...runs.keys()]) closeRun(key)
+  for (const key of runs.keys()) closeRun(key)
 
   return { paths, nodes, width: 2 * grid.offsetX + maxLane * grid.x, height: commits.length * grid.y }
 }

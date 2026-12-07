@@ -1,5 +1,3 @@
-export {};
-
 export interface RepoStatus {
   name: string;
   path: string;

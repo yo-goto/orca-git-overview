@@ -176,7 +176,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
     else if (k.startsWith('on') && typeof v === 'function')
       el.addEventListener(k.slice(2), v as EventListener);
     else if (v === true) el.setAttribute(k, '');
-    else if (v !== false && v != null) el.setAttribute(k, String(v));
+    else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
   // Righe e voci cliccabili (div/span): focus da tastiera e attivazione con Invio/Spazio.
   if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {

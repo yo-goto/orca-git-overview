@@ -36,7 +36,6 @@ import { pickWorkspace, type WsPick } from '../shared/workspace';
 import type {
   Branch,
   ChangedFile,
-  FetchResult,
   FileCommit,
   FileEntry,
   FileGroup,
@@ -432,7 +431,8 @@ export type Discovery = {
 async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   const trusted = await trustedRoots(orca);
   const autoDepth = parseAutoTrust(await orca.settings.get('autoTrustWorkspace'));
-  let root = String((await orca.settings.get('rootDir')) ?? '');
+  const rootDir = await orca.settings.get('rootDir');
+  let root = typeof rootDir === 'string' ? rootDir : '';
   let source = 'setting';
   const depth = clampDepth(await orca.settings.get('scanDepth'));
   try {
@@ -1077,7 +1077,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       const dir = await trustTarget(path);
       if (!insideAny(dir, await trustedRoots(orca))) {
-        const raw = String((await orca.settings.get('trustedDirs')) ?? '');
+        const dirs = await orca.settings.get('trustedDirs');
+        const raw = typeof dirs === 'string' ? dirs : '';
         await orca.settings.set('trustedDirs', appendTrustedDir(raw, dir, delimiter));
       }
       return {};
