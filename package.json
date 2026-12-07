@@ -13,10 +13,12 @@
     "format:check": "oxfmt --check src shared panel editor tests tools"
   },
   "devDependencies": {
+    "@pierre/diffs": "1.7.2",
     "@types/node": "^24.19.4",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
+    "rolldown": "1.4.0",
     "typescript": "^7.0.2"
   },
   "packageManager": "pnpm@12.24.0"
