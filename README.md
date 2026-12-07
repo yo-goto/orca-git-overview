@@ -43,6 +43,7 @@ and unstage single files and commit what is staged, but it does not discard anyt
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
+- **Explorer**: every file of the repository as a tree (tracked and untracked, ignored files left out). Changed, added, deleted, untracked and conflicted files have the status colors and letters of the Changes tab, and a folder takes the color of the strongest change inside it. Staged deletions are still listed. Folders start collapsed. Clicking a file opens it; clicking a deleted file opens its diff.
 
 Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage** and **Commit** actions.
 
@@ -169,6 +170,7 @@ pnpm run format             # Oxfmt (format:check only reports)
 - Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout`.
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
+- The Explorer tab lists at most 5000 files, and colors only the first 2000 changed files (the Changes tab limit).
 - Hidden repositories are left out of the panel only: the status bar item still counts them.
 - Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
 
