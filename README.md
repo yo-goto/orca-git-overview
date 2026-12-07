@@ -131,6 +131,7 @@ trusted, nested repositories included.
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
+| `changesLayout` | Sections of the Changes tab: `vscode` (default, Staged and Changes, with untracked files under Changes as in VS Code) or `split` (Staged, Changes and Untracked). |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
 ## Security notes
@@ -164,7 +165,7 @@ pnpm run format             # Oxfmt (format:check only reports)
 
 ## Known limitations
 
-- Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload.
+- Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout`.
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
 - Hidden repositories are left out of the panel only: the status bar item still counts them.
