@@ -1,79 +1,79 @@
 // Parser unified-diff e renderer affiancato/unificato, condivisi dall'editor .gitdiff e dal pannello.
 export interface DiffPayload {
-  title: string
-  file: string
-  diff: string
+  title: string;
+  file: string;
+  diff: string;
   /** Il worker ha tagliato il diff al limite (400 KB): va detto all'utente. */
-  truncated?: boolean
+  truncated?: boolean;
   /** Lingua dei testi dell'editor (l'editor isolato non legge i setting). */
-  lang?: Lang
+  lang?: Lang;
 }
-import { makeT, type Lang } from './i18n'
+import { makeT, type Lang } from './i18n';
 
-export type DiffMode = 'split' | 'unified'
+export type DiffMode = 'split' | 'unified';
 
-type Kind = 'ctx' | 'del' | 'add' | 'mod'
+type Kind = 'ctx' | 'del' | 'add' | 'mod';
 export interface Row {
-  kind: Kind
-  oldNo: number | null
-  oldText: string
-  newNo: number | null
-  newText: string
+  kind: Kind;
+  oldNo: number | null;
+  oldText: string;
+  newNo: number | null;
+  newText: string;
 }
 
-const FOLD_MIN = 14
-const FOLD_KEEP = 3
+const FOLD_MIN = 14;
+const FOLD_KEEP = 3;
 
 export function parseUnified(diff: string): { rows: Row[]; binary: boolean; added: number; deleted: number } {
-  const rows: Row[] = []
-  let oldNo = 0
-  let newNo = 0
-  let dels: string[] = []
-  let adds: string[] = []
-  let added = 0
-  let deleted = 0
-  let inHunk = false
+  const rows: Row[] = [];
+  let oldNo = 0;
+  let newNo = 0;
+  let dels: string[] = [];
+  let adds: string[] = [];
+  let added = 0;
+  let deleted = 0;
+  let inHunk = false;
   const flush = () => {
-    const n = Math.max(dels.length, adds.length)
+    const n = Math.max(dels.length, adds.length);
     for (let i = 0; i < n; i++) {
-      const d = i < dels.length
-      const a = i < adds.length
+      const d = i < dels.length;
+      const a = i < adds.length;
       rows.push({
         kind: d && a ? 'mod' : d ? 'del' : 'add',
         oldNo: d ? oldNo++ : null,
         oldText: d ? dels[i] : '',
         newNo: a ? newNo++ : null,
-        newText: a ? adds[i] : ''
-      })
+        newText: a ? adds[i] : '',
+      });
     }
-    deleted += dels.length
-    added += adds.length
-    dels = []
-    adds = []
-  }
+    deleted += dels.length;
+    added += adds.length;
+    dels = [];
+    adds = [];
+  };
   if (/^Binary files .* differ$/m.test(diff) || /^GIT binary patch/m.test(diff)) {
-    return { rows, binary: true, added, deleted }
+    return { rows, binary: true, added, deleted };
   }
   for (const line of diff.split('\n')) {
-    const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
+    const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
     if (h) {
-      flush()
-      oldNo = Number(h[1])
-      newNo = Number(h[2])
-      inHunk = true
-      continue
+      flush();
+      oldNo = Number(h[1]);
+      newNo = Number(h[2]);
+      inHunk = true;
+      continue;
     }
-    if (!inHunk) continue
-    const c = line[0]
-    if (c === '-') dels.push(line.slice(1))
-    else if (c === '+') adds.push(line.slice(1))
+    if (!inHunk) continue;
+    const c = line[0];
+    if (c === '-') dels.push(line.slice(1));
+    else if (c === '+') adds.push(line.slice(1));
     else if (c === ' ') {
-      flush()
-      rows.push({ kind: 'ctx', oldNo: oldNo++, oldText: line.slice(1), newNo: newNo++, newText: line.slice(1) })
+      flush();
+      rows.push({ kind: 'ctx', oldNo: oldNo++, oldText: line.slice(1), newNo: newNo++, newText: line.slice(1) });
     }
   }
-  flush()
-  return { rows, binary: false, added, deleted }
+  flush();
+  return { rows, binary: false, added, deleted };
 }
 
 export const DIFF_CSS = `
@@ -99,104 +99,103 @@ tr.fold td { text-align:center; padding:2px; cursor:pointer; opacity:.7; backgro
 tr.fold:hover td { opacity:1 }
 .msg { padding:16px; opacity:.7 }
 .msg.warn { opacity:1; padding:8px 16px; background:rgba(210,153,34,.2) }
-`
+`;
 
 function cell(cls: string, text: string): HTMLTableCellElement {
-  const td = document.createElement('td')
-  td.className = cls
-  td.textContent = text
-  return td
+  const td = document.createElement('td');
+  td.className = cls;
+  td.textContent = text;
+  return td;
 }
 
 function unifiedEls(r: Row): HTMLTableRowElement[] {
   const mk = (cls: string, no1: number | null, no2: number | null, sign: string, text: string) => {
-    const tr = document.createElement('tr')
-    tr.className = cls
+    const tr = document.createElement('tr');
+    tr.className = cls;
     tr.append(
       cell('n', no1 === null ? '' : String(no1)),
       cell('n nw gap', no2 === null ? '' : String(no2)),
-      cell('t u', sign + text)
-    )
-    return tr
-  }
-  if (r.kind === 'ctx') return [mk('ctx', r.oldNo, r.newNo, ' ', r.oldText)]
-  const out: HTMLTableRowElement[] = []
-  if (r.kind === 'del' || r.kind === 'mod') out.push(mk('del', r.oldNo, null, '-', r.oldText))
-  if (r.kind === 'add' || r.kind === 'mod') out.push(mk('add', null, r.newNo, '+', r.newText))
-  return out
+      cell('t u', sign + text),
+    );
+    return tr;
+  };
+  if (r.kind === 'ctx') return [mk('ctx', r.oldNo, r.newNo, ' ', r.oldText)];
+  const out: HTMLTableRowElement[] = [];
+  if (r.kind === 'del' || r.kind === 'mod') out.push(mk('del', r.oldNo, null, '-', r.oldText));
+  if (r.kind === 'add' || r.kind === 'mod') out.push(mk('add', null, r.newNo, '+', r.newText));
+  return out;
 }
 
 function rowEl(r: Row): HTMLTableRowElement {
-  const tr = document.createElement('tr')
-  tr.className = r.kind
+  const tr = document.createElement('tr');
+  tr.className = r.kind;
   tr.append(
     cell('n o', r.oldNo === null ? '' : String(r.oldNo)),
     cell('t o', r.oldText),
     cell('n nw gap', r.newNo === null ? '' : String(r.newNo)),
-    cell('t nw', r.newText)
-  )
-  return tr
+    cell('t nw', r.newText),
+  );
+  return tr;
 }
 
 export function renderDiff(root: HTMLElement, p: DiffPayload, mode: DiffMode = 'split'): void {
-  root.replaceChildren()
-  const t = makeT(p.lang ?? 'en')
-  const { rows, binary, added, deleted } = parseUnified(p.diff)
-  const head = document.createElement('header')
-  head.className = 'dh'
-  head.innerHTML = '<b></b><span></span><span class="add-n"></span><span class="del-n"></span>'
-  const [b, s, a, d] = Array.from(head.children) as HTMLElement[]
-  b.textContent = p.file
-  s.textContent = p.title
-  a.textContent = `+${added}`
-  d.textContent = `-${deleted}`
-  root.append(head)
+  root.replaceChildren();
+  const t = makeT(p.lang ?? 'en');
+  const { rows, binary, added, deleted } = parseUnified(p.diff);
+  const head = document.createElement('header');
+  head.className = 'dh';
+  head.innerHTML = '<b></b><span></span><span class="add-n"></span><span class="del-n"></span>';
+  const [b, s, a, d] = Array.from(head.children) as HTMLElement[];
+  b.textContent = p.file;
+  s.textContent = p.title;
+  a.textContent = `+${added}`;
+  d.textContent = `-${deleted}`;
+  root.append(head);
   if (p.truncated) {
-    const w = document.createElement('div')
-    w.className = 'msg warn'
-    w.textContent = t('diffTruncated')
-    root.append(w)
+    const w = document.createElement('div');
+    w.className = 'msg warn';
+    w.textContent = t('diffTruncated');
+    root.append(w);
   }
   if (binary || rows.length === 0) {
-    const m = document.createElement('div')
-    m.className = 'msg'
-    m.textContent = binary ? t('diffBinary') : t('diffNone')
-    root.append(m)
-    return
+    const m = document.createElement('div');
+    m.className = 'msg';
+    m.textContent = binary ? t('diffBinary') : t('diffNone');
+    root.append(m);
+    return;
   }
-  const els = (r: Row): HTMLTableRowElement[] => (mode === 'split' ? [rowEl(r)] : unifiedEls(r))
-  const tbody = document.createElement('tbody')
-  const table = document.createElement('table')
-  table.append(tbody)
-  let i = 0
+  const els = (r: Row): HTMLTableRowElement[] => (mode === 'split' ? [rowEl(r)] : unifiedEls(r));
+  const tbody = document.createElement('tbody');
+  const table = document.createElement('table');
+  table.append(tbody);
+  let i = 0;
   while (i < rows.length) {
     if (rows[i].kind !== 'ctx') {
-      tbody.append(...els(rows[i++]))
-      continue
+      tbody.append(...els(rows[i++]));
+      continue;
     }
-    let j = i
-    while (j < rows.length && rows[j].kind === 'ctx') j++
-    const run = rows.slice(i, j)
-    const atStart = i === 0
-    const atEnd = j === rows.length
+    let j = i;
+    while (j < rows.length && rows[j].kind === 'ctx') j++;
+    const run = rows.slice(i, j);
+    const atStart = i === 0;
+    const atEnd = j === rows.length;
     if (run.length < FOLD_MIN) {
-      run.forEach((r) => tbody.append(...els(r)))
+      run.forEach((r) => tbody.append(...els(r)));
     } else {
-      const head = atStart ? 0 : FOLD_KEEP
-      const tail = atEnd ? 0 : FOLD_KEEP
-      run.slice(0, head).forEach((r) => tbody.append(...els(r)))
-      const hidden = run.slice(head, run.length - tail)
-      const fold = document.createElement('tr')
-      fold.className = 'fold'
-      const td = cell('', t('diffFold', { n: hidden.length }))
-      td.colSpan = mode === 'split' ? 4 : 3
-      fold.append(td)
-      fold.addEventListener('click', () => fold.replaceWith(...hidden.flatMap(els)))
-      tbody.append(fold)
-      run.slice(run.length - tail).forEach((r) => tbody.append(...els(r)))
+      const head = atStart ? 0 : FOLD_KEEP;
+      const tail = atEnd ? 0 : FOLD_KEEP;
+      run.slice(0, head).forEach((r) => tbody.append(...els(r)));
+      const hidden = run.slice(head, run.length - tail);
+      const fold = document.createElement('tr');
+      fold.className = 'fold';
+      const td = cell('', t('diffFold', { n: hidden.length }));
+      td.colSpan = mode === 'split' ? 4 : 3;
+      fold.append(td);
+      fold.addEventListener('click', () => fold.replaceWith(...hidden.flatMap(els)));
+      tbody.append(fold);
+      run.slice(run.length - tail).forEach((r) => tbody.append(...els(r)));
     }
-    i = j
+    i = j;
   }
-  root.append(table)
+  root.append(table);
 }
-

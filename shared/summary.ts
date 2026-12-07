@@ -2,8 +2,7 @@
 import type { FetchResult, RepoStatus } from '../src/protocol';
 import type { Translate } from './i18n';
 
-export const dirtyCount = (r: RepoStatus): number =>
-  r.staged + r.unstaged + r.untracked + r.conflicts;
+export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;
 
 export interface Summary {
   total: number;
@@ -22,13 +21,8 @@ export interface Summary {
 }
 
 /** Repo leggibili raggruppati per branch (HEAD staccato in un gruppo a sé), il più numeroso prima. */
-export function branchGroups(
-  repos: RepoStatus[],
-): { branch: string; detached: boolean; repos: string[] }[] {
-  const groups = new Map<
-    string,
-    { branch: string; detached: boolean; repos: string[] }
-  >();
+export function branchGroups(repos: RepoStatus[]): { branch: string; detached: boolean; repos: string[] }[] {
+  const groups = new Map<string, { branch: string; detached: boolean; repos: string[] }>();
   for (const r of repos) {
     if (r.error) continue;
     const key = r.detached ? '\0detached' : r.branch;
@@ -36,17 +30,11 @@ export function branchGroups(
     g.repos.push(r.name);
     groups.set(key, g);
   }
-  return [...groups.values()].sort(
-    (a, b) => b.repos.length - a.repos.length || a.branch.localeCompare(b.branch),
-  );
+  return [...groups.values()].sort((a, b) => b.repos.length - a.repos.length || a.branch.localeCompare(b.branch));
 }
 
 /** Testo multilinea con l'esito del fetch di ogni repo: intestazione + una riga per repo. */
-export function fetchReport(
-  results: FetchResult[],
-  tookMs: number,
-  t: Translate,
-): string {
+export function fetchReport(results: FetchResult[], tookMs: number, t: Translate): string {
   const failed = results.filter((r) => r.error);
   const head = failed.length
     ? t('fetchFailed', { n: failed.length, total: results.length })

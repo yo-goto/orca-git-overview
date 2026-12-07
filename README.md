@@ -157,7 +157,9 @@ The explicit **Fetch**, **Switch**, **Stage** and **Unstage** actions are differ
 orca plugin validate .
 orca plugin test .          # parsers, layout, validation
 orca plugin dev watch .     # load into Orca with logs
-npm install && npm run typecheck   # also writes the API typings into .orca/
+pnpm install && pnpm run typecheck # also writes the API typings into .orca/
+pnpm run lint               # Oxlint with type-aware rules
+pnpm run format             # Oxfmt (format:check only reports)
 ```
 
 ## Known limitations

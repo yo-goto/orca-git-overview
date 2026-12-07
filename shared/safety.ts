@@ -1,12 +1,10 @@
-
 export function isInside(child: string, parent: string): boolean {
   const p = parent.replace(/[\\/]+$/, '');
   if (p === '') return child.startsWith('/');
   return child === p || child.startsWith(p + '/') || child.startsWith(p + '\\');
 }
 
-export const insideAny = (child: string, parents: string[]): boolean =>
-  parents.some((p) => isInside(child, p));
+export const insideAny = (child: string, parents: string[]): boolean => parents.some((p) => isInside(child, p));
 
 export function parseTrustedDirs(raw: unknown, delimiter: string, home: string): string[] {
   if (typeof raw !== 'string') return [];
@@ -61,11 +59,7 @@ export function parseConfigZ(out: string): ConfigEntry[] {
     const scope = tok[i];
     const kv = tok[i + 1];
     const nl = kv.indexOf('\n');
-    res.push(
-      nl < 0
-        ? { scope, key: kv, value: null }
-        : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) },
-    );
+    res.push(nl < 0 ? { scope, key: kv, value: null } : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) });
   }
   return res;
 }

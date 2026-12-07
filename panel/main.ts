@@ -1,20 +1,7 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
 import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
-import {
-  dateLocale,
-  makeT,
-  resolveLang,
-  type Key,
-  type Lang,
-  type Translate,
-} from '../shared/i18n';
-import {
-  byDirtyThenName,
-  groupRepos,
-  leafName,
-  repoTree,
-  type RepoGroup,
-} from '../shared/repotree';
+import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
+import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
 import { branchGroups, dirtyCount, fetchReport, summarize } from '../shared/summary';
 import type {
   Branch,
@@ -29,25 +16,13 @@ import type {
 } from '../src/protocol';
 
 type Requests = import('orca').PluginRequests;
-type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I }
-  ? I
-  : void;
-type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O }
-  ? O
-  : never;
+type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
+type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 
-const req = <K extends keyof Requests>(
-  name: K,
-  input?: ReqInput<K>,
-  timeoutMs?: number,
-): Promise<ReqOutput<K>> =>
+const req = <K extends keyof Requests>(name: K, input?: ReqInput<K>, timeoutMs?: number): Promise<ReqOutput<K>> =>
   (
     orca.plugin as {
-      request(
-        name: string,
-        input?: unknown,
-        opts?: { timeoutMs?: number },
-      ): Promise<any>;
+      request(name: string, input?: unknown, opts?: { timeoutMs?: number }): Promise<any>;
     }
   ).request(name, input, timeoutMs ? { timeoutMs } : undefined);
 
@@ -152,19 +127,11 @@ const sourceLabel = (s: string): string =>
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
 const groupName = (): string => S.root.split(/[\\/]/).filter(Boolean).pop() ?? S.root;
 const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
-const selectedRepo = (): RepoStatus | null =>
-  S.repos.find((r) => r.path === S.selected) ?? null;
+const selectedRepo = (): RepoStatus | null => S.repos.find((r) => r.path === S.selected) ?? null;
 
 // ---- DOM helper
 type Child = Node | string | null | false | undefined;
-const NATIVE_INTERACTIVE = new Set([
-  'button',
-  'a',
-  'input',
-  'select',
-  'textarea',
-  'summary',
-]);
+const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Record<string, unknown> = {},
@@ -173,10 +140,9 @@ function h<K extends keyof HTMLElementTagNameMap>(
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') el.className = String(v);
-    else if (k.startsWith('on') && typeof v === 'function')
-      el.addEventListener(k.slice(2), v as EventListener);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v as EventListener);
     else if (v === true) el.setAttribute(k, '');
-    else if (v !== false && v != null) el.setAttribute(k, String(v));
+    else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
   // Righe e voci cliccabili (div/span): focus da tastiera e attivazione con Invio/Spazio.
   if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
@@ -201,8 +167,7 @@ const btn = (label: string, onclick: () => void, cls = '', title?: string) =>
 const ICONS = {
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
-  external:
-    'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+  external: 'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   tree: 'M3 3h6v5H3zM6 8v10M6 12h7M6 18h7M15 10h6v4h-6zM15 16h6v4h-6z',
   close: 'M18 6L6 18M6 6l12 12',
@@ -212,17 +177,11 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
-  eyeOff:
-    'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
+  eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
 } as const;
 
 /** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
-function iconBtn(
-  name: keyof typeof ICONS,
-  title: string,
-  onclick: () => void,
-  active = false,
-): HTMLElement {
+function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
   const b = h('button', {
     class: 'btn ico-btn' + (active ? ' primary' : ''),
     title,
@@ -305,12 +264,7 @@ async function loadFiles(path: string): Promise<void> {
       S.files = a.files;
       S.filesTotal = a.total;
       // il file selezionato non c'è più
-      if (
-        S.selFile &&
-        !a.files.some(
-          (f: ChangedFile) => f.path === S.selFile!.path && f.group === S.selFile!.group,
-        )
-      )
+      if (S.selFile && !a.files.some((f: ChangedFile) => f.path === S.selFile!.path && f.group === S.selFile!.group))
         S.selFile = null;
     }
   } catch (e) {
@@ -349,11 +303,7 @@ async function select(path: string): Promise<void> {
 }
 
 /** Carica (o ricarica) il grafo; `limit` commit dalla cima. Mantiene la selezione se il commit c'è ancora. */
-async function loadGraph(
-  path: string,
-  limit = GRAPH_PAGE,
-  branch = S.graph?.branch ?? '',
-): Promise<void> {
+async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.branch ?? ''): Promise<void> {
   // Un solo oggetto per repo: le risposte in volo di selectCommit confrontano l'identità di S.graph.
   const G: GraphState = S.graph ?? {
     commits: [],
@@ -491,11 +441,7 @@ async function call<K extends keyof Requests>(
   }
 }
 
-async function openDiff(
-  repo: RepoStatus,
-  f: ChangedFile,
-  engine: 'native' | 'plugin',
-): Promise<void> {
+async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> {
   const r = await call(t('lblDiff'), 'file.diff.open', {
     path: repo.path,
     file: f.path,
@@ -599,15 +545,7 @@ async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
 // ---- viste
 type RepoState = 'err' | 'danger' | 'warn' | 'info' | 'ok';
 const repoState = (r: RepoStatus): RepoState =>
-  r.error
-    ? 'err'
-    : r.conflicts
-      ? 'danger'
-      : dirtyCount(r)
-        ? 'warn'
-        : r.behind
-          ? 'info'
-          : 'ok';
+  r.error ? 'err' : r.conflicts ? 'danger' : dirtyCount(r) ? 'warn' : r.behind ? 'info' : 'ok';
 
 const pill = (label: string, cls: string, title: string): HTMLElement =>
   h('span', { class: `pill ${cls}`, title }, label);
@@ -708,8 +646,7 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
   return h(
     'div',
     {
-      class:
-        'item repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
+      class: 'item repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
       onclick: () => void select(r.path),
     },
     h(
@@ -723,11 +660,7 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
     r.error
-      ? h(
-          'div',
-          { class: 'desc err-text' },
-          t('errorPrefix', { msg: r.error.split('\n')[0] }),
-        )
+      ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] }))
       : h(
           'div',
           { class: 'desc frow' },
@@ -752,17 +685,10 @@ function repoGroupNodes(g: RepoGroup): Node[] {
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
     const vars = { n: paths.length, group: sub.path };
     out.push(
-      dirSection(
-        'r:' + sub.path,
-        sub.name,
-        h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
-        true,
-        all.length,
-        [
-          dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
-          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
-        ],
-      ),
+      dirSection('r:' + sub.path, sub.name, h('div', { class: 'tree' }, ...repoGroupNodes(sub)), true, all.length, [
+        dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
+        hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
+      ]),
     );
   }
   out.push(...g.repos.map((r) => repoRow(r, true)));
@@ -786,16 +712,12 @@ function viewRepos(): HTMLElement {
             : S.skipped.some((r) => r.reason === 'outside-trusted')
               ? t('noTrustedRepos')
               : t('noRepos'),
-      S.blocked &&
-        S.root &&
-        h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
+      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
     );
   return h(
     'div',
     { class: 'list repos' },
-    ...(S.repoView === 'tree'
-      ? repoGroupNodes(repoTree(shown))
-      : shown.map((r) => repoRow(r))),
+    ...(S.repoView === 'tree' ? repoGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
   );
 }
 
@@ -810,22 +732,12 @@ function viewSummary(): HTMLElement {
   const repos = activeRepos();
   const s = summarize(repos);
   const chips: HTMLElement[] = [
-    h(
-      'span',
-      { class: 'chip' },
-      s.total === 1 ? t('sumRepos1') : t('sumRepos', { n: s.total }),
-    ),
+    h('span', { class: 'chip' }, s.total === 1 ? t('sumRepos1') : t('sumRepos', { n: s.total })),
   ];
-  if (s.errors)
-    chips.push(h('span', { class: 'chip c-danger' }, t('sumErrors', { n: s.errors })));
-  if (s.conflicts)
-    chips.push(
-      h('span', { class: 'chip c-danger' }, t('sumConflicts', { n: s.conflicts })),
-    );
-  if (s.dirty)
-    chips.push(h('span', { class: 'chip c-warn' }, t('sumDirty', { n: s.dirty })));
-  if (s.behind)
-    chips.push(h('span', { class: 'chip c-info' }, t('sumBehind', { n: s.behind })));
+  if (s.errors) chips.push(h('span', { class: 'chip c-danger' }, t('sumErrors', { n: s.errors })));
+  if (s.conflicts) chips.push(h('span', { class: 'chip c-danger' }, t('sumConflicts', { n: s.conflicts })));
+  if (s.dirty) chips.push(h('span', { class: 'chip c-warn' }, t('sumDirty', { n: s.dirty })));
+  if (s.behind) chips.push(h('span', { class: 'chip c-info' }, t('sumBehind', { n: s.behind })));
   if (s.ahead) chips.push(h('span', { class: 'chip' }, t('sumAhead', { n: s.ahead })));
   if (s.branches > 1)
     chips.push(
@@ -862,8 +774,7 @@ function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
   void loadHistory(repo.path, f.path);
 }
 
-const isSelFile = (f: ChangedFile): boolean =>
-  !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
+const isSelFile = (f: ChangedFile): boolean => !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
 
 const leafPath = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
@@ -894,8 +805,7 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
   return [
     rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
     rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
-    f.group !== 'untracked' &&
-      rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
+    f.group !== 'untracked' && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
     f.group !== 'conflict' &&
       (f.group === 'staged'
         ? rowBtn('minus', t('tipUnstage'), () => void stageFile(repo, f), 'act-btn')
@@ -935,8 +845,7 @@ function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
             h(
               'div',
               { class: 'desc' },
-              `${c.hash} · ${c.author} · ${fmtDate(c.at)}` +
-                (c.path !== f.path ? ` · ${c.path}` : ''),
+              `${c.hash} · ${c.author} · ${fmtDate(c.at)}` + (c.path !== f.path ? ` · ${c.path}` : ''),
             ),
           ),
         ),
@@ -949,19 +858,10 @@ function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
 
 function viewChanges(repo: RepoStatus): HTMLElement {
   const root = h('div', { class: 'stack' });
-  if (S.filesLoading && S.files.length === 0)
-    root.append(h('div', { class: 'muted' }, t('loading')));
-  else if (S.files.length === 0)
-    root.append(h('div', { class: 'muted' }, t('noChanges')));
+  if (S.filesLoading && S.files.length === 0) root.append(h('div', { class: 'muted' }, t('loading')));
+  else if (S.files.length === 0) root.append(h('div', { class: 'muted' }, t('noChanges')));
   else
-    root.append(
-      h(
-        'div',
-        { class: 'row between' },
-        h('b', {}, t('nFiles', { n: S.files.length })),
-        fileViewToggle(),
-      ),
-    );
+    root.append(h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: S.files.length })), fileViewToggle()));
   for (const { group, title } of GROUPS) {
     const items = S.files.filter((f) => f.group === group);
     if (items.length === 0) continue;
@@ -983,13 +883,7 @@ function viewChanges(repo: RepoStatus): HTMLElement {
     );
   }
   if (S.filesTotal > S.files.length)
-    root.append(
-      h(
-        'div',
-        { class: 'muted' },
-        t('filesCapped', { n: S.files.length, total: S.filesTotal }),
-      ),
-    );
+    root.append(h('div', { class: 'muted' }, t('filesCapped', { n: S.files.length, total: S.filesTotal })));
   return root;
 }
 
@@ -1006,11 +900,7 @@ function branchItem(b: Branch): HTMLElement {
       },
     },
     h('div', { class: 'title' }, b.name),
-    h(
-      'div',
-      { class: 'desc' },
-      [b.current ? t('current') : '', b.track].filter(Boolean).join(' · '),
-    ),
+    h('div', { class: 'desc' }, [b.current ? t('current') : '', b.track].filter(Boolean).join(' · ')),
   );
 }
 
@@ -1021,12 +911,7 @@ function viewBranches(repo: RepoStatus): HTMLElement {
   return h(
     'div',
     { class: 'stack' },
-    S.switchNote &&
-      h(
-        'div',
-        { class: 'note ' + (S.switchNote.ok ? 'ok' : 'err') },
-        S.switchNote.message,
-      ),
+    S.switchNote && h('div', { class: 'note ' + (S.switchNote.ok ? 'ok' : 'err') }, S.switchNote.message),
     tg &&
       h(
         'div',
@@ -1042,13 +927,7 @@ function viewBranches(repo: RepoStatus): HTMLElement {
           }),
         ),
       ),
-    section(
-      'b:local',
-      t('localBranches'),
-      h('div', { class: 'list' }, ...local.map(branchItem)),
-      true,
-      local.length,
-    ),
+    section('b:local', t('localBranches'), h('div', { class: 'list' }, ...local.map(branchItem)), true, local.length),
     section(
       'b:remote',
       t('remoteBranches'),
@@ -1078,11 +957,7 @@ const fmtDate = (ms: number): string => {
 };
 
 function refChip(r: GraphCommit['refs'][number]): HTMLElement {
-  return h(
-    'span',
-    { class: `ref ${r.kind}` + (r.current ? ' cur' : ''), title: r.name },
-    r.name,
-  );
+  return h('span', { class: `ref ${r.kind}` + (r.current ? ' cur' : ''), title: r.name }, r.name);
 }
 
 function viewGraph(repo: RepoStatus): HTMLElement {
@@ -1105,13 +980,10 @@ function viewGraph(repo: RepoStatus): HTMLElement {
           {
             class: 'btn',
             title: t('tipBranchSel'),
-            onchange: (e: Event) =>
-              void loadGraph(repo.path, G.limit, (e.target as HTMLSelectElement).value),
+            onchange: (e: Event) => void loadGraph(repo.path, G.limit, (e.target as HTMLSelectElement).value),
           },
           h('option', { value: '', selected: !G.branch }, t('allBranches')),
-          ...locals.map((b) =>
-            h('option', { value: b.name, selected: G.branch === b.name }, b.name),
-          ),
+          ...locals.map((b) => h('option', { value: b.name, selected: G.branch === b.name }, b.name)),
         ),
         h(
           'label',
@@ -1135,8 +1007,10 @@ function viewGraph(repo: RepoStatus): HTMLElement {
 
   // Righe: opzionale "modifiche non committate" in testa, poi i commit.
   const dirty = dirtyCount(repo) > 0 && !G.branch && G.head !== null;
-  const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] =
-    G.commits.map((c) => ({ hash: c.hash, parents: c.parents }));
+  const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] = G.commits.map((c) => ({
+    hash: c.hash,
+    parents: c.parents,
+  }));
   if (dirty) rows.unshift({ hash: UNCOMMITTED, parents: [G.head!], uncommitted: true });
   // Tutti gli hash: lo stesso numero di commit con la stessa cima può avere una storia diversa (rebase, amend).
   const key = `${G.commits.map((c) => c.hash).join(',')}|${G.head}|${dirty}`;
@@ -1204,18 +1078,9 @@ function viewGraph(repo: RepoStatus): HTMLElement {
   );
   root.append(list);
   if (G.hasMore)
-    root.append(
-      btn(
-        t('loadMore', { n: GRAPH_PAGE }),
-        () => void loadGraph(repo.path, G.limit + GRAPH_PAGE),
-      ),
-    );
+    root.append(btn(t('loadMore', { n: GRAPH_PAGE }), () => void loadGraph(repo.path, G.limit + GRAPH_PAGE)));
   if (G.sel) {
-    const detail = h(
-      'div',
-      { class: 'gdetail', style: `flex:${1 - S.paneR} 1 0` },
-      viewCommitDetail(repo, G),
-    );
+    const detail = h('div', { class: 'gdetail', style: `flex:${1 - S.paneR} 1 0` }, viewCommitDetail(repo, G));
     root.append(splitter(list, detail), detail);
   }
   return root;
@@ -1238,8 +1103,7 @@ function buildTree<T extends FileEntry>(files: T[]): TreeNode<T> {
   for (const f of files) {
     let node = root;
     for (const part of f.path.split('/').slice(0, -1)) {
-      if (!node.dirs.has(part))
-        node.dirs.set(part, { name: part, dirs: new Map(), files: [] });
+      if (!node.dirs.has(part)) node.dirs.set(part, { name: part, dirs: new Map(), files: [] });
       node = node.dirs.get(part)!;
     }
     node.files.push(f);
@@ -1292,9 +1156,7 @@ function fileRow(
   actions: Child[] = [],
 ): HTMLElement {
   const i = f.path.lastIndexOf('/');
-  const desc =
-    (tree ? '' : i >= 0 ? f.path.slice(0, i) : '.') +
-    (f.origPath ? ` ← ${f.origPath}` : '');
+  const desc = (tree ? '' : i >= 0 ? f.path.slice(0, i) : '.') + (f.origPath ? ` ← ${f.origPath}` : '');
   const cls = `st-${f.code === '?' ? 'q' : f.code}`;
   const icon = h('span', { class: `ficon ${cls}` });
   icon.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.file}"/></svg>`;
@@ -1350,9 +1212,7 @@ function fileList<T extends FileEntry>(
   return h(
     'div',
     { class: 'list' },
-    ...(S.fileView === 'tree'
-      ? treeNodes(buildTree(files), scope, row)
-      : files.flatMap((f) => row(f, false))),
+    ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row) : files.flatMap((f) => row(f, false))),
   );
 }
 
@@ -1390,22 +1250,12 @@ function viewCommitDetail(repo: RepoStatus, G: GraphState): HTMLElement {
     const [first, ...rest] = G.detail.body.split('\n');
     box.append(
       rest.some((l) => l.trim())
-        ? section(
-            'cmsg',
-            first,
-            h('pre', { class: 'cmsg' }, rest.join('\n').trim()),
-            false,
-          )
+        ? section('cmsg', first, h('pre', { class: 'cmsg' }, rest.join('\n').trim()), false)
         : h('div', { class: 'cmsg-one' }, first),
     );
     const files = G.detail.files;
     box.append(
-      h(
-        'div',
-        { class: 'row between' },
-        h('b', {}, t('nFiles', { n: files.length })),
-        fileViewToggle(),
-      ),
+      h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
       fileList(
         files,
         `c:${G.sel}`,
@@ -1497,11 +1347,7 @@ function viewDetail(): HTMLElement {
         ),
       ),
     ),
-    S.tab === 'changes'
-      ? viewChanges(repo)
-      : S.tab === 'branches'
-        ? viewBranches(repo)
-        : viewGraph(repo),
+    S.tab === 'changes' ? viewChanges(repo) : S.tab === 'branches' ? viewBranches(repo) : viewGraph(repo),
   );
 }
 
@@ -1514,12 +1360,9 @@ document.body.append(probe);
 /** Dice al frame se il tema è scuro o chiaro (scrollbar, select e checkbox di sistema): dedotto dalla luminanza dello sfondo. */
 function applyColorScheme(): void {
   probe.style.background = 'var(--orca-background)'; // il body usa color-mix: il valore calcolato non è un semplice rgb()
-  const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(
-    getComputedStyle(probe).backgroundColor,
-  );
+  const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(getComputedStyle(probe).backgroundColor);
   if (!m) return;
-  const lum =
-    (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+  const lum = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
   const theme = lum < 0.5 ? 'dark' : 'light';
   const root = document.documentElement;
   if (root.dataset.theme === theme) return; // evita di riattivare l'osservatore sotto
@@ -1559,11 +1402,7 @@ function render(): void {
         'span',
         { class: 'row' },
         iconBtn('refresh', t('tipRefresh'), () => void refresh()),
-        iconBtn(
-          'download',
-          t('tipFetch', { group: groupName(), n: activeRepos().length }),
-          () => void fetchAll(),
-        ),
+        iconBtn('download', t('tipFetch', { group: groupName(), n: activeRepos().length }), () => void fetchAll()),
       ),
     ),
     h(
@@ -1782,12 +1621,10 @@ document.head.append(h('style', {}, STYLE));
 void (async () => {
   S.onlyDirty = (await orca.storage.get('onlyDirty')) === true;
   const hidden = await orca.storage.get('hidden');
-  if (Array.isArray(hidden))
-    S.hidden = new Set(hidden.filter((p): p is string => typeof p === 'string'));
+  if (Array.isArray(hidden)) S.hidden = new Set(hidden.filter((p): p is string => typeof p === 'string'));
   S.repoView = (await orca.storage.get('repoView')) === 'flat' ? 'flat' : 'tree';
   const savedTab = await orca.storage.get('tab');
-  if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph')
-    S.tab = savedTab;
+  if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph') S.tab = savedTab;
   S.graphRemotes = (await orca.storage.get('graphRemotes')) !== false;
   S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
   lang = resolveLang(await orca.settings.get('language'), navigator.language);

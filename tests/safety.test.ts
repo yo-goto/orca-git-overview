@@ -39,17 +39,13 @@ for (const [name, raw, want] of parseCases)
   });
 
 test('parseTrustedDirs: Windows paths split on ; and new lines', () => {
-  assert.deepEqual(parseTrustedDirs('C:\\a;D:/b\r\nE:\\c', ';', 'C:\\Users\\u'), [
-    'C:\\a',
-    'D:/b',
-    'E:\\c',
-  ]);
+  assert.deepEqual(parseTrustedDirs('C:\\a;D:/b\r\nE:\\c', ';', 'C:\\Users\\u'), ['C:\\a', 'D:/b', 'E:\\c']);
 });
 
 test('parseTrustedDirs: empty, blank or non-string values', () => {
   for (const raw of [undefined, null, 42, '', '\n\n', '  \r\n  '])
     assert.deepEqual(parseTrustedDirs(raw, ':', '/h'), []);
-});;
+});
 
 test('parseAutoTrust: root by default, children is one level, off disables', () => {
   assert.equal(parseAutoTrust(undefined), 0);
@@ -93,10 +89,7 @@ for (const [name, raw, want] of appendCases)
 test('appendTrustedDir: result reads back as the same folders plus the new one', () => {
   for (const [, raw] of appendCases) {
     const before = parseTrustedDirs(raw, ':', '/home/u');
-    assert.deepEqual(parseTrustedDirs(appendTrustedDir(raw, '/n', ':'), ':', '/home/u'), [
-      ...before,
-      '/n',
-    ]);
+    assert.deepEqual(parseTrustedDirs(appendTrustedDir(raw, '/n', ':'), ':', '/home/u'), [...before, '/n']);
   }
 });
 
@@ -164,9 +157,7 @@ test('riskyConfigKeys: boolean fsmonitor and standard git-lfs filters are allowe
     ),
   );
   assert.deepEqual(riskyConfigKeys(entries), []);
-  const bad = parseConfigZ(
-    cfg(['local', 'core.fsmonitor', './hook.sh'], ['local', 'filter.lfs.clean', 'evil']),
-  );
+  const bad = parseConfigZ(cfg(['local', 'core.fsmonitor', './hook.sh'], ['local', 'filter.lfs.clean', 'evil']));
   assert.deepEqual(riskyConfigKeys(bad), ['core.fsmonitor', 'filter.lfs.clean']);
 });
 

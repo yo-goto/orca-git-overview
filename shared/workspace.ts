@@ -7,7 +7,9 @@ export interface WsInfo {
 }
 
 export type WsPick<T extends WsInfo> =
-  { kind: 'found'; ws: T } | { kind: 'none' } | { kind: 'ambiguous'; names: string[] };
+  | { kind: 'found'; ws: T }
+  | { kind: 'none' }
+  | { kind: 'ambiguous'; names: string[] };
 
 const inside = (child: string, parent: string): boolean =>
   child === parent || child.startsWith(parent.replace(/[\\/]+$/, '') + '/');
@@ -35,9 +37,7 @@ export function pickWorkspace<T extends WsInfo>(
 ): WsPick<T> {
   const byId = ctx.workspaceId ? byWorkspaceId(list, ctx.workspaceId) : null;
   if (byId) return { kind: 'found', ws: byId };
-  const same = list.filter(
-    (w) => w.name === ctx.displayName && (w.branch ?? '') === (ctx.branch ?? ''),
-  );
+  const same = list.filter((w) => w.name === ctx.displayName && (w.branch ?? '') === (ctx.branch ?? ''));
   if (same.length === 0) return { kind: 'none' };
   if (same.length === 1) return { kind: 'found', ws: same[0] };
   const exact = same.filter((w) => terminalPaths.includes(w.path));
