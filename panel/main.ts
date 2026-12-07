@@ -1692,9 +1692,9 @@ const STYLE = `
 .tip { display:none; position:fixed; z-index:1000; max-width:260px; padding:4px 8px; border-radius:5px; font-size:12px; line-height:1.35;
   pointer-events:none; color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.4) }
 html, body { height:100% }
-body { margin:0; padding:10px 14px; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; font:13px system-ui, sans-serif; color:var(--orca-foreground);
+body { margin:0; padding:10px 0; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; font:13px system-ui, sans-serif; color:var(--orca-foreground);
   background:color-mix(in srgb, var(--orca-foreground) 6%, var(--orca-background)); }
-#app { display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable }
+#app { display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; padding:0 14px; overflow:auto; scrollbar-gutter:stable }
 .dfill { flex:1 1 0; min-height:360px } .gfill { flex:1 1 0; min-height:0 }
 .row { display:flex; gap:6px; align-items:center } .between { justify-content:space-between }
 .fill { flex:1; min-width:0 } .trust-btn { flex:none; padding:1px 6px; font-size:11px }
@@ -1757,7 +1757,7 @@ details:not(.dir) > .list { padding-left:12px }
 .row.wrap { flex-wrap:wrap }
 .vsplit { height:6px; margin:-2px 0; cursor:row-resize; border-radius:3px; background:var(--line); flex:none; touch-action:none }
 .vsplit:hover { background:#2f6feb }
-.gdetail { overflow:auto; min-height:80px; padding-right:12px; box-sizing:border-box; scrollbar-gutter:stable }
+.gdetail { overflow:auto; min-height:80px; padding-right:14px; box-sizing:border-box; scrollbar-gutter:stable }
 .cmsg-one { font-size:12px; opacity:.9 }
 .gscroll { overflow:auto; scrollbar-gutter:stable; min-height:80px; container-type:inline-size; border:1px solid var(--line); border-radius:6px }
 .ginner { position:relative }
@@ -1773,6 +1773,8 @@ details:not(.dir) > .list { padding-left:12px }
 .tree { margin-left:10px; padding-left:6px; border-left:1px solid var(--line) }
 .cmsg { margin:0; white-space:pre-wrap; font:12px ui-monospace,monospace; opacity:.9 }
 .histlist { max-height:30vh; overflow:auto }
+.histlist > .item { margin:0; padding:4px 6px }
+.row:has(> select), .row > select { min-width:0 }
 `;
 document.head.append(h('style', {}, STYLE));
 
