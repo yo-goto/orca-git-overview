@@ -36,14 +36,12 @@ export interface SkippedRepo {
 
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
-/** File con stato e righe aggiunte/tolte (`null` = binario o sconosciuto). */
+/** File con stato. */
 export interface FileEntry {
   path: string;
   origPath?: string;
   /** Lettera di stato git (M, A, D, R, C, T, ?, U). */
   code: string;
-  added: number | null;
-  deleted: number | null;
 }
 
 export interface ChangedFile extends FileEntry {

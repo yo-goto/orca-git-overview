@@ -472,8 +472,6 @@ export function parseFiles(out: string): ChangedFile[] {
           ...origPath,
           code: xy[0],
           group: 'staged',
-          added: null,
-          deleted: null,
         });
       if (xy[1] !== '.')
         files.push({
@@ -481,24 +479,18 @@ export function parseFiles(out: string): ChangedFile[] {
           ...origPath,
           code: xy[1],
           group: 'unstaged',
-          added: null,
-          deleted: null,
         });
     } else if (t === 'u') {
       files.push({
         path: unquoteC(line.split(' ').slice(10).join(' ')),
         code: 'U',
         group: 'conflict',
-        added: null,
-        deleted: null,
       });
     } else if (t === '?') {
       files.push({
         path: unquoteC(line.slice(2)),
         code: '?',
         group: 'untracked',
-        added: null,
-        deleted: null,
       });
     }
   }
@@ -673,24 +665,10 @@ export function parseNameStatus(out: string): FileEntry[] {
     if (!st || !ra) continue;
     const a = unquoteC(ra);
     const b = rb ? unquoteC(rb) : '';
-    const base = { code: st[0], added: null, deleted: null };
+    const base = { code: st[0] };
     files.push(b ? { path: b, origPath: a, ...base } : { path: a, ...base });
   }
   return files;
-}
-
-/** Output di `git show --numstat -z`: righe aggiunte/tolte per percorso (nuovo, se rinominato). */
-export function parseNumstatZ(out: string): Map<string, [number | null, number | null]> {
-  const stats = new Map<string, [number | null, number | null]>();
-  const tok = out.split('\0');
-  for (let i = 0; i < tok.length; i++) {
-    const [a, d, p] = tok[i].replace(/^\n/, '').split('\t');
-    if (a === undefined || d === undefined || p === undefined) continue;
-    // Rinomina: "a\td\t" seguito dai due percorsi (vecchio, nuovo).
-    const path = p === '' ? tok[(i += 2)] : p;
-    stats.set(path, [a === '-' ? null : Number(a), d === '-' ? null : Number(d)]);
-  }
-  return stats;
 }
 
 export default function activate(orca: OrcaWorkerApi): void {
@@ -764,23 +742,16 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('repo.files', async ({ path }) => {
     await assertRepo(path);
-    const q = ['-c', 'core.quotepath=false'];
-    // Statistiche separate: un file può essere sia staged che modificato, con numeri diversi.
-    const [st, numStaged, numUnstaged] = await Promise.all([
-      git(path, [...q, 'status', '--porcelain=v2', '--untracked-files=all', '--ignore-submodules=all']),
-      git(path, [...q, 'diff', '--no-ext-diff', '--ignore-submodules=all', '--cached', '--numstat', '-z', '-M']).catch(
-        () => '',
-      ),
-      git(path, [...q, 'diff', '--no-ext-diff', '--ignore-submodules=all', '--numstat', '-z']).catch(() => ''),
-    ]);
-    const stats = {
-      staged: parseNumstatZ(numStaged),
-      unstaged: parseNumstatZ(numUnstaged),
-    };
-    const files = parseFiles(st).map((f) => {
-      const s = f.group === 'staged' || f.group === 'unstaged' ? stats[f.group].get(f.path) : undefined;
-      return s ? { ...f, added: s[0], deleted: s[1] } : f;
-    });
+    const files = parseFiles(
+      await git(path, [
+        '-c',
+        'core.quotepath=false',
+        'status',
+        '--porcelain=v2',
+        '--untracked-files=all',
+        '--ignore-submodules=all',
+      ]),
+    );
     // Tetto: decine di migliaia di righe bloccherebbero il pannello (es. node_modules non ignorata).
     const order: Record<FileGroup, number> = {
       conflict: 0,
@@ -1078,19 +1049,9 @@ export default function activate(orca: OrcaWorkerApi): void {
       '--first-parent',
       '-M',
     ];
-    const [out, num] = await Promise.all([
-      git(path, [...show, '--name-status', '--format=%x01%B%x01', hash, '--']),
-      git(path, [...show, '--numstat', '-z', '--format=', hash, '--']).catch(() => ''),
-    ]);
+    const out = await git(path, [...show, '--name-status', '--format=%x01%B%x01', hash, '--']);
     const [, body = '', files = ''] = out.split('\x01');
-    const stats = parseNumstatZ(num);
-    return {
-      body: body.trim(),
-      files: parseNameStatus(files).map((f) => {
-        const s = stats.get(f.path);
-        return s ? { ...f, added: s[0], deleted: s[1] } : f;
-      }),
-    };
+    return { body: body.trim(), files: parseNameStatus(files) };
   });
 
   orca.panels.handle('commit.diff', async ({ path, hash, file, origFile }) => {

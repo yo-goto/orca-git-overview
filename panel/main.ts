@@ -1224,10 +1224,7 @@ function treeNodes<T extends FileEntry>(
   return out;
 }
 
-const statNum = (n: number | null, cls: string, sign: string): Child =>
-  n !== null && n > 0 && h('span', { class: cls }, `${sign}${n}`);
-
-/** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), righe +/-, lettera di stato a destra. */
+/** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), lettera di stato a destra. */
 function fileRow(
   f: FileEntry,
   tree: boolean,
@@ -1249,8 +1246,6 @@ function fileRow(
       icon,
       h('span', { class: 'fname' }, f.path.slice(i + 1)),
       ...actions,
-      statNum(f.added, 'add', '+'),
-      statNum(f.deleted, 'del', '-'),
       h(
         'span',
         {
@@ -1671,7 +1666,6 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .code { flex:none; width:14px; text-align:right; font:700 11px ui-monospace,monospace }
 .st-M { color:var(--c-warn) } .st-A, .st-q { color:var(--c-ok) } .st-D { color:var(--c-danger) } .st-R, .st-C { color:var(--c-info) } .st-U { color:var(--c-conflict) } .st-T { color:var(--c-purple) }
 .frow { display:flex; align-items:center; gap:6px } .fname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
-.add, .del { flex:none; font:11px ui-monospace,monospace; opacity:.85 } .add { color:var(--c-ok) } .del { color:var(--c-danger) }
 summary { cursor:pointer; display:flex; align-items:center; gap:6px; padding:3px 0; list-style:none; user-select:none }
 summary::-webkit-details-marker { display:none }
 summary::before { content:'›'; flex:none; width:10px; font-size:14px; line-height:1; color:var(--dim); transition:transform .1s }
