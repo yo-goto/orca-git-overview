@@ -86,6 +86,7 @@ const S = {
   graphRemotes: true,
   fileView: 'tree' as 'flat' | 'tree',
   commitMsg: new Map<string, string>(),
+  commitHeight: '',
   committing: false,
   hist: null as null | {
     file: string;
@@ -890,6 +891,9 @@ function viewCommitBox(repo: RepoStatus): HTMLElement {
     },
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
+  const prev = document.getElementById('commit-msg');
+  if (prev?.style.height) S.commitHeight = prev.style.height;
+  box.style.height = S.commitHeight;
   return h(
     'div',
     { class: 'stack commit-box' },
