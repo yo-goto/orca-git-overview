@@ -1199,7 +1199,7 @@ function viewGraph(repo: RepoStatus): HTMLElement {
   }
   const list = h(
     'div',
-    { class: 'gscroll', style: `flex:${S.paneR} 1 0` },
+    { class: 'gscroll', style: `flex:${G.sel ? S.paneR : 1} 1 0` },
     h('div', { class: 'ginner' }, svgBox, ...items),
   );
   root.append(list);
