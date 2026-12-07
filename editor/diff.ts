@@ -1,7 +1,8 @@
 // Editor di sola lettura per i file `.gitdiff` generati dal worker: diff affiancato.
 // Il file contiene JSON { title, file, diff } con `diff` in formato unified (contesto completo).
-import { DIFF_CSS, renderDiff, type DiffPayload } from '../shared/diff';
+import { DIFF_CSS, type DiffPayload } from '../shared/diff';
 import { makeT } from '../shared/i18n';
+import { renderWithPierre } from '../shared/pierre';
 
 declare const orca: {
   document?: {
@@ -28,5 +29,5 @@ const root = document.createElement('div');
 document.body.append(root);
 
 const doc = await orca.document!.session<string>({ merge: (_base, outside) => outside });
-renderDiff(root, parse(doc.value));
-doc.onReplace((v) => renderDiff(root, parse(v)));
+renderWithPierre(root, parse(doc.value));
+doc.onReplace((v) => renderWithPierre(root, parse(v)));

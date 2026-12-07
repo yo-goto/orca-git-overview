@@ -1,0 +1,55 @@
+import { FileDiff } from '../vendor/pierre-diffs.js';
+import { parseUnified, renderDiff, type DiffPayload } from './diff';
+
+let current: FileDiff | undefined;
+
+function isDark(): boolean {
+  const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
+  if (!rgb) return matchMedia('(prefers-color-scheme: dark)').matches;
+  const [r, g, b] = rgb.map(Number);
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
+export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
+  current?.cleanUp();
+  current = undefined;
+  renderDiff(root, p);
+  const { rows, binary } = parseUnified(p.diff);
+  const table = root.querySelector('table');
+  if (binary || !table) return;
+  table.remove();
+  const contents = (side: 'old' | 'new') =>
+    rows
+      .filter((r) => r[`${side}No`] !== null)
+      .map((r) => r[`${side}Text`] + '\n')
+      .join('');
+  const host = document.createElement('div');
+  root.append(host);
+  const oldFile = { name: p.file, contents: contents('old') };
+  const newFile = { name: p.file, contents: contents('new') };
+  let colored = false;
+  const instance: FileDiff = new FileDiff({
+    theme: { dark: 'github-dark-default', light: 'github-light-default' },
+    themeType: isDark() ? 'dark' : 'light',
+    diffStyle: 'split',
+    preferredHighlighter: 'shiki-wasm',
+    overflow: 'wrap',
+    lineDiffType: 'word-alt',
+    disableFileHeader: true,
+    onPostRender: () => {
+      if (colored) return;
+      colored = true;
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          if (current === instance) instance.render({ oldFile, newFile });
+        }),
+      );
+    },
+  });
+  current = instance;
+  instance.render({
+    oldFile: { ...oldFile, lang: 'text' },
+    newFile: { ...newFile, lang: 'text' },
+    containerWrapper: host,
+  });
+}
