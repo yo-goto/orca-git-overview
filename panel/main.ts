@@ -1076,14 +1076,18 @@ function viewGraph(repo: RepoStatus): HTMLElement {
         'span',
         { class: 'row' },
         h(
-          'select',
-          {
-            class: 'btn',
-            title: t('tipBranchSel'),
-            onchange: (e: Event) => void loadGraph(repo.path, G.limit, (e.target as HTMLSelectElement).value),
-          },
-          h('option', { value: '', selected: !G.branch }, t('allBranches')),
-          ...locals.map((b) => h('option', { value: b.name, selected: G.branch === b.name }, b.name)),
+          'span',
+          { class: 'select' },
+          h(
+            'select',
+            {
+              class: 'btn',
+              title: t('tipBranchSel'),
+              onchange: (e: Event) => void loadGraph(repo.path, G.limit, (e.target as HTMLSelectElement).value),
+            },
+            h('option', { value: '', selected: !G.branch }, t('allBranches')),
+            ...locals.map((b) => h('option', { value: b.name, selected: G.branch === b.name }, b.name)),
+          ),
         ),
         h(
           'label',
@@ -1786,7 +1790,10 @@ details:not(.dir) > .list { padding-left:12px }
 .cmsg { margin:0; white-space:pre-wrap; font:12px ui-monospace,monospace; opacity:.9 }
 .histlist { max-height:30vh; overflow:auto }
 .histlist > .item { margin:0; padding:4px 6px }
-.row:has(> select), .row > select { min-width:0 }
+.row:has(> .select), .select { min-width:0 }
+.select { position:relative; display:inline-flex }
+.select > select { appearance:none; min-width:0; max-width:100%; padding-right:26px; text-overflow:ellipsis }
+.select::after { content:''; position:absolute; right:10px; top:50%; width:5px; height:5px; border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none }
 `;
 document.head.append(h('style', {}, STYLE));
 
