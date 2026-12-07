@@ -1,5 +1,13 @@
 Git Overview bundles the following third-party material.
 
+Pierre Diffs and Highlights
+===========================
+
+vendor/pierre-diffs.js bundles Pierre Diffs and Highlights from
+https://github.com/pierrecomputer/pierre and their runtime dependencies.
+See vendor/pierre-licenses/THIRD_PARTY.txt for the package versions,
+license texts, and upstream notices included with this bundle.
+
 Material Icon Theme for Orca
 ============================
 
