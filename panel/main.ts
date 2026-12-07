@@ -598,8 +598,8 @@ function section(
       'summary',
       {},
       h('span', { class: 'stitle' }, title),
-      count !== undefined && h('span', { class: 'cnt' }, String(count)),
       ...extra,
+      count !== undefined && h('span', { class: 'cnt' }, String(count)),
     ),
     content,
   );
@@ -1651,7 +1651,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
 .inline-hist { margin:2px 0 6px 20px; padding-left:8px; border-left:1px solid var(--line) }
 .item.hidden { opacity:.5 }
-.list > .item { margin:0 -14px; padding:4px 14px }
+.list > .item { margin:0 -14px; padding:4px 14px } .tree > .item { margin-right:-14px; padding-right:14px }
 .title { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .desc { font-size:11.5px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .repo { padding-top:6px; padding-bottom:6px } .repo .desc { margin-top:2px; gap:6px }
@@ -1670,8 +1670,8 @@ summary { cursor:pointer; display:flex; align-items:center; gap:6px; padding:3px
 summary::-webkit-details-marker { display:none }
 summary::before { content:'›'; flex:none; width:10px; font-size:14px; line-height:1; color:var(--dim); transition:transform .1s }
 details[open] > summary::before { transform:rotate(90deg) }
-.stitle { font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.cnt { margin-left:auto; font-size:11px; font-weight:600; color:var(--dim) }
+.stitle { flex:1; min-width:0; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.cnt { flex:none; min-width:14px; text-align:right; font-size:11px; font-weight:600; color:var(--dim) }
 details.dir > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
 details:not(.dir) > .list { padding-left:12px }
 .tabs { display:flex; border-bottom:1px solid var(--line) }
