@@ -1,4 +1,5 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
+import { explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
 import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
 import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
@@ -30,7 +31,7 @@ const req = <K extends keyof Requests>(name: K, input?: ReqInput<K>, timeoutMs?:
 let lang: Lang = 'en';
 let t: Translate = makeT(lang);
 
-type Tab = 'changes' | 'branches' | 'graph';
+type Tab = 'changes' | 'branches' | 'graph' | 'explorer';
 
 interface GraphState {
   commits: GraphCommit[];
@@ -84,6 +85,7 @@ const S = {
   switchNote: null as { ok: boolean; message: string } | null,
   graph: null as null | GraphState,
   graphRemotes: true,
+  tree: null as null | { paths: string[]; total: number },
   fileView: 'tree' as 'flat' | 'tree',
   changesLayout: 'vscode' as ChangesLayout,
   commitMsg: new Map<string, string>(),
@@ -237,6 +239,7 @@ async function refreshOnce(): Promise<void> {
     else if (S.selected) {
       void loadFiles(S.selected);
       if (S.tab === 'graph' && S.graph) void loadGraph(S.selected, S.graph.limit);
+      if (S.tab === 'explorer') void loadTree(S.selected);
     }
   } catch (e) {
     S.failure = msg(e);
@@ -253,6 +256,7 @@ function resetDetail(path: string | null): void {
   S.target = null;
   S.switchNote = null;
   S.graph = null;
+  S.tree = null;
   S.hist = null;
 }
 
@@ -278,6 +282,19 @@ async function loadFiles(path: string): Promise<void> {
   render();
 }
 
+let treeSeq = 0;
+
+async function loadTree(path: string): Promise<void> {
+  const seq = ++treeSeq;
+  try {
+    const a = await req('repo.tree', { path });
+    if (S.selected === path && seq === treeSeq) S.tree = a;
+  } catch (e) {
+    S.failure = msg(e);
+  }
+  render();
+}
+
 /** Salva repo selezionato, scroll e sezioni chiuse: il pannello viene ricreato al cambio tab di Orca. */
 let saveTimer: number | undefined;
 function saveView(): void {
@@ -297,6 +314,7 @@ async function select(path: string): Promise<void> {
   render();
   void loadFiles(path);
   if (S.tab === 'graph') void loadGraph(path);
+  if (S.tab === 'explorer') void loadTree(path);
   try {
     const b = await req('repo.branches', { path });
     if (S.selected === path) S.branches = b.branches;
@@ -458,7 +476,7 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
   }
 }
 
-async function openFile(repo: RepoStatus, f: ChangedFile): Promise<void> {
+async function openFile(repo: RepoStatus, f: { path: string }): Promise<void> {
   const r = await call(t('lblOpenFile'), 'file.open', {
     repoPath: repo.path,
     file: f.path,
@@ -584,8 +602,8 @@ const SECTIONS: Record<ChangesLayout, ChangeSection[]> = {
 /** Sezione richiudibile; `S.closed` ricorda le scelte dell'utente tra un render e l'altro. */
 function section(
   key: string,
-  title: string,
-  content: Node,
+  title: Child,
+  content: Node | (() => Node),
   openByDefault = true,
   count?: number,
   extra: Child[] = [],
@@ -601,9 +619,13 @@ function section(
       count !== undefined && h('span', { class: 'cnt' }, String(count)),
       ...extra,
     ),
-    content,
   );
+  const fill = (): void => {
+    if (d.open && d.childNodes.length === 1) d.append(typeof content === 'function' ? content() : content);
+  };
+  fill();
   d.addEventListener('toggle', () => {
+    fill();
     if (d.open !== openByDefault) S.closed.add(key);
     else S.closed.delete(key);
     saveView();
@@ -1165,7 +1187,7 @@ interface TreeNode<T> {
   files: T[];
 }
 
-function buildTree<T extends FileEntry>(files: T[]): TreeNode<T> {
+function buildTree<T extends { path: string }>(files: T[]): TreeNode<T> {
   const root: TreeNode<T> = { name: '', dirs: new Map(), files: [] };
   for (const f of files) {
     let node = root;
@@ -1181,11 +1203,20 @@ function buildTree<T extends FileEntry>(files: T[]): TreeNode<T> {
 const countFiles = <T>(n: TreeNode<T>): number =>
   n.files.length + [...n.dirs.values()].reduce((s, d) => s + countFiles(d), 0);
 
+interface DirLook {
+  open: boolean;
+  title: Child;
+  count?: number;
+}
+
+const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({ open: true, title: name, count: countFiles(n) });
+
 /** Cartelle richiudibili (catene di cartelle con un solo figlio fuse: `src/a/b`), poi i file. */
-function treeNodes<T extends FileEntry>(
+function treeNodes<T extends { path: string }>(
   node: TreeNode<T>,
   scope: string,
   row: (f: T, tree: boolean) => Node[],
+  look: (n: TreeNode<T>, name: string, path: string) => DirLook = plainDir,
   prefix = '',
 ): Node[] {
   const out: Node[] = [];
@@ -1197,13 +1228,14 @@ function treeNodes<T extends FileEntry>(
       name += '/' + cur.name;
     }
     const path = `${prefix}${name}/`;
+    const { open, title, count } = look(cur, name, path);
     out.push(
       dirSection(
         `t:${scope}:${path}`,
-        name,
-        h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, path)),
-        true,
-        countFiles(cur),
+        title,
+        () => h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, look, path)),
+        open,
+        count,
       ),
     );
   }
@@ -1213,6 +1245,17 @@ function treeNodes<T extends FileEntry>(
 
 const statNum = (n: number | null, cls: string, sign: string): Child =>
   n !== null && n > 0 && h('span', { class: cls }, `${sign}${n}`);
+
+const stCls = (code: string): string => `st-${code === '?' ? 'q' : code}`;
+
+function fileIcon(cls: string): HTMLElement {
+  const icon = h('span', { class: `ficon ${cls}` });
+  icon.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.file}"/></svg>`;
+  return icon;
+}
+
+const statusCode = (code: string): HTMLElement =>
+  h('span', { class: `code ${stCls(code)}`, title: STATUS_KEY[code] ? t(STATUS_KEY[code]) : code }, code);
 
 /** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), righe +/-, lettera di stato a destra. */
 function fileRow(
@@ -1224,28 +1267,18 @@ function fileRow(
 ): HTMLElement {
   const i = f.path.lastIndexOf('/');
   const desc = (tree ? '' : i >= 0 ? f.path.slice(0, i) : '.') + (f.origPath ? ` ← ${f.origPath}` : '');
-  const cls = `st-${f.code === '?' ? 'q' : f.code}`;
-  const icon = h('span', { class: `ficon ${cls}` });
-  icon.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.file}"/></svg>`;
   return h(
     'div',
     { class: 'item' + (selected ? ' cur' : ''), onclick },
     h(
       'div',
       { class: 'title frow' },
-      icon,
+      fileIcon(stCls(f.code)),
       h('span', { class: 'fname' }, f.path.slice(i + 1)),
       ...actions,
       statNum(f.added, 'add', '+'),
       statNum(f.deleted, 'del', '-'),
-      h(
-        'span',
-        {
-          class: `code ${cls}`,
-          title: STATUS_KEY[f.code] ? t(STATUS_KEY[f.code]) : f.code,
-        },
-        f.code,
-      ),
+      statusCode(f.code),
     ),
     desc && h('div', { class: 'desc' }, desc),
   );
@@ -1289,6 +1322,49 @@ function fileViewToggle(): HTMLElement {
     { class: 'row' },
     iconBtn('list', t('tipFlat'), () => setFileView('flat'), S.fileView === 'flat'),
     iconBtn('tree', t('tipTree'), () => setFileView('tree'), S.fileView === 'tree'),
+  );
+}
+
+function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
+  const cls = f.code ? stCls(f.code) : '';
+  const deleted = f.code === 'D' ? S.files.find((c) => c.path === f.path && c.code === 'D') : undefined;
+  return h(
+    'div',
+    {
+      class: 'item',
+      onclick: () => {
+        if (deleted) showDiff(repo, deleted);
+        else void openFile(repo, f);
+      },
+    },
+    h(
+      'div',
+      { class: 'title frow' },
+      fileIcon(cls),
+      h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
+      f.code && statusCode(f.code),
+    ),
+  );
+}
+
+function viewExplorer(repo: RepoStatus): HTMLElement {
+  if (!S.tree) return h('div', { class: 'muted' }, t('loading'));
+  const files = explorerFiles(S.tree.paths, S.files);
+  const codes = folderCodes(files);
+  const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
+    const code = codes.get(path.slice(0, -1));
+    return { open: false, title: code ? h('span', { class: stCls(code) }, name) : name };
+  };
+  return h(
+    'div',
+    { class: 'stack' },
+    h(
+      'div',
+      { class: 'list' },
+      ...treeNodes(buildTree(files), `${repo.path}:explorer`, (f) => [explorerRow(repo, f)], look),
+    ),
+    S.tree.total > S.tree.paths.length &&
+      h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
   );
 }
 
@@ -1385,6 +1461,7 @@ function viewDetail(): HTMLElement {
     ['changes', t('tabChanges')],
     ['branches', t('tabBranches')],
     ['graph', t('tabGraph')],
+    ['explorer', t('tabExplorer')],
   ];
   return h(
     'div',
@@ -1407,6 +1484,7 @@ function viewDetail(): HTMLElement {
               S.tab = id;
               void orca.storage.set('tab', id);
               if (id === 'graph' && !S.graph) void loadGraph(repo.path);
+              if (id === 'explorer') void loadTree(repo.path);
               render();
             },
           },
@@ -1414,7 +1492,13 @@ function viewDetail(): HTMLElement {
         ),
       ),
     ),
-    S.tab === 'changes' ? viewChanges(repo) : S.tab === 'branches' ? viewBranches(repo) : viewGraph(repo),
+    S.tab === 'changes'
+      ? viewChanges(repo)
+      : S.tab === 'branches'
+        ? viewBranches(repo)
+        : S.tab === 'graph'
+          ? viewGraph(repo)
+          : viewExplorer(repo),
   );
 }
 
@@ -1702,7 +1786,8 @@ void (async () => {
   if (Array.isArray(hidden)) S.hidden = new Set(hidden.filter((p): p is string => typeof p === 'string'));
   S.repoView = (await orca.storage.get('repoView')) === 'flat' ? 'flat' : 'tree';
   const savedTab = await orca.storage.get('tab');
-  if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph') S.tab = savedTab;
+  if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph' || savedTab === 'explorer')
+    S.tab = savedTab;
   S.graphRemotes = (await orca.storage.get('graphRemotes')) !== false;
   S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
   lang = resolveLang(await orca.settings.get('language'), navigator.language);

@@ -101,6 +101,10 @@ declare module 'orca' {
       input: { path: string };
       output: { files: ChangedFile[]; total: number };
     };
+    'repo.tree': {
+      input: { path: string };
+      output: { paths: string[]; total: number };
+    };
     'file.open': {
       input: { repoPath: string; file: string };
       output: { opened: boolean };
