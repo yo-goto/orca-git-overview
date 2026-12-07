@@ -1,5 +1,7 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
 import { explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
+import { fileIconName, folderIconName } from '../shared/fileicon';
+import { DARK, LIGHT, SVG } from '../shared/fileicons.gen';
 import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
 import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
@@ -88,6 +90,7 @@ const S = {
   tree: null as null | { paths: string[]; total: number },
   fileView: 'tree' as 'flat' | 'tree',
   changesLayout: 'vscode' as ChangesLayout,
+  fileIcons: false,
   commitMsg: new Map<string, string>(),
   commitHeight: '',
   committing: false,
@@ -1263,6 +1266,11 @@ function fileIcon(cls: string): HTMLElement {
   return icon;
 }
 
+const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LIGHT : DARK);
+
+const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
+  h('img', { class: cls, src: `data:image/svg+xml,${encodeURIComponent(SVG[name])}`, alt: '' });
+
 const statusCode = (code: string): HTMLElement =>
   h('span', { class: `code ${stCls(code)}`, title: STATUS_KEY[code] ? t(STATUS_KEY[code]) : code }, code);
 
@@ -1352,7 +1360,7 @@ function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
     h(
       'div',
       { class: 'title frow' },
-      fileIcon(cls),
+      S.fileIcons ? themeIcon(fileIconName(iconTheme(), f.path)) : fileIcon(cls),
       h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
       f.code && statusCode(f.code),
     ),
@@ -1365,7 +1373,12 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     const code = codes.get(path.slice(0, -1));
-    return { open: false, title: code ? h('span', { class: stCls(code) }, name) : name };
+    const title = code ? h('span', { class: stCls(code) }, name) : name;
+    if (!S.fileIcons) return { open: false, title };
+    const theme = iconTheme();
+    const icon = (open: boolean) =>
+      themeIcon(folderIconName(theme, name, open), open ? 'ticon opened' : 'ticon closed');
+    return { open: false, title: h('span', {}, icon(false), icon(true), title) };
   };
   return h(
     'div',
@@ -1533,7 +1546,11 @@ function applyColorScheme(): void {
   root.dataset.theme = theme;
 }
 // Orca cambia le variabili del tema sul frame già aperto: si rilegge senza aspettare un render.
-new MutationObserver(applyColorScheme).observe(document.documentElement, {
+new MutationObserver(() => {
+  const before = document.documentElement.dataset.theme;
+  applyColorScheme();
+  if (S.fileIcons && document.documentElement.dataset.theme !== before) render();
+}).observe(document.documentElement, {
   attributes: true,
   attributeFilter: ['style', 'class'],
 });
@@ -1748,6 +1765,8 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .pill { flex:none; font:11px ui-monospace,monospace; padding:0 6px; border-radius:8px; background:var(--hover) }
 .p-ok { color:var(--c-ok) } .p-warn { color:var(--c-warn) } .p-danger { color:var(--c-danger) } .p-dim { color:var(--dim) }
 .ficon { flex:none; display:inline-flex } .ficon svg { display:block }
+.ticon { flex:none; width:14px; height:14px } .stitle .ticon { vertical-align:text-bottom; margin-right:6px }
+details[open] > summary .ticon.closed, details:not([open]) > summary .ticon.opened { display:none }
 .code { flex:none; width:14px; text-align:right; font:700 11px ui-monospace,monospace }
 .st-M { color:var(--c-warn) } .st-A, .st-q { color:var(--c-ok) } .st-D { color:var(--c-danger) } .st-R, .st-C { color:var(--c-info) } .st-U { color:var(--c-conflict) } .st-T { color:var(--c-purple) }
 .frow { display:flex; align-items:center; gap:6px } .fname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
@@ -1803,6 +1822,7 @@ void (async () => {
   S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
   lang = resolveLang(await orca.settings.get('language'), navigator.language);
   S.changesLayout = (await orca.settings.get('changesLayout')) === 'split' ? 'split' : 'vscode';
+  S.fileIcons = (await orca.settings.get('fileIcons')) === 'material';
   t = makeT(lang);
   const pr = await orca.storage.get('paneR');
   if (typeof pr === 'number' && pr >= 0.1 && pr <= 0.9) S.paneR = pr;
