@@ -139,6 +139,11 @@ declare module 'orca' {
       input: { path: string; files: string[]; op: 'stage' | 'unstage' };
       output: { error?: string };
     };
+    /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */
+    'repo.commit': {
+      input: { path: string; message: string };
+      output: { error?: string };
+    };
     'repo.branches': { input: { path: string }; output: { branches: Branch[] } };
     /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
     'repo.switch': {

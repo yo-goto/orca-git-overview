@@ -967,6 +967,20 @@ export default function activate(orca: OrcaWorkerApi): void {
     return {};
   });
 
+  orca.panels.handle('repo.commit', async ({ path, message }) => {
+    await assertRepo(path);
+    const text = message.trim();
+    if (!text) return { error: (await translator())('commitEmpty') };
+    try {
+      await git(path, ['commit', `--message=${text}`], 120_000, readSlot, 'write');
+    } catch (e) {
+      const err = e as { stderr?: string; stdout?: string; message?: string };
+      return { error: gitErrorLine(err.stderr || err.stdout || String(err.message)) };
+    }
+    void updateStatusBar();
+    return {};
+  });
+
   orca.panels.handle('repo.branches', async ({ path }) => {
     await assertRepo(path);
     const fmt =
