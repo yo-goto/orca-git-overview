@@ -1287,6 +1287,16 @@ const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LI
 const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
   h('img', { class: cls, src: `data:image/svg+xml,${encodeURIComponent(SVG[name])}`, alt: '' });
 
+const rowIcon = (path: string, cls: string): HTMLElement =>
+  S.fileIcons ? themeIcon(fileIconName(iconTheme(), path)) : fileIcon(cls);
+
+function dirTitle(name: string, title: Child): Child {
+  if (!S.fileIcons) return title;
+  const theme = iconTheme();
+  const icon = (open: boolean) => themeIcon(folderIconName(theme, name, open), open ? 'ticon opened' : 'ticon closed');
+  return h('span', {}, icon(false), icon(true), title);
+}
+
 const statusCode = (code: string): HTMLElement =>
   h('span', { class: `code ${stCls(code)}`, title: STATUS_KEY[code] ? t(STATUS_KEY[code]) : code }, code);
 
@@ -1306,8 +1316,8 @@ function fileRow(
     h(
       'div',
       { class: 'title frow' },
-      fileIcon(stCls(f.code)),
-      h('span', { class: 'fname' }, f.path.slice(i + 1)),
+      rowIcon(f.path, stCls(f.code)),
+      h('span', { class: S.fileIcons ? `fname ${stCls(f.code)}` : 'fname' }, f.path.slice(i + 1)),
       ...actions,
       statusCode(f.code),
     ),
@@ -1343,7 +1353,7 @@ function fileList<T extends FileEntry>(
   };
   const look = (n: TreeNode<T>, name: string): DirLook => {
     const all = allFiles(n);
-    return { open: true, title: name, count: all.length, extra: dirActions?.(all) };
+    return { open: true, title: dirTitle(name, name), count: all.length, extra: dirActions?.(all) };
   };
   return h(
     'div',
@@ -1376,7 +1386,7 @@ function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
     h(
       'div',
       { class: 'title frow' },
-      S.fileIcons ? themeIcon(fileIconName(iconTheme(), f.path)) : fileIcon(cls),
+      rowIcon(f.path, cls),
       h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
       !deleted && rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
       f.code && statusCode(f.code),
@@ -1390,12 +1400,7 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     const code = codes.get(path.slice(0, -1));
-    const title = code ? h('span', { class: stCls(code) }, name) : name;
-    if (!S.fileIcons) return { open: false, title };
-    const theme = iconTheme();
-    const icon = (open: boolean) =>
-      themeIcon(folderIconName(theme, name, open), open ? 'ticon opened' : 'ticon closed');
-    return { open: false, title: h('span', {}, icon(false), icon(true), title) };
+    return { open: false, title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name) };
   };
   return h(
     'div',

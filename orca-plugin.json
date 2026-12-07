@@ -87,7 +87,7 @@
       {
         "key": "fileIcons",
         "title": "File icons",
-        "description": "Icons of the Explorer tab. Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel reloads.",
+        "description": "Icons of the file lists (Changes, Explorer and commit files). Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel reloads.",
         "type": "string",
         "enum": ["off", "material"],
         "enumLabels": ["Generic", "Material Icon Theme"],
