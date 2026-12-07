@@ -806,12 +806,21 @@ function trustBtn(path: string, label: string): HTMLElement {
   );
 }
 
-async function stageFile(repo: RepoStatus, f: ChangedFile): Promise<void> {
-  const op = f.group === 'staged' ? 'unstage' : 'stage';
-  const files = op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path];
+async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> {
+  const op = list[0].group === 'staged' ? 'unstage' : 'stage';
+  const files = [...new Set(list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path])))];
   const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
   if (r?.error) S.note = `${t('lblStage')}: ${r.error}`;
   await refresh();
+}
+
+function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
+  const list = files.filter((f) => f.group !== 'conflict');
+  if (list.length === 0) return false;
+  const unstage = list[0].group === 'staged';
+  const tip: Key =
+    scope === 'all' ? (unstage ? 'tipUnstageAll' : 'tipStageAll') : unstage ? 'tipUnstageFolder' : 'tipStageFolder';
+  return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }
 
 function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
@@ -822,8 +831,8 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
     f.group !== 'untracked' && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
     f.group !== 'conflict' &&
       (f.group === 'staged'
-        ? rowBtn('minus', t('tipUnstage'), () => void stageFile(repo, f), 'act-btn')
-        : rowBtn('plus', t('tipStage'), () => void stageFile(repo, f), 'act-btn')),
+        ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
+        : rowBtn('plus', t('tipStage'), () => void stageFiles(repo, [f]), 'act-btn')),
   ];
 }
 
@@ -943,9 +952,11 @@ function viewChanges(repo: RepoStatus): HTMLElement {
           (f) => showDiff(repo, f),
           (f) => fileActions(repo, f),
           (f) => viewHistory(repo, f),
+          (files) => [bulkStageBtn(repo, files, 'folder')],
         ),
         true,
         items.length,
+        [bulkStageBtn(repo, items, 'all')],
       ),
     );
   }
@@ -1178,14 +1189,14 @@ function buildTree<T extends FileEntry>(files: T[]): TreeNode<T> {
   return root;
 }
 
-const countFiles = <T>(n: TreeNode<T>): number =>
-  n.files.length + [...n.dirs.values()].reduce((s, d) => s + countFiles(d), 0);
+const allFiles = <T>(n: TreeNode<T>): T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
 
 /** Cartelle richiudibili (catene di cartelle con un solo figlio fuse: `src/a/b`), poi i file. */
 function treeNodes<T extends FileEntry>(
   node: TreeNode<T>,
   scope: string,
   row: (f: T, tree: boolean) => Node[],
+  dirActions?: (files: T[]) => Child[],
   prefix = '',
 ): Node[] {
   const out: Node[] = [];
@@ -1197,13 +1208,15 @@ function treeNodes<T extends FileEntry>(
       name += '/' + cur.name;
     }
     const path = `${prefix}${name}/`;
+    const files = allFiles(cur);
     out.push(
       dirSection(
         `t:${scope}:${path}`,
         name,
-        h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, path)),
+        h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, dirActions, path)),
         true,
-        countFiles(cur),
+        files.length,
+        dirActions?.(files),
       ),
     );
   }
@@ -1270,6 +1283,7 @@ function fileList<T extends FileEntry>(
   onSelect: (f: T) => void,
   actions?: (f: T) => Child[],
   below?: (f: T) => Node | null,
+  dirActions?: (files: T[]) => Child[],
 ): HTMLElement {
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
@@ -1279,7 +1293,9 @@ function fileList<T extends FileEntry>(
   return h(
     'div',
     { class: 'list' },
-    ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row) : files.flatMap((f) => row(f, false))),
+    ...(S.fileView === 'tree'
+      ? treeNodes(buildTree(files), scope, row, dirActions)
+      : files.flatMap((f) => row(f, false))),
   );
 }
 
@@ -1636,7 +1652,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .row-btn { flex:none; padding:2px 3px; margin:-4px 0; border-color:transparent; opacity:0; color:var(--dim) }
 .row-btn:hover { color:var(--orca-foreground) } .act-btn + .act-btn { margin-left:-5px }
 .row-btn.primary { opacity:1; color:#fff } .act-btn { display:none }
-.item:hover > .title > .row-btn, summary:hover > .hide-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
+.item:hover > .title > .row-btn, summary:hover > .hide-btn, summary:hover > .sum-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
 .item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
 .inline-hist { margin:2px 0 6px 20px; padding-left:8px; border-left:1px solid var(--line) }
 .item.hidden { opacity:.5 }
