@@ -126,7 +126,7 @@ trusted, nested repositories included.
 
 | Key | Meaning |
 | --- | --- |
-| `trustedDirs` | Absolute paths separated by `:` (`;` on Windows, `~/` allowed). The settings field is a single line, so do not use new lines. The **Trust** buttons append to it. |
+| `trustedDirs` | One absolute path per line (`~/` allowed; `:` also separates paths, `;` on Windows). The **Trust** buttons add a line. |
 | `autoTrustWorkspace` | Repositories of the active workspace scanned without a trusted folder: `off`, `root` (default, the workspace folder only) or `children` (also one level below). |
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |

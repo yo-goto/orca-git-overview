@@ -45,7 +45,7 @@ export function appendTrustedDir(raw: string, dir: string, delimiter: string): s
     .flatMap((l) => l.split(delimiter))
     .map((p) => p.trim())
     .filter(Boolean);
-  return [...parts, dir].join(delimiter);
+  return [...parts, dir].join('\n');
 }
 
 export interface ConfigEntry {

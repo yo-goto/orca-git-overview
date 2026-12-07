@@ -48,11 +48,10 @@ test('autoTrusts: workspace folder, and direct children only at depth 1', () => 
   assert.equal(autoTrusts(null, '/w'), false);
 });
 
-test('appendTrustedDir: joins with the delimiter, not a new line', () => {
+test('appendTrustedDir: one path per line, delimiter-separated values split', () => {
   assert.equal(appendTrustedDir('', '/a', ':'), '/a');
-  assert.equal(appendTrustedDir(' /x:/y \n', '/a', ':'), '/x:/y:/a');
-  assert.equal(appendTrustedDir('/x:', '/a', ':'), '/x:/a');
-  assert.equal(appendTrustedDir('/x\n/y\n', '/a', ':'), '/x:/y:/a');
+  assert.equal(appendTrustedDir(' /x:/y \n', '/a', ':'), '/x\n/y\n/a');
+  assert.equal(appendTrustedDir('/x\n\n/y\n', '/a', ':'), '/x\n/y\n/a');
 });
 
 const cfg = (...rows: [string, string, string | null][]): string =>
