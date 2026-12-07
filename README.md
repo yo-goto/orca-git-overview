@@ -43,7 +43,7 @@ and unstage single files and commit what is staged, but it does not discard anyt
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
-- **Explorer**: every file of the repository as a tree (tracked and untracked, ignored files left out). Changed, added, deleted, untracked and conflicted files have the status colors and letters of the Changes tab, and a folder takes the color of the strongest change inside it. Staged deletions are still listed. Folders start collapsed. Clicking a file opens it; clicking a deleted file opens its diff. With **File icons** (`fileIcons`) set to Material Icon Theme, files and folders show the icons of Orca's Material Icons theme instead of the generic file icon.
+- **Explorer**: every file of the repository as a tree (tracked and untracked, ignored files left out). Changed, added, deleted, untracked and conflicted files have the status colors and letters of the Changes tab, and a folder takes the color of the strongest change inside it. Staged deletions are still listed. Folders start collapsed. Clicking a file opens it; clicking a deleted file opens its diff. With **File icons** (`fileIcons`) set to Material Icon Theme, files and folders here, in Changes and in commit details show the icons of Orca's Material Icons theme instead of the generic file icon.
 
 Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage** and **Commit** actions.
 
@@ -134,7 +134,7 @@ trusted, nested repositories included.
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `changesLayout` | Sections of the Changes tab: `vscode` (default, Staged and Changes, with untracked files under Changes as in VS Code) or `split` (Staged, Changes and Untracked). |
-| `fileIcons` | Icons of the Explorer tab: `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
+| `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
 ## Security notes
@@ -188,7 +188,7 @@ It fails if an SVG contains scripts, event handlers or external references.
 
 MIT, see `LICENSE`.
 
-The Explorer icons (`shared/fileicon-data.ts`) are copied from
+The file icons (`shared/fileicon-data.ts`) are copied from
 [Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
 which takes them from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme).
 Both are MIT; their copyright and license text are in `THIRD_PARTY_NOTICES.txt`. Some icons are product logos,
