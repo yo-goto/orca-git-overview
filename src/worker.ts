@@ -45,6 +45,7 @@ const GIT_ENV = {
   GIT_TERMINAL_PROMPT: '0',
 };
 const MAX_FILES = 2000;
+const MAX_TREE = 5000;
 const GRAPH_MAX = 2000;
 /** Code separate: un fetch lento su ssh non deve far aspettare lo stato dei repo. */
 const readSlot = createLimiter(6);
@@ -790,6 +791,22 @@ export default function activate(orca: OrcaWorkerApi): void {
     };
     files.sort((x, y) => order[x.group] - order[y.group]);
     return { files: files.slice(0, MAX_FILES), total: files.length };
+  });
+
+  orca.panels.handle('repo.tree', async ({ path }) => {
+    await assertRepo(path);
+    const out = await git(path, [
+      '-c',
+      'core.quotepath=false',
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--deduplicate',
+    ]);
+    const paths = out.split('\0').filter(Boolean);
+    return { paths: paths.slice(0, MAX_TREE), total: paths.length };
   });
 
   /** Workspace Orca del repo, portato in primo piano (editor.open da solo apre il tab in background). */
