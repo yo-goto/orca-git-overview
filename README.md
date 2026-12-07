@@ -49,6 +49,37 @@ Everything is read-only except the explicit **Switch**, **Fetch**, **Stage** and
 - Orca `>= 1.4.248`
 - `git` >= 2.36 on `PATH` (`git worktree list -z`, `rev-parse --path-format`, `config --show-scope`)
 
+## Install
+
+This fork is not listed in Orca's official or community catalogs. Install it on each machine with
+the `orca` CLI, in one of two ways.
+
+**Newest commit of `main`.** This repository has no version tags, so without a version Orca installs
+the newest commit of the default branch (`main`), pinned to that commit:
+
+```sh
+orca plugin install yo-goto/orca-git-overview
+```
+
+`orca plugin update` moves it to the newest commit of `main`.
+
+**Pinned commit.** Install one exact commit, for example the `commit` of the newest entry in
+`releases` of [`orca-catalog.json`](orca-catalog.json):
+
+```sh
+orca plugin install yo-goto/orca-git-overview@<commit>
+```
+
+`orca plugin update` never moves a commit pin. To upgrade, install a newer commit the same way.
+
+Both ways first stop with `approval_required`. Orca prints the access the plugin asks for, the
+publisher (`yo-goto`) and the source repository, with the exact command to re-run with
+`--approve <fingerprint>`. Check them before running it. An update that asks for more access stops
+for approval again.
+
+After installing, set **Trusted folders** in the plugin settings (see [Settings](#settings)). Nothing
+is scanned until you do.
+
 ## How repositories are found
 
 The plugin searches the active workspace folder, itself included, for repositories up to **Scan depth**
