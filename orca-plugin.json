@@ -76,6 +76,15 @@
         "default": "auto"
       },
       {
+        "key": "changesLayout",
+        "title": "Changes layout",
+        "description": "How the Changes tab groups files. Split lists untracked files in their own section; VS Code style lists them under Changes, as VS Code's Source Control does.",
+        "type": "string",
+        "enum": ["vscode", "split"],
+        "enumLabels": ["VS Code style: Changes, Staged", "Changes, Staged, Untracked"],
+        "default": "vscode"
+      },
+      {
         "key": "refreshSeconds",
         "title": "Auto refresh (seconds)",
         "description": "0 = manual only.",
