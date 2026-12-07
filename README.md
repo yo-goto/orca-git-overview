@@ -177,4 +177,11 @@ pnpm run format             # Oxfmt (format:check only reports)
 
 ## License
 
-MIT, see `LICENSE`. The bundled Material Icon Theme icons are MIT too, see `THIRD_PARTY_NOTICES.txt`.
+MIT, see `LICENSE`.
+
+The Explorer icons (`shared/fileicons.gen.ts`) are copied from
+[Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
+which takes them from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme).
+Both are MIT; their copyright and license text are in `THIRD_PARTY_NOTICES.txt`. Some icons are product logos,
+which remain trademarks of their owners and are used only to show a file's type. This plugin is not affiliated
+with those projects.
