@@ -48,9 +48,7 @@ test('repoTree: groups by folder and merges single-child chains', () => {
           {
             name: 'z',
             repos: ['sub/z/main'],
-            groups: [
-              { name: '.wt', repos: ['sub/z/.wt/y', 'sub/z/.wt/x'], groups: [] },
-            ],
+            groups: [{ name: '.wt', repos: ['sub/z/.wt/y', 'sub/z/.wt/x'], groups: [] }],
           },
         ],
       },
@@ -62,7 +60,12 @@ test('repoTree: groups by folder and merges single-child chains', () => {
 
 test('groupRepos and leafName', () => {
   const tree = repoTree([repo('a/b/c'), repo('a/d'), repo('e')]);
-  assert.deepEqual(groupRepos(tree.groups[0]).map((r) => r.name).sort(), ['a/b/c', 'a/d']);
+  assert.deepEqual(
+    groupRepos(tree.groups[0])
+      .map((r) => r.name)
+      .sort(),
+    ['a/b/c', 'a/d'],
+  );
   assert.equal(leafName(repo('a/b/c')), 'c');
   assert.equal(leafName(repo('solo')), 'solo');
 });

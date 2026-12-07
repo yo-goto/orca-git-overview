@@ -11,8 +11,7 @@ export interface RepoGroup {
 export const byDirtyThenName = (a: RepoStatus, b: RepoStatus): number =>
   dirtyCount(b) - dirtyCount(a) || a.name.localeCompare(b.name);
 
-export const leafName = (r: RepoStatus): string =>
-  r.name.split(/[\\/]/).filter(Boolean).pop() ?? r.name;
+export const leafName = (r: RepoStatus): string => r.name.split(/[\\/]/).filter(Boolean).pop() ?? r.name;
 
 export function repoTree(repos: RepoStatus[]): RepoGroup {
   const root: RepoGroup = { name: '', path: '', groups: [], repos: [] };
@@ -48,7 +47,4 @@ export function repoTree(repos: RepoStatus[]): RepoGroup {
   return finish(root);
 }
 
-export const groupRepos = (g: RepoGroup): RepoStatus[] => [
-  ...g.repos,
-  ...g.groups.flatMap(groupRepos),
-];
+export const groupRepos = (g: RepoGroup): RepoStatus[] => [...g.repos, ...g.groups.flatMap(groupRepos)];

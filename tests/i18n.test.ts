@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DICTIONARIES, makeT, resolveLang, type Key } from '../shared/i18n';
 
-const placeholders = (s: string): string[] =>
-  [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const placeholders = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 test('en e it hanno le stesse chiavi e gli stessi segnaposto', () => {
   const keys = Object.keys(DICTIONARIES.en) as Key[];
@@ -14,10 +13,7 @@ test('en e it hanno le stesse chiavi e gli stessi segnaposto', () => {
       placeholders(DICTIONARIES.en[k]),
       `segnaposto diversi in "${k}"`,
     );
-    assert.ok(
-      DICTIONARIES.en[k].length > 0 && DICTIONARIES.it[k].length > 0,
-      `testo vuoto in "${k}"`,
-    );
+    assert.ok(DICTIONARIES.en[k].length > 0 && DICTIONARIES.it[k].length > 0, `testo vuoto in "${k}"`);
   }
 });
 
@@ -29,10 +25,7 @@ test('resolveLang: setting esplicito vince, auto segue il sistema, default ingle
 });
 
 test('makeT sostituisce i segnaposto', () => {
-  assert.equal(
-    makeT('en')('fetchOk', { total: 5, ms: 42 }),
-    'Fetch ok on 5 repos in 42 ms',
-  );
+  assert.equal(makeT('en')('fetchOk', { total: 5, ms: 42 }), 'Fetch ok on 5 repos in 42 ms');
   assert.equal(makeT('it')('nFiles', { n: 3 }), '3 file');
 });
 

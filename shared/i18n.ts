@@ -19,8 +19,7 @@ const en = {
   skipGitdirOutside: 'git directory not in a trusted folder: {detail}',
   skipRiskyConfig: 'config can run commands: {detail}',
   skipConfigError: 'cannot read config: {detail}',
-  sourceAmbiguous:
-    'several workspaces share this name and branch: cannot tell which is active',
+  sourceAmbiguous: 'several workspaces share this name and branch: cannot tell which is active',
   // generali
   loading: 'Loading...',
   cancel: 'Cancel',
@@ -145,8 +144,7 @@ export type Lang = 'en' | 'it';
 
 const it: Record<Key, string> = {
   reasonNoWorkspace: 'Nessun workspace Orca registrato per {path}',
-  reasonPreviewUnsafe:
-    '.orca-overview è un link o non è una cartella: anteprima rifiutata',
+  reasonPreviewUnsafe: '.orca-overview è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',
   sourceSetting: 'setting rootDir',
   noTrustedDirs: 'Nessuna scansione finché non imposti le Cartelle fidate nei setting del plugin.',
@@ -160,8 +158,7 @@ const it: Record<Key, string> = {
   skipGitdirOutside: 'cartella git non in una cartella fidata: {detail}',
   skipRiskyConfig: 'il config può eseguire comandi: {detail}',
   skipConfigError: 'config illeggibile: {detail}',
-  sourceAmbiguous:
-    'più workspace hanno questo nome e branch: non so quale sia quello attivo',
+  sourceAmbiguous: 'più workspace hanno questo nome e branch: non so quale sia quello attivo',
   loading: 'Carico...',
   cancel: 'Annulla',
   errorPrefix: 'errore: {msg}',
