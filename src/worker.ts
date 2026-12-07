@@ -825,6 +825,21 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { opened: true };
   });
 
+  orca.panels.handle('file.reveal', async ({ repoPath, file }) => {
+    await assertRepo(repoPath);
+    assertRel(file);
+    const m = await showWorkspace(repoPath);
+    if (!m) return { opened: false };
+    if (orca.host.has('commands.run')) {
+      await orca.host.call('commands.run', { action: 'sidebar.explorer.toggle' });
+    }
+    await orca.host.call('editor.open', {
+      workspaceId: m.ws.id,
+      path: inWorkspace(m, file),
+    });
+    return { opened: true };
+  });
+
   orca.panels.handle('file.diff', async ({ path, file, group }) => {
     await assertRepo(path);
     if (group === 'untracked') await assertInside(path, file);

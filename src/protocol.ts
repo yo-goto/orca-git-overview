@@ -107,6 +107,10 @@ declare module 'orca' {
       input: { repoPath: string; file: string };
       output: { opened: boolean };
     };
+    'file.reveal': {
+      input: { repoPath: string; file: string };
+      output: { opened: boolean };
+    };
     /** Scrive su .git (refs remoti): solo su azione esplicita dell'utente. Un repo per richiesta. */
     'repo.fetch': {
       input: { path: string };
