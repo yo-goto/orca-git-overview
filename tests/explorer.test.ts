@@ -8,8 +8,6 @@ const change = (path: string, code: string, group: FileGroup, origPath?: string)
   ...(origPath ? { origPath } : {}),
   code,
   group,
-  added: null,
-  deleted: null,
 });
 
 test('explorerFiles: clean files have no code and are sorted by path', () => {

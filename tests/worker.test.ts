@@ -11,7 +11,6 @@ import {
   parseFiles,
   parseGraphLog,
   parseNameStatus,
-  parseNumstatZ,
   parseRefs,
   parseStatus,
   stageArgs,
@@ -106,14 +105,6 @@ test('parseNameStatus: rinomina con due percorsi', () => {
       ['R', 'new.ts', 'old.ts'],
     ],
   );
-});
-
-test('parseNumstatZ: binari e rinomine', () => {
-  const out = '3\t1\ta.ts\0-\t-\timg.png\0' + '0\t0\t\0old.ts\0new.ts\0';
-  const m = parseNumstatZ(out);
-  assert.deepEqual(m.get('a.ts'), [3, 1]);
-  assert.deepEqual(m.get('img.png'), [null, null]);
-  assert.deepEqual(m.get('new.ts'), [0, 0]);
 });
 
 test('assertRel rifiuta percorsi assoluti, .. e NUL', () => {

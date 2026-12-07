@@ -616,8 +616,8 @@ function section(
       'summary',
       {},
       h('span', { class: 'stitle' }, title),
-      count !== undefined && h('span', { class: 'cnt' }, String(count)),
       ...extra,
+      count !== undefined && h('span', { class: 'cnt' }, String(count)),
     ),
   );
   const fill = (): void => {
@@ -828,12 +828,21 @@ function trustBtn(path: string, label: string): HTMLElement {
   );
 }
 
-async function stageFile(repo: RepoStatus, f: ChangedFile): Promise<void> {
-  const op = f.group === 'staged' ? 'unstage' : 'stage';
-  const files = op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path];
+async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> {
+  const op = list[0].group === 'staged' ? 'unstage' : 'stage';
+  const files = [...new Set(list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path])))];
   const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
   if (r?.error) S.note = `${t('lblStage')}: ${r.error}`;
   await refresh();
+}
+
+function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
+  const list = files.filter((f) => f.group !== 'conflict');
+  if (list.length === 0) return false;
+  const unstage = list[0].group === 'staged';
+  const tip: Key =
+    scope === 'all' ? (unstage ? 'tipUnstageAll' : 'tipStageAll') : unstage ? 'tipUnstageFolder' : 'tipStageFolder';
+  return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }
 
 function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
@@ -844,8 +853,8 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
     f.group !== 'untracked' && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
     f.group !== 'conflict' &&
       (f.group === 'staged'
-        ? rowBtn('minus', t('tipUnstage'), () => void stageFile(repo, f), 'act-btn')
-        : rowBtn('plus', t('tipStage'), () => void stageFile(repo, f), 'act-btn')),
+        ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
+        : rowBtn('plus', t('tipStage'), () => void stageFiles(repo, [f]), 'act-btn')),
   ];
 }
 
@@ -965,9 +974,11 @@ function viewChanges(repo: RepoStatus): HTMLElement {
           (f) => showDiff(repo, f),
           (f) => fileActions(repo, f),
           (f) => viewHistory(repo, f),
+          (files) => [bulkStageBtn(repo, files, 'folder')],
         ),
         true,
         items.length,
+        [bulkStageBtn(repo, items, 'all')],
       ),
     );
   }
@@ -1200,16 +1211,16 @@ function buildTree<T extends { path: string }>(files: T[]): TreeNode<T> {
   return root;
 }
 
-const countFiles = <T>(n: TreeNode<T>): number =>
-  n.files.length + [...n.dirs.values()].reduce((s, d) => s + countFiles(d), 0);
+const allFiles = <T>(n: TreeNode<T>): T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
 
 interface DirLook {
   open: boolean;
   title: Child;
   count?: number;
+  extra?: Child[];
 }
 
-const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({ open: true, title: name, count: countFiles(n) });
+const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({ open: true, title: name, count: allFiles(n).length });
 
 /** Cartelle richiudibili (catene di cartelle con un solo figlio fuse: `src/a/b`), poi i file. */
 function treeNodes<T extends { path: string }>(
@@ -1228,7 +1239,7 @@ function treeNodes<T extends { path: string }>(
       name += '/' + cur.name;
     }
     const path = `${prefix}${name}/`;
-    const { open, title, count } = look(cur, name, path);
+    const { open, title, count, extra } = look(cur, name, path);
     out.push(
       dirSection(
         `t:${scope}:${path}`,
@@ -1236,15 +1247,13 @@ function treeNodes<T extends { path: string }>(
         () => h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, look, path)),
         open,
         count,
+        extra,
       ),
     );
   }
   out.push(...node.files.flatMap((f) => row(f, true)));
   return out;
 }
-
-const statNum = (n: number | null, cls: string, sign: string): Child =>
-  n !== null && n > 0 && h('span', { class: cls }, `${sign}${n}`);
 
 const stCls = (code: string): string => `st-${code === '?' ? 'q' : code}`;
 
@@ -1257,7 +1266,7 @@ function fileIcon(cls: string): HTMLElement {
 const statusCode = (code: string): HTMLElement =>
   h('span', { class: `code ${stCls(code)}`, title: STATUS_KEY[code] ? t(STATUS_KEY[code]) : code }, code);
 
-/** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), righe +/-, lettera di stato a destra. */
+/** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), lettera di stato a destra. */
 function fileRow(
   f: FileEntry,
   tree: boolean,
@@ -1276,8 +1285,6 @@ function fileRow(
       fileIcon(stCls(f.code)),
       h('span', { class: 'fname' }, f.path.slice(i + 1)),
       ...actions,
-      statNum(f.added, 'add', '+'),
-      statNum(f.deleted, 'del', '-'),
       statusCode(f.code),
     ),
     desc && h('div', { class: 'desc' }, desc),
@@ -1303,16 +1310,21 @@ function fileList<T extends FileEntry>(
   onSelect: (f: T) => void,
   actions?: (f: T) => Child[],
   below?: (f: T) => Node | null,
+  dirActions?: (files: T[]) => Child[],
 ): HTMLElement {
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
     const b = below?.(f);
     return b ? [r, b] : [r];
   };
+  const look = (n: TreeNode<T>, name: string): DirLook => {
+    const all = allFiles(n);
+    return { open: true, title: name, count: all.length, extra: dirActions?.(all) };
+  };
   return h(
     'div',
     { class: 'list' },
-    ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row) : files.flatMap((f) => row(f, false))),
+    ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row, look) : files.flatMap((f) => row(f, false))),
   );
 }
 
@@ -1720,11 +1732,11 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .row-btn { flex:none; padding:2px 3px; margin:-4px 0; border-color:transparent; opacity:0; color:var(--dim) }
 .row-btn:hover { color:var(--orca-foreground) } .act-btn + .act-btn { margin-left:-5px }
 .row-btn.primary { opacity:1; color:#fff } .act-btn { display:none }
-.item:hover > .title > .row-btn, summary:hover > .hide-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
+.item:hover > .title > .row-btn, summary:hover > .hide-btn, summary:hover > .sum-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
 .item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
 .inline-hist { margin:2px 0 6px 20px; padding-left:8px; border-left:1px solid var(--line) }
 .item.hidden { opacity:.5 }
-.list > .item { margin:0 -14px; padding:4px 14px }
+.list > .item { margin:0 -14px; padding:4px 14px } .tree > .item { margin-right:-14px; padding-right:14px }
 .title { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .desc { font-size:11.5px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .repo { padding-top:6px; padding-bottom:6px } .repo .desc { margin-top:2px; gap:6px }
@@ -1739,13 +1751,12 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .code { flex:none; width:14px; text-align:right; font:700 11px ui-monospace,monospace }
 .st-M { color:var(--c-warn) } .st-A, .st-q { color:var(--c-ok) } .st-D { color:var(--c-danger) } .st-R, .st-C { color:var(--c-info) } .st-U { color:var(--c-conflict) } .st-T { color:var(--c-purple) }
 .frow { display:flex; align-items:center; gap:6px } .fname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
-.add, .del { flex:none; font:11px ui-monospace,monospace; opacity:.85 } .add { color:var(--c-ok) } .del { color:var(--c-danger) }
 summary { cursor:pointer; display:flex; align-items:center; gap:6px; padding:3px 0; list-style:none; user-select:none }
 summary::-webkit-details-marker { display:none }
 summary::before { content:'›'; flex:none; width:10px; font-size:14px; line-height:1; color:var(--dim); transition:transform .1s }
 details[open] > summary::before { transform:rotate(90deg) }
-.stitle { font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.cnt { margin-left:auto; font-size:11px; font-weight:600; color:var(--dim) }
+.stitle { flex:1; min-width:0; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.cnt { flex:none; min-width:14px; text-align:right; font-size:11px; font-weight:600; color:var(--dim) }
 details.dir > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
 details:not(.dir) > .list { padding-left:12px }
 .tabs { display:flex; border-bottom:1px solid var(--line) }
