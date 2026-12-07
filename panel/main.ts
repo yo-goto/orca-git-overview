@@ -787,7 +787,12 @@ function viewRepos(): HTMLElement {
           ? t('rootUntrusted', { root: S.root })
           : !S.root && S.source === 'ambiguous'
             ? t('sourceAmbiguous')
-            : t('noRepos'),
+            : S.skipped.some((r) => r.reason === 'outside-trusted')
+              ? t('noTrustedRepos')
+              : t('noRepos'),
+      S.blocked &&
+        S.root &&
+        h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
     );
   return h(
     'div',
@@ -863,6 +868,22 @@ function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
 
 const isSelFile = (f: ChangedFile): boolean =>
   !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
+
+const leafPath = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+
+async function trustDir(path: string): Promise<void> {
+  const r = await call(t('lblTrust'), 'trust.add', { path });
+  if (r?.error) S.note = `${t('lblTrust')}: ${r.error}`;
+  await refresh();
+}
+
+function trustBtn(path: string, label: string): HTMLElement {
+  return h(
+    'button',
+    { class: 'btn trust-btn', title: t('tipTrust', { path }), onclick: () => void trustDir(path) },
+    label,
+  );
+}
 
 async function stageFile(repo: RepoStatus, f: ChangedFile): Promise<void> {
   const op = f.group === 'staged' ? 'unstage' : 'stage';
@@ -1591,12 +1612,24 @@ function render(): void {
       h(
         'div',
         { class: 'note warn' },
-        h('div', {}, t('skippedRepos', { n: S.skipped.length })),
+        h(
+          'div',
+          { class: 'row' },
+          h('span', { class: 'fill' }, t('skippedRepos', { n: S.skipped.length })),
+          S.root &&
+            S.skipped.some((r) => r.reason === 'outside-trusted') &&
+            trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) })),
+        ),
         ...S.skipped.map((r) =>
           h(
             'div',
-            { class: 'trunc', title: r.path },
-            `${r.name}: ${t(SKIP_KEYS[r.reason], { detail: r.detail })}`,
+            { class: 'row' },
+            h(
+              'span',
+              { class: 'trunc fill', title: r.path },
+              `${r.name}: ${t(SKIP_KEYS[r.reason], { detail: r.detail })}`,
+            ),
+            r.reason === 'outside-trusted' && trustBtn(r.path, t('lblTrust')),
           ),
         ),
       ),
@@ -1668,6 +1701,7 @@ body { margin:0; padding:10px 14px; height:100vh; box-sizing:border-box; display
 #app { display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable }
 .dfill { flex:1 1 0; min-height:360px } .gfill { flex:1 1 0; min-height:0 }
 .row { display:flex; gap:6px; align-items:center } .between { justify-content:space-between }
+.fill { flex:1; min-width:0 } .trust-btn { flex:none; padding:1px 6px; font-size:11px }
 .stack { display:flex; flex-direction:column; gap:8px }
 :root { --c-conflict:#ff9f43 }
 :root[data-theme='light'] { --c-conflict:#b45309; --c-warn:#8a5a00; --c-danger:#b42318; --c-info:#0b5cad; --c-ok:#1a7f37; --c-purple:#6f42c1 }

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  appendTrustedDir,
+  autoTrusts,
   isInside,
+  parseAutoTrust,
   parseConfigZ,
   parseGitFile,
   parseTrustedDirs,
@@ -16,14 +19,85 @@ test('isInside: same folder and children only', () => {
   assert.equal(isInside('/a', '/a/b'), false);
 });
 
-test('parseTrustedDirs: delimiter, new lines, ~ and relative paths', () => {
-  assert.deepEqual(parseTrustedDirs('/a:~/b\n /c \nrel:', ':', '/home/u'), [
-    '/a',
-    '/home/u/b',
-    '/c',
+const parseCases: [string, string, string[]][] = [
+  ['one path per line', '/a\n/b\n/c', ['/a', '/b', '/c']],
+  ['trailing new line', '/a\n/b\n', ['/a', '/b']],
+  ['blank lines', '\n/a\n\n\n/b\n\n', ['/a', '/b']],
+  ['CRLF line endings', '/a\r\n/b\r\n', ['/a', '/b']],
+  ['spaces and tabs around lines', '  /a  \n\t/b\t', ['/a', '/b']],
+  ['~ on each line', '~/a\n~\n/b', ['/home/u/a', '/home/u', '/b']],
+  ['colon-separated on one line', '/a:/b:/c', ['/a', '/b', '/c']],
+  ['colons and new lines mixed', '/a:/b\n/c\n/d:/e', ['/a', '/b', '/c', '/d', '/e']],
+  ['empty segments between colons', '/a::/b:', ['/a', '/b']],
+  ['relative and bare-name lines dropped', 'rel\n./x\n/a\nfoo/bar', ['/a']],
+  ['spaces inside a path kept', '/my dir/a\n/b', ['/my dir/a', '/b']],
+];
+
+for (const [name, raw, want] of parseCases)
+  test(`parseTrustedDirs: ${name}`, () => {
+    assert.deepEqual(parseTrustedDirs(raw, ':', '/home/u'), want);
+  });
+
+test('parseTrustedDirs: Windows paths split on ; and new lines', () => {
+  assert.deepEqual(parseTrustedDirs('C:\\a;D:/b\r\nE:\\c', ';', 'C:\\Users\\u'), [
+    'C:\\a',
+    'D:/b',
+    'E:\\c',
   ]);
-  assert.deepEqual(parseTrustedDirs(undefined, ':', '/h'), []);
-  assert.deepEqual(parseTrustedDirs('', ':', '/h'), []);
+});
+
+test('parseTrustedDirs: empty, blank or non-string values', () => {
+  for (const raw of [undefined, null, 42, '', '\n\n', '  \r\n  '])
+    assert.deepEqual(parseTrustedDirs(raw, ':', '/h'), []);
+});;
+
+test('parseAutoTrust: root by default, children is one level, off disables', () => {
+  assert.equal(parseAutoTrust(undefined), 0);
+  assert.equal(parseAutoTrust('root'), 0);
+  assert.equal(parseAutoTrust('children'), 1);
+  assert.equal(parseAutoTrust('off'), null);
+});
+
+test('autoTrusts: workspace folder, and direct children only at depth 1', () => {
+  const root = { root: '/w/', depth: 0 };
+  assert.equal(autoTrusts(root, '/w'), true);
+  assert.equal(autoTrusts(root, '/w/a'), false);
+  const kids = { root: '/w', depth: 1 };
+  assert.equal(autoTrusts(kids, '/w'), true);
+  assert.equal(autoTrusts(kids, '/w/a'), true);
+  assert.equal(autoTrusts(kids, '/w/a/b'), false);
+  assert.equal(autoTrusts(kids, '/wx'), false);
+  assert.equal(autoTrusts(null, '/w'), false);
+});
+
+const appendCases: [string, string, string][] = [
+  ['empty value', '', '/n'],
+  ['blank value', ' \n\r\n ', '/n'],
+  ['one path', '/a', '/a\n/n'],
+  ['one path per line', '/a\n/b', '/a\n/b\n/n'],
+  ['trailing new line', '/a\n/b\n', '/a\n/b\n/n'],
+  ['blank lines dropped', '\n/a\n\n/b\n\n', '/a\n/b\n/n'],
+  ['CRLF line endings', '/a\r\n/b\r\n', '/a\n/b\n/n'],
+  ['spaces around lines', '  /a \n\t/b\t', '/a\n/b\n/n'],
+  ['colon-separated rewritten one per line', '/a:/b', '/a\n/b\n/n'],
+  ['colons and new lines mixed', '/a:/b\n/c', '/a\n/b\n/c\n/n'],
+  ['~ kept as written', '~/a\n~', '~/a\n~\n/n'],
+  ['spaces inside a path kept', '/my dir', '/my dir\n/n'],
+];
+
+for (const [name, raw, want] of appendCases)
+  test(`appendTrustedDir: ${name}`, () => {
+    assert.equal(appendTrustedDir(raw, '/n', ':'), want);
+  });
+
+test('appendTrustedDir: result reads back as the same folders plus the new one', () => {
+  for (const [, raw] of appendCases) {
+    const before = parseTrustedDirs(raw, ':', '/home/u');
+    assert.deepEqual(parseTrustedDirs(appendTrustedDir(raw, '/n', ':'), ':', '/home/u'), [
+      ...before,
+      '/n',
+    ]);
+  }
 });
 
 const cfg = (...rows: [string, string, string | null][]): string =>

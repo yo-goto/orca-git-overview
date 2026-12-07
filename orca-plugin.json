@@ -1,7 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "git-overview",
-  "name": "Multi-Repo Git Overview",
+  "name": "Multi-Repo Git Overview (dev: feat/auto-trust)",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
@@ -14,7 +14,7 @@
       "caption": "All the repos of a folder at once: pending changes, ahead/behind, branch, and the history of the one you pick"
     }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "description": "For a folder of independent git repos, each with its own .git and no shared parent. See which have pending changes, are behind their remote or sit on a different branch, and fetch them all in one click. Orca's native Source Control covers attached worktrees; this covers plain sub-repos.",
   "repository": "https://github.com/yo-goto/orca-git-overview",
@@ -28,8 +28,8 @@
     "panels": [
       {
         "id": "overview",
-        "title": "Git Overview",
-        "icon": "layers",
+        "title": "Git Overview (dev: feat/auto-trust)",
+        "icon": "hammer",
         "entry": "panel/main.ts"
       }
     ],
@@ -37,9 +37,19 @@
       {
         "key": "trustedDirs",
         "title": "Trusted folders",
-        "description": "Absolute paths separated by ':' or new lines (~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned. Empty = nothing is scanned.",
+        "description": "One absolute path per line (~/ allowed; ':' also separates paths, ';' on Windows). Only repositories whose folder and git directory resolve inside one of them are scanned (see also Trust the workspace automatically). The Trust buttons in the panel add a line.",
         "type": "string",
+        "multiline": true,
         "default": ""
+      },
+      {
+        "key": "autoTrustWorkspace",
+        "title": "Trust the workspace automatically",
+        "description": "Scan repositories of the active Orca workspace without adding it to Trusted folders. Repositories whose config can run commands are still skipped.",
+        "type": "string",
+        "enum": ["off", "root", "children"],
+        "enumLabels": ["Off", "Workspace folder only", "Workspace folder and one level below"],
+        "default": "root"
       },
       {
         "key": "scanDepth",
@@ -87,8 +97,8 @@
     "statusBarItems": [
       {
         "id": "summary",
-        "text": "Git Overview",
-        "icon": "layers"
+        "text": "Git Overview (dev)",
+        "icon": "hammer"
       }
     ]
   },

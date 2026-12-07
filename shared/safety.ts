@@ -20,6 +20,34 @@ export function parseTrustedDirs(raw: unknown, delimiter: string, home: string):
   return out;
 }
 
+export interface AutoTrust {
+  root: string;
+  depth: number;
+}
+
+export function parseAutoTrust(raw: unknown): number | null {
+  if (raw === 'off') return null;
+  return raw === 'children' ? 1 : 0;
+}
+
+export function autoTrusts(auto: AutoTrust | null, path: string): boolean {
+  if (!auto) return false;
+  const root = auto.root.replace(/[\\/]+$/, '');
+  if (path === root) return true;
+  if (auto.depth < 1 || !isInside(path, root)) return false;
+  const rest = path.slice(root.length + 1);
+  return rest !== '' && !/[\\/]/.test(rest);
+}
+
+export function appendTrustedDir(raw: string, dir: string, delimiter: string): string {
+  const parts = raw
+    .split('\n')
+    .flatMap((l) => l.split(delimiter))
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return [...parts, dir].join('\n');
+}
+
 export interface ConfigEntry {
   scope: string;
   key: string;
