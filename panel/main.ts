@@ -85,6 +85,9 @@ const S = {
   graph: null as null | GraphState,
   graphRemotes: true,
   fileView: 'tree' as 'flat' | 'tree',
+  commitMsg: new Map<string, string>(),
+  commitHeight: '',
+  committing: false,
   hist: null as null | {
     file: string;
     commits: FileCommit[];
@@ -856,8 +859,60 @@ function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
   return box;
 }
 
+async function doCommit(repo: RepoStatus): Promise<void> {
+  const message = S.commitMsg.get(repo.path) ?? '';
+  if (!message.trim()) {
+    S.note = t('commitEmpty');
+    render();
+    return;
+  }
+  S.committing = true;
+  render();
+  const r = await call(t('lblCommit'), 'repo.commit', { path: repo.path, message }, 130_000);
+  S.committing = false;
+  if (r?.error) S.note = `${t('lblCommit')}: ${r.error}`;
+  else if (r) S.commitMsg.delete(repo.path);
+  await refresh();
+}
+
+function viewCommitBox(repo: RepoStatus): HTMLElement {
+  const nothing = repo.staged === 0;
+  const box = h('textarea', {
+    id: 'commit-msg',
+    class: 'commit-msg',
+    rows: 2,
+    placeholder: t('commitPlaceholder'),
+    disabled: S.committing,
+    oninput: (e: Event) => S.commitMsg.set(repo.path, (e.target as HTMLTextAreaElement).value),
+    onkeydown: (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      if (!nothing && !S.committing) void doCommit(repo);
+    },
+  });
+  box.value = S.commitMsg.get(repo.path) ?? '';
+  const prev = document.getElementById('commit-msg');
+  if (prev?.style.height) S.commitHeight = prev.style.height;
+  box.style.height = S.commitHeight;
+  return h(
+    'div',
+    { class: 'stack commit-box' },
+    box,
+    h(
+      'button',
+      {
+        class: 'btn primary',
+        disabled: nothing || S.committing,
+        title: nothing ? t('tipCommitNothing') : undefined,
+        onclick: () => void doCommit(repo),
+      },
+      S.committing ? t('commitRunning') : t('lblCommit'),
+    ),
+  );
+}
+
 function viewChanges(repo: RepoStatus): HTMLElement {
-  const root = h('div', { class: 'stack' });
+  const root = h('div', { class: 'stack' }, viewCommitBox(repo));
   if (S.filesLoading && S.files.length === 0) root.append(h('div', { class: 'muted' }, t('loading')));
   else if (S.files.length === 0) root.append(h('div', { class: 'muted' }, t('noChanges')));
   else
@@ -1485,8 +1540,15 @@ function render(): void {
     h('hr'),
     viewDetail(),
   ];
+  const focused = document.activeElement as HTMLTextAreaElement | null;
+  const keep = focused?.id ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd } : null;
   app.replaceChildren(...parts.filter((c): c is Node => !!c));
   app.scrollTop = scroll;
+  const again = keep && (document.getElementById(keep.id) as HTMLTextAreaElement | null);
+  if (again) {
+    again.focus({ preventScroll: true });
+    if (keep.start !== null && keep.start !== undefined) again.setSelectionRange(keep.start, keep.end);
+  }
   // Ripristino dello scroll salvato: il contenuto cresce man mano che arrivano i file, quindi si riapplica finché non ha finito.
   if (restoreScroll !== null) {
     app.scrollTop = restoreScroll;
@@ -1547,6 +1609,10 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .btn { font:inherit; font-size:12px; padding:3px 9px; border-radius:6px; cursor:pointer; color:inherit; background:transparent; border:1px solid var(--line) }
 .ico-btn { display:inline-flex; align-items:center; justify-content:center; padding:4px 6px } .ico-btn svg { display:block }
 .btn:hover { background:var(--hover) } .btn.primary { background:#2f6feb; border-color:#2f6feb; color:#fff }
+.btn:disabled { opacity:.5; cursor:default }
+.commit-box { gap:6px }
+.commit-msg { font:inherit; font-size:12px; padding:4px 6px; border-radius:6px; resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
+.commit-msg:focus { outline:1px solid var(--c-info); outline-offset:-1px }
 .group { display:flex; flex-direction:column; gap:1px; min-width:0 } .group b { font-size:13px }
 .chips { display:flex; flex-wrap:wrap; gap:4px; min-width:0 }
 .chip { font-size:11px; padding:1px 8px; border-radius:10px; border:1px solid var(--line); color:var(--dim) }

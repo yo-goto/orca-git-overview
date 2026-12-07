@@ -28,9 +28,9 @@ The plugin does not manage worktrees. It reads repositories straight from disk.
 ## How it relates to Orca's Source Control
 
 It **complements** the native Source Control view and does not replace it (Orca's plugin API has no
-extension point for that view). Use the native view to commit and review one repository; use
+extension point for that view). Use the native view to review one repository in depth; use
 this panel to see all the repositories of a folder at once and to move between them. It can stage
-and unstage single files, but it does not commit or discard anything.
+and unstage single files and commit what is staged, but it does not discard anything.
 
 ## Features
 
@@ -38,12 +38,13 @@ and unstage single files, but it does not commit or discard anything.
 - **Folder tree**: repositories are grouped by folder (single-child chains merged, such as `projects/app/.worktrees`). Each group can be collapsed and shows how many of its repositories have changes. A toggle switches to a flat list.
 - **Hiding**: the eye button on a repository or folder row hides it from the list, the summary and Fetch. "N hidden" shows hidden repositories again so they can be restored. The choice is kept per repository path.
 - **Changes**: file list (flat or tree) with status letters and +/- line counts. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), and stage (`+`) or unstage (`-`).
+- **Commit**: a message box at the top of Changes commits the staged files, with the button or ⌘/Ctrl+Enter. The button is disabled while nothing is staged. The draft message is kept per repository until the commit succeeds.
 - **Diff**: side-by-side diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. A native Orca diff is available too.
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
 
-Everything is read-only except the explicit **Switch**, **Fetch**, **Stage** and **Unstage** actions.
+Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage** and **Commit** actions.
 
 ## Requirements
 
@@ -147,7 +148,7 @@ cannot be read through symlinks that leave the repository. Temporary diff files 
 - Reads run with `core.fsmonitor=false`, `core.hooksPath=/dev/null`, `log.showSignature=false`, `--ignore-submodules=all` (submodules are never entered), `color.ui=never`, no optional index locks, no external diff or textconv drivers, and `GIT_CEILING_DIRECTORIES` so a broken `.git` never makes git use a parent repository.
 - `core.hooksPath` is not a reason to skip a repository (husky and similar tools use it).
 
-The explicit **Fetch**, **Switch**, **Stage** and **Unstage** actions are different: they run `git` with the repository's hooks (such as `post-checkout`) and your global configuration, exactly as if you ran them in a terminal. Stage and Unstage run `git add` and `git reset` on the paths of one file with `--literal-pathspecs`, so a file name is never read as a pathspec; `git add` applies the clean filters of your global configuration (such as Git LFS). Conflicted files get no stage button, because staging marks them resolved. Still, do not open folders whose `.git` you received from someone you do not trust.
+The explicit **Fetch**, **Switch**, **Stage**, **Unstage** and **Commit** actions are different: they run `git` with the repository's hooks (such as `post-checkout`) and your global configuration, exactly as if you ran them in a terminal. Stage and Unstage run `git add` and `git reset` on the paths of one file with `--literal-pathspecs`, so a file name is never read as a pathspec; `git add` applies the clean filters of your global configuration (such as Git LFS). Conflicted files get no stage button, because staging marks them resolved. Commit runs `git commit` with your message, so `pre-commit`, `commit-msg` and the other commit hooks run, and signing follows your global configuration. Still, do not open folders whose `.git` you received from someone you do not trust.
 
 **Windows.** The native diff needs `orca.exe` on `PATH`; without it the plugin falls back to its own preview.
 
