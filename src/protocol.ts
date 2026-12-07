@@ -1,5 +1,3 @@
-export {};
-
 export interface RepoStatus {
   name: string;
   path: string;
@@ -27,12 +25,7 @@ export interface FetchResult {
 /** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
 export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
 
-export type SkipReason =
-  | 'outside-trusted'
-  | 'bad-git'
-  | 'gitdir-outside'
-  | 'risky-config'
-  | 'config-error';
+export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
 
 export interface SkippedRepo {
   name: string;
@@ -43,14 +36,12 @@ export interface SkippedRepo {
 
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
-/** File con stato e righe aggiunte/tolte (`null` = binario o sconosciuto). */
+/** File con stato. */
 export interface FileEntry {
   path: string;
   origPath?: string;
   /** Lettera di stato git (M, A, D, R, C, T, ?, U). */
   code: string;
-  added: number | null;
-  deleted: number | null;
 }
 
 export interface ChangedFile extends FileEntry {
@@ -108,7 +99,15 @@ declare module 'orca' {
       input: { path: string };
       output: { files: ChangedFile[]; total: number };
     };
+    'repo.tree': {
+      input: { path: string };
+      output: { paths: string[]; total: number };
+    };
     'file.open': {
+      input: { repoPath: string; file: string };
+      output: { opened: boolean };
+    };
+    'file.reveal': {
       input: { repoPath: string; file: string };
       output: { opened: boolean };
     };
@@ -136,9 +135,19 @@ declare module 'orca' {
       };
       output: { opened: boolean; reason?: OpenFailure };
     };
+    /** Appends a folder to the trustedDirs setting: only on an explicit user action. */
+    'trust.add': {
+      input: { path: string };
+      output: { error?: string };
+    };
     /** Writes the index (git add / git reset): only on an explicit user action. */
     'file.stage': {
       input: { path: string; files: string[]; op: 'stage' | 'unstage' };
+      output: { error?: string };
+    };
+    /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */
+    'repo.commit': {
+      input: { path: string; message: string };
       output: { error?: string };
     };
     'repo.branches': { input: { path: string }; output: { branches: Branch[] } };

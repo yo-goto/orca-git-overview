@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
@@ -10,6 +10,7 @@ import {
   findRepos,
   repoLabel,
   repoStatus,
+  trustTarget,
   vetRepo,
   worktreeCandidates,
 } from '../src/worker';
@@ -31,8 +32,7 @@ const ENV = {
   GIT_COMMITTER_NAME: 't',
   GIT_COMMITTER_EMAIL: 't@example.invalid',
 };
-const sh = (cwd: string, ...args: string[]): string =>
-  execFileSync('git', args, { cwd, env: ENV, encoding: 'utf8' });
+const sh = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, env: ENV, encoding: 'utf8' });
 
 function repo(dir: string): string {
   mkdirSync(dir, { recursive: true });
@@ -195,4 +195,40 @@ test('status does not enter submodules', async () => {
   const st = await repoStatus({ name: 'super', path: sup });
   assert.equal(st.error, undefined);
   assert.equal(existsSync(marker), false);
+});
+
+test('auto trust: workspace repo scanned without trusted folders, nested ones by depth', async () => {
+  const ws = repo(join(outside, 'auto'));
+  const kid = repo(join(ws, 'kid'));
+  const deep = repo(join(ws, 'kid', 'deep'));
+  assert.equal((await vetRepo(ws, [])).ok, false);
+  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true });
+  assert.equal((await vetRepo(kid, [], { root: ws, depth: 0 })).ok, false);
+  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true });
+  assert.equal((await vetRepo(deep, [], { root: ws, depth: 1 })).ok, false);
+  const { repos, skipped } = await collectRepos(ws, 3, [], { root: ws, depth: 0 });
+  assert.deepEqual(
+    repos.map((r) => r.path),
+    [ws],
+  );
+  assert.deepEqual(
+    skipped.map((r) => r.reason),
+    ['outside-trusted', 'outside-trusted'],
+  );
+});
+
+test('auto trust still skips risky config', async () => {
+  const marker = join(base, 'auto-marker');
+  const ws = filtered(join(outside, 'auto-risky'), marker);
+  const v = await vetRepo(ws, [], { root: ws, depth: 0 });
+  assert.equal(v.ok, false);
+  assert.equal(existsSync(marker), false);
+});
+
+test('trustTarget: real folder only, not root, home, relative or delimiter paths', async () => {
+  assert.equal(await trustTarget(trusted), trusted);
+  for (const bad of ['/', homedir(), 'rel/x', join(trusted, 'a:b'), join(trusted, 'missing'), 42])
+    await assert.rejects(trustTarget(bad));
+  writeFileSync(join(base, 'plain.txt'), '');
+  await assert.rejects(trustTarget(join(base, 'plain.txt')));
 });

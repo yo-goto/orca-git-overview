@@ -1,32 +1,33 @@
 // Editor di sola lettura per i file `.gitdiff` generati dal worker: diff affiancato.
 // Il file contiene JSON { title, file, diff } con `diff` in formato unified (contesto completo).
-import { DIFF_CSS, renderDiff, type DiffPayload } from '../shared/diff'
-import { makeT } from '../shared/i18n'
+import { DIFF_CSS, type DiffPayload } from '../shared/diff';
+import { makeT } from '../shared/i18n';
+import { renderWithPierre } from '../shared/pierre';
 
 declare const orca: {
   document?: {
     session<T>(options?: { merge?: (base: T, outside: T, mine: T) => T }): Promise<{
-      value: T
-      readOnly: boolean
-      onReplace(cb: (v: T) => void): void
-    }>
-  }
-}
+      value: T;
+      readOnly: boolean;
+      onReplace(cb: (v: T) => void): void;
+    }>;
+  };
+};
 
 function parse(text: string): DiffPayload {
   try {
-    return JSON.parse(text) as DiffPayload
+    return JSON.parse(text) as DiffPayload;
   } catch {
-    return { title: makeT('en')('diffInvalid'), file: '', diff: '' }
+    return { title: makeT('en')('diffInvalid'), file: '', diff: '' };
   }
 }
 
-const style = document.createElement('style')
-style.textContent = DIFF_CSS
-document.head.append(style)
-const root = document.createElement('div')
-document.body.append(root)
+const style = document.createElement('style');
+style.textContent = DIFF_CSS;
+document.head.append(style);
+const root = document.createElement('div');
+document.body.append(root);
 
-const doc = await orca.document!.session<string>({ merge: (_base, outside) => outside })
-renderDiff(root, parse(doc.value))
-doc.onReplace((v) => renderDiff(root, parse(v)))
+const doc = await orca.document!.session<string>({ merge: (_base, outside) => outside });
+renderWithPierre(root, parse(doc.value));
+doc.onReplace((v) => renderWithPierre(root, parse(v)));

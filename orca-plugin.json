@@ -14,7 +14,7 @@
       "caption": "All the repos of a folder at once: pending changes, ahead/behind, branch, and the history of the one you pick"
     }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "description": "For a folder of independent git repos, each with its own .git and no shared parent. See which have pending changes, are behind their remote or sit on a different branch, and fetch them all in one click. Orca's native Source Control covers attached worktrees; this covers plain sub-repos.",
   "repository": "https://github.com/yo-goto/orca-git-overview",
@@ -37,9 +37,19 @@
       {
         "key": "trustedDirs",
         "title": "Trusted folders",
-        "description": "Absolute paths separated by ':' or new lines (~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned. Empty = nothing is scanned.",
+        "description": "One absolute path per line (~/ allowed; ':' also separates paths, ';' on Windows). Only repositories whose folder and git directory resolve inside one of them are scanned (see also Trust the workspace automatically). The Trust buttons in the panel add a line.",
         "type": "string",
+        "multiline": true,
         "default": ""
+      },
+      {
+        "key": "autoTrustWorkspace",
+        "title": "Trust the workspace automatically",
+        "description": "Scan repositories of the active Orca workspace without adding it to Trusted folders. Repositories whose config can run commands are still skipped.",
+        "type": "string",
+        "enum": ["off", "root", "children"],
+        "enumLabels": ["Off", "Workspace folder only", "Workspace folder and one level below"],
+        "default": "root"
       },
       {
         "key": "scanDepth",
@@ -64,6 +74,33 @@
         "type": "string",
         "enum": ["auto", "en", "it"],
         "default": "auto"
+      },
+      {
+        "key": "changesLayout",
+        "title": "Changes layout",
+        "description": "How the Changes tab groups files. Split lists untracked files in their own section; VS Code style lists them under Changes, as VS Code's Source Control does.",
+        "type": "string",
+        "enum": ["vscode", "split"],
+        "enumLabels": ["VS Code style: Changes, Staged", "Changes, Staged, Untracked"],
+        "default": "vscode"
+      },
+      {
+        "key": "changesClick",
+        "title": "Click on a changed file",
+        "description": "What clicking a file in the Changes tab does. Deleted files always show the diff. The row buttons offer the other action. Takes effect when the panel reloads.",
+        "type": "string",
+        "enum": ["diff", "open"],
+        "enumLabels": ["Show the diff in the panel", "Open the file"],
+        "default": "diff"
+      },
+      {
+        "key": "fileIcons",
+        "title": "File icons",
+        "description": "Icons of the file lists (Changes, Explorer and commit files). Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel reloads.",
+        "type": "string",
+        "enum": ["off", "material"],
+        "enumLabels": ["Generic", "Material Icon Theme"],
+        "default": "off"
       },
       {
         "key": "refreshSeconds",

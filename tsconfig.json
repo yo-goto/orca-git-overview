@@ -8,7 +8,8 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
   },
-  "include": ["src", "panel", "editor", "shared", "tests", "types"]
+  "include": ["src", "panel", "editor", "shared", "tests", ".orca/types/**/index.d.ts"]
 }

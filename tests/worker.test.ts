@@ -11,7 +11,6 @@ import {
   parseFiles,
   parseGraphLog,
   parseNameStatus,
-  parseNumstatZ,
   parseRefs,
   parseStatus,
   stageArgs,
@@ -70,10 +69,7 @@ test('parseBranches: salta HEAD remoto, riconosce corrente e remoti', () => {
 });
 
 test('parseRefs: HEAD, tag e remoti', () => {
-  const refs = parseRefs(
-    'HEAD -> develop, tag: v1, origin/develop, origin/HEAD, feat/x',
-    ['origin'],
-  );
+  const refs = parseRefs('HEAD -> develop, tag: v1, origin/develop, origin/HEAD, feat/x', ['origin']);
   assert.deepEqual(refs, [
     { name: 'develop', kind: 'head', current: true },
     { name: 'v1', kind: 'tag' },
@@ -83,8 +79,7 @@ test('parseRefs: HEAD, tag e remoti', () => {
 });
 
 test('parseGraphLog: genitori multipli e oggetto con tab', () => {
-  const out =
-    '\x01aaa\tbbb ccc\tAnn\t1700000000\tHEAD -> main\tfix:\tdue tab\n\x01bbb\t\tBob\t1699999999\t\tinizio\n';
+  const out = '\x01aaa\tbbb ccc\tAnn\t1700000000\tHEAD -> main\tfix:\tdue tab\n\x01bbb\t\tBob\t1699999999\t\tinizio\n';
   const c = parseGraphLog(out, []);
   assert.equal(c.length, 2);
   assert.deepEqual(c[0].parents, ['bbb', 'ccc']);
@@ -93,8 +88,7 @@ test('parseGraphLog: genitori multipli e oggetto con tab', () => {
 });
 
 test('parseFileLog: prende il percorso del file nel commit (rinomine)', () => {
-  const out =
-    '\x01abc\tAnn\t1700000000\tsoggetto\n\nold/name.ts\n\x01def\tAnn\t1600000000\tprima\n\nname.ts\n';
+  const out = '\x01abc\tAnn\t1700000000\tsoggetto\n\nold/name.ts\n\x01def\tAnn\t1600000000\tprima\n\nname.ts\n';
   const c = parseFileLog(out);
   assert.deepEqual(
     c.map((x) => x.path),
@@ -113,25 +107,15 @@ test('parseNameStatus: rinomina con due percorsi', () => {
   );
 });
 
-test('parseNumstatZ: binari e rinomine', () => {
-  const out = '3\t1\ta.ts\0-\t-\timg.png\0' + '0\t0\t\0old.ts\0new.ts\0';
-  const m = parseNumstatZ(out);
-  assert.deepEqual(m.get('a.ts'), [3, 1]);
-  assert.deepEqual(m.get('img.png'), [null, null]);
-  assert.deepEqual(m.get('new.ts'), [0, 0]);
-});
-
 test('assertRel rifiuta percorsi assoluti, .. e NUL', () => {
   assert.equal(assertRel('src/a.ts'), 'src/a.ts');
-  for (const bad of ['/etc/passwd', '../x', 'a/../../x', '', 'a\0b'])
-    assert.throws(() => assertRel(bad));
+  for (const bad of ['/etc/passwd', '../x', 'a/../../x', '', 'a\0b']) assert.throws(() => assertRel(bad));
 });
 
 test('assertHash accetta solo hex di 4-64 caratteri (SHA-1 e SHA-256)', () => {
   assert.equal(assertHash('abc1234'), 'abc1234');
   assert.equal(assertHash('a'.repeat(64)), 'a'.repeat(64));
-  for (const bad of ['--all', 'abc', 'xyz1234', '-n1', 'a'.repeat(65)])
-    assert.throws(() => assertHash(bad));
+  for (const bad of ['--all', 'abc', 'xyz1234', '-n1', 'a'.repeat(65)]) assert.throws(() => assertHash(bad));
 });
 
 test('clampLimit limita e ripiega sul default', () => {

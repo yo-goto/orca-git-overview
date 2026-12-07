@@ -47,10 +47,10 @@ test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
     text: '2 repos clean',
     tone: 'success',
   });
-  assert.deepEqual(
-    statusBarState(summarize([repo({ unstaged: 1 }), repo({ behind: 1 })]), t),
-    { text: '1 with changes · 1 behind', tone: 'warning' },
-  );
+  assert.deepEqual(statusBarState(summarize([repo({ unstaged: 1 }), repo({ behind: 1 })]), t), {
+    text: '1 with changes · 1 behind',
+    tone: 'warning',
+  });
   assert.equal(statusBarState(summarize([repo({ error: 'x' })]), t).tone, 'danger');
   assert.deepEqual(statusBarState(summarize([]), t), {
     text: 'no repos',
@@ -91,10 +91,7 @@ test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi'
 
 test('fetchReport: una riga per repo, con esito e errore', () => {
   const t = makeT('en');
-  assert.equal(
-    fetchReport([{ name: 'a' }, { name: 'b' }], 12, t),
-    'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b',
-  );
+  assert.equal(fetchReport([{ name: 'a' }, { name: 'b' }], 12, t), 'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b');
   assert.equal(
     fetchReport([{ name: 'a' }, { name: 'b', error: 'no remote' }], 5, t),
     'Fetch failed on 1 of 2\n✓ a\n✗ b: no remote',
