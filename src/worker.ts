@@ -18,7 +18,11 @@ import type { OrcaWorkerApi } from 'orca/worker';
 import type { DiffPayload } from '../shared/diff';
 import { createLimiter, unquoteC } from '../shared/gitutil';
 import {
+  type AutoTrust,
+  autoTrusts,
   insideAny,
+  isInside,
+  parseAutoTrust,
   parseConfigZ,
   parseGitFile,
   parseTrustedDirs,
@@ -323,13 +327,17 @@ async function gitDirs(repo: string): Promise<string[] | null> {
 
 export type Vet = { ok: true } | { ok: false; reason: SkipReason; detail: string };
 
-export async function vetRepo(path: string, trusted: string[]): Promise<Vet> {
+export async function vetRepo(
+  path: string,
+  trusted: string[],
+  auto: AutoTrust | null = null,
+): Promise<Vet> {
   const skip = (reason: SkipReason, detail = ''): Vet => ({ ok: false, reason, detail });
   const real = await realpath(path).catch(() => null);
-  if (!real || !insideAny(real, trusted)) return skip('outside-trusted');
+  if (!real || !(insideAny(real, trusted) || autoTrusts(auto, real))) return skip('outside-trusted');
   const dirs = await gitDirs(path).catch(() => null);
   if (!dirs) return skip('bad-git');
-  const outside = dirs.find((d) => !insideAny(d, trusted));
+  const outside = dirs.find((d) => !insideAny(d, trusted) && !(auto && isInside(d, auto.root)));
   if (outside) return skip('gitdir-outside', outside);
   let cfg: string;
   try {
@@ -344,8 +352,9 @@ export async function vetRepo(path: string, trusted: string[]): Promise<Vet> {
 async function vetAll(
   cands: Candidate[],
   trusted: string[],
+  auto: AutoTrust | null,
 ): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> {
-  const res = await Promise.all(cands.map((c) => vetRepo(c.path, trusted)));
+  const res = await Promise.all(cands.map((c) => vetRepo(c.path, trusted, auto)));
   const repos: Candidate[] = [];
   const skipped: SkippedRepo[] = [];
   res.forEach((v, i) => {
@@ -382,10 +391,12 @@ export async function collectRepos(
   root: string,
   depth: number,
   trusted: string[],
+  auto: AutoTrust | null = null,
 ): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> {
   const found = await vetAll(
     (await findRepos(root, depth)).map((path) => ({ name: basename(path), path })),
     trusted,
+    auto,
   );
   const seen = new Set<string>();
   const fresh = async (c: Candidate): Promise<boolean> => {
@@ -400,7 +411,7 @@ export async function collectRepos(
   for (const c of found.repos)
     for (const w of await worktreeCandidates(c.path).catch(() => []))
       if (await fresh(w)) extra.push(w);
-  const more = await vetAll(extra, trusted);
+  const more = await vetAll(extra, trusted, auto);
   const roots = [root, await realpath(root).catch(() => root)];
   const label = <T extends Candidate>(c: T): T => ({ ...c, name: repoLabel(roots, c.path) });
   return {
@@ -419,11 +430,10 @@ export type Discovery = {
 
 async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   const trusted = await trustedRoots(orca);
+  const autoDepth = parseAutoTrust(await orca.settings.get('autoTrustWorkspace'));
   let root = String((await orca.settings.get('rootDir')) ?? '');
   let source = 'setting';
   const depth = clampDepth(await orca.settings.get('scanDepth'));
-  if (trusted.length === 0)
-    return { root: '', source, blocked: 'no-trusted-dirs', repos: [], skipped: [] };
   try {
     const pick = await pickActive(orca);
     if (pick.kind === 'ambiguous') source = 'ambiguous';
@@ -435,10 +445,16 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
     // niente contesto: si usa il setting
   }
   const none: Omit<Discovery, 'blocked'> = { root, source, repos: [], skipped: [] };
+  const realRoot = root ? await realpath(root).catch(() => null) : null;
+  const auto: AutoTrust | null =
+    realRoot && autoDepth !== null && source.startsWith('workspace:')
+      ? { root: realRoot, depth: autoDepth }
+      : null;
+  if (trusted.length === 0 && !auto) return { ...none, blocked: 'no-trusted-dirs' };
   if (!root) return { ...none, blocked: '' };
-  const realRoot = await realpath(root).catch(() => null);
-  if (!realRoot || !insideAny(realRoot, trusted)) return { ...none, blocked: 'root-untrusted' };
-  return { root, source, blocked: '', ...(await collectRepos(root, depth, trusted)) };
+  if (!realRoot || !(auto || insideAny(realRoot, trusted)))
+    return { ...none, blocked: 'root-untrusted' };
+  return { root, source, blocked: '', ...(await collectRepos(root, depth, trusted, auto)) };
 }
 
 /** Riga utile di un errore di git: la prima `fatal:`/`error:` (senza prefisso), altrimenti l'ultima non vuota. */

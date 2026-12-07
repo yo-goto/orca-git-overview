@@ -37,9 +37,18 @@
       {
         "key": "trustedDirs",
         "title": "Trusted folders",
-        "description": "Absolute paths separated by ':' or new lines (~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned. Empty = nothing is scanned.",
+        "description": "Absolute paths separated by ':' or new lines (~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned (see also Trust the workspace automatically).",
         "type": "string",
         "default": ""
+      },
+      {
+        "key": "autoTrustWorkspace",
+        "title": "Trust the workspace automatically",
+        "description": "Scan repositories of the active Orca workspace without adding it to Trusted folders. Repositories whose config can run commands are still skipped.",
+        "type": "string",
+        "enum": ["off", "root", "children"],
+        "enumLabels": ["Off", "Workspace folder only", "Workspace folder and one level below"],
+        "default": "root"
       },
       {
         "key": "scanDepth",

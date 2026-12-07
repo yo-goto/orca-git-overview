@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  autoTrusts,
   isInside,
+  parseAutoTrust,
   parseConfigZ,
   parseGitFile,
   parseTrustedDirs,
@@ -24,6 +26,25 @@ test('parseTrustedDirs: delimiter, new lines, ~ and relative paths', () => {
   ]);
   assert.deepEqual(parseTrustedDirs(undefined, ':', '/h'), []);
   assert.deepEqual(parseTrustedDirs('', ':', '/h'), []);
+});
+
+test('parseAutoTrust: root by default, children is one level, off disables', () => {
+  assert.equal(parseAutoTrust(undefined), 0);
+  assert.equal(parseAutoTrust('root'), 0);
+  assert.equal(parseAutoTrust('children'), 1);
+  assert.equal(parseAutoTrust('off'), null);
+});
+
+test('autoTrusts: workspace folder, and direct children only at depth 1', () => {
+  const root = { root: '/w/', depth: 0 };
+  assert.equal(autoTrusts(root, '/w'), true);
+  assert.equal(autoTrusts(root, '/w/a'), false);
+  const kids = { root: '/w', depth: 1 };
+  assert.equal(autoTrusts(kids, '/w'), true);
+  assert.equal(autoTrusts(kids, '/w/a'), true);
+  assert.equal(autoTrusts(kids, '/w/a/b'), false);
+  assert.equal(autoTrusts(kids, '/wx'), false);
+  assert.equal(autoTrusts(null, '/w'), false);
 });
 
 const cfg = (...rows: [string, string, string | null][]): string =>

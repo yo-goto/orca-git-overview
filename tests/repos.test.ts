@@ -196,3 +196,31 @@ test('status does not enter submodules', async () => {
   assert.equal(st.error, undefined);
   assert.equal(existsSync(marker), false);
 });
+
+test('auto trust: workspace repo scanned without trusted folders, nested ones by depth', async () => {
+  const ws = repo(join(outside, 'auto'));
+  const kid = repo(join(ws, 'kid'));
+  const deep = repo(join(ws, 'kid', 'deep'));
+  assert.equal((await vetRepo(ws, [])).ok, false);
+  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true });
+  assert.equal((await vetRepo(kid, [], { root: ws, depth: 0 })).ok, false);
+  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true });
+  assert.equal((await vetRepo(deep, [], { root: ws, depth: 1 })).ok, false);
+  const { repos, skipped } = await collectRepos(ws, 3, [], { root: ws, depth: 0 });
+  assert.deepEqual(
+    repos.map((r) => r.path),
+    [ws],
+  );
+  assert.deepEqual(
+    skipped.map((r) => r.reason),
+    ['outside-trusted', 'outside-trusted'],
+  );
+});
+
+test('auto trust still skips risky config', async () => {
+  const marker = join(base, 'auto-marker');
+  const ws = filtered(join(outside, 'auto-risky'), marker);
+  const v = await vetRepo(ws, [], { root: ws, depth: 0 });
+  assert.equal(v.ok, false);
+  assert.equal(existsSync(marker), false);
+});

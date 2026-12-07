@@ -1,8 +1,9 @@
 # Git Overview
 
 > Hardened fork of [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview).
-> Nothing is scanned until you set **Trusted folders**, the parent folder of a single-repository
-> workspace is no longer scanned, and repositories whose own config can run commands are skipped.
+> Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
+> folder of a single-repository workspace is no longer scanned, and repositories whose own config can
+> run commands are skipped.
 
 Orca's Source Control shows one repository at a time. If your project is a folder with several
 repositories and no common `.git` (for example `project/api`, `project/web`, `project/docs`), you
@@ -77,8 +78,8 @@ publisher (`yo-goto`) and the source repository, with the exact command to re-ru
 `--approve <fingerprint>`. Check them before running it. An update that asks for more access stops
 for approval again.
 
-After installing, set **Trusted folders** in the plugin settings (see [Settings](#settings)). Nothing
-is scanned until you do.
+After installing, the repository at the active workspace folder is scanned right away. To scan other
+repositories, set **Trusted folders** in the plugin settings (see [Settings](#settings)).
 
 ## How repositories are found
 
@@ -109,11 +110,19 @@ the target of the `.git` file) must all be inside a trusted folder. With bare re
 worktrees, the repository and its worktrees often live in different places (for example
 `~/src` and `~/orca/workspaces`): list both.
 
+**Trust the workspace automatically** (`autoTrustWorkspace`) adds one exception: the repository at the
+active Orca workspace folder (`root`, the default), or also the repositories directly below it
+(`children`), is scanned without being in a trusted folder, as long as its git directory is inside the
+workspace folder or a trusted folder. You opened that folder in Orca, so it is treated as trusted;
+repositories nested deeper are often clones you have not looked at, so they are not. It never applies
+to the **Container folder**, and the config checks below still apply.
+
 ## Settings
 
 | Key | Meaning |
 | --- | --- |
-| `trustedDirs` | Absolute paths separated by `:` or new lines (`~/` allowed). Empty = nothing is scanned. |
+| `trustedDirs` | Absolute paths separated by `:` or new lines (`~/` allowed). Empty = only the workspace (see `autoTrustWorkspace`). |
+| `autoTrustWorkspace` | Repositories of the active workspace scanned without a trusted folder: `off`, `root` (default, the workspace folder only) or `children` (also one level below). |
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
