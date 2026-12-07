@@ -90,6 +90,7 @@ const S = {
   tree: null as null | { paths: string[]; total: number },
   fileView: 'tree' as 'flat' | 'tree',
   changesLayout: 'vscode' as ChangesLayout,
+  clickOpens: false,
   fileIcons: false,
   commitMsg: new Map<string, string>(),
   commitHeight: '',
@@ -181,6 +182,7 @@ const ICONS = {
   tree: 'M3 3h6v5H3zM6 8v10M6 12h7M6 18h7M15 10h6v4h-6zM15 16h6v4h-6z',
   close: 'M18 6L6 18M6 6l12 12',
   split: 'M3 5h7v14H3zM14 5h7v14h-7z',
+  diff: 'M12 3v14M5 10h14M5 21h14',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
   folder: 'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
@@ -860,11 +862,20 @@ function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 
   return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }
 
+const opensFile = (f: ChangedFile): boolean => S.clickOpens && f.code !== 'D';
+
+function clickChanged(repo: RepoStatus, f: ChangedFile): void {
+  if (opensFile(f)) void openFile(repo, f);
+  else showDiff(repo, f);
+}
+
 function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
   const histOpen = S.hist?.file === f.path && isSelFile(f);
   return [
     rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
-    rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
+    opensFile(f)
+      ? rowBtn('diff', t('tipShowDiff'), () => showDiff(repo, f), 'act-btn')
+      : rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
     f.group !== 'untracked' && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
     f.group !== 'conflict' &&
       (f.group === 'staged'
@@ -986,7 +997,7 @@ function viewChanges(repo: RepoStatus): HTMLElement {
           items,
           `${repo.path}:${key}`,
           isSelFile,
-          (f) => showDiff(repo, f),
+          (f) => clickChanged(repo, f),
           (f) => fileActions(repo, f),
           (f) => viewHistory(repo, f),
           (files) => [bulkStageBtn(repo, files, 'folder')],
@@ -1847,6 +1858,7 @@ void (async () => {
   S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
   lang = resolveLang(await orca.settings.get('language'), navigator.language);
   S.changesLayout = (await orca.settings.get('changesLayout')) === 'split' ? 'split' : 'vscode';
+  S.clickOpens = (await orca.settings.get('changesClick')) === 'open';
   S.fileIcons = (await orca.settings.get('fileIcons')) === 'material';
   t = makeT(lang);
   const pr = await orca.storage.get('paneR');
