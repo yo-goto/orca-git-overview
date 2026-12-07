@@ -1,1 +1,1 @@
-export { FileDiff, getFiletypeFromFileName } from '@pierre/diffs';
+export { FileDiff, canUseWASM, getFiletypeFromFileName } from '@pierre/diffs';

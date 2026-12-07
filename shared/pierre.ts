@@ -1,4 +1,4 @@
-import { FileDiff } from '../vendor/pierre-diffs.js';
+import { FileDiff, canUseWASM } from '../vendor/pierre-diffs.js';
 import { parseUnified, renderDiff, type DiffPayload } from './diff';
 
 let current: FileDiff | undefined;
@@ -14,6 +14,7 @@ export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
   current?.cleanUp();
   current = undefined;
   renderDiff(root, p);
+  if (!canUseWASM()) return;
   const { rows, binary } = parseUnified(p.diff);
   const table = root.querySelector('table');
   if (binary || !table) return;
@@ -32,7 +33,7 @@ export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
     theme: { dark: 'github-dark-default', light: 'github-light-default' },
     themeType: isDark() ? 'dark' : 'light',
     diffStyle: 'split',
-    preferredHighlighter: 'shiki-wasm',
+    preferredHighlighter: 'highlights',
     overflow: 'wrap',
     lineDiffType: 'word-alt',
     disableFileHeader: true,
