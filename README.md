@@ -186,7 +186,12 @@ It fails if an SVG contains scripts, event handlers or external references.
 
 ## License
 
-MIT, see `LICENSE`.
+Git Overview is licensed under the [MIT License](LICENSE). Bundled third-party components
+retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.txt) for details.
+
+The diff renderer bundles Pierre Diffs and Highlights under Apache-2.0.
+[The diff bundle's third-party licenses](vendor/pierre-licenses/THIRD_PARTY.txt) contains the
+full license texts and notices for Pierre and its bundled dependencies.
 
 The Explorer icons (`shared/fileicon-data.ts`) are copied from
 [Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
