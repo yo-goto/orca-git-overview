@@ -179,6 +179,7 @@ const ICONS = {
   close: 'M18 6L6 18M6 6l12 12',
   split: 'M3 5h7v14H3zM14 5h7v14h-7z',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
+  folder: 'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
@@ -478,6 +479,17 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
 
 async function openFile(repo: RepoStatus, f: { path: string }): Promise<void> {
   const r = await call(t('lblOpenFile'), 'file.open', {
+    repoPath: repo.path,
+    file: f.path,
+  });
+  if (r) {
+    S.note = r.opened ? '' : t('reasonNoWorkspace', { path: repo.path });
+    render();
+  }
+}
+
+async function revealFile(repo: RepoStatus, f: { path: string }): Promise<void> {
+  const r = await call(t('lblReveal'), 'file.reveal', {
     repoPath: repo.path,
     file: f.path,
   });
@@ -1354,6 +1366,7 @@ function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
       { class: 'title frow' },
       fileIcon(cls),
       h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
+      !deleted && rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
       f.code && statusCode(f.code),
     ),
   );
