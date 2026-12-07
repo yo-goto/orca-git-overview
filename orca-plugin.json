@@ -37,7 +37,7 @@
       {
         "key": "trustedDirs",
         "title": "Trusted folders",
-        "description": "Absolute paths separated by ':' or new lines (~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned (see also Trust the workspace automatically).",
+        "description": "Absolute paths separated by ':' (';' on Windows; ~/ allowed). Only repositories whose folder and git directory resolve inside one of them are scanned (see also Trust the workspace automatically). The Trust buttons in the panel append to it.",
         "type": "string",
         "default": ""
       },

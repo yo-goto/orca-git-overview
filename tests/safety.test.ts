@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  appendTrustedDir,
   autoTrusts,
   isInside,
   parseAutoTrust,
@@ -45,6 +46,13 @@ test('autoTrusts: workspace folder, and direct children only at depth 1', () => 
   assert.equal(autoTrusts(kids, '/w/a/b'), false);
   assert.equal(autoTrusts(kids, '/wx'), false);
   assert.equal(autoTrusts(null, '/w'), false);
+});
+
+test('appendTrustedDir: joins with the delimiter, not a new line', () => {
+  assert.equal(appendTrustedDir('', '/a', ':'), '/a');
+  assert.equal(appendTrustedDir(' /x:/y \n', '/a', ':'), '/x:/y:/a');
+  assert.equal(appendTrustedDir('/x:', '/a', ':'), '/x:/a');
+  assert.equal(appendTrustedDir('/x\n/y\n', '/a', ':'), '/x:/y:/a');
 });
 
 const cfg = (...rows: [string, string, string | null][]): string =>

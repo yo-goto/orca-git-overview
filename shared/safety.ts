@@ -39,6 +39,15 @@ export function autoTrusts(auto: AutoTrust | null, path: string): boolean {
   return rest !== '' && !/[\\/]/.test(rest);
 }
 
+export function appendTrustedDir(raw: string, dir: string, delimiter: string): string {
+  const parts = raw
+    .split('\n')
+    .flatMap((l) => l.split(delimiter))
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return [...parts, dir].join(delimiter);
+}
+
 export interface ConfigEntry {
   scope: string;
   key: string;

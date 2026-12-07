@@ -12,6 +12,6 @@ declare module 'orca/worker' {
   export interface OrcaWorkerApi {
     panels: { handle<K extends keyof PluginRequests>(name: K, fn: (input: Input<K>) => Promise<Output<K>>): void }
     host: { call(name: string, input: unknown): Promise<unknown> }
-    settings: { get(key: string): Promise<unknown> }
+    settings: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> }
   }
 }

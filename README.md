@@ -78,8 +78,9 @@ publisher (`yo-goto`) and the source repository, with the exact command to re-ru
 `--approve <fingerprint>`. Check them before running it. An update that asks for more access stops
 for approval again.
 
-After installing, the repository at the active workspace folder is scanned right away. To scan other
-repositories, set **Trusted folders** in the plugin settings (see [Settings](#settings)).
+After installing, the repository at the active workspace folder is scanned right away. Other
+repositories are listed as *outside the trusted folders*: press **Trust** next to one, or **Trust <folder>** to trust
+the whole workspace folder, or set **Trusted folders** in the plugin settings (see [Settings](#settings)).
 
 ## How repositories are found
 
@@ -117,11 +118,15 @@ workspace folder or a trusted folder. You opened that folder in Orca, so it is t
 repositories nested deeper are often clones you have not looked at, so they are not. It never applies
 to the **Container folder**, and the config checks below still apply.
 
+The **Trust** buttons append the folder to **Trusted folders** (after resolving symlinks); `/`, your home
+folder and paths containing `:`, `;` or a new line are refused. Everything below that folder is then
+trusted, nested repositories included.
+
 ## Settings
 
 | Key | Meaning |
 | --- | --- |
-| `trustedDirs` | Absolute paths separated by `:` or new lines (`~/` allowed). Empty = only the workspace (see `autoTrustWorkspace`). |
+| `trustedDirs` | Absolute paths separated by `:` (`;` on Windows, `~/` allowed). The settings field is a single line, so do not use new lines. The **Trust** buttons append to it. |
 | `autoTrustWorkspace` | Repositories of the active workspace scanned without a trusted folder: `off`, `root` (default, the workspace folder only) or `children` (also one level below). |
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |

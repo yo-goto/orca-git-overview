@@ -18,6 +18,7 @@ import type { OrcaWorkerApi } from 'orca/worker';
 import type { DiffPayload } from '../shared/diff';
 import { createLimiter, unquoteC } from '../shared/gitutil';
 import {
+  appendTrustedDir,
   type AutoTrust,
   autoTrusts,
   insideAny,
@@ -455,6 +456,16 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   if (!realRoot || !(auto || insideAny(realRoot, trusted)))
     return { ...none, blocked: 'root-untrusted' };
   return { root, source, blocked: '', ...(await collectRepos(root, depth, trusted, auto)) };
+}
+
+export async function trustTarget(path: unknown): Promise<string> {
+  if (typeof path !== 'string' || !isAbsolute(path) || /[\n:;]/.test(path.slice(2)))
+    throw new Error('invalid path');
+  const real = await realpath(path);
+  if (!(await stat(real)).isDirectory()) throw new Error('not a folder');
+  const home = await realpath(homedir()).catch(() => homedir());
+  if (dirname(real) === real || real === home) throw new Error('folder too broad to trust');
+  return real;
 }
 
 /** Riga utile di un errore di git: la prima `fatal:`/`error:` (senza prefisso), altrimenti l'ultima non vuota. */
@@ -1061,6 +1072,19 @@ export default function activate(orca: OrcaWorkerApi): void {
       return showPreview(path, ws, { title: group, file, diff, truncated });
     },
   );
+
+  orca.panels.handle('trust.add', async ({ path }) => {
+    try {
+      const dir = await trustTarget(path);
+      if (!insideAny(dir, await trustedRoots(orca))) {
+        const raw = String((await orca.settings.get('trustedDirs')) ?? '');
+        await orca.settings.set('trustedDirs', appendTrustedDir(raw, dir, delimiter));
+      }
+      return {};
+    } catch (e) {
+      return { error: String((e as Error).message) };
+    }
+  });
 
   orca.panels.handle('file.stage', async ({ path, files, op }) => {
     await assertRepo(path);

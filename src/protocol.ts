@@ -136,6 +136,11 @@ declare module 'orca' {
       };
       output: { opened: boolean; reason?: OpenFailure };
     };
+    /** Appends a folder to the trustedDirs setting: only on an explicit user action. */
+    'trust.add': {
+      input: { path: string };
+      output: { error?: string };
+    };
     /** Writes the index (git add / git reset): only on an explicit user action. */
     'file.stage': {
       input: { path: string; files: string[]; op: 'stage' | 'unstage' };

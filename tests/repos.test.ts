@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
@@ -10,6 +10,7 @@ import {
   findRepos,
   repoLabel,
   repoStatus,
+  trustTarget,
   vetRepo,
   worktreeCandidates,
 } from '../src/worker';
@@ -223,4 +224,12 @@ test('auto trust still skips risky config', async () => {
   const v = await vetRepo(ws, [], { root: ws, depth: 0 });
   assert.equal(v.ok, false);
   assert.equal(existsSync(marker), false);
+});
+
+test('trustTarget: real folder only, not root, home, relative or delimiter paths', async () => {
+  assert.equal(await trustTarget(trusted), trusted);
+  for (const bad of ['/', homedir(), 'rel/x', join(trusted, 'a:b'), join(trusted, 'missing'), 42])
+    await assert.rejects(trustTarget(bad));
+  writeFileSync(join(base, 'plain.txt'), '');
+  await assert.rejects(trustTarget(join(base, 'plain.txt')));
 });
