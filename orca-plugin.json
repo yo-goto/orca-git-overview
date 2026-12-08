@@ -141,6 +141,12 @@
     },
     {
       "kind": "settings:own"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "terminal:send"
     }
   ]
 }

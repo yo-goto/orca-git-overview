@@ -33,3 +33,7 @@ export function folderCodes(files: ExplorerFile[]): Map<string, string> {
   }
   return out;
 }
+
+export function agentPath(path: string): string {
+  return /^[\w@%+=:,./~-]+$/.test(path) ? path : `'${path.replaceAll("'", `'\\''`)}'`;
+}

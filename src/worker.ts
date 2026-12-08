@@ -5,6 +5,7 @@ import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep 
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 import type { DiffPayload } from '../shared/diff';
+import { agentPath } from '../shared/explorer';
 import { createLimiter, unquoteC } from '../shared/gitutil';
 import {
   appendTrustedDir,
@@ -23,6 +24,7 @@ import { makeT, resolveLang, type Translate } from '../shared/i18n';
 import { statusBarState, summarize } from '../shared/summary';
 import { pickWorkspace, type WsPick } from '../shared/workspace';
 import type {
+  AgentTarget,
   Branch,
   ChangedFile,
   FileCommit,
@@ -838,6 +840,28 @@ export default function activate(orca: OrcaWorkerApi): void {
       path: inWorkspace(m, file),
     });
     return { opened: true };
+  });
+
+  async function agentTargets(): Promise<AgentTarget[]> {
+    const { agents } = (await orca.host.call('agents.list', {})) as {
+      agents: { terminalId: string | null; title: string | null; agent: string | null; state: string }[];
+    };
+    return agents.flatMap((a) =>
+      a.terminalId ? [{ terminalId: a.terminalId, title: a.title, agent: a.agent, state: a.state }] : [],
+    );
+  }
+
+  orca.panels.handle('agents.targets', async () => ({ agents: await agentTargets() }));
+
+  orca.panels.handle('file.sendToAgent', async ({ repoPath, file, terminalId }) => {
+    await assertRepo(repoPath);
+    assertRel(file);
+    if (!(await agentTargets()).some((a) => a.terminalId === terminalId)) throw new Error('agent not found');
+    const { accepted } = (await orca.host.call('terminal.sendText', {
+      terminalId,
+      text: `${agentPath(join(repoPath, file))} `,
+    })) as { accepted: boolean };
+    return { accepted };
   });
 
   orca.panels.handle('file.diff', async ({ path, file, group }) => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { explorerFiles, folderCodes } from '../shared/explorer';
+import { agentPath, explorerFiles, folderCodes } from '../shared/explorer';
 import type { ChangedFile, FileGroup } from '../src/protocol';
 
 const change = (path: string, code: string, group: FileGroup, origPath?: string): ChangedFile => ({
@@ -79,4 +79,14 @@ test('folderCodes: a folder takes the strongest code of its descendants, clean f
 test('folderCodes: a folder holding only deletions is clean', () => {
   const files = explorerFiles(['docs/r.md', 'src/b.ts'], [change('src/b.ts', 'D', 'unstaged')]);
   assert.deepEqual(folderCodes(files), new Map());
+});
+
+test('agentPath: leaves plain paths as they are', () => {
+  assert.equal(agentPath('/Users/me/repo/src/a-b_c.ts'), '/Users/me/repo/src/a-b_c.ts');
+});
+
+test('agentPath: quotes paths with spaces or shell characters', () => {
+  assert.equal(agentPath('/Users/me/my repo/a.ts'), "'/Users/me/my repo/a.ts'");
+  assert.equal(agentPath('/r/$(x).ts'), "'/r/$(x).ts'");
+  assert.equal(agentPath("/r/it's.md"), "'/r/it'\\''s.md'");
 });
