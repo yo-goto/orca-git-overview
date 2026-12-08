@@ -8,18 +8,24 @@ export interface DiffPayload {
   /** Lingua dei testi dell'editor (l'editor isolato non legge i setting). */
   lang?: Lang;
   layout?: DiffLayout;
+  splitMinWidth?: number;
 }
 import { makeT, type Lang } from './i18n';
 
 export type DiffMode = 'split' | 'unified';
 export type DiffLayout = 'auto' | DiffMode;
 
-const SPLIT_MIN_WIDTH = 800;
+export const SPLIT_MIN_WIDTH = 800;
 
 export const parseLayout = (v: unknown): DiffLayout => (v === 'split' || v === 'unified' ? v : 'auto');
 
-export const resolveMode = (layout: DiffLayout, width: number): DiffMode =>
-  layout === 'auto' ? (width >= SPLIT_MIN_WIDTH ? 'split' : 'unified') : layout;
+export function parseSplitMinWidth(v: unknown): number {
+  const n = v == null || v === '' ? NaN : Number(v);
+  return Number.isInteger(n) ? Math.min(Math.max(n, 200), 4000) : SPLIT_MIN_WIDTH;
+}
+
+export const resolveMode = (layout: DiffLayout, width: number, splitMinWidth = SPLIT_MIN_WIDTH): DiffMode =>
+  layout === 'auto' ? (width >= splitMinWidth ? 'split' : 'unified') : layout;
 
 type Kind = 'ctx' | 'del' | 'add' | 'mod';
 export interface Row {
