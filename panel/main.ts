@@ -1384,22 +1384,15 @@ function fileViewToggle(): HTMLElement {
 
 function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
   const cls = f.code ? stCls(f.code) : '';
-  const deleted = f.code === 'D' ? S.files.find((c) => c.path === f.path && c.code === 'D') : undefined;
   return h(
     'div',
-    {
-      class: 'item',
-      onclick: () => {
-        if (deleted) showDiff(repo, deleted);
-        else void openFile(repo, f);
-      },
-    },
+    { class: 'item', onclick: () => void openFile(repo, f) },
     h(
       'div',
       { class: 'title frow' },
       rowIcon(f.path, cls),
       h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
-      !deleted && rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
+      rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
       f.code && statusCode(f.code),
     ),
   );
