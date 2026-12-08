@@ -228,10 +228,10 @@ export async function findRepos(root: string, depth: number): Promise<string[]> 
     if (left <= 0) return;
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     for (const e of entries) {
-      if (!e.isDirectory() || e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue;
+      if (!e.isDirectory() || SKIP_DIRS.has(e.name)) continue;
       const path = join(dir, e.name);
       if (await isRepo(path)) found.push(path);
-      await walk(path, left - 1);
+      if (!e.name.startsWith('.')) await walk(path, left - 1);
     }
   }
   await walk(root, depth);

@@ -87,8 +87,9 @@ the whole workspace folder, or set **Trusted folders** in the plugin settings (s
 ## How repositories are found
 
 The plugin searches the active workspace folder, itself included, for repositories up to **Scan depth**
-levels down (default 3), also inside other repositories. Folders starting with `.` and `node_modules`
-are not searched and symlinks are not followed. Each repository found also contributes its worktrees
+levels down (default 3), also inside other repositories. A folder starting with `.` is listed when it is a
+repository itself, but is not searched inside. `node_modules` is not searched and symlinks are not
+followed. Each repository found also contributes its worktrees
 (`git worktree list`), wherever they are, so worktrees in hidden folders such as `.worktrees/` are listed.
 Bare repositories themselves (for example a folder whose `.git` file points to `.bare`) are not listed.
 Repositories are labelled with their path relative to the workspace folder. If the workspace contains
@@ -98,6 +99,7 @@ For example, with `workspace/` open:
 
 ```
 workspace/                    listed (workspace)
+├── .claude/                  listed (repository in a dot folder, not searched inside)
 └── projects/
     ├── api/                  listed (projects/api)
     └── app/                  bare container: .git -> ./.bare, not listed
