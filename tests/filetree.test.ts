@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allFiles, buildTree, childDirs } from '../shared/filetree';
+import { allFiles, buildTree, childDirs, subtree } from '../shared/filetree';
 
 const tree = (...paths: string[]) => buildTree(paths.map((path) => ({ path })));
 
@@ -31,4 +31,20 @@ test('allFiles: lists every file below a folder', () => {
     allFiles(src.node).map((f) => f.path),
     ['src/own', 'src/a/x'],
   );
+});
+
+test('subtree: gives the content of a folder, without the folders above it', () => {
+  const node = subtree([{ path: 'src/a/one' }, { path: 'src/a/b/two' }], 'src/a/');
+  assert.deepEqual(
+    node.files.map((f) => f.path),
+    ['src/a/one'],
+  );
+  assert.deepEqual(
+    childDirs(node).map((d) => d.name),
+    ['b'],
+  );
+});
+
+test('subtree: a folder with no files left is empty', () => {
+  assert.deepEqual(allFiles(subtree([], 'src/a/')), []);
 });

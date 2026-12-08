@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePrefs, parseViewSettings } from '../shared/prefs';
+import { parsePrefs, parseViewSettings, usesTree } from '../shared/prefs';
 
 const defaults = {
   onlyDirty: false,
@@ -62,4 +62,9 @@ test('parseViewSettings: unknown values fall back to the defaults', () => {
 
 test('parsePrefs: reopens the Bookmarks tab', () => {
   assert.equal(parsePrefs({ tab: 'bookmarks' }).tab, 'bookmarks');
+});
+
+test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
+  const tabs = ['explorer', 'bookmarks', 'changes', 'branches', 'graph'] as const;
+  assert.deepEqual(tabs.filter(usesTree), ['explorer', 'bookmarks']);
 });

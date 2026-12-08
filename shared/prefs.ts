@@ -36,3 +36,5 @@ export function parseViewSettings(raw: Record<string, unknown>) {
     fileIcons: raw.fileIcons === 'material',
   };
 }
+
+export const usesTree = (tab: Tab): boolean => tab === 'explorer' || tab === 'bookmarks';

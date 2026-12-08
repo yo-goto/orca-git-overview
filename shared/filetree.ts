@@ -32,3 +32,10 @@ export function childDirs<T>(node: TreeNode<T>): { name: string; node: TreeNode<
       return { name, node: cur };
     });
 }
+
+export function subtree<T extends { path: string }>(files: T[], dir: string): TreeNode<T> {
+  let node = buildTree(files);
+  for (const part of dir.slice(0, -1).split('/'))
+    node = node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] };
+  return node;
+}

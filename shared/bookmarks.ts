@@ -37,3 +37,9 @@ export function bookmarkViews(list: string[], files: ExplorerFile[], onlyChanged
   }
   return out;
 }
+
+export function toggleRepoBookmark(all: Bookmarks, repo: string, path: string): Bookmarks {
+  const { [repo]: current = [], ...rest } = all;
+  const list = toggleBookmark(current, path);
+  return list.length ? { ...rest, [repo]: list } : rest;
+}

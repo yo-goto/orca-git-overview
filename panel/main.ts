@@ -1,5 +1,5 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { bookmarkViews, toggleBookmark, type Bookmarks } from '../shared/bookmarks';
+import { bookmarkViews, toggleRepoBookmark, type Bookmarks } from '../shared/bookmarks';
 import { coalesce, latest, pool } from '../shared/async';
 import {
   changeSections,
@@ -12,7 +12,7 @@ import {
   type ChangesLayout,
 } from '../shared/changes';
 import { agentRef, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
-import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
+import { allFiles, buildTree, childDirs, subtree, type TreeNode } from '../shared/filetree';
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { graphRows, layoutGraph, renderGraphSvg, splitMessage, type GraphLayout } from '../shared/graph';
@@ -29,7 +29,7 @@ import {
   type RepoGroup,
 } from '../shared/repotree';
 import { dragPane, menuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
-import { parsePrefs, parseViewSettings, type Tab } from '../shared/prefs';
+import { parsePrefs, parseViewSettings, usesTree, type Tab } from '../shared/prefs';
 import {
   agentChoice,
   bulkTip,
@@ -254,7 +254,7 @@ async function refreshOnce(): Promise<void> {
     else if (S.selected) {
       void loadFiles(S.selected);
       if (S.tab === 'graph' && S.graph) void loadGraph(S.selected, S.graph.limit);
-      if (usesTree()) void loadTree(S.selected);
+      if (usesTree(S.tab)) void loadTree(S.selected);
     }
   } catch (e) {
     S.failure = msg(e);
@@ -295,8 +295,6 @@ async function loadFiles(path: string): Promise<void> {
   render();
 }
 
-const usesTree = (): boolean => S.tab === 'explorer' || S.tab === 'bookmarks';
-
 const treeTicket = latest();
 
 async function loadTree(path: string): Promise<void> {
@@ -329,7 +327,7 @@ async function select(path: string): Promise<void> {
   render();
   void loadFiles(path);
   if (S.tab === 'graph') void loadGraph(path);
-  if (usesTree()) void loadTree(path);
+  if (usesTree(S.tab)) void loadTree(path);
   try {
     const b = await req('repo.branches', { path });
     if (S.selected === path) S.branches = b.branches;
@@ -1373,9 +1371,7 @@ function fileViewToggle(): HTMLElement {
 }
 
 function setBookmark(repo: RepoStatus, path: string): void {
-  const list = toggleBookmark(S.bookmarks[repo.path] ?? [], path);
-  if (list.length) S.bookmarks[repo.path] = list;
-  else delete S.bookmarks[repo.path];
+  S.bookmarks = toggleRepoBookmark(S.bookmarks, repo.path, path);
   void orca.storage.set('bookmarks', S.bookmarks);
   render();
 }
@@ -1478,9 +1474,7 @@ function viewBookmarks(repo: RepoStatus): HTMLElement {
         ),
       );
     if (!b.dir) return explorerRow(repo, b.files[0], true);
-    let node = buildTree(b.files);
-    for (const part of b.path.slice(0, -1).split('/'))
-      node = node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] };
+    const node = subtree(b.files, b.path);
     const name = b.path.slice(0, -1);
     return dirSection(
       `bm:${repo.path}:${b.path}`,
@@ -1620,7 +1614,7 @@ function viewDetail(): HTMLElement {
               S.tab = id;
               void orca.storage.set('tab', id);
               if (id === 'graph' && !S.graph) void loadGraph(repo.path);
-              if (usesTree()) void loadTree(repo.path);
+              if (usesTree(S.tab)) void loadTree(repo.path);
               render();
             },
           },
