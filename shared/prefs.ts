@@ -1,12 +1,13 @@
+import { parseBookmarks } from './bookmarks';
 import type { ChangesLayout } from './changes';
 
-export type Tab = 'changes' | 'branches' | 'graph' | 'explorer';
+export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
 export type ListView = 'flat' | 'tree';
 
 export const PANE_MIN = 0.1;
 export const PANE_MAX = 0.9;
 
-const TABS: readonly unknown[] = ['changes', 'branches', 'graph', 'explorer'];
+const TABS: readonly unknown[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
 const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
 
 export function parsePrefs(raw: Record<string, unknown>) {
@@ -19,6 +20,8 @@ export function parsePrefs(raw: Record<string, unknown>) {
     fileView: listView(raw.fileView),
     tab: TABS.includes(raw.tab) ? (raw.tab as Tab) : 'changes',
     graphRemotes: raw.graphRemotes !== false,
+    bookmarks: parseBookmarks(raw.bookmarks),
+    bookmarksChanged: raw.bookmarksChanged === true,
     paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
     selected: view?.selected || null,
     scroll: typeof view?.scroll === 'number' ? view.scroll : null,

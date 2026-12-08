@@ -1,4 +1,5 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
+import { bookmarkViews, toggleBookmark, type Bookmarks } from '../shared/bookmarks';
 import { coalesce, latest, pool } from '../shared/async';
 import {
   changeSections,
@@ -122,6 +123,8 @@ const S = {
   graphRemotes: true,
   tree: null as null | { paths: string[]; total: number },
   fileView: 'tree' as 'flat' | 'tree',
+  bookmarks: {} as Bookmarks,
+  bookmarksChanged: false,
   changesLayout: 'vscode' as ChangesLayout,
   clickOpens: false,
   fileIcons: false,
@@ -208,7 +211,16 @@ const ICONS = {
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
   eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
+  branch: 'M6 3v12M18 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 9a9 9 0 0 1-9 9',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
+
+function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
+  const el = h('span', { class: cls });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+  return el;
+}
 
 /** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
 function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
@@ -242,7 +254,7 @@ async function refreshOnce(): Promise<void> {
     else if (S.selected) {
       void loadFiles(S.selected);
       if (S.tab === 'graph' && S.graph) void loadGraph(S.selected, S.graph.limit);
-      if (S.tab === 'explorer') void loadTree(S.selected);
+      if (usesTree()) void loadTree(S.selected);
     }
   } catch (e) {
     S.failure = msg(e);
@@ -283,6 +295,8 @@ async function loadFiles(path: string): Promise<void> {
   render();
 }
 
+const usesTree = (): boolean => S.tab === 'explorer' || S.tab === 'bookmarks';
+
 const treeTicket = latest();
 
 async function loadTree(path: string): Promise<void> {
@@ -315,7 +329,7 @@ async function select(path: string): Promise<void> {
   render();
   void loadFiles(path);
   if (S.tab === 'graph') void loadGraph(path);
-  if (S.tab === 'explorer') void loadTree(path);
+  if (usesTree()) void loadTree(path);
   try {
     const b = await req('repo.branches', { path });
     if (S.selected === path) S.branches = b.branches;
@@ -1358,8 +1372,22 @@ function fileViewToggle(): HTMLElement {
   );
 }
 
-function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
+function setBookmark(repo: RepoStatus, path: string): void {
+  const list = toggleBookmark(S.bookmarks[repo.path] ?? [], path);
+  if (list.length) S.bookmarks[repo.path] = list;
+  else delete S.bookmarks[repo.path];
+  void orca.storage.set('bookmarks', S.bookmarks);
+  render();
+}
+
+function bookmarkBtn(repo: RepoStatus, path: string, cls: string): HTMLElement {
+  const on = S.bookmarks[repo.path]?.includes(path) ?? false;
+  return rowBtn('star', t(on ? 'tipUnbookmark' : 'tipBookmark'), () => setBookmark(repo, path), on ? 'bm-on' : cls);
+}
+
+function explorerRow(repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement {
   const cls = f.code ? stCls(f.code) : '';
+  const i = f.path.lastIndexOf('/');
   const send: HTMLElement = rowBtn('send', t('tipSendToAgent'), () => void sendToAgent(repo, f, send), 'act-btn');
   return h(
     'div',
@@ -1377,11 +1405,13 @@ function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
       'div',
       { class: 'title frow' },
       rowIcon(f.path, cls),
-      h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
+      h('span', { class: `fname ${cls}` }, f.path.slice(i + 1)),
       send,
       rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
+      bookmarkBtn(repo, f.path, 'act-btn'),
       f.code && statusCode(f.code),
     ),
+    withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );
 }
 
@@ -1391,7 +1421,11 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     const code = codes.get(path.slice(0, -1));
-    return { open: false, title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name) };
+    return {
+      open: false,
+      title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name),
+      extra: [bookmarkBtn(repo, path, 'sum-btn')],
+    };
   };
   return h(
     'div',
@@ -1401,6 +1435,68 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
       { class: 'list' },
       ...treeNodes(buildTree(files), `${repo.path}:explorer`, (f) => [explorerRow(repo, f)], look),
     ),
+    S.tree.total > S.tree.paths.length &&
+      h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
+  );
+}
+
+function viewBookmarks(repo: RepoStatus): HTMLElement {
+  const list = S.bookmarks[repo.path] ?? [];
+  const toggle = h(
+    'div',
+    { class: 'row end' },
+    iconBtn(
+      'filter',
+      t('onlyDirty'),
+      () => {
+        S.bookmarksChanged = !S.bookmarksChanged;
+        void orca.storage.set('bookmarksChanged', S.bookmarksChanged);
+        render();
+      },
+      S.bookmarksChanged,
+    ),
+  );
+  if (!list.length) return h('div', { class: 'muted' }, t('noBookmarks'));
+  if (!S.tree) return h('div', { class: 'muted' }, t('loading'));
+  const files = explorerFiles(S.tree.paths, S.files);
+  const codes = folderCodes(files);
+  const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
+    const code = codes.get(path.slice(0, -1));
+    return { open: S.bookmarksChanged, title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name) };
+  };
+  const items = bookmarkViews(list, files, S.bookmarksChanged).map((b): Node => {
+    if (b.missing)
+      return h(
+        'div',
+        { class: 'item missing' },
+        h(
+          'div',
+          { class: 'title frow' },
+          h('span', { class: 'fname' }, b.path),
+          h('span', { class: 'muted' }, t('bookmarkMissing')),
+          bookmarkBtn(repo, b.path, 'act-btn'),
+        ),
+      );
+    if (!b.dir) return explorerRow(repo, b.files[0], true);
+    let node = buildTree(b.files);
+    for (const part of b.path.slice(0, -1).split('/'))
+      node = node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] };
+    const name = b.path.slice(0, -1);
+    return dirSection(
+      `bm:${repo.path}:${b.path}`,
+      dirTitle(name, b.code ? h('span', { class: stCls(b.code) }, name) : name),
+      () =>
+        h('div', { class: 'tree' }, ...treeNodes(node, `${repo.path}:bm`, (f) => [explorerRow(repo, f)], look, b.path)),
+      true,
+      b.files.length,
+      [bookmarkBtn(repo, b.path, 'sum-btn')],
+    );
+  });
+  return h(
+    'div',
+    { class: 'stack' },
+    toggle,
+    h('div', { class: 'list' }, ...items),
     S.tree.total > S.tree.paths.length &&
       h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
   );
@@ -1494,11 +1590,12 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
 function viewDetail(): HTMLElement {
   const repo = selectedRepo();
   if (!repo) return h('div', { class: 'muted' }, t('pickRepo'));
-  const tabs: [Tab, string][] = [
-    ['explorer', t('tabExplorer')],
-    ['changes', t('tabChanges')],
-    ['branches', t('tabBranches')],
-    ['graph', t('tabGraph')],
+  const tabs: [Tab, string, keyof typeof ICONS][] = [
+    ['explorer', t('tabExplorer'), 'folder'],
+    ['bookmarks', t('tabBookmarks'), 'star'],
+    ['changes', t('tabChanges'), 'diff'],
+    ['branches', t('tabBranches'), 'branch'],
+    ['graph', t('tabGraph'), 'history'],
   ];
   return h(
     'div',
@@ -1512,20 +1609,23 @@ function viewDetail(): HTMLElement {
     h(
       'div',
       { class: 'tabs' },
-      ...tabs.map(([id, label]) =>
+      ...tabs.map(([id, label, icon]) =>
         h(
           'button',
           {
             class: 'tab' + (S.tab === id ? ' on' : ''),
+            title: label,
+            'aria-label': label,
             onclick: () => {
               S.tab = id;
               void orca.storage.set('tab', id);
               if (id === 'graph' && !S.graph) void loadGraph(repo.path);
-              if (id === 'explorer') void loadTree(repo.path);
+              if (usesTree()) void loadTree(repo.path);
               render();
             },
           },
-          label,
+          svgIcon(icon, 'tico'),
+          h('span', { class: 'tlabel' }, label),
         ),
       ),
     ),
@@ -1535,7 +1635,9 @@ function viewDetail(): HTMLElement {
         ? viewBranches(repo)
         : S.tab === 'graph'
           ? viewGraph(repo)
-          : viewExplorer(repo),
+          : S.tab === 'bookmarks'
+            ? viewBookmarks(repo)
+            : viewExplorer(repo),
   );
 }
 
@@ -1766,6 +1868,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .row-btn { flex:none; padding:2px 3px; margin:-4px 0; border-color:transparent; opacity:0; color:var(--dim) }
 .row-btn:hover { color:var(--orca-foreground) } .act-btn + .act-btn { margin-left:-5px }
 .row-btn.primary { opacity:1; color:#fff } .act-btn { display:none }
+.row-btn.bm-on { opacity:1; color:var(--c-warn) } .bm-on svg { fill:currentColor } .item.missing .fname { text-decoration:line-through; color:var(--dim) }
 .item:hover > .title > .row-btn, summary:hover > .hide-btn, summary:hover > .sum-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
 .item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
 .inline-hist { margin:2px 0 6px 20px; padding-left:8px; border-left:1px solid var(--line) }
@@ -1795,7 +1898,9 @@ details[open] > summary::before { transform:rotate(90deg) }
 .cnt { flex:none; min-width:14px; text-align:right; font-size:11px; font-weight:600; color:var(--dim) }
 details.dir > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
 details:not(.dir) > .list { padding-left:12px }
-.tabs { display:flex; border-bottom:1px solid var(--line) }
+.tabs { display:flex; border-bottom:1px solid var(--line); container-type:inline-size }
+.tab .tico { display:none } .end { justify-content:flex-end }
+@container (max-width: 440px) { .tab { flex:1 1 0; display:inline-flex; justify-content:center; padding:6px 0 } .tab .tico { display:inline-flex } .tab .tlabel { display:none } }
 .tab { font:inherit; background:none; border:0; color:var(--dim); padding:5px 10px; cursor:pointer; border-bottom:2px solid transparent }
 .tab.on { color:var(--orca-foreground); border-bottom-color:var(--orca-foreground) }
 .note { padding:6px 8px; border-radius:6px; font-size:12px; white-space:pre-wrap }
@@ -1839,7 +1944,18 @@ void (async () => {
   const { hidden, selected, scroll, closed, ...prefs } = parsePrefs(
     await read(
       (k) => orca.storage.get(k),
-      ['onlyDirty', 'hidden', 'repoView', 'tab', 'graphRemotes', 'fileView', 'paneR', 'view'],
+      [
+        'onlyDirty',
+        'hidden',
+        'repoView',
+        'tab',
+        'bookmarks',
+        'bookmarksChanged',
+        'graphRemotes',
+        'fileView',
+        'paneR',
+        'view',
+      ],
     ),
   );
   const settings = await read((k) => orca.settings.get(k), ['language', 'changesLayout', 'changesClick', 'fileIcons']);

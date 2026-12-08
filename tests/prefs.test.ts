@@ -9,6 +9,8 @@ const defaults = {
   fileView: 'tree',
   tab: 'changes',
   graphRemotes: true,
+  bookmarks: {},
+  bookmarksChanged: false,
   paneR: 0.55,
   selected: null,
   scroll: null,
@@ -27,6 +29,8 @@ test('parsePrefs: restores what was saved', () => {
     fileView: 'flat',
     tab: 'graph',
     graphRemotes: false,
+    bookmarks: { '/b': ['src/'] },
+    bookmarksChanged: true,
     paneR: 0.3,
     view: { selected: '/b', scroll: 12, closed: ['g:staged'] },
   };
@@ -35,7 +39,15 @@ test('parsePrefs: restores what was saved', () => {
 });
 
 test('parsePrefs: ignores values of the wrong shape', () => {
-  const bad = { onlyDirty: 'yes', hidden: [1], tab: 'nope', paneR: 5, view: { scroll: '1', closed: 'x' } };
+  const bad = {
+    bookmarks: ['x'],
+    bookmarksChanged: 'yes',
+    onlyDirty: 'yes',
+    hidden: [1],
+    tab: 'nope',
+    paneR: 5,
+    view: { scroll: '1', closed: 'x' },
+  };
   assert.deepEqual(parsePrefs(bad), defaults);
 });
 
@@ -46,4 +58,8 @@ test('parseViewSettings: unknown values fall back to the defaults', () => {
     clickOpens: true,
     fileIcons: true,
   });
+});
+
+test('parsePrefs: reopens the Bookmarks tab', () => {
+  assert.equal(parsePrefs({ tab: 'bookmarks' }).tab, 'bookmarks');
 });
