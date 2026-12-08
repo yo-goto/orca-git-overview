@@ -1509,10 +1509,10 @@ function viewDetail(): HTMLElement {
   const repo = selectedRepo();
   if (!repo) return h('div', { class: 'muted' }, t('pickRepo'));
   const tabs: [Tab, string][] = [
+    ['explorer', t('tabExplorer')],
     ['changes', t('tabChanges')],
     ['branches', t('tabBranches')],
     ['graph', t('tabGraph')],
-    ['explorer', t('tabExplorer')],
   ];
   return h(
     'div',
