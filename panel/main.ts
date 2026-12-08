@@ -1,12 +1,44 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { changeSections, hasHistory, opensFile, stageRequest, stageable, type ChangesLayout } from '../shared/changes';
+import { coalesce, latest, pool } from '../shared/async';
+import {
+  changeSections,
+  hasHistory,
+  keepSelected,
+  opensFile,
+  sameFile,
+  stageRequest,
+  stageable,
+  type ChangesLayout,
+} from '../shared/changes';
 import { agentRef, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
 import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { graphRows, layoutGraph, renderGraphSvg, splitMessage, type GraphLayout } from '../shared/graph';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
-import { emptyReason, groupRepos, leafName, repoState, repoTree, shownRepos, type RepoGroup } from '../shared/repotree';
+import {
+  emptyReason,
+  groupRepos,
+  lastSegment,
+  leafName,
+  losesSelection,
+  repoState,
+  repoTree,
+  shownRepos,
+  type RepoGroup,
+} from '../shared/repotree';
+import { dragPane, menuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
+import { parsePrefs, parseViewSettings, type Tab } from '../shared/prefs';
+import {
+  agentChoice,
+  bulkTip,
+  canCommit,
+  isCommitShortcut,
+  openFailureKey,
+  repoCounts,
+  sourceText,
+  summaryChips,
+} from '../shared/present';
 import { branchGroups, dirtyCount, fetchReport, summarize } from '../shared/summary';
 import type {
   AgentTarget,
@@ -36,8 +68,6 @@ const req = <K extends keyof Requests>(name: K, input?: ReqInput<K>, timeoutMs?:
 let lang: Lang = 'en';
 let t: Translate = makeT(lang);
 
-type Tab = 'changes' | 'branches' | 'graph' | 'explorer';
-
 interface GraphState {
   commits: GraphCommit[];
   head: string | null;
@@ -53,8 +83,8 @@ interface GraphState {
   detail: { body: string; files: FileEntry[] } | null;
   fileSel: FileEntry | null;
   note: string;
-  /** Incrementato a ogni caricamento: scarta le risposte di caricamenti superati. */
-  seq: number;
+  /** Un ticket per caricamento: scarta le risposte di caricamenti superati. */
+  ticket: ReturnType<typeof latest>;
 }
 
 const GRAPH_PAGE = 300;
@@ -113,14 +143,6 @@ const S = {
 
 const msg = (e: unknown): string => String((e as Error)?.message ?? e);
 
-/** Motivo (codice del worker) per cui un'apertura non è riuscita, nella lingua corrente. */
-const openFailure = (reason: string | undefined, path: string): string =>
-  reason === 'preview-dir-unsafe'
-    ? t('reasonPreviewUnsafe')
-    : reason === 'no-workspace'
-      ? t('reasonNoWorkspace', { path })
-      : t('diffNotOpened');
-
 const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',
   'bad-git': 'skipBadGit',
@@ -129,16 +151,8 @@ const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'config-error': 'skipConfigError',
 };
 
-/** `source` di repos.list: `workspace:NOME` oppure `setting`. */
-const sourceLabel = (s: string): string =>
-  s.startsWith('workspace:')
-    ? t('sourceWorkspace', { name: s.slice(10) })
-    : s === 'ambiguous'
-      ? t('sourceAmbiguous')
-      : t('sourceSetting');
-
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
-const groupName = (): string => S.root.split(/[\\/]/).filter(Boolean).pop() ?? S.root;
+const groupName = (): string => lastSegment(S.root);
 const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
 const selectedRepo = (): RepoStatus | null => S.repos.find((r) => r.path === S.selected) ?? null;
 
@@ -209,29 +223,7 @@ function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, a
 }
 
 // ---- azioni
-let refreshing = false;
-let refreshAgain = false;
-
-/**
- * Un solo giro alla volta: i trigger arrivati nel frattempo si fondono in una riesecuzione.
- * Attenzione: se un giro è già in corso ritorna subito, senza aspettarne i dati.
- */
-async function refresh(): Promise<void> {
-  if (refreshing) {
-    refreshAgain = true;
-    return;
-  }
-  refreshing = true;
-  try {
-    await refreshOnce();
-  } finally {
-    refreshing = false;
-  }
-  if (refreshAgain) {
-    refreshAgain = false;
-    await refresh();
-  }
-}
+const refresh = coalesce(() => refreshOnce());
 
 async function refreshOnce(): Promise<void> {
   try {
@@ -271,35 +263,33 @@ function resetDetail(path: string | null): void {
   S.hist = null;
 }
 
-let filesSeq = 0;
+const filesTicket = latest();
 
 async function loadFiles(path: string): Promise<void> {
-  const seq = ++filesSeq;
+  const current = filesTicket();
   S.filesLoading = true;
   render();
   try {
     const a = await req('repo.files', { path });
-    if (S.selected === path && seq === filesSeq) {
+    if (S.selected === path && current()) {
       S.files = a.files;
       S.filesTotal = a.total;
-      // il file selezionato non c'è più
-      if (S.selFile && !a.files.some((f: ChangedFile) => f.path === S.selFile!.path && f.group === S.selFile!.group))
-        S.selFile = null;
+      S.selFile = keepSelected(S.selFile, a.files);
     }
   } catch (e) {
     S.failure = msg(e);
   }
-  if (seq === filesSeq) S.filesLoading = false;
+  if (current()) S.filesLoading = false;
   render();
 }
 
-let treeSeq = 0;
+const treeTicket = latest();
 
 async function loadTree(path: string): Promise<void> {
-  const seq = ++treeSeq;
+  const current = treeTicket();
   try {
     const a = await req('repo.tree', { path });
-    if (S.selected === path && seq === treeSeq) S.tree = a;
+    if (S.selected === path && current()) S.tree = a;
   } catch (e) {
     S.failure = msg(e);
   }
@@ -352,13 +342,13 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
     detail: null,
     fileSel: null,
     note: '',
-    seq: 0,
+    ticket: latest(),
   };
   G.loading = true;
   G.limit = limit;
   G.branch = branch;
   if (!G.sel) G.note = '';
-  const seq = ++G.seq;
+  const current = G.ticket();
   S.graph = G;
   render();
   try {
@@ -368,7 +358,7 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
       remotes: S.graphRemotes,
       ...(branch ? { branch } : {}),
     });
-    if (S.graph !== G || G.seq !== seq) return;
+    if (S.graph !== G || !current()) return;
     G.commits = a.commits;
     G.head = a.head;
     G.hasMore = a.hasMore;
@@ -378,9 +368,9 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
       G.fileSel = null;
     }
   } catch (e) {
-    if (S.graph === G && G.seq === seq) G.note = t('graphErr', { msg: msg(e) });
+    if (S.graph === G && current()) G.note = t('graphErr', { msg: msg(e) });
   }
-  if (G.seq === seq) G.loading = false;
+  if (current()) G.loading = false;
   render();
 }
 
@@ -416,7 +406,7 @@ async function previewDiff(
     ...input,
   });
   if (r && !r.opened) {
-    S.note = openFailure(r.reason, repo.path);
+    S.note = t(openFailureKey(r.reason), { path: repo.path });
     render();
   }
 }
@@ -482,7 +472,7 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    S.note = r.opened ? '' : openFailure(r.reason, repo.path);
+    S.note = r.opened ? '' : t(openFailureKey(r.reason), { path: repo.path });
     render();
   }
 }
@@ -512,9 +502,10 @@ async function revealFile(repo: RepoStatus, f: { path: string }): Promise<void> 
 async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor: HTMLElement): Promise<void> {
   const r = await call(t('lblSendToAgent'), 'agents.targets', undefined);
   if (!r) return;
-  if (r.agents.length === 1) return sendPath(repo, f, r.agents[0].terminalId);
-  if (r.agents.length > 1) return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
-  S.note = r.chats > 0 ? t('chatsOnly') : t('noAgents');
+  const choice = agentChoice(r);
+  if (choice.kind === 'send') return sendPath(repo, f, choice.terminalId);
+  if (choice.kind === 'menu') return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
+  S.note = t(choice.key);
   render();
 }
 
@@ -569,8 +560,9 @@ function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: Age
   document.body.append(menu);
   const r = anchor.getBoundingClientRect();
   const { offsetWidth: w, offsetHeight: hgt } = menu;
-  menu.style.left = `${Math.max(4, Math.min(r.right - w, innerWidth - w - 4))}px`;
-  menu.style.top = `${r.bottom + hgt + 4 > innerHeight ? Math.max(4, r.top - hgt - 2) : r.bottom + 2}px`;
+  const at = menuPosition(r, { width: w, height: hgt }, { width: innerWidth, height: innerHeight });
+  menu.style.left = `${at.left}px`;
+  menu.style.top = `${at.top}px`;
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('keydown', onKey, true);
   window.addEventListener('blur', close);
@@ -596,27 +588,24 @@ async function fetchAll(): Promise<void> {
   const repos = activeRepos();
   const t0 = Date.now();
   const results: FetchResult[] = [];
-  const queue = [...repos];
   S.note = t('fetchRunning');
   S.fetching = new Set();
   render();
-  const worker = async (): Promise<void> => {
-    for (let r = queue.shift(); r; r = queue.shift()) {
-      S.fetching.add(r.path);
+  const fetchOne = async (r: RepoStatus): Promise<void> => {
+    S.fetching.add(r.path);
+    render();
+    try {
+      const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
+      results.push({ name: r.name, error: o.error });
+    } catch (e) {
+      results.push({ name: r.name, error: msg(e) });
+    } finally {
+      S.fetching.delete(r.path);
       render();
-      try {
-        const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
-        results.push({ name: r.name, error: o.error });
-      } catch (e) {
-        results.push({ name: r.name, error: msg(e) });
-      } finally {
-        S.fetching.delete(r.path);
-        render();
-      }
     }
   };
   try {
-    await Promise.all(Array.from({ length: FETCH_PARALLEL }, worker));
+    await pool(repos, FETCH_PARALLEL, fetchOne);
     const report = fetchReport(results, Date.now() - t0, t);
     S.note = report;
     // Esito tutto ok: sparisce da solo; con errori resta finché non si clicca.
@@ -660,14 +649,7 @@ const pill = (label: string, cls: string, title: string): HTMLElement =>
   h('span', { class: `pill ${cls}`, title }, label);
 
 /** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
-function repoPills(r: RepoStatus): HTMLElement[] {
-  const out: HTMLElement[] = [];
-  if (r.conflicts) out.push(pill(`${r.conflicts} !`, 'p-danger', t('groupConflicts')));
-  if (r.staged) out.push(pill(`${r.staged} S`, 'p-ok', t('groupStaged')));
-  if (r.unstaged) out.push(pill(`${r.unstaged} M`, 'p-warn', t('groupChanges')));
-  if (r.untracked) out.push(pill(`${r.untracked} ?`, 'p-dim', t('groupUntracked')));
-  return out;
-}
+const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
 /** Sezione richiudibile; `S.closed` ricorda le scelte dell'utente tra un render e l'altro. */
 function section(
@@ -709,7 +691,7 @@ function setHidden(paths: string[], hide: boolean): void {
     else S.hidden.delete(p);
   }
   void orca.storage.set('hidden', [...S.hidden]);
-  if (S.selected && S.hidden.has(S.selected) && !S.showHidden) {
+  if (losesSelection(S.selected, S.hidden, S.showHidden)) {
     resetDetail(null);
     saveView();
   }
@@ -808,7 +790,7 @@ function viewRepos(): HTMLElement {
       'div',
       { class: 'muted' },
       t(emptyReason(S), { root: S.root }),
-      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
+      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
     );
   return h(
     'div',
@@ -827,34 +809,25 @@ function setRepoView(v: 'flat' | 'tree'): void {
 function viewSummary(): HTMLElement {
   const repos = activeRepos();
   const s = summarize(repos);
-  const chips: HTMLElement[] = [
-    h('span', { class: 'chip' }, s.total === 1 ? t('sumRepos1') : t('sumRepos', { n: s.total })),
-  ];
-  if (s.errors) chips.push(h('span', { class: 'chip c-danger' }, t('sumErrors', { n: s.errors })));
-  if (s.conflicts) chips.push(h('span', { class: 'chip c-danger' }, t('sumConflicts', { n: s.conflicts })));
-  if (s.dirty) chips.push(h('span', { class: 'chip c-warn' }, t('sumDirty', { n: s.dirty })));
-  if (s.behind) chips.push(h('span', { class: 'chip c-info' }, t('sumBehind', { n: s.behind })));
-  if (s.ahead) chips.push(h('span', { class: 'chip' }, t('sumAhead', { n: s.ahead })));
-  if (s.branches > 1)
-    chips.push(
-      h(
-        'span',
-        {
-          class: 'chip c-info',
-          title: branchGroups(repos)
+  const chips = summaryChips(s).map((c) =>
+    h(
+      'span',
+      {
+        class: c.cls ? `chip ${c.cls}` : 'chip',
+        title:
+          c.key === 'sumBranches' &&
+          branchGroups(repos)
             .map((g) => `${g.detached ? t('detached') : g.branch}: ${g.repos.join(', ')}`)
             .join('\n'),
-        },
-        t('sumBranches', { n: s.branches }),
-      ),
-    );
-  if (s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind)
-    chips.push(h('span', { class: 'chip c-ok' }, t('sumClean')));
+      },
+      t(c.key, { n: c.n }),
+    ),
+  );
   return h(
     'div',
     {
       class: 'chips',
-      title: t('tipRootDir', { root: S.root, source: sourceLabel(S.source) }),
+      title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
     },
     ...chips,
   );
@@ -870,9 +843,7 @@ function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
   void loadHistory(repo.path, f.path);
 }
 
-const isSelFile = (f: ChangedFile): boolean => !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
-
-const leafPath = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
 async function trustDir(path: string): Promise<void> {
   const r = await call(t('lblTrust'), 'trust.add', { path });
@@ -899,8 +870,7 @@ function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 
   const list = stageable(files);
   if (list.length === 0) return false;
   const unstage = list[0].group === 'staged';
-  const tip: Key =
-    scope === 'all' ? (unstage ? 'tipUnstageAll' : 'tipStageAll') : unstage ? 'tipUnstageFolder' : 'tipStageFolder';
+  const tip = bulkTip(unstage, scope);
   return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }
 
@@ -993,9 +963,9 @@ function viewCommitBox(repo: RepoStatus): HTMLElement {
     disabled: S.committing,
     oninput: (e: Event) => S.commitMsg.set(repo.path, (e.target as HTMLTextAreaElement).value),
     onkeydown: (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+      if (!isCommitShortcut(e)) return;
       e.preventDefault();
-      if (!nothing && !S.committing) void doCommit(repo);
+      if (canCommit(repo.staged, S.committing)) void doCommit(repo);
     },
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
@@ -1010,7 +980,7 @@ function viewCommitBox(repo: RepoStatus): HTMLElement {
       'button',
       {
         class: 'btn primary',
-        disabled: nothing || S.committing,
+        disabled: !canCommit(repo.staged, S.committing),
         title: nothing ? t('tipCommitNothing') : undefined,
         onclick: () => void doCommit(repo),
       },
@@ -1488,10 +1458,10 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     tabindex: 0,
   });
   bar.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+    const next = stepPane(S.paneR, ev.key);
+    if (next === null) return;
     ev.preventDefault();
-    const step = ev.key === 'ArrowUp' ? -0.05 : 0.05;
-    S.paneR = Math.min(0.9, Math.max(0.1, S.paneR + step));
+    S.paneR = next;
     list.style.flex = `${S.paneR} 1 0`;
     detail.style.flex = `${1 - S.paneR} 1 0`;
     void orca.storage.set('paneR', S.paneR);
@@ -1502,10 +1472,9 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     const y0 = ev.clientY;
     const l0 = list.offsetHeight;
     const total = l0 + detail.offsetHeight;
-    if (total <= 2 * MIN_PANE) return;
+    if (dragPane(l0, 0, total, MIN_PANE) === null) return;
     const move = (e: PointerEvent) => {
-      const l = Math.max(MIN_PANE, Math.min(l0 + e.clientY - y0, total - MIN_PANE));
-      S.paneR = l / total;
+      S.paneR = dragPane(l0, e.clientY - y0, total, MIN_PANE)!;
       list.style.flex = `${S.paneR} 1 0`;
       detail.style.flex = `${1 - S.paneR} 1 0`;
     };
@@ -1579,10 +1548,8 @@ document.body.append(probe);
 /** Dice al frame se il tema è scuro o chiaro (scrollbar, select e checkbox di sistema): dedotto dalla luminanza dello sfondo. */
 function applyColorScheme(): void {
   probe.style.background = 'var(--orca-background)'; // il body usa color-mix: il valore calcolato non è un semplice rgb()
-  const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(getComputedStyle(probe).backgroundColor);
-  if (!m) return;
-  const lum = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
-  const theme = lum < 0.5 ? 'dark' : 'light';
+  const theme = themeOf(getComputedStyle(probe).backgroundColor);
+  if (!theme) return;
   const root = document.documentElement;
   if (root.dataset.theme === theme) return; // evita di riattivare l'osservatore sotto
   root.style.colorScheme = theme;
@@ -1612,10 +1579,10 @@ function render(): void {
         'div',
         {
           class: 'group',
-          title: t('tipRootDir', { root: S.root, source: sourceLabel(S.source) }),
+          title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
         },
         h('b', { class: 'trunc' }, groupName()),
-        h('span', { class: 'muted trunc' }, sourceLabel(S.source)),
+        h('span', { class: 'muted trunc' }, sourceText(S.source, t)),
       ),
     h(
       'div',
@@ -1676,7 +1643,7 @@ function render(): void {
           h('span', { class: 'fill' }, t('skippedRepos', { n: S.skipped.length })),
           S.root &&
             S.skipped.some((r) => r.reason === 'outside-trusted') &&
-            trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) })),
+            trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) })),
         ),
         ...S.skipped.map((r) =>
           h(
@@ -1746,9 +1713,10 @@ document.addEventListener('mouseover', (e) => {
     tip.textContent = el.dataset.tip ?? '';
     tip.style.display = 'block';
     const r = el.getBoundingClientRect();
-    const w = tip.offsetWidth;
-    tip.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - w - 4))}px`;
-    tip.style.top = `${r.bottom + 6 + tip.offsetHeight > window.innerHeight ? Math.max(4, r.top - 6 - tip.offsetHeight) : r.bottom + 6}px`;
+    const size = { width: tip.offsetWidth, height: tip.offsetHeight };
+    const at = tipPosition(r, size, { width: window.innerWidth, height: window.innerHeight });
+    tip.style.left = `${at.left}px`;
+    tip.style.top = `${at.top}px`;
   }, 350);
 });
 document.addEventListener('mouseout', hideTip);
@@ -1863,33 +1831,26 @@ document.head.append(h('style', {}, STYLE));
 
 // avvio: preferenze salvate, primo caricamento, eventi, auto-refresh
 void (async () => {
-  S.onlyDirty = (await orca.storage.get('onlyDirty')) === true;
-  const hidden = await orca.storage.get('hidden');
-  if (Array.isArray(hidden)) S.hidden = new Set(hidden.filter((p): p is string => typeof p === 'string'));
-  S.repoView = (await orca.storage.get('repoView')) === 'flat' ? 'flat' : 'tree';
-  const savedTab = await orca.storage.get('tab');
-  if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph' || savedTab === 'explorer')
-    S.tab = savedTab;
-  S.graphRemotes = (await orca.storage.get('graphRemotes')) !== false;
-  S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
-  lang = resolveLang(await orca.settings.get('language'), navigator.language);
-  S.changesLayout = (await orca.settings.get('changesLayout')) === 'split' ? 'split' : 'vscode';
-  S.clickOpens = (await orca.settings.get('changesClick')) === 'open';
-  S.fileIcons = (await orca.settings.get('fileIcons')) === 'material';
+  const read = async (get: (key: string) => Promise<unknown>, keys: string[]): Promise<Record<string, unknown>> => {
+    const values: Record<string, unknown> = {};
+    for (const key of keys) values[key] = await get(key);
+    return values;
+  };
+  const { hidden, selected, scroll, closed, ...prefs } = parsePrefs(
+    await read(
+      (k) => orca.storage.get(k),
+      ['onlyDirty', 'hidden', 'repoView', 'tab', 'graphRemotes', 'fileView', 'paneR', 'view'],
+    ),
+  );
+  const settings = await read((k) => orca.settings.get(k), ['language', 'changesLayout', 'changesClick', 'fileIcons']);
+  lang = resolveLang(settings.language, navigator.language);
   t = makeT(lang);
-  const pr = await orca.storage.get('paneR');
-  if (typeof pr === 'number' && pr >= 0.1 && pr <= 0.9) S.paneR = pr;
-  const view = (await orca.storage.get('view')) as {
-    selected?: string | null;
-    scroll?: number;
-    closed?: string[];
-  } | null;
-  if (Array.isArray(view?.closed)) S.closed = new Set(view.closed);
+  Object.assign(S, prefs, parseViewSettings(settings), { hidden: new Set(hidden), closed: new Set(closed) });
   render();
   await refresh();
-  if (view?.selected && activeRepos().some((r) => r.path === view.selected)) {
-    if (typeof view.scroll === 'number') restoreScroll = view.scroll;
-    await select(view.selected);
+  if (selected && activeRepos().some((r) => r.path === selected)) {
+    restoreScroll = scroll;
+    await select(selected);
   }
   app.addEventListener('scroll', saveView);
   let debounce: ReturnType<typeof setTimeout> | undefined;

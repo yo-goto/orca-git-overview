@@ -74,3 +74,8 @@ export type RepoState = 'err' | 'danger' | 'warn' | 'info' | 'ok';
 
 export const repoState = (r: RepoStatus): RepoState =>
   r.error ? 'err' : r.conflicts ? 'danger' : dirtyCount(r) ? 'warn' : r.behind ? 'info' : 'ok';
+
+export const lastSegment = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
+export const losesSelection = (selected: string | null, hidden: ReadonlySet<string>, showHidden: boolean): boolean =>
+  !showHidden && selected !== null && hidden.has(selected);

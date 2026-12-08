@@ -41,3 +41,11 @@ export const stageable = (files: ChangedFile[]): ChangedFile[] => files.filter((
 export const opensFile = (f: ChangedFile, clickOpens: boolean): boolean => clickOpens && f.code !== 'D';
 
 export const hasHistory = (f: ChangedFile): boolean => f.group !== 'untracked';
+
+type Selection = { path: string; group: FileGroup };
+
+export const sameFile = (sel: Selection | null, f: Selection): boolean =>
+  !!sel && sel.path === f.path && sel.group === f.group;
+
+export const keepSelected = (sel: Selection | null, files: ChangedFile[]): Selection | null =>
+  files.some((f) => sameFile(sel, f)) ? sel : null;

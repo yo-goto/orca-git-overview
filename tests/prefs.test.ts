@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parsePrefs, parseViewSettings } from '../shared/prefs';
+
+const defaults = {
+  onlyDirty: false,
+  hidden: [],
+  repoView: 'tree',
+  fileView: 'tree',
+  tab: 'changes',
+  graphRemotes: true,
+  paneR: 0.55,
+  selected: null,
+  scroll: null,
+  closed: [],
+};
+
+test('parsePrefs: nothing saved gives the defaults', () => {
+  assert.deepEqual(parsePrefs({}), defaults);
+});
+
+test('parsePrefs: restores what was saved', () => {
+  const saved = {
+    onlyDirty: true,
+    hidden: ['/a'],
+    repoView: 'flat',
+    fileView: 'flat',
+    tab: 'graph',
+    graphRemotes: false,
+    paneR: 0.3,
+    view: { selected: '/b', scroll: 12, closed: ['g:staged'] },
+  };
+  const { view, ...rest } = saved;
+  assert.deepEqual(parsePrefs(saved), { ...rest, ...view });
+});
+
+test('parsePrefs: ignores values of the wrong shape', () => {
+  const bad = { onlyDirty: 'yes', hidden: [1], tab: 'nope', paneR: 5, view: { scroll: '1', closed: 'x' } };
+  assert.deepEqual(parsePrefs(bad), defaults);
+});
+
+test('parseViewSettings: unknown values fall back to the defaults', () => {
+  assert.deepEqual(parseViewSettings({}), { changesLayout: 'vscode', clickOpens: false, fileIcons: false });
+  assert.deepEqual(parseViewSettings({ changesLayout: 'split', changesClick: 'open', fileIcons: 'material' }), {
+    changesLayout: 'split',
+    clickOpens: true,
+    fileIcons: true,
+  });
+});
