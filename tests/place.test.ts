@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { dragPane, menuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
+
+const view = { width: 300, height: 400 };
+const size = { width: 120, height: 60 };
+const topLeft = { left: 0, right: 20, top: 10, bottom: 25 };
+const bottomRight = { left: 250, right: 280, top: 380, bottom: 395 };
+
+test('stepPane: arrows move the split within its limits, other keys do nothing', () => {
+  assert.equal(stepPane(0.5, 'ArrowDown'), 0.55);
+  assert.equal(stepPane(0.1, 'ArrowUp'), 0.1);
+  assert.equal(stepPane(0.9, 'ArrowDown'), 0.9);
+  assert.equal(stepPane(0.5, 'Enter'), null);
+});
+
+test('dragPane: keeps both panes at least the minimum height', () => {
+  assert.equal(dragPane(200, 100, 400, 80), 0.75);
+  assert.equal(dragPane(200, -500, 400, 80), 0.2);
+  assert.equal(dragPane(200, 500, 400, 80), 0.8);
+  assert.equal(dragPane(80, 0, 160, 80), null);
+});
+
+test('menuPosition: below the anchor, or above it when there is no room, inside the view', () => {
+  assert.deepEqual(menuPosition(topLeft, size, view), { left: 4, top: 27 });
+  assert.deepEqual(menuPosition(bottomRight, size, view), { left: 160, top: 318 });
+});
+
+test('tipPosition: below the anchor, or above it when there is no room, inside the view', () => {
+  assert.deepEqual(tipPosition(topLeft, size, view), { left: 4, top: 31 });
+  assert.deepEqual(tipPosition(bottomRight, size, view), { left: 176, top: 314 });
+});
+
+test('themeOf: judged from the background luminance', () => {
+  assert.equal(themeOf('rgb(10, 10, 10)'), 'dark');
+  assert.equal(themeOf('rgba(250 250 250 / 1)'), 'light');
+  assert.equal(themeOf('transparent'), null);
+});
