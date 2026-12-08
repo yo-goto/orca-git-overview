@@ -39,7 +39,7 @@ and unstage single files and commit what is staged, but it does not discard anyt
 - **Hiding**: the eye button on a repository or folder row hides it from the list, the summary and Fetch. "N hidden" shows hidden repositories again so they can be restored. The choice is kept per repository path.
 - **Changes**: file list (flat or tree) with status letters. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), and stage (`+`) or unstage (`-`). Hovering a folder or a section header shows the same button for all of its files.
 - **Commit**: a message box at the top of Changes commits the staged files, with the button or ⌘/Ctrl+Enter. The button is disabled while nothing is staged. The draft message is kept per repository until the commit succeeds.
-- **Diff**: side-by-side diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. A native Orca diff is available too.
+- **Diff**: diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. It shows the two versions side by side (split) or in one column (unified); by default it picks split only when the tab is wide enough and switches as the tab is resized (**Diff layout**, `diffLayout`). The **Split** / **Unified** buttons in the tab header switch the open tab. A native Orca diff is available too.
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
@@ -161,7 +161,7 @@ The explicit **Fetch**, **Switch**, **Stage**, **Unstage** and **Commit** action
 
 ```sh
 orca plugin validate .
-orca plugin test .          # parsers, layout, validation
+orca plugin test .          # parsers, layout, validation, diff editor DOM (happy-dom)
 orca plugin dev watch .     # load into Orca with logs
 pnpm install && pnpm run typecheck # also writes the API typings into .orca/
 pnpm run lint               # Oxlint with type-aware rules
