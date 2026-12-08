@@ -1,0 +1,43 @@
+import type { ChangedFile, FileGroup } from '../src/protocol';
+import type { Key } from './i18n';
+
+export type ChangesLayout = 'split' | 'vscode';
+
+type Section = { key: string; title: Key; groups: FileGroup[] };
+
+const SECTIONS: Record<ChangesLayout, Section[]> = {
+  split: [
+    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
+    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
+    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged'] },
+    { key: 'untracked', title: 'groupUntracked', groups: ['untracked'] },
+  ],
+  vscode: [
+    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
+    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
+    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged', 'untracked'] },
+  ],
+};
+
+export function changeSections(
+  files: ChangedFile[],
+  layout: ChangesLayout,
+): { key: string; title: Key; items: ChangedFile[] }[] {
+  return SECTIONS[layout].flatMap(({ key, title, groups }) => {
+    const items = files.filter((f) => groups.includes(f.group));
+    if (groups.length > 1) items.sort((a, b) => a.path.localeCompare(b.path));
+    return items.length ? [{ key, title, items }] : [];
+  });
+}
+
+export function stageRequest(list: ChangedFile[]): { op: 'stage' | 'unstage'; files: string[] } {
+  const op = list[0].group === 'staged' ? 'unstage' : 'stage';
+  const files = list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path]));
+  return { op, files: [...new Set(files)] };
+}
+
+export const stageable = (files: ChangedFile[]): ChangedFile[] => files.filter((f) => f.group !== 'conflict');
+
+export const opensFile = (f: ChangedFile, clickOpens: boolean): boolean => clickOpens && f.code !== 'D';
+
+export const hasHistory = (f: ChangedFile): boolean => f.group !== 'untracked';

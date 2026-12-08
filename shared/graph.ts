@@ -228,3 +228,24 @@ export function renderGraphSvg(layout: GraphLayout): SVGSVGElement {
   }
   return svg;
 }
+
+export const UNCOMMITTED = 'UNCOMMITTED';
+
+export function graphRows(
+  commits: { hash: string; parents: string[] }[],
+  head: string | null,
+  { branch, dirty }: { branch: string; dirty: boolean },
+): { rows: { hash: string; parents: string[]; uncommitted?: boolean }[]; uncommitted: boolean; key: string } {
+  const uncommitted = dirty && !branch && head !== null;
+  const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] = commits.map((c) => ({
+    hash: c.hash,
+    parents: c.parents,
+  }));
+  if (uncommitted) rows.unshift({ hash: UNCOMMITTED, parents: [head!], uncommitted: true });
+  return { rows, uncommitted, key: `${commits.map((c) => c.hash).join(',')}|${head}|${uncommitted}` };
+}
+
+export function splitMessage(body: string): { subject: string; rest: string } {
+  const [subject, ...rest] = body.split('\n');
+  return { subject, rest: rest.join('\n').trim() };
+}

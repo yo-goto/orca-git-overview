@@ -1,10 +1,12 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
+import { changeSections, hasHistory, opensFile, stageRequest, stageable, type ChangesLayout } from '../shared/changes';
 import { agentRef, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
+import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
-import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
+import { graphRows, layoutGraph, renderGraphSvg, splitMessage, type GraphLayout } from '../shared/graph';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
-import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
+import { emptyReason, groupRepos, leafName, repoState, repoTree, shownRepos, type RepoGroup } from '../shared/repotree';
 import { branchGroups, dirtyCount, fetchReport, summarize } from '../shared/summary';
 import type {
   AgentTarget,
@@ -57,7 +59,6 @@ interface GraphState {
 
 const GRAPH_PAGE = 300;
 const MIN_PANE = 80;
-const UNCOMMITTED = 'UNCOMMITTED';
 const GRAPH_MAX_WIDTH = 120;
 const GRAPH_ROW = 24;
 
@@ -655,10 +656,6 @@ async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
 }
 
 // ---- viste
-type RepoState = 'err' | 'danger' | 'warn' | 'info' | 'ok';
-const repoState = (r: RepoStatus): RepoState =>
-  r.error ? 'err' : r.conflicts ? 'danger' : dirtyCount(r) ? 'warn' : r.behind ? 'info' : 'ok';
-
 const pill = (label: string, cls: string, title: string): HTMLElement =>
   h('span', { class: `pill ${cls}`, title }, label);
 
@@ -671,23 +668,6 @@ function repoPills(r: RepoStatus): HTMLElement[] {
   if (r.untracked) out.push(pill(`${r.untracked} ?`, 'p-dim', t('groupUntracked')));
   return out;
 }
-
-type ChangesLayout = 'split' | 'vscode';
-type ChangeSection = { key: string; title: Key; groups: FileGroup[] };
-
-const SECTIONS: Record<ChangesLayout, ChangeSection[]> = {
-  split: [
-    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
-    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
-    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged'] },
-    { key: 'untracked', title: 'groupUntracked', groups: ['untracked'] },
-  ],
-  vscode: [
-    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
-    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
-    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged', 'untracked'] },
-  ],
-};
 
 /** Sezione richiudibile; `S.closed` ricorda le scelte dell'utente tra un render e l'altro. */
 function section(
@@ -822,22 +802,12 @@ function repoGroupNodes(g: RepoGroup): Node[] {
 }
 
 function viewRepos(): HTMLElement {
-  const shown = (S.showHidden ? S.repos : activeRepos())
-    .filter((r) => !S.onlyDirty || dirtyCount(r) > 0)
-    .sort(byDirtyThenName);
+  const shown = shownRepos(S.repos, S);
   if (shown.length === 0)
     return h(
       'div',
       { class: 'muted' },
-      S.blocked === 'no-trusted-dirs'
-        ? t('noTrustedDirs')
-        : S.blocked === 'root-untrusted'
-          ? t('rootUntrusted', { root: S.root })
-          : !S.root && S.source === 'ambiguous'
-            ? t('sourceAmbiguous')
-            : S.skipped.some((r) => r.reason === 'outside-trusted')
-              ? t('noTrustedRepos')
-              : t('noRepos'),
+      t(emptyReason(S), { root: S.root }),
       S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
     );
   return h(
@@ -919,15 +889,14 @@ function trustBtn(path: string, label: string): HTMLElement {
 }
 
 async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> {
-  const op = list[0].group === 'staged' ? 'unstage' : 'stage';
-  const files = [...new Set(list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path])))];
+  const { op, files } = stageRequest(list);
   const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
   if (r?.error) S.note = `${t('lblStage')}: ${r.error}`;
   await refresh();
 }
 
 function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
-  const list = files.filter((f) => f.group !== 'conflict');
+  const list = stageable(files);
   if (list.length === 0) return false;
   const unstage = list[0].group === 'staged';
   const tip: Key =
@@ -935,10 +904,8 @@ function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 
   return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }
 
-const opensFile = (f: ChangedFile): boolean => S.clickOpens && f.code !== 'D';
-
 function clickChanged(repo: RepoStatus, f: ChangedFile): void {
-  if (opensFile(f)) void openFile(repo, f);
+  if (opensFile(f, S.clickOpens)) void openFile(repo, f);
   else showDiff(repo, f);
 }
 
@@ -946,10 +913,10 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
   const histOpen = S.hist?.file === f.path && isSelFile(f);
   return [
     rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
-    opensFile(f)
+    opensFile(f, S.clickOpens)
       ? rowBtn('diff', t('tipShowDiff'), () => showDiff(repo, f), 'act-btn')
       : rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
-    f.group !== 'untracked' && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
+    hasHistory(f) && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
     f.group !== 'conflict' &&
       (f.group === 'staged'
         ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
@@ -1058,10 +1025,7 @@ function viewChanges(repo: RepoStatus): HTMLElement {
   else if (S.files.length === 0) root.append(h('div', { class: 'muted' }, t('noChanges')));
   else
     root.append(h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: S.files.length })), fileViewToggle()));
-  for (const { key, title, groups } of SECTIONS[S.changesLayout]) {
-    const items = S.files.filter((f) => groups.includes(f.group));
-    if (items.length === 0) continue;
-    if (groups.length > 1) items.sort((a, b) => a.path.localeCompare(b.path));
+  for (const { key, title, items } of changeSections(S.files, S.changesLayout)) {
     root.append(
       section(
         'g:' + key,
@@ -1208,15 +1172,11 @@ function viewGraph(repo: RepoStatus): HTMLElement {
   );
   if (G.note && !G.sel) root.append(h('div', { class: 'note warn' }, G.note));
 
-  // Righe: opzionale "modifiche non committate" in testa, poi i commit.
-  const dirty = dirtyCount(repo) > 0 && !G.branch && G.head !== null;
-  const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] = G.commits.map((c) => ({
-    hash: c.hash,
-    parents: c.parents,
-  }));
-  if (dirty) rows.unshift({ hash: UNCOMMITTED, parents: [G.head!], uncommitted: true });
-  // Tutti gli hash: lo stesso numero di commit con la stessa cima può avere una storia diversa (rebase, amend).
-  const key = `${G.commits.map((c) => c.hash).join(',')}|${G.head}|${dirty}`;
+  const {
+    rows,
+    uncommitted: dirty,
+    key,
+  } = graphRows(G.commits, G.head, { branch: G.branch, dirty: dirtyCount(repo) > 0 });
   if (G.layoutKey !== key || !G.layout) {
     G.layout = layoutGraph(rows, G.head);
     G.layoutKey = key;
@@ -1295,27 +1255,6 @@ function setFileView(v: 'flat' | 'tree'): void {
   render();
 }
 
-interface TreeNode<T> {
-  name: string;
-  dirs: Map<string, TreeNode<T>>;
-  files: T[];
-}
-
-function buildTree<T extends { path: string }>(files: T[]): TreeNode<T> {
-  const root: TreeNode<T> = { name: '', dirs: new Map(), files: [] };
-  for (const f of files) {
-    let node = root;
-    for (const part of f.path.split('/').slice(0, -1)) {
-      if (!node.dirs.has(part)) node.dirs.set(part, { name: part, dirs: new Map(), files: [] });
-      node = node.dirs.get(part)!;
-    }
-    node.files.push(f);
-  }
-  return root;
-}
-
-const allFiles = <T>(n: TreeNode<T>): T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
-
 interface DirLook {
   open: boolean;
   title: Child;
@@ -1334,13 +1273,7 @@ function treeNodes<T extends { path: string }>(
   prefix = '',
 ): Node[] {
   const out: Node[] = [];
-  for (const d of [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name))) {
-    let cur = d;
-    let name = d.name;
-    while (cur.files.length === 0 && cur.dirs.size === 1) {
-      cur = [...cur.dirs.values()][0];
-      name += '/' + cur.name;
-    }
+  for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
     const { open, title, count, extra } = look(cur, name, path);
     out.push(
@@ -1525,11 +1458,11 @@ function viewCommitDetail(repo: RepoStatus, G: GraphState): HTMLElement {
   if (G.note) box.append(h('div', { class: 'muted' }, G.note));
   if (G.detail) {
     // Messaggio compresso: la prima riga è l'intestazione, il resto si apre a richiesta.
-    const [first, ...rest] = G.detail.body.split('\n');
+    const { subject, rest } = splitMessage(G.detail.body);
     box.append(
-      rest.some((l) => l.trim())
-        ? section('cmsg', first, h('pre', { class: 'cmsg' }, rest.join('\n').trim()), false)
-        : h('div', { class: 'cmsg-one' }, first),
+      rest
+        ? section('cmsg', subject, h('pre', { class: 'cmsg' }, rest), false)
+        : h('div', { class: 'cmsg-one' }, subject),
     );
     const files = G.detail.files;
     box.append(
