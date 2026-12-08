@@ -16,6 +16,13 @@ export interface RepoStatus {
   error?: string;
 }
 
+export interface AgentTarget {
+  terminalId: string;
+  title: string | null;
+  agent: string | null;
+  state: string;
+}
+
 /** Esito del fetch di un repo: `error` assente = riuscito. */
 export interface FetchResult {
   name: string;
@@ -89,6 +96,7 @@ declare module 'orca' {
       output: {
         root: string;
         source: string;
+        workspacePath: string;
         blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
         repos: RepoStatus[];
         skipped: SkippedRepo[];
@@ -110,6 +118,13 @@ declare module 'orca' {
     'file.reveal': {
       input: { repoPath: string; file: string };
       output: { opened: boolean };
+    };
+    'agents.targets': {
+      output: { agents: AgentTarget[]; chats: number };
+    };
+    'file.sendToAgent': {
+      input: { repoPath: string; file: string; terminalId: string };
+      output: { accepted: boolean };
     };
     /** Scrive su .git (refs remoti): solo su azione esplicita dell'utente. Un repo per richiesta. */
     'repo.fetch': {

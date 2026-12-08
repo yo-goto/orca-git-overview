@@ -5,6 +5,7 @@ import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep 
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 import type { DiffPayload } from '../shared/diff';
+import { agentRef } from '../shared/explorer';
 import { createLimiter, unquoteC } from '../shared/gitutil';
 import {
   appendTrustedDir,
@@ -23,6 +24,7 @@ import { makeT, resolveLang, type Translate } from '../shared/i18n';
 import { statusBarState, summarize } from '../shared/summary';
 import { pickWorkspace, type WsPick } from '../shared/workspace';
 import type {
+  AgentTarget,
   Branch,
   ChangedFile,
   FileCommit,
@@ -401,6 +403,7 @@ export async function collectRepos(
 export type Discovery = {
   root: string;
   source: string;
+  workspacePath: string;
   blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
   repos: Candidate[];
   skipped: SkippedRepo[];
@@ -412,9 +415,11 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   const rootDir = await orca.settings.get('rootDir');
   let root = typeof rootDir === 'string' ? rootDir : '';
   let source = 'setting';
+  let workspacePath = '';
   const depth = clampDepth(await orca.settings.get('scanDepth'));
   try {
     const pick = await pickActive(orca);
+    if (pick.kind === 'found') workspacePath = pick.ws.path;
     if (pick.kind === 'ambiguous') source = 'ambiguous';
     else if (pick.kind === 'found' && (await findRepos(pick.ws.path, depth)).length > 0) {
       root = pick.ws.path;
@@ -423,14 +428,14 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
   } catch {
     // niente contesto: si usa il setting
   }
-  const none: Omit<Discovery, 'blocked'> = { root, source, repos: [], skipped: [] };
+  const none: Omit<Discovery, 'blocked'> = { root, source, workspacePath, repos: [], skipped: [] };
   const realRoot = root ? await realpath(root).catch(() => null) : null;
   const auto: AutoTrust | null =
     realRoot && autoDepth !== null && source.startsWith('workspace:') ? { root: realRoot, depth: autoDepth } : null;
   if (trusted.length === 0 && !auto) return { ...none, blocked: 'no-trusted-dirs' };
   if (!root) return { ...none, blocked: '' };
   if (!realRoot || !(auto || insideAny(realRoot, trusted))) return { ...none, blocked: 'root-untrusted' };
-  return { root, source, blocked: '', ...(await collectRepos(root, depth, trusted, auto)) };
+  return { root, source, workspacePath, blocked: '', ...(await collectRepos(root, depth, trusted, auto)) };
 }
 
 export async function trustTarget(path: unknown): Promise<string> {
@@ -732,9 +737,9 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('repos.list', async () => {
     const t0 = Date.now();
-    const { root, source, blocked, repos, skipped } = await scanRepos();
+    const { root, source, workspacePath, blocked, repos, skipped } = await scanRepos();
     void updateStatusBar(repos);
-    return { root, source, blocked, repos, skipped, tookMs: Date.now() - t0 };
+    return { root, source, workspacePath, blocked, repos, skipped, tookMs: Date.now() - t0 };
   });
 
   // Aggiornamento periodico (solo lettura: `git status`, nessun fetch) anche a pannello chiuso.
@@ -838,6 +843,32 @@ export default function activate(orca: OrcaWorkerApi): void {
       path: inWorkspace(m, file),
     });
     return { opened: true };
+  });
+
+  async function agentTargets(): Promise<{ agents: AgentTarget[]; chats: number }> {
+    const { agents } = (await orca.host.call('agents.list', {})) as {
+      agents: { terminalId: string | null; title: string | null; agent: string | null; state: string }[];
+    };
+    return {
+      agents: agents.flatMap((a) =>
+        a.terminalId ? [{ terminalId: a.terminalId, title: a.title, agent: a.agent, state: a.state }] : [],
+      ),
+      chats: agents.filter((a) => !a.terminalId).length,
+    };
+  }
+
+  orca.panels.handle('agents.targets', agentTargets);
+
+  orca.panels.handle('file.sendToAgent', async ({ repoPath, file, terminalId }) => {
+    await assertRepo(repoPath);
+    assertRel(file);
+    if (!(await agentTargets()).agents.some((a) => a.terminalId === terminalId)) throw new Error('agent not found');
+    const active = await pickActive(orca).catch(() => null);
+    const { accepted } = (await orca.host.call('terminal.sendText', {
+      terminalId,
+      text: `${agentRef(active?.kind === 'found' ? active.ws.path : '', join(repoPath, file))} `,
+    })) as { accepted: boolean };
+    return { accepted };
   });
 
   orca.panels.handle('file.diff', async ({ path, file, group }) => {

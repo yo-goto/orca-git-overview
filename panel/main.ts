@@ -1,5 +1,5 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
+import { agentRef, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
@@ -7,6 +7,7 @@ import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } f
 import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
 import { branchGroups, dirtyCount, fetchReport, summarize } from '../shared/summary';
 import type {
+  AgentTarget,
   Branch,
   ChangedFile,
   FileCommit,
@@ -65,6 +66,7 @@ const S = {
   repos: [] as RepoStatus[],
   root: '',
   source: '',
+  workspacePath: '',
   blocked: '' as string,
   skipped: [] as SkippedRepo[],
   tookMs: 0,
@@ -190,6 +192,7 @@ const ICONS = {
   minus: 'M5 12h14',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
   eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
+  send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
 } as const;
 
 /** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
@@ -237,6 +240,7 @@ async function refreshOnce(): Promise<void> {
     S.repos = a.repos;
     S.root = a.root;
     S.source = a.source;
+    S.workspacePath = a.workspacePath;
     S.blocked = a.blocked;
     S.skipped = a.skipped;
     S.tookMs = a.tookMs;
@@ -502,6 +506,75 @@ async function revealFile(repo: RepoStatus, f: { path: string }): Promise<void> 
     S.note = r.opened ? '' : t('reasonNoWorkspace', { path: repo.path });
     render();
   }
+}
+
+async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor: HTMLElement): Promise<void> {
+  const r = await call(t('lblSendToAgent'), 'agents.targets', undefined);
+  if (!r) return;
+  if (r.agents.length === 1) return sendPath(repo, f, r.agents[0].terminalId);
+  if (r.agents.length > 1) return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
+  S.note = r.chats > 0 ? t('chatsOnly') : t('noAgents');
+  render();
+}
+
+async function sendPath(repo: RepoStatus, f: { path: string }, terminalId: string): Promise<void> {
+  const r = await call(t('lblSendToAgent'), 'file.sendToAgent', { repoPath: repo.path, file: f.path, terminalId });
+  if (r) {
+    S.note = r.accepted ? '' : t('agentRejected');
+    render();
+  }
+}
+
+let closeMenu: (() => void) | null = null;
+
+function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: AgentTarget) => void): void {
+  closeMenu?.();
+  const close = (): void => {
+    menu.remove();
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('blur', close);
+    closeMenu = null;
+  };
+  const outside = (e: Event): void => {
+    if (!menu.contains(e.target as Node)) close();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    close();
+    anchor.focus();
+  };
+  const menu = h(
+    'div',
+    { class: 'menu', role: 'menu', 'aria-label': t('pickAgent') },
+    h('div', { class: 'menu-head' }, t('pickAgent')),
+    ...agents.map((a) =>
+      h(
+        'button',
+        {
+          class: 'menu-item',
+          role: 'menuitem',
+          onclick: () => {
+            close();
+            pick(a);
+          },
+        },
+        h('span', { class: 'menu-label' }, a.title || a.agent || a.terminalId),
+        a.title && a.agent && h('span', { class: 'desc' }, a.agent),
+      ),
+    ),
+  );
+  document.body.append(menu);
+  const r = anchor.getBoundingClientRect();
+  const { offsetWidth: w, offsetHeight: hgt } = menu;
+  menu.style.left = `${Math.max(4, Math.min(r.right - w, innerWidth - w - 4))}px`;
+  menu.style.top = `${r.bottom + hgt + 4 > innerHeight ? Math.max(4, r.top - hgt - 2) : r.bottom + 2}px`;
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('blur', close);
+  closeMenu = close;
+  menu.querySelector('button')?.focus();
 }
 
 async function openRepo(repo: RepoStatus): Promise<void> {
@@ -1384,14 +1457,25 @@ function fileViewToggle(): HTMLElement {
 
 function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
   const cls = f.code ? stCls(f.code) : '';
+  const send: HTMLElement = rowBtn('send', t('tipSendToAgent'), () => void sendToAgent(repo, f, send), 'act-btn');
   return h(
     'div',
-    { class: 'item', onclick: () => void openFile(repo, f) },
+    {
+      class: 'item',
+      draggable: 'true',
+      onclick: () => void openFile(repo, f),
+      ondragstart: (e: DragEvent) => {
+        if (!e.dataTransfer) return;
+        e.dataTransfer.setData('text/plain', agentRef(S.workspacePath, `${repo.path}/${f.path}`));
+        e.dataTransfer.effectAllowed = 'copy';
+      },
+    },
     h(
       'div',
       { class: 'title frow' },
       rowIcon(f.path, cls),
       h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
+      send,
       rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
       f.code && statusCode(f.code),
     ),
@@ -1741,6 +1825,12 @@ const STYLE = `
 :root { --c-warn:#e2c08d; --c-danger:#f0705f; --c-info:#6cb6ff; --c-ok:#73c991; --c-purple:#b392f0;
   --line: color-mix(in srgb, var(--orca-foreground) 16%, transparent); --hover: color-mix(in srgb, var(--orca-foreground) 8%, transparent);
   --sel: color-mix(in srgb, var(--orca-foreground) 15%, transparent); --dim: color-mix(in srgb, var(--orca-foreground) 62%, transparent) }
+.menu { position:fixed; z-index:900; min-width:160px; max-width:280px; padding:4px; border-radius:6px; display:flex; flex-direction:column;
+  color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.4) }
+.menu-head { font-size:11px; color:var(--dim); padding:2px 8px 4px }
+.menu-item { font:inherit; font-size:12px; text-align:left; display:flex; align-items:baseline; gap:8px; padding:4px 8px; border:0; border-radius:4px; color:inherit; background:transparent; cursor:pointer; min-width:0 }
+.menu-item:hover, .menu-item:focus-visible { background:var(--hover); outline:none }
+.menu-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .tip { display:none; position:fixed; z-index:1000; max-width:260px; padding:4px 8px; border-radius:5px; font-size:12px; line-height:1.35;
   pointer-events:none; color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.4) }
 html, body { height:100% }
