@@ -1,0 +1,328 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, mock, test } from 'node:test';
+import { mockHost, mountWorker } from 'orca/testing';
+
+Object.assign(process.env, {
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_AUTHOR_NAME: 't',
+  GIT_AUTHOR_EMAIL: 't@example.invalid',
+  GIT_COMMITTER_NAME: 't',
+  GIT_COMMITTER_EMAIL: 't@example.invalid',
+});
+mock.timers.enable({ apis: ['setInterval'] });
+const worker = await import('../src/worker');
+
+const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-handlers-')));
+after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
+
+const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+
+function write(dir: string, file: string, text: string): void {
+  writeFileSync(join(dir, file), text);
+}
+
+function repo(dir: string): string {
+  mkdirSync(dir, { recursive: true });
+  git(dir, 'init', '-q', '-b', 'main');
+  write(dir, 'a.txt', 'a\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'init');
+  return dir;
+}
+
+let seq = 0;
+const folder = (): string => {
+  const dir = join(base, `case-${++seq}`);
+  mkdirSync(dir);
+  return dir;
+};
+
+async function mount(ws: string, settings: Record<string, string> = {}) {
+  const host = mockHost({
+    settings: { trustedDirs: base, language: 'en', ...settings },
+    results: {
+      'workspace.readContext': { workspaceId: 'w1', displayName: 'ws', branch: 'main', terminals: [] },
+      'workspace.list': {
+        workspaces: [{ id: 'w1', kind: 'folder', name: 'ws', path: ws, branch: 'main', hostId: 'local' }],
+        truncated: false,
+      },
+      'workspace.open': { opened: true },
+      'editor.open': { opened: true },
+      'agents.list': {
+        agents: [{ terminalId: 't1', title: null, agent: 'claude', state: 'done', stateStartedAt: 0 }],
+      },
+      'terminal.sendText': { accepted: true },
+    },
+  });
+  return mountWorker(worker, { host });
+}
+
+const staged = (dir: string): string[] => git(dir, 'diff', '--cached', '--name-only').split('\n').filter(Boolean);
+
+test('write requests refuse a repository the scan did not accept, and leave it untouched', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const other = repo(join(folder(), 'other'));
+  git(other, 'branch', 'feature');
+  write(other, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  const refused = /invalid repository/;
+  await assert.rejects(w.request('file.stage', { path: other, files: ['a.txt'], op: 'stage' }), refused);
+  await assert.rejects(w.request('repo.commit', { path: other, message: 'x' }), refused);
+  await assert.rejects(w.request('repo.switch', { path: other, branch: 'feature', remote: false }), refused);
+  await assert.rejects(w.request('repo.fetch', { path: other }), refused);
+
+  assert.deepEqual(staged(other), []);
+  assert.equal(git(other, 'branch', '--show-current'), 'main');
+
+  write(ws, 'b.txt', 'b\n');
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['b.txt'], op: 'stage' }), {});
+});
+
+test('file.stage: stages and unstages exactly the named files, never as pathspecs', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, '*.txt', 'literal\n');
+  write(ws, 'b.txt', 'b\n');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['*.txt'], op: 'stage' }), {});
+  assert.deepEqual(staged(ws), ['*.txt']);
+
+  git(ws, 'add', 'b.txt');
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['*.txt'], op: 'unstage' }), {});
+  assert.deepEqual(staged(ws), ['b.txt']);
+});
+
+test('file.stage: stages a deletion', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  rmSync(join(ws, 'a.txt'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['a.txt'], op: 'stage' }), {});
+  assert.equal(git(ws, 'diff', '--cached', '--name-status'), 'D\ta.txt');
+});
+
+test('file.stage: refuses paths that leave the repository', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  write(root, 'secret.txt', 's\n');
+  symlinkSync(root, join(ws, 'link'));
+  const w = await mount(ws);
+
+  await assert.rejects(w.request('file.stage', { path: ws, files: ['../secret.txt'], op: 'stage' }), /invalid path/);
+  await assert.rejects(
+    w.request('file.stage', { path: ws, files: ['link/secret.txt'], op: 'stage' }),
+    /outside the repository/,
+  );
+  assert.deepEqual(staged(ws), []);
+});
+
+test('repo.commit: commits only what is staged, keeping a message that looks like an option', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  write(ws, 'b.txt', 'b\n');
+  git(ws, 'add', 'b.txt');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('repo.commit', { path: ws, message: '  --amend  ' }), {});
+  assert.equal(git(ws, 'log', '--format=%s'), '--amend\ninit');
+  assert.equal(git(ws, 'show', '--name-only', '--format='), 'b.txt');
+  assert.equal(git(ws, 'diff', '--name-only'), 'a.txt');
+});
+
+test('repo.commit: a blank message commits nothing', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'b.txt', 'b\n');
+  git(ws, 'add', '.');
+  const w = await mount(ws);
+
+  const res = await w.request('repo.commit', { path: ws, message: ' \n ' });
+  assert.ok(res.error);
+  assert.equal(git(ws, 'log', '--format=%s'), 'init');
+});
+
+test('repo.commit: runs the repository hooks and reports their refusal', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, '.git/hooks/pre-commit', '#!/bin/sh\necho "error: blocked by hook" >&2\nexit 1\n');
+  execFileSync('chmod', ['+x', join(ws, '.git/hooks/pre-commit')]);
+  write(ws, 'b.txt', 'b\n');
+  git(ws, 'add', '.');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('repo.commit', { path: ws, message: 'x' }), { error: 'blocked by hook' });
+  assert.equal(git(ws, 'log', '--format=%s'), 'init');
+});
+
+test('repo.switch: switches, but never over local changes that would be lost', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'switch', '-q', '-c', 'feature');
+  write(ws, 'a.txt', 'feature\n');
+  git(ws, 'commit', '-q', '-am', 'feature');
+  git(ws, 'switch', '-q', 'main');
+  const w = await mount(ws);
+
+  write(ws, 'a.txt', 'local work\n');
+  const refused = await w.request('repo.switch', { path: ws, branch: 'feature', remote: false });
+  assert.equal(refused.ok, false);
+  assert.equal(git(ws, 'branch', '--show-current'), 'main');
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'local work\n');
+
+  git(ws, 'checkout', '-q', '--', 'a.txt');
+  assert.equal((await w.request('repo.switch', { path: ws, branch: 'feature', remote: false })).ok, true);
+  assert.equal(git(ws, 'branch', '--show-current'), 'feature');
+});
+
+test('repo.switch: a branch name is never read as an option', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const w = await mount(ws);
+
+  const res = await w.request('repo.switch', { path: ws, branch: '--detach', remote: false });
+  assert.equal(res.ok, false);
+  assert.equal(git(ws, 'branch', '--show-current'), 'main');
+});
+
+test('repo.fetch and a remote switch: updates remote branches without tags, then tracks one', async () => {
+  const root = folder();
+  const origin = repo(join(root, 'origin'));
+  const ws = join(root, 'ws');
+  git(root, 'clone', '-q', origin, ws);
+  git(origin, 'branch', 'topic');
+  git(origin, 'tag', 'v1');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('repo.fetch', { path: ws }), {});
+  assert.equal(git(ws, 'rev-parse', 'origin/topic'), git(origin, 'rev-parse', 'topic'));
+  assert.equal(git(ws, 'tag'), '');
+
+  assert.equal((await w.request('repo.switch', { path: ws, branch: 'origin/topic', remote: true })).ok, true);
+  assert.equal(git(ws, 'rev-parse', '--abbrev-ref', 'HEAD', 'topic@{upstream}'), 'topic\norigin/topic');
+
+  rmSync(origin, { recursive: true, force: true });
+  assert.ok((await w.request('repo.fetch', { path: ws })).error);
+});
+
+test('trust.add: appends a folder once, and refuses the home folder', async () => {
+  const root = folder();
+  const w = await mount(root, { trustedDirs: '' });
+
+  assert.deepEqual(await w.request('trust.add', { path: root }), {});
+  assert.deepEqual(await w.request('trust.add', { path: root }), {});
+  assert.equal(w.host.data().settings.trustedDirs, root);
+
+  assert.ok((await w.request('trust.add', { path: homedir() })).error);
+  assert.equal(w.host.data().settings.trustedDirs, root);
+});
+
+test('repos.list: scans the workspace, also when its only repository is in a dot folder', async () => {
+  const root = folder();
+  const ws = join(root, 'ws');
+  const dot = repo(join(ws, '.claude'));
+  const fallback = join(root, 'fallback');
+  repo(join(fallback, 'api'));
+  const w = await mount(ws, { rootDir: fallback });
+
+  const res = await w.request('repos.list');
+  assert.equal(res.workspacePath, ws);
+  assert.deepEqual(
+    res.repos.map((r) => r.path),
+    [dot],
+  );
+});
+
+test('repos.list: a workspace without repositories falls back to the container folder', async () => {
+  const root = folder();
+  const ws = join(root, 'ws');
+  mkdirSync(ws);
+  const fallback = join(root, 'fallback');
+  const api = repo(join(fallback, 'api'));
+  const w = await mount(ws, { rootDir: fallback });
+
+  const res = await w.request('repos.list');
+  assert.equal(res.root, fallback);
+  assert.deepEqual(
+    res.repos.map((r) => r.path),
+    [api],
+  );
+});
+
+test('repos.list: says why nothing is scanned', async () => {
+  const ws = folder();
+  repo(join(ws, 'api'));
+
+  const none = await mount(ws, { trustedDirs: '', autoTrustWorkspace: 'off' });
+  assert.equal((await none.request('repos.list')).blocked, 'no-trusted-dirs');
+
+  const elsewhere = await mount(ws, { trustedDirs: folder(), autoTrustWorkspace: 'off' });
+  assert.equal((await elsewhere.request('repos.list')).blocked, 'root-untrusted');
+});
+
+test('file.diff.open: writes a preview that git ignores and opens it', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  assert.deepEqual(res, { opened: true });
+  const preview = JSON.parse(readFileSync(join(ws, '.orca-overview', 'a.txt.gitdiff'), 'utf8'));
+  assert.match(preview.diff, /^\+changed$/m);
+  assert.equal(git(ws, 'status', '--porcelain'), 'M a.txt');
+  assert.deepEqual(w.host.callsOf('editor.open'), [{ workspaceId: 'w1', path: '.orca-overview/a.txt.gitdiff' }]);
+  assert.deepEqual(w.refusals, []);
+});
+
+test('file.diff.open: never writes through a symlinked preview folder', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  const target = join(root, 'target');
+  mkdirSync(target);
+  symlinkSync(target, join(ws, '.orca-overview'));
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  assert.deepEqual(res, { opened: false, reason: 'preview-dir-unsafe' });
+  assert.equal(existsSync(join(target, 'a.txt.gitdiff')), false);
+});
+
+test('file.diff: an untracked file is not read through a symlink out of the repository', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  write(root, 'secret.txt', 's\n');
+  symlinkSync(root, join(ws, 'link'));
+  const w = await mount(ws);
+
+  await assert.rejects(
+    w.request('file.diff', { path: ws, file: 'link/secret.txt', group: 'untracked' }),
+    /outside the repository/,
+  );
+});
+
+test('file.sendToAgent: sends only to a listed agent terminal', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const w = await mount(ws);
+
+  await assert.rejects(
+    w.request('file.sendToAgent', { repoPath: ws, file: 'a.txt', terminalId: 'nope' }),
+    /agent not found/,
+  );
+  assert.deepEqual(w.host.callsOf('terminal.sendText'), []);
+
+  const res = await w.request('file.sendToAgent', { repoPath: ws, file: 'a.txt', terminalId: 't1' });
+  assert.deepEqual(res, { accepted: true });
+  assert.equal(w.host.callsOf('terminal.sendText').length, 1);
+  assert.deepEqual(w.refusals, []);
+});
