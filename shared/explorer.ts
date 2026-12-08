@@ -11,7 +11,14 @@ const stronger = (a: string | null | undefined, b: string): string => (a && (RAN
 
 export function explorerFiles(paths: string[], changes: ChangedFile[]): ExplorerFile[] {
   const codes = new Map<string, string | null>(paths.map((p) => [p, null]));
-  for (const c of changes) codes.set(c.path, stronger(codes.get(c.path), c.code));
+  const deleted = new Set<string>();
+  const untracked = new Set<string>();
+  for (const c of changes) {
+    if (c.code === 'D') deleted.add(c.path);
+    else if (codes.has(c.path)) codes.set(c.path, stronger(codes.get(c.path), c.code));
+    if (c.code === '?') untracked.add(c.path);
+  }
+  for (const p of deleted) if (!untracked.has(p)) codes.delete(p);
   return [...codes].map(([path, code]) => ({ path, code })).sort((a, b) => a.path.localeCompare(b.path));
 }
 
