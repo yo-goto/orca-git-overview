@@ -175,6 +175,9 @@ node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons shared/fileic
 
 It fails if an SVG contains scripts, event handlers or external references.
 
+To regenerate the Pierre diff bundle and its license notices after installing dependencies, run
+`node tools/pierre/build.mjs` and commit the updated files in `vendor/`.
+
 ## Known limitations
 
 - Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout` or `fileIcons`.
