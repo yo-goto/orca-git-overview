@@ -196,8 +196,16 @@ const ICONS = {
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
   eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
+  branch: 'M6 3v12M18 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 9a9 9 0 0 1-9 9',
   star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
+
+function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
+  const el = h('span', { class: cls });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+  return el;
+}
 
 /** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
 function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
@@ -1532,18 +1540,18 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
 function viewBookmarks(repo: RepoStatus): HTMLElement {
   const list = S.bookmarks[repo.path] ?? [];
   const toggle = h(
-    'label',
-    { class: 'row muted' },
-    h('input', {
-      type: 'checkbox',
-      checked: S.bookmarksChanged,
-      onchange: (e: Event) => {
-        S.bookmarksChanged = (e.target as HTMLInputElement).checked;
+    'div',
+    { class: 'row end' },
+    iconBtn(
+      'filter',
+      t('onlyDirty'),
+      () => {
+        S.bookmarksChanged = !S.bookmarksChanged;
         void orca.storage.set('bookmarksChanged', S.bookmarksChanged);
         render();
       },
-    }),
-    t('onlyDirty'),
+      S.bookmarksChanged,
+    ),
   );
   if (!list.length) return h('div', { class: 'muted' }, t('noBookmarks'));
   if (!S.tree) return h('div', { class: 'muted' }, t('loading'));
@@ -1680,12 +1688,12 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
 function viewDetail(): HTMLElement {
   const repo = selectedRepo();
   if (!repo) return h('div', { class: 'muted' }, t('pickRepo'));
-  const tabs: [Tab, string][] = [
-    ['explorer', t('tabExplorer')],
-    ['bookmarks', t('tabBookmarks')],
-    ['changes', t('tabChanges')],
-    ['branches', t('tabBranches')],
-    ['graph', t('tabGraph')],
+  const tabs: [Tab, string, keyof typeof ICONS][] = [
+    ['explorer', t('tabExplorer'), 'folder'],
+    ['bookmarks', t('tabBookmarks'), 'star'],
+    ['changes', t('tabChanges'), 'diff'],
+    ['branches', t('tabBranches'), 'branch'],
+    ['graph', t('tabGraph'), 'history'],
   ];
   return h(
     'div',
@@ -1699,11 +1707,13 @@ function viewDetail(): HTMLElement {
     h(
       'div',
       { class: 'tabs' },
-      ...tabs.map(([id, label]) =>
+      ...tabs.map(([id, label, icon]) =>
         h(
           'button',
           {
             class: 'tab' + (S.tab === id ? ' on' : ''),
+            title: label,
+            'aria-label': label,
             onclick: () => {
               S.tab = id;
               void orca.storage.set('tab', id);
@@ -1712,7 +1722,8 @@ function viewDetail(): HTMLElement {
               render();
             },
           },
-          label,
+          svgIcon(icon, 'tico'),
+          h('span', { class: 'tlabel' }, label),
         ),
       ),
     ),
@@ -1986,7 +1997,9 @@ details[open] > summary::before { transform:rotate(90deg) }
 .cnt { flex:none; min-width:14px; text-align:right; font-size:11px; font-weight:600; color:var(--dim) }
 details.dir > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
 details:not(.dir) > .list { padding-left:12px }
-.tabs { display:flex; border-bottom:1px solid var(--line) }
+.tabs { display:flex; border-bottom:1px solid var(--line); container-type:inline-size }
+.tab .tico { display:none } .end { justify-content:flex-end }
+@container (max-width: 440px) { .tab { flex:1 1 0; display:inline-flex; justify-content:center; padding:6px 0 } .tab .tico { display:inline-flex } .tab .tlabel { display:none } }
 .tab { font:inherit; background:none; border:0; color:var(--dim); padding:5px 10px; cursor:pointer; border-bottom:2px solid transparent }
 .tab.on { color:var(--orca-foreground); border-bottom-color:var(--orca-foreground) }
 .note { padding:6px 8px; border-radius:6px; font-size:12px; white-space:pre-wrap }
