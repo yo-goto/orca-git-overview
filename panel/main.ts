@@ -513,7 +513,7 @@ async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor: HTMLEl
   if (!r) return;
   if (r.agents.length === 1) return sendPath(repo, f, r.agents[0].terminalId);
   if (r.agents.length > 1) return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
-  S.note = t('noAgents');
+  S.note = r.chats > 0 ? t('chatsOnly') : t('noAgents');
   render();
 }
 

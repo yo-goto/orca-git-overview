@@ -120,7 +120,7 @@ declare module 'orca' {
       output: { opened: boolean };
     };
     'agents.targets': {
-      output: { agents: AgentTarget[] };
+      output: { agents: AgentTarget[]; chats: number };
     };
     'file.sendToAgent': {
       input: { repoPath: string; file: string; terminalId: string };

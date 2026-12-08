@@ -845,21 +845,24 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { opened: true };
   });
 
-  async function agentTargets(): Promise<AgentTarget[]> {
+  async function agentTargets(): Promise<{ agents: AgentTarget[]; chats: number }> {
     const { agents } = (await orca.host.call('agents.list', {})) as {
       agents: { terminalId: string | null; title: string | null; agent: string | null; state: string }[];
     };
-    return agents.flatMap((a) =>
-      a.terminalId ? [{ terminalId: a.terminalId, title: a.title, agent: a.agent, state: a.state }] : [],
-    );
+    return {
+      agents: agents.flatMap((a) =>
+        a.terminalId ? [{ terminalId: a.terminalId, title: a.title, agent: a.agent, state: a.state }] : [],
+      ),
+      chats: agents.filter((a) => !a.terminalId).length,
+    };
   }
 
-  orca.panels.handle('agents.targets', async () => ({ agents: await agentTargets() }));
+  orca.panels.handle('agents.targets', agentTargets);
 
   orca.panels.handle('file.sendToAgent', async ({ repoPath, file, terminalId }) => {
     await assertRepo(repoPath);
     assertRel(file);
-    if (!(await agentTargets()).some((a) => a.terminalId === terminalId)) throw new Error('agent not found');
+    if (!(await agentTargets()).agents.some((a) => a.terminalId === terminalId)) throw new Error('agent not found');
     const active = await pickActive(orca).catch(() => null);
     const { accepted } = (await orca.host.call('terminal.sendText', {
       terminalId,

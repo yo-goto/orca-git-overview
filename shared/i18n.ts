@@ -51,6 +51,7 @@ const en = {
   lblReveal: 'Reveal in Explorer',
   lblSendToAgent: 'Send to agent',
   noAgents: 'No agent in the focused workspace',
+  chatsOnly: "Chats cannot take input from a plugin: drag the file row into the chat's input box instead",
   agentRejected: 'The agent did not accept the path',
   pickAgent: 'Send to which agent?',
   lblOpenWorkspace: 'Open workspace',
@@ -104,7 +105,7 @@ const en = {
   tipOpenFile: 'Open file',
   tipReveal: "Reveal in Orca's Explorer (also opens the file)",
   tipSendToAgent:
-    "Type the file as an @ mention (relative to the workspace) into an agent of the focused workspace, or drag the row into an agent's chat",
+    'Type the file as an @ mention (relative to the workspace) into a terminal agent of the focused workspace. For a chat, drag the row into its input box',
   tipStage: 'Stage (git add)',
   tipUnstage: 'Unstage (git reset)',
   tipStageAll: 'Stage all',
@@ -208,6 +209,7 @@ const it: Record<Key, string> = {
   lblReveal: 'Mostra in Explorer',
   lblSendToAgent: "Invia all'agente",
   noAgents: 'Nessun agente nel workspace attivo',
+  chatsOnly: 'Le chat non accettano testo da un plugin: trascina la riga del file nella casella di input della chat',
   agentRejected: "L'agente non ha accettato il percorso",
   pickAgent: 'A quale agente inviarlo?',
   lblOpenWorkspace: 'Apri workspace',
@@ -258,7 +260,7 @@ const it: Record<Key, string> = {
   tipOpenFile: 'Apri file',
   tipReveal: "Mostra nell'Explorer di Orca (apre anche il file)",
   tipSendToAgent:
-    'Scrive il file come menzione @ (relativa al workspace) in un agente del workspace attivo, oppure trascina la riga nella chat di un agente',
+    'Scrive il file come menzione @ (relativa al workspace) in un agente da terminale del workspace attivo. Per una chat, trascina la riga nella sua casella di input',
   tipStage: "Aggiungi all'indice (git add)",
   tipUnstage: "Togli dall'indice (git reset)",
   tipStageAll: "Aggiungi tutto all'indice",
