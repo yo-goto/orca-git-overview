@@ -39,11 +39,13 @@ and unstage single files and commit what is staged, but it does not discard anyt
 - **Hiding**: the eye button on a repository or folder row hides it from the list, the summary and Fetch. "N hidden" shows hidden repositories again so they can be restored. The choice is kept per repository path.
 - **Changes**: file list (flat or tree) with status letters. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), and stage (`+`) or unstage (`-`). Hovering a folder or a section header shows the same button for all of its files.
 - **Commit**: a message box at the top of Changes commits the staged files, with the button or ⌘/Ctrl+Enter. The button is disabled while nothing is staged. The draft message is kept per repository until the commit succeeds.
-- **Diff**: side-by-side diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. A native Orca diff is available too.
+- **Diff**: diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. It shows the two versions side by side (split) or in one column (unified); by default it picks split only when the tab is wide enough and switches as the tab is resized (**Diff layout**, `diffLayout`). The **Split** / **Unified** buttons in the tab header switch the open tab. A native Orca diff is available too.
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
 - **Explorer**: every file of the repository as a tree (tracked and untracked, ignored files left out). Changed, added, deleted, untracked and conflicted files have the status colors and letters of the Changes tab, and a folder takes the color of the strongest change inside it. Staged deletions are still listed. Folders start collapsed. Clicking a file opens it; clicking a deleted file opens its diff. With **File icons** (`fileIcons`) set to Material Icon Theme, files and folders here, in Changes and in commit details show the icons of Orca's Material Icons theme instead of the generic file icon.
+- **Bookmarks**: the files and folders starred in the Explorer tab (the star appears on hover), saved per repository. A folder bookmark shows its files as a tree; a file bookmark shows the file with its folder. Status colors and letters are those of the Explorer. The filter button (Only with changes) keeps the changed files of each bookmark and hides clean file bookmarks. A bookmark whose path no longer exists is struck through and can be removed with its star.
+- On a narrow panel the tabs show only their icons; hover one for its name.
 
 Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage** and **Commit** actions.
 
@@ -87,8 +89,9 @@ the whole workspace folder, or set **Trusted folders** in the plugin settings (s
 ## How repositories are found
 
 The plugin searches the active workspace folder, itself included, for repositories up to **Scan depth**
-levels down (default 3), also inside other repositories. Folders starting with `.` and `node_modules`
-are not searched and symlinks are not followed. Each repository found also contributes its worktrees
+levels down (default 3), also inside other repositories. A folder starting with `.` is listed when it is a
+repository itself, but is not searched inside. `node_modules` is not searched and symlinks are not
+followed. Each repository found also contributes its worktrees
 (`git worktree list`), wherever they are, so worktrees in hidden folders such as `.worktrees/` are listed.
 Bare repositories themselves (for example a folder whose `.git` file points to `.bare`) are not listed.
 Repositories are labelled with their path relative to the workspace folder. If the workspace contains
@@ -98,6 +101,7 @@ For example, with `workspace/` open:
 
 ```
 workspace/                    listed (workspace)
+├── .claude/                  listed (repository in a dot folder, not searched inside)
 └── projects/
     ├── api/                  listed (projects/api)
     └── app/                  bare container: .git -> ./.bare, not listed
@@ -134,6 +138,8 @@ trusted, nested repositories included.
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `changesLayout` | Sections of the Changes tab: `vscode` (default, Staged and Changes, with untracked files under Changes as in VS Code) or `split` (Staged, Changes and Untracked). |
+| `diffLayout` | Layout of the Git Diff tab when it opens: `auto` (default, side by side when the tab is at least `diffSplitMinWidth` wide, one column otherwise), `split` or `unified`. The **Split** / **Unified** buttons in the tab header switch the open tab. |
+| `diffSplitMinWidth` | Narrowest tab width in pixels that still shows the split layout with `diffLayout` = `auto` (200-4000, default 800). |
 | `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
@@ -159,7 +165,7 @@ The explicit **Fetch**, **Switch**, **Stage**, **Unstage** and **Commit** action
 
 ```sh
 orca plugin validate .
-orca plugin test .          # parsers, layout, validation
+orca plugin test .          # parsers, layout, validation, diff editor DOM (happy-dom)
 orca plugin dev watch .     # load into Orca with logs
 pnpm install && pnpm run typecheck # also writes the API typings into .orca/
 pnpm run lint               # Oxlint with type-aware rules
@@ -175,12 +181,15 @@ node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons shared/fileic
 
 It fails if an SVG contains scripts, event handlers or external references.
 
+To regenerate the Pierre diff bundle and its license notices after installing dependencies, run
+`node tools/pierre/build.mjs` and commit the updated files in `vendor/`.
+
 ## Known limitations
 
 - Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout` or `fileIcons`.
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
-- The Explorer tab lists at most 5000 files, and colors only the first 2000 changed files (the Changes tab limit).
+- The Explorer and Bookmarks tabs list at most 5000 files (a bookmark beyond that shows as not found), and colors only the first 2000 changed files (the Changes tab limit).
 - Hidden repositories are left out of the panel only: the status bar item still counts them.
 - Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
 

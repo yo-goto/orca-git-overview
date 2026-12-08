@@ -14,7 +14,7 @@
       "caption": "All the repos of a folder at once: pending changes, ahead/behind, branch, and the history of the one you pick"
     }
   ],
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "description": "For a folder of independent git repos, each with its own .git and no shared parent. See which have pending changes, are behind their remote or sit on a different branch, and fetch them all in one click. Orca's native Source Control covers attached worktrees; this covers plain sub-repos.",
   "repository": "https://github.com/yo-goto/orca-git-overview",
@@ -94,6 +94,24 @@
         "default": "diff"
       },
       {
+        "key": "diffLayout",
+        "title": "Diff layout",
+        "description": "How the Git Diff tab shows a diff at first. Auto shows the two versions side by side when the tab is at least as wide as Split diff minimum width, and in one column otherwise, switching as the tab is resized. The Split and Unified buttons in the tab header switch the open tab. Applies to diffs opened after the change.",
+        "type": "string",
+        "enum": ["auto", "split", "unified"],
+        "enumLabels": ["Auto (by tab width)", "Split (side by side)", "Unified (one column)"],
+        "default": "auto"
+      },
+      {
+        "key": "diffSplitMinWidth",
+        "title": "Split diff minimum width (px)",
+        "description": "With Diff layout set to Auto, the narrowest Git Diff tab that still shows the split layout; narrower tabs show the unified layout. Applies to diffs opened after the change.",
+        "type": "integer",
+        "default": 800,
+        "minimum": 200,
+        "maximum": 4000
+      },
+      {
         "key": "fileIcons",
         "title": "File icons",
         "description": "Icons of the file lists (Changes, Explorer and commit files). Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel reloads.",
@@ -141,6 +159,12 @@
     },
     {
       "kind": "settings:own"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "terminal:send"
     }
   ]
 }

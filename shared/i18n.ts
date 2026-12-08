@@ -49,6 +49,11 @@ const en = {
   lblDiff: 'Diff',
   lblOpenFile: 'Open file',
   lblReveal: 'Reveal in Explorer',
+  lblSendToAgent: 'Send to agent',
+  noAgents: 'No agent in the focused workspace',
+  chatsOnly: "Chats cannot take input from a plugin: drag the file row into the chat's input box instead",
+  agentRejected: 'The agent did not accept the path',
+  pickAgent: 'Send to which agent?',
   lblOpenWorkspace: 'Open workspace',
   diffNotOpened: 'Diff not opened',
   fetchRunning: 'Fetch in progress...',
@@ -82,6 +87,11 @@ const en = {
   tabBranches: 'Branches',
   tabGraph: 'Graph',
   tabExplorer: 'Explorer',
+  tabBookmarks: 'Bookmarks',
+  tipBookmark: 'Bookmark: show it in the Bookmarks tab',
+  tipUnbookmark: 'Remove the bookmark',
+  noBookmarks: 'No bookmarks. Use the star on a file or folder in the Explorer tab.',
+  bookmarkMissing: 'not found',
   // modifiche
   groupConflicts: 'Conflicts',
   groupStaged: 'Staged',
@@ -99,6 +109,8 @@ const en = {
   tipShowDiff: 'Show the diff in the panel',
   tipOpenFile: 'Open file',
   tipReveal: "Reveal in Orca's Explorer (also opens the file)",
+  tipSendToAgent:
+    'Type the file as an @ mention (relative to the workspace) into a terminal agent of the focused workspace. For a chat, drag the row into its input box',
   tipStage: 'Stage (git add)',
   tipUnstage: 'Unstage (git reset)',
   tipStageAll: 'Stage all',
@@ -151,6 +163,8 @@ const en = {
   diffNone: 'No textual differences.',
   diffTruncated: 'Diff too large: showing only the first 400 KB, the rest is omitted.',
   diffFold: '··· {n} unchanged lines ···',
+  diffSplit: 'Split',
+  diffUnified: 'Unified',
 };
 
 export type Key = keyof typeof en;
@@ -200,6 +214,11 @@ const it: Record<Key, string> = {
   lblDiff: 'Diff',
   lblOpenFile: 'Apri file',
   lblReveal: 'Mostra in Explorer',
+  lblSendToAgent: "Invia all'agente",
+  noAgents: 'Nessun agente nel workspace attivo',
+  chatsOnly: 'Le chat non accettano testo da un plugin: trascina la riga del file nella casella di input della chat',
+  agentRejected: "L'agente non ha accettato il percorso",
+  pickAgent: 'A quale agente inviarlo?',
   lblOpenWorkspace: 'Apri workspace',
   diffNotOpened: 'Diff non aperto',
   fetchRunning: 'Fetch in corso...',
@@ -231,6 +250,11 @@ const it: Record<Key, string> = {
   tabBranches: 'Branch',
   tabGraph: 'Grafo',
   tabExplorer: 'Esplora',
+  tabBookmarks: 'Segnalibri',
+  tipBookmark: 'Segnalibro: mostralo nella scheda Segnalibri',
+  tipUnbookmark: 'Rimuovi il segnalibro',
+  noBookmarks: 'Nessun segnalibro. Usa la stella su un file o una cartella nella scheda Esplora.',
+  bookmarkMissing: 'non trovato',
   groupConflicts: 'Conflitti',
   groupStaged: 'Staged',
   groupChanges: 'Modifiche',
@@ -247,6 +271,8 @@ const it: Record<Key, string> = {
   tipShowDiff: 'Mostra il diff nel pannello',
   tipOpenFile: 'Apri file',
   tipReveal: "Mostra nell'Explorer di Orca (apre anche il file)",
+  tipSendToAgent:
+    'Scrive il file come menzione @ (relativa al workspace) in un agente da terminale del workspace attivo. Per una chat, trascina la riga nella sua casella di input',
   tipStage: "Aggiungi all'indice (git add)",
   tipUnstage: "Togli dall'indice (git reset)",
   tipStageAll: "Aggiungi tutto all'indice",
@@ -295,6 +321,8 @@ const it: Record<Key, string> = {
   diffNone: 'Nessuna differenza testuale.',
   diffTruncated: 'Diff troppo grande: mostrati solo i primi 400 KB, il resto è omesso.',
   diffFold: '··· {n} righe invariate ···',
+  diffSplit: 'Affiancato',
+  diffUnified: 'Unificato',
 };
 
 export const DICTIONARIES: Record<Lang, Record<Key, string>> = { en, it };

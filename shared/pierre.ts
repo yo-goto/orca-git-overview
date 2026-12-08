@@ -1,7 +1,9 @@
 import { FileDiff, canUseWASM } from '../vendor/pierre-diffs.js';
-import { parseUnified, renderDiff, type DiffPayload } from './diff';
+import { markMode, parseUnified, renderDiff, resolveMode, type DiffMode, type DiffPayload } from './diff';
 
 let current: FileDiff | undefined;
+let observer: ResizeObserver | undefined;
+let chosen: DiffMode | undefined;
 
 function isDark(): boolean {
   const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
@@ -13,7 +15,23 @@ function isDark(): boolean {
 export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
   current?.cleanUp();
   current = undefined;
-  renderDiff(root, p);
+  observer?.disconnect();
+  const pick = (): DiffMode => chosen ?? resolveMode(p.layout ?? 'split', root.clientWidth, p.splitMinWidth);
+  let mode = pick();
+  let apply = (next: DiffMode): void => renderDiff(root, p, next, choose);
+  function update(): void {
+    const next = pick();
+    if (next === mode) return;
+    mode = next;
+    apply(next);
+  }
+  function choose(next: DiffMode): void {
+    chosen = next;
+    update();
+  }
+  observer = new ResizeObserver(update);
+  observer.observe(root);
+  apply(mode);
   if (!canUseWASM()) return;
   const { rows, binary } = parseUnified(p.diff);
   const table = root.querySelector('table');
@@ -29,10 +47,10 @@ export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
   const oldFile = { name: p.file, contents: contents('old') };
   const newFile = { name: p.file, contents: contents('new') };
   let colored = false;
-  const instance: FileDiff = new FileDiff({
+  const options = {
     theme: { dark: 'github-dark-default', light: 'github-light-default' },
     themeType: isDark() ? 'dark' : 'light',
-    diffStyle: 'split',
+    diffStyle: mode,
     preferredHighlighter: 'highlights',
     overflow: 'wrap',
     lineDiffType: 'word-alt',
@@ -46,8 +64,14 @@ export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
         }),
       );
     },
-  });
+  } as const;
+  const instance: FileDiff = new FileDiff(options);
   current = instance;
+  apply = (next) => {
+    markMode(root, next);
+    instance.setOptions({ ...options, diffStyle: next });
+    instance.rerender();
+  };
   instance.render({
     oldFile: { ...oldFile, lang: 'text' },
     newFile: { ...newFile, lang: 'text' },

@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Window } from 'happy-dom';
+
+const win = new Window();
+const g = globalThis as Record<string, unknown>;
+for (const k of Object.getOwnPropertyNames(win)) {
+  if (k in g) continue;
+  try {
+    g[k] = (win as unknown as Record<string, unknown>)[k];
+  } catch {
+    // read-only on globalThis
+  }
+}
+g.window = win;
+g.document = win.document;
+
+const observers: { cb: () => void; targets: Set<Element> }[] = [];
+g.ResizeObserver = class {
+  targets = new Set<Element>();
+  constructor(cb: () => void) {
+    observers.push({ cb, targets: this.targets });
+  }
+  observe(el: Element) {
+    this.targets.add(el);
+  }
+  unobserve(el: Element) {
+    this.targets.delete(el);
+  }
+  disconnect() {
+    this.targets.clear();
+  }
+};
+
+const { renderDiff } = await import('../shared/diff');
+const { renderWithPierre } = await import('../shared/pierre');
+
+const DIFF = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three'].join(
+  '\n',
+);
+
+function mountRoot(width: number): HTMLElement {
+  const root = document.createElement('div');
+  let w = width;
+  Object.defineProperty(root, 'clientWidth', {
+    get: () => w,
+    set: (v: number) => {
+      w = v;
+    },
+  });
+  document.body.append(root);
+  return root;
+}
+
+function resize(root: HTMLElement, width: number): void {
+  (root as unknown as { clientWidth: number }).clientWidth = width;
+  for (const o of observers) if (o.targets.has(root)) o.cb();
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 100));
+const pressed = (root: HTMLElement) =>
+  root.querySelector<HTMLButtonElement>('.dl button[aria-pressed=true]')?.dataset.mode;
+const pierreMode = (root: HTMLElement) => {
+  const type = root.querySelector('diffs-container')?.shadowRoot?.querySelector('pre')?.dataset.diffType;
+  return type === 'single' ? 'unified' : type;
+};
+const click = (root: HTMLElement, mode: string) =>
+  root.querySelector<HTMLButtonElement>(`.dl button[data-mode=${mode}]`)!.click();
+
+test('renderDiff: split rows have both sides, unified rows one column', () => {
+  const root = mountRoot(1000);
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'split');
+  assert.deepEqual(
+    [...root.querySelectorAll('tbody tr')].map((tr) => tr.children.length),
+    [4, 4, 4],
+  );
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'unified');
+  assert.deepEqual(
+    [...root.querySelectorAll('tbody tr')].map((tr) => tr.className),
+    ['ctx', 'del', 'add', 'ctx'],
+  );
+});
+
+test('renderDiff: layout buttons mark the current mode and report clicks', () => {
+  const root = mountRoot(1000);
+  const picked: string[] = [];
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'unified', (m) => picked.push(m));
+  assert.equal(pressed(root), 'unified');
+  click(root, 'split');
+  assert.deepEqual(picked, ['split']);
+});
+
+test('renderDiff: no layout buttons without a callback or for binary files', () => {
+  const root = mountRoot(1000);
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'split');
+  assert.equal(root.querySelector('.dl'), null);
+  renderDiff(root, { title: 't', file: 'x', diff: 'Binary files a/x and b/x differ' }, 'split', () => undefined);
+  assert.equal(root.querySelector('.dl'), null);
+});
+
+test('renderWithPierre: fixed layouts ignore the width', async () => {
+  const root = mountRoot(300);
+  renderWithPierre(root, { title: 't', file: 'x.ts', diff: DIFF, layout: 'split' });
+  await settle();
+  assert.equal(pierreMode(root), 'split');
+  renderWithPierre(root, { title: 't', file: 'x.ts', diff: DIFF, layout: 'unified' });
+  resize(root, 2000);
+  await settle();
+  assert.equal(pierreMode(root), 'unified');
+  assert.equal(pressed(root), 'unified');
+});
+
+test('renderWithPierre: auto follows the width and the configured breakpoint', async () => {
+  const root = mountRoot(1000);
+  renderWithPierre(root, { title: 't', file: 'x.ts', diff: DIFF, layout: 'auto', splitMinWidth: 900 });
+  await settle();
+  assert.equal(pierreMode(root), 'split');
+  resize(root, 850);
+  await settle();
+  assert.equal(pierreMode(root), 'unified');
+  assert.equal(pressed(root), 'unified');
+  resize(root, 950);
+  await settle();
+  assert.equal(pierreMode(root), 'split');
+  assert.equal(pressed(root), 'split');
+});
+
+// Runs last: a button choice sticks for the rest of the editor's life.
+test('renderWithPierre: a button choice overrides auto and survives resizes and reloads', async () => {
+  const root = mountRoot(1000);
+  const p = { title: 't', file: 'x.ts', diff: DIFF, layout: 'auto' as const };
+  renderWithPierre(root, p);
+  await settle();
+  click(root, 'unified');
+  await settle();
+  assert.equal(pierreMode(root), 'unified');
+  resize(root, 2000);
+  await settle();
+  assert.equal(pierreMode(root), 'unified');
+  renderWithPierre(root, p);
+  await settle();
+  assert.equal(pierreMode(root), 'unified');
+});

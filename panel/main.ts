@@ -1,12 +1,48 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
+import { bookmarkViews, toggleRepoBookmark, type Bookmarks } from '../shared/bookmarks';
+import { coalesce, latest, pool } from '../shared/async';
+import {
+  changeSections,
+  hasHistory,
+  keepSelected,
+  opensFile,
+  sameFile,
+  stageRequest,
+  stageable,
+  type ChangesLayout,
+} from '../shared/changes';
+import { agentRef, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
+import { allFiles, buildTree, childDirs, subtree, type TreeNode } from '../shared/filetree';
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
-import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
+import { graphRows, layoutGraph, renderGraphSvg, splitMessage, type GraphLayout } from '../shared/graph';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
-import { byDirtyThenName, groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
+import {
+  emptyReason,
+  groupRepos,
+  lastSegment,
+  leafName,
+  losesSelection,
+  repoState,
+  repoTree,
+  shownRepos,
+  type RepoGroup,
+} from '../shared/repotree';
+import { dragPane, menuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
+import { parsePrefs, parseViewSettings, usesTree, type Tab } from '../shared/prefs';
+import {
+  agentChoice,
+  bulkTip,
+  canCommit,
+  isCommitShortcut,
+  openFailureKey,
+  repoCounts,
+  sourceText,
+  summaryChips,
+} from '../shared/present';
 import { branchGroups, dirtyCount, fetchReport, summarize } from '../shared/summary';
 import type {
+  AgentTarget,
   Branch,
   ChangedFile,
   FileCommit,
@@ -33,8 +69,6 @@ const req = <K extends keyof Requests>(name: K, input?: ReqInput<K>, timeoutMs?:
 let lang: Lang = 'en';
 let t: Translate = makeT(lang);
 
-type Tab = 'changes' | 'branches' | 'graph' | 'explorer';
-
 interface GraphState {
   commits: GraphCommit[];
   head: string | null;
@@ -50,13 +84,12 @@ interface GraphState {
   detail: { body: string; files: FileEntry[] } | null;
   fileSel: FileEntry | null;
   note: string;
-  /** Incrementato a ogni caricamento: scarta le risposte di caricamenti superati. */
-  seq: number;
+  /** Un ticket per caricamento: scarta le risposte di caricamenti superati. */
+  ticket: ReturnType<typeof latest>;
 }
 
 const GRAPH_PAGE = 300;
 const MIN_PANE = 80;
-const UNCOMMITTED = 'UNCOMMITTED';
 const GRAPH_MAX_WIDTH = 120;
 const GRAPH_ROW = 24;
 
@@ -65,6 +98,7 @@ const S = {
   repos: [] as RepoStatus[],
   root: '',
   source: '',
+  workspacePath: '',
   blocked: '' as string,
   skipped: [] as SkippedRepo[],
   tookMs: 0,
@@ -89,6 +123,8 @@ const S = {
   graphRemotes: true,
   tree: null as null | { paths: string[]; total: number },
   fileView: 'tree' as 'flat' | 'tree',
+  bookmarks: {} as Bookmarks,
+  bookmarksChanged: false,
   changesLayout: 'vscode' as ChangesLayout,
   clickOpens: false,
   fileIcons: false,
@@ -110,14 +146,6 @@ const S = {
 
 const msg = (e: unknown): string => String((e as Error)?.message ?? e);
 
-/** Motivo (codice del worker) per cui un'apertura non è riuscita, nella lingua corrente. */
-const openFailure = (reason: string | undefined, path: string): string =>
-  reason === 'preview-dir-unsafe'
-    ? t('reasonPreviewUnsafe')
-    : reason === 'no-workspace'
-      ? t('reasonNoWorkspace', { path })
-      : t('diffNotOpened');
-
 const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',
   'bad-git': 'skipBadGit',
@@ -126,16 +154,8 @@ const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'config-error': 'skipConfigError',
 };
 
-/** `source` di repos.list: `workspace:NOME` oppure `setting`. */
-const sourceLabel = (s: string): string =>
-  s.startsWith('workspace:')
-    ? t('sourceWorkspace', { name: s.slice(10) })
-    : s === 'ambiguous'
-      ? t('sourceAmbiguous')
-      : t('sourceSetting');
-
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
-const groupName = (): string => S.root.split(/[\\/]/).filter(Boolean).pop() ?? S.root;
+const groupName = (): string => lastSegment(S.root);
 const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
 const selectedRepo = (): RepoStatus | null => S.repos.find((r) => r.path === S.selected) ?? null;
 
@@ -190,7 +210,17 @@ const ICONS = {
   minus: 'M5 12h14',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
   eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
+  send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
+  branch: 'M6 3v12M18 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 9a9 9 0 0 1-9 9',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
+
+function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
+  const el = h('span', { class: cls });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+  return el;
+}
 
 /** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
 function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
@@ -205,29 +235,7 @@ function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, a
 }
 
 // ---- azioni
-let refreshing = false;
-let refreshAgain = false;
-
-/**
- * Un solo giro alla volta: i trigger arrivati nel frattempo si fondono in una riesecuzione.
- * Attenzione: se un giro è già in corso ritorna subito, senza aspettarne i dati.
- */
-async function refresh(): Promise<void> {
-  if (refreshing) {
-    refreshAgain = true;
-    return;
-  }
-  refreshing = true;
-  try {
-    await refreshOnce();
-  } finally {
-    refreshing = false;
-  }
-  if (refreshAgain) {
-    refreshAgain = false;
-    await refresh();
-  }
-}
+const refresh = coalesce(() => refreshOnce());
 
 async function refreshOnce(): Promise<void> {
   try {
@@ -237,6 +245,7 @@ async function refreshOnce(): Promise<void> {
     S.repos = a.repos;
     S.root = a.root;
     S.source = a.source;
+    S.workspacePath = a.workspacePath;
     S.blocked = a.blocked;
     S.skipped = a.skipped;
     S.tookMs = a.tookMs;
@@ -245,7 +254,7 @@ async function refreshOnce(): Promise<void> {
     else if (S.selected) {
       void loadFiles(S.selected);
       if (S.tab === 'graph' && S.graph) void loadGraph(S.selected, S.graph.limit);
-      if (S.tab === 'explorer') void loadTree(S.selected);
+      if (usesTree(S.tab)) void loadTree(S.selected);
     }
   } catch (e) {
     S.failure = msg(e);
@@ -266,35 +275,33 @@ function resetDetail(path: string | null): void {
   S.hist = null;
 }
 
-let filesSeq = 0;
+const filesTicket = latest();
 
 async function loadFiles(path: string): Promise<void> {
-  const seq = ++filesSeq;
+  const current = filesTicket();
   S.filesLoading = true;
   render();
   try {
     const a = await req('repo.files', { path });
-    if (S.selected === path && seq === filesSeq) {
+    if (S.selected === path && current()) {
       S.files = a.files;
       S.filesTotal = a.total;
-      // il file selezionato non c'è più
-      if (S.selFile && !a.files.some((f: ChangedFile) => f.path === S.selFile!.path && f.group === S.selFile!.group))
-        S.selFile = null;
+      S.selFile = keepSelected(S.selFile, a.files);
     }
   } catch (e) {
     S.failure = msg(e);
   }
-  if (seq === filesSeq) S.filesLoading = false;
+  if (current()) S.filesLoading = false;
   render();
 }
 
-let treeSeq = 0;
+const treeTicket = latest();
 
 async function loadTree(path: string): Promise<void> {
-  const seq = ++treeSeq;
+  const current = treeTicket();
   try {
     const a = await req('repo.tree', { path });
-    if (S.selected === path && seq === treeSeq) S.tree = a;
+    if (S.selected === path && current()) S.tree = a;
   } catch (e) {
     S.failure = msg(e);
   }
@@ -320,7 +327,7 @@ async function select(path: string): Promise<void> {
   render();
   void loadFiles(path);
   if (S.tab === 'graph') void loadGraph(path);
-  if (S.tab === 'explorer') void loadTree(path);
+  if (usesTree(S.tab)) void loadTree(path);
   try {
     const b = await req('repo.branches', { path });
     if (S.selected === path) S.branches = b.branches;
@@ -347,13 +354,13 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
     detail: null,
     fileSel: null,
     note: '',
-    seq: 0,
+    ticket: latest(),
   };
   G.loading = true;
   G.limit = limit;
   G.branch = branch;
   if (!G.sel) G.note = '';
-  const seq = ++G.seq;
+  const current = G.ticket();
   S.graph = G;
   render();
   try {
@@ -363,7 +370,7 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
       remotes: S.graphRemotes,
       ...(branch ? { branch } : {}),
     });
-    if (S.graph !== G || G.seq !== seq) return;
+    if (S.graph !== G || !current()) return;
     G.commits = a.commits;
     G.head = a.head;
     G.hasMore = a.hasMore;
@@ -373,9 +380,9 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
       G.fileSel = null;
     }
   } catch (e) {
-    if (S.graph === G && G.seq === seq) G.note = t('graphErr', { msg: msg(e) });
+    if (S.graph === G && current()) G.note = t('graphErr', { msg: msg(e) });
   }
-  if (G.seq === seq) G.loading = false;
+  if (current()) G.loading = false;
   render();
 }
 
@@ -411,7 +418,7 @@ async function previewDiff(
     ...input,
   });
   if (r && !r.opened) {
-    S.note = openFailure(r.reason, repo.path);
+    S.note = t(openFailureKey(r.reason), { path: repo.path });
     render();
   }
 }
@@ -477,7 +484,7 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    S.note = r.opened ? '' : openFailure(r.reason, repo.path);
+    S.note = r.opened ? '' : t(openFailureKey(r.reason), { path: repo.path });
     render();
   }
 }
@@ -504,6 +511,77 @@ async function revealFile(repo: RepoStatus, f: { path: string }): Promise<void> 
   }
 }
 
+async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor: HTMLElement): Promise<void> {
+  const r = await call(t('lblSendToAgent'), 'agents.targets', undefined);
+  if (!r) return;
+  const choice = agentChoice(r);
+  if (choice.kind === 'send') return sendPath(repo, f, choice.terminalId);
+  if (choice.kind === 'menu') return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
+  S.note = t(choice.key);
+  render();
+}
+
+async function sendPath(repo: RepoStatus, f: { path: string }, terminalId: string): Promise<void> {
+  const r = await call(t('lblSendToAgent'), 'file.sendToAgent', { repoPath: repo.path, file: f.path, terminalId });
+  if (r) {
+    S.note = r.accepted ? '' : t('agentRejected');
+    render();
+  }
+}
+
+let closeMenu: (() => void) | null = null;
+
+function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: AgentTarget) => void): void {
+  closeMenu?.();
+  const close = (): void => {
+    menu.remove();
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('blur', close);
+    closeMenu = null;
+  };
+  const outside = (e: Event): void => {
+    if (!menu.contains(e.target as Node)) close();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    close();
+    anchor.focus();
+  };
+  const menu = h(
+    'div',
+    { class: 'menu', role: 'menu', 'aria-label': t('pickAgent') },
+    h('div', { class: 'menu-head' }, t('pickAgent')),
+    ...agents.map((a) =>
+      h(
+        'button',
+        {
+          class: 'menu-item',
+          role: 'menuitem',
+          onclick: () => {
+            close();
+            pick(a);
+          },
+        },
+        h('span', { class: 'menu-label' }, a.title || a.agent || a.terminalId),
+        a.title && a.agent && h('span', { class: 'desc' }, a.agent),
+      ),
+    ),
+  );
+  document.body.append(menu);
+  const r = anchor.getBoundingClientRect();
+  const { offsetWidth: w, offsetHeight: hgt } = menu;
+  const at = menuPosition(r, { width: w, height: hgt }, { width: innerWidth, height: innerHeight });
+  menu.style.left = `${at.left}px`;
+  menu.style.top = `${at.top}px`;
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('blur', close);
+  closeMenu = close;
+  menu.querySelector('button')?.focus();
+}
+
 async function openRepo(repo: RepoStatus): Promise<void> {
   const r = await call(t('lblOpenWorkspace'), 'repo.open', { path: repo.path });
   if (r) {
@@ -522,27 +600,24 @@ async function fetchAll(): Promise<void> {
   const repos = activeRepos();
   const t0 = Date.now();
   const results: FetchResult[] = [];
-  const queue = [...repos];
   S.note = t('fetchRunning');
   S.fetching = new Set();
   render();
-  const worker = async (): Promise<void> => {
-    for (let r = queue.shift(); r; r = queue.shift()) {
-      S.fetching.add(r.path);
+  const fetchOne = async (r: RepoStatus): Promise<void> => {
+    S.fetching.add(r.path);
+    render();
+    try {
+      const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
+      results.push({ name: r.name, error: o.error });
+    } catch (e) {
+      results.push({ name: r.name, error: msg(e) });
+    } finally {
+      S.fetching.delete(r.path);
       render();
-      try {
-        const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
-        results.push({ name: r.name, error: o.error });
-      } catch (e) {
-        results.push({ name: r.name, error: msg(e) });
-      } finally {
-        S.fetching.delete(r.path);
-        render();
-      }
     }
   };
   try {
-    await Promise.all(Array.from({ length: FETCH_PARALLEL }, worker));
+    await pool(repos, FETCH_PARALLEL, fetchOne);
     const report = fetchReport(results, Date.now() - t0, t);
     S.note = report;
     // Esito tutto ok: sparisce da solo; con errori resta finché non si clicca.
@@ -582,39 +657,11 @@ async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
 }
 
 // ---- viste
-type RepoState = 'err' | 'danger' | 'warn' | 'info' | 'ok';
-const repoState = (r: RepoStatus): RepoState =>
-  r.error ? 'err' : r.conflicts ? 'danger' : dirtyCount(r) ? 'warn' : r.behind ? 'info' : 'ok';
-
 const pill = (label: string, cls: string, title: string): HTMLElement =>
   h('span', { class: `pill ${cls}`, title }, label);
 
 /** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
-function repoPills(r: RepoStatus): HTMLElement[] {
-  const out: HTMLElement[] = [];
-  if (r.conflicts) out.push(pill(`${r.conflicts} !`, 'p-danger', t('groupConflicts')));
-  if (r.staged) out.push(pill(`${r.staged} S`, 'p-ok', t('groupStaged')));
-  if (r.unstaged) out.push(pill(`${r.unstaged} M`, 'p-warn', t('groupChanges')));
-  if (r.untracked) out.push(pill(`${r.untracked} ?`, 'p-dim', t('groupUntracked')));
-  return out;
-}
-
-type ChangesLayout = 'split' | 'vscode';
-type ChangeSection = { key: string; title: Key; groups: FileGroup[] };
-
-const SECTIONS: Record<ChangesLayout, ChangeSection[]> = {
-  split: [
-    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
-    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
-    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged'] },
-    { key: 'untracked', title: 'groupUntracked', groups: ['untracked'] },
-  ],
-  vscode: [
-    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
-    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
-    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged', 'untracked'] },
-  ],
-};
+const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
 /** Sezione richiudibile; `S.closed` ricorda le scelte dell'utente tra un render e l'altro. */
 function section(
@@ -656,7 +703,7 @@ function setHidden(paths: string[], hide: boolean): void {
     else S.hidden.delete(p);
   }
   void orca.storage.set('hidden', [...S.hidden]);
-  if (S.selected && S.hidden.has(S.selected) && !S.showHidden) {
+  if (losesSelection(S.selected, S.hidden, S.showHidden)) {
     resetDetail(null);
     saveView();
   }
@@ -749,23 +796,13 @@ function repoGroupNodes(g: RepoGroup): Node[] {
 }
 
 function viewRepos(): HTMLElement {
-  const shown = (S.showHidden ? S.repos : activeRepos())
-    .filter((r) => !S.onlyDirty || dirtyCount(r) > 0)
-    .sort(byDirtyThenName);
+  const shown = shownRepos(S.repos, S);
   if (shown.length === 0)
     return h(
       'div',
       { class: 'muted' },
-      S.blocked === 'no-trusted-dirs'
-        ? t('noTrustedDirs')
-        : S.blocked === 'root-untrusted'
-          ? t('rootUntrusted', { root: S.root })
-          : !S.root && S.source === 'ambiguous'
-            ? t('sourceAmbiguous')
-            : S.skipped.some((r) => r.reason === 'outside-trusted')
-              ? t('noTrustedRepos')
-              : t('noRepos'),
-      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) }))),
+      t(emptyReason(S), { root: S.root }),
+      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
     );
   return h(
     'div',
@@ -784,34 +821,25 @@ function setRepoView(v: 'flat' | 'tree'): void {
 function viewSummary(): HTMLElement {
   const repos = activeRepos();
   const s = summarize(repos);
-  const chips: HTMLElement[] = [
-    h('span', { class: 'chip' }, s.total === 1 ? t('sumRepos1') : t('sumRepos', { n: s.total })),
-  ];
-  if (s.errors) chips.push(h('span', { class: 'chip c-danger' }, t('sumErrors', { n: s.errors })));
-  if (s.conflicts) chips.push(h('span', { class: 'chip c-danger' }, t('sumConflicts', { n: s.conflicts })));
-  if (s.dirty) chips.push(h('span', { class: 'chip c-warn' }, t('sumDirty', { n: s.dirty })));
-  if (s.behind) chips.push(h('span', { class: 'chip c-info' }, t('sumBehind', { n: s.behind })));
-  if (s.ahead) chips.push(h('span', { class: 'chip' }, t('sumAhead', { n: s.ahead })));
-  if (s.branches > 1)
-    chips.push(
-      h(
-        'span',
-        {
-          class: 'chip c-info',
-          title: branchGroups(repos)
+  const chips = summaryChips(s).map((c) =>
+    h(
+      'span',
+      {
+        class: c.cls ? `chip ${c.cls}` : 'chip',
+        title:
+          c.key === 'sumBranches' &&
+          branchGroups(repos)
             .map((g) => `${g.detached ? t('detached') : g.branch}: ${g.repos.join(', ')}`)
             .join('\n'),
-        },
-        t('sumBranches', { n: s.branches }),
-      ),
-    );
-  if (s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind)
-    chips.push(h('span', { class: 'chip c-ok' }, t('sumClean')));
+      },
+      t(c.key, { n: c.n }),
+    ),
+  );
   return h(
     'div',
     {
       class: 'chips',
-      title: t('tipRootDir', { root: S.root, source: sourceLabel(S.source) }),
+      title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
     },
     ...chips,
   );
@@ -827,9 +855,7 @@ function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
   void loadHistory(repo.path, f.path);
 }
 
-const isSelFile = (f: ChangedFile): boolean => !!S.selFile && S.selFile.path === f.path && S.selFile.group === f.group;
-
-const leafPath = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
 async function trustDir(path: string): Promise<void> {
   const r = await call(t('lblTrust'), 'trust.add', { path });
@@ -846,26 +872,22 @@ function trustBtn(path: string, label: string): HTMLElement {
 }
 
 async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> {
-  const op = list[0].group === 'staged' ? 'unstage' : 'stage';
-  const files = [...new Set(list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path])))];
+  const { op, files } = stageRequest(list);
   const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
   if (r?.error) S.note = `${t('lblStage')}: ${r.error}`;
   await refresh();
 }
 
 function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
-  const list = files.filter((f) => f.group !== 'conflict');
+  const list = stageable(files);
   if (list.length === 0) return false;
   const unstage = list[0].group === 'staged';
-  const tip: Key =
-    scope === 'all' ? (unstage ? 'tipUnstageAll' : 'tipStageAll') : unstage ? 'tipUnstageFolder' : 'tipStageFolder';
+  const tip = bulkTip(unstage, scope);
   return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }
 
-const opensFile = (f: ChangedFile): boolean => S.clickOpens && f.code !== 'D';
-
 function clickChanged(repo: RepoStatus, f: ChangedFile): void {
-  if (opensFile(f)) void openFile(repo, f);
+  if (opensFile(f, S.clickOpens)) void openFile(repo, f);
   else showDiff(repo, f);
 }
 
@@ -873,10 +895,10 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
   const histOpen = S.hist?.file === f.path && isSelFile(f);
   return [
     rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
-    opensFile(f)
+    opensFile(f, S.clickOpens)
       ? rowBtn('diff', t('tipShowDiff'), () => showDiff(repo, f), 'act-btn')
       : rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
-    f.group !== 'untracked' && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
+    hasHistory(f) && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
     f.group !== 'conflict' &&
       (f.group === 'staged'
         ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
@@ -953,9 +975,9 @@ function viewCommitBox(repo: RepoStatus): HTMLElement {
     disabled: S.committing,
     oninput: (e: Event) => S.commitMsg.set(repo.path, (e.target as HTMLTextAreaElement).value),
     onkeydown: (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+      if (!isCommitShortcut(e)) return;
       e.preventDefault();
-      if (!nothing && !S.committing) void doCommit(repo);
+      if (canCommit(repo.staged, S.committing)) void doCommit(repo);
     },
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
@@ -970,7 +992,7 @@ function viewCommitBox(repo: RepoStatus): HTMLElement {
       'button',
       {
         class: 'btn primary',
-        disabled: nothing || S.committing,
+        disabled: !canCommit(repo.staged, S.committing),
         title: nothing ? t('tipCommitNothing') : undefined,
         onclick: () => void doCommit(repo),
       },
@@ -985,10 +1007,7 @@ function viewChanges(repo: RepoStatus): HTMLElement {
   else if (S.files.length === 0) root.append(h('div', { class: 'muted' }, t('noChanges')));
   else
     root.append(h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: S.files.length })), fileViewToggle()));
-  for (const { key, title, groups } of SECTIONS[S.changesLayout]) {
-    const items = S.files.filter((f) => groups.includes(f.group));
-    if (items.length === 0) continue;
-    if (groups.length > 1) items.sort((a, b) => a.path.localeCompare(b.path));
+  for (const { key, title, items } of changeSections(S.files, S.changesLayout)) {
     root.append(
       section(
         'g:' + key,
@@ -1135,15 +1154,11 @@ function viewGraph(repo: RepoStatus): HTMLElement {
   );
   if (G.note && !G.sel) root.append(h('div', { class: 'note warn' }, G.note));
 
-  // Righe: opzionale "modifiche non committate" in testa, poi i commit.
-  const dirty = dirtyCount(repo) > 0 && !G.branch && G.head !== null;
-  const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] = G.commits.map((c) => ({
-    hash: c.hash,
-    parents: c.parents,
-  }));
-  if (dirty) rows.unshift({ hash: UNCOMMITTED, parents: [G.head!], uncommitted: true });
-  // Tutti gli hash: lo stesso numero di commit con la stessa cima può avere una storia diversa (rebase, amend).
-  const key = `${G.commits.map((c) => c.hash).join(',')}|${G.head}|${dirty}`;
+  const {
+    rows,
+    uncommitted: dirty,
+    key,
+  } = graphRows(G.commits, G.head, { branch: G.branch, dirty: dirtyCount(repo) > 0 });
   if (G.layoutKey !== key || !G.layout) {
     G.layout = layoutGraph(rows, G.head);
     G.layoutKey = key;
@@ -1222,27 +1237,6 @@ function setFileView(v: 'flat' | 'tree'): void {
   render();
 }
 
-interface TreeNode<T> {
-  name: string;
-  dirs: Map<string, TreeNode<T>>;
-  files: T[];
-}
-
-function buildTree<T extends { path: string }>(files: T[]): TreeNode<T> {
-  const root: TreeNode<T> = { name: '', dirs: new Map(), files: [] };
-  for (const f of files) {
-    let node = root;
-    for (const part of f.path.split('/').slice(0, -1)) {
-      if (!node.dirs.has(part)) node.dirs.set(part, { name: part, dirs: new Map(), files: [] });
-      node = node.dirs.get(part)!;
-    }
-    node.files.push(f);
-  }
-  return root;
-}
-
-const allFiles = <T>(n: TreeNode<T>): T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
-
 interface DirLook {
   open: boolean;
   title: Child;
@@ -1261,13 +1255,7 @@ function treeNodes<T extends { path: string }>(
   prefix = '',
 ): Node[] {
   const out: Node[] = [];
-  for (const d of [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name))) {
-    let cur = d;
-    let name = d.name;
-    while (cur.files.length === 0 && cur.dirs.size === 1) {
-      cur = [...cur.dirs.values()][0];
-      name += '/' + cur.name;
-    }
+  for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
     const { open, title, count, extra } = look(cur, name, path);
     out.push(
@@ -1382,26 +1370,44 @@ function fileViewToggle(): HTMLElement {
   );
 }
 
-function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
+function setBookmark(repo: RepoStatus, path: string): void {
+  S.bookmarks = toggleRepoBookmark(S.bookmarks, repo.path, path);
+  void orca.storage.set('bookmarks', S.bookmarks);
+  render();
+}
+
+function bookmarkBtn(repo: RepoStatus, path: string, cls: string): HTMLElement {
+  const on = S.bookmarks[repo.path]?.includes(path) ?? false;
+  return rowBtn('star', t(on ? 'tipUnbookmark' : 'tipBookmark'), () => setBookmark(repo, path), on ? 'bm-on' : cls);
+}
+
+function explorerRow(repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement {
   const cls = f.code ? stCls(f.code) : '';
-  const deleted = f.code === 'D' ? S.files.find((c) => c.path === f.path && c.code === 'D') : undefined;
+  const i = f.path.lastIndexOf('/');
+  const send: HTMLElement = rowBtn('send', t('tipSendToAgent'), () => void sendToAgent(repo, f, send), 'act-btn');
   return h(
     'div',
     {
       class: 'item',
-      onclick: () => {
-        if (deleted) showDiff(repo, deleted);
-        else void openFile(repo, f);
+      draggable: 'true',
+      onclick: () => void openFile(repo, f),
+      ondragstart: (e: DragEvent) => {
+        if (!e.dataTransfer) return;
+        e.dataTransfer.setData('text/plain', agentRef(S.workspacePath, `${repo.path}/${f.path}`));
+        e.dataTransfer.effectAllowed = 'copy';
       },
     },
     h(
       'div',
       { class: 'title frow' },
       rowIcon(f.path, cls),
-      h('span', { class: `fname ${cls}` }, f.path.slice(f.path.lastIndexOf('/') + 1)),
-      !deleted && rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
+      h('span', { class: `fname ${cls}` }, f.path.slice(i + 1)),
+      send,
+      rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
+      bookmarkBtn(repo, f.path, 'act-btn'),
       f.code && statusCode(f.code),
     ),
+    withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );
 }
 
@@ -1411,7 +1417,11 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     const code = codes.get(path.slice(0, -1));
-    return { open: false, title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name) };
+    return {
+      open: false,
+      title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name),
+      extra: [bookmarkBtn(repo, path, 'sum-btn')],
+    };
   };
   return h(
     'div',
@@ -1421,6 +1431,66 @@ function viewExplorer(repo: RepoStatus): HTMLElement {
       { class: 'list' },
       ...treeNodes(buildTree(files), `${repo.path}:explorer`, (f) => [explorerRow(repo, f)], look),
     ),
+    S.tree.total > S.tree.paths.length &&
+      h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
+  );
+}
+
+function viewBookmarks(repo: RepoStatus): HTMLElement {
+  const list = S.bookmarks[repo.path] ?? [];
+  const toggle = h(
+    'div',
+    { class: 'row end' },
+    iconBtn(
+      'filter',
+      t('onlyDirty'),
+      () => {
+        S.bookmarksChanged = !S.bookmarksChanged;
+        void orca.storage.set('bookmarksChanged', S.bookmarksChanged);
+        render();
+      },
+      S.bookmarksChanged,
+    ),
+  );
+  if (!list.length) return h('div', { class: 'muted' }, t('noBookmarks'));
+  if (!S.tree) return h('div', { class: 'muted' }, t('loading'));
+  const files = explorerFiles(S.tree.paths, S.files);
+  const codes = folderCodes(files);
+  const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
+    const code = codes.get(path.slice(0, -1));
+    return { open: S.bookmarksChanged, title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name) };
+  };
+  const items = bookmarkViews(list, files, S.bookmarksChanged).map((b): Node => {
+    if (b.missing)
+      return h(
+        'div',
+        { class: 'item missing' },
+        h(
+          'div',
+          { class: 'title frow' },
+          h('span', { class: 'fname' }, b.path),
+          h('span', { class: 'muted' }, t('bookmarkMissing')),
+          bookmarkBtn(repo, b.path, 'act-btn'),
+        ),
+      );
+    if (!b.dir) return explorerRow(repo, b.files[0], true);
+    const node = subtree(b.files, b.path);
+    const name = b.path.slice(0, -1);
+    return dirSection(
+      `bm:${repo.path}:${b.path}`,
+      dirTitle(name, b.code ? h('span', { class: stCls(b.code) }, name) : name),
+      () =>
+        h('div', { class: 'tree' }, ...treeNodes(node, `${repo.path}:bm`, (f) => [explorerRow(repo, f)], look, b.path)),
+      true,
+      b.files.length,
+      [bookmarkBtn(repo, b.path, 'sum-btn')],
+    );
+  });
+  return h(
+    'div',
+    { class: 'stack' },
+    toggle,
+    h('div', { class: 'list' }, ...items),
     S.tree.total > S.tree.paths.length &&
       h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
   );
@@ -1448,11 +1518,11 @@ function viewCommitDetail(repo: RepoStatus, G: GraphState): HTMLElement {
   if (G.note) box.append(h('div', { class: 'muted' }, G.note));
   if (G.detail) {
     // Messaggio compresso: la prima riga è l'intestazione, il resto si apre a richiesta.
-    const [first, ...rest] = G.detail.body.split('\n');
+    const { subject, rest } = splitMessage(G.detail.body);
     box.append(
-      rest.some((l) => l.trim())
-        ? section('cmsg', first, h('pre', { class: 'cmsg' }, rest.join('\n').trim()), false)
-        : h('div', { class: 'cmsg-one' }, first),
+      rest
+        ? section('cmsg', subject, h('pre', { class: 'cmsg' }, rest), false)
+        : h('div', { class: 'cmsg-one' }, subject),
     );
     const files = G.detail.files;
     box.append(
@@ -1478,10 +1548,10 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     tabindex: 0,
   });
   bar.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+    const next = stepPane(S.paneR, ev.key);
+    if (next === null) return;
     ev.preventDefault();
-    const step = ev.key === 'ArrowUp' ? -0.05 : 0.05;
-    S.paneR = Math.min(0.9, Math.max(0.1, S.paneR + step));
+    S.paneR = next;
     list.style.flex = `${S.paneR} 1 0`;
     detail.style.flex = `${1 - S.paneR} 1 0`;
     void orca.storage.set('paneR', S.paneR);
@@ -1492,10 +1562,9 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     const y0 = ev.clientY;
     const l0 = list.offsetHeight;
     const total = l0 + detail.offsetHeight;
-    if (total <= 2 * MIN_PANE) return;
+    if (dragPane(l0, 0, total, MIN_PANE) === null) return;
     const move = (e: PointerEvent) => {
-      const l = Math.max(MIN_PANE, Math.min(l0 + e.clientY - y0, total - MIN_PANE));
-      S.paneR = l / total;
+      S.paneR = dragPane(l0, e.clientY - y0, total, MIN_PANE)!;
       list.style.flex = `${S.paneR} 1 0`;
       detail.style.flex = `${1 - S.paneR} 1 0`;
     };
@@ -1515,11 +1584,12 @@ function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
 function viewDetail(): HTMLElement {
   const repo = selectedRepo();
   if (!repo) return h('div', { class: 'muted' }, t('pickRepo'));
-  const tabs: [Tab, string][] = [
-    ['changes', t('tabChanges')],
-    ['branches', t('tabBranches')],
-    ['graph', t('tabGraph')],
-    ['explorer', t('tabExplorer')],
+  const tabs: [Tab, string, keyof typeof ICONS][] = [
+    ['explorer', t('tabExplorer'), 'folder'],
+    ['bookmarks', t('tabBookmarks'), 'star'],
+    ['changes', t('tabChanges'), 'diff'],
+    ['branches', t('tabBranches'), 'branch'],
+    ['graph', t('tabGraph'), 'history'],
   ];
   return h(
     'div',
@@ -1533,20 +1603,23 @@ function viewDetail(): HTMLElement {
     h(
       'div',
       { class: 'tabs' },
-      ...tabs.map(([id, label]) =>
+      ...tabs.map(([id, label, icon]) =>
         h(
           'button',
           {
             class: 'tab' + (S.tab === id ? ' on' : ''),
+            title: label,
+            'aria-label': label,
             onclick: () => {
               S.tab = id;
               void orca.storage.set('tab', id);
               if (id === 'graph' && !S.graph) void loadGraph(repo.path);
-              if (id === 'explorer') void loadTree(repo.path);
+              if (usesTree(S.tab)) void loadTree(repo.path);
               render();
             },
           },
-          label,
+          svgIcon(icon, 'tico'),
+          h('span', { class: 'tlabel' }, label),
         ),
       ),
     ),
@@ -1556,7 +1629,9 @@ function viewDetail(): HTMLElement {
         ? viewBranches(repo)
         : S.tab === 'graph'
           ? viewGraph(repo)
-          : viewExplorer(repo),
+          : S.tab === 'bookmarks'
+            ? viewBookmarks(repo)
+            : viewExplorer(repo),
   );
 }
 
@@ -1569,10 +1644,8 @@ document.body.append(probe);
 /** Dice al frame se il tema è scuro o chiaro (scrollbar, select e checkbox di sistema): dedotto dalla luminanza dello sfondo. */
 function applyColorScheme(): void {
   probe.style.background = 'var(--orca-background)'; // il body usa color-mix: il valore calcolato non è un semplice rgb()
-  const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(getComputedStyle(probe).backgroundColor);
-  if (!m) return;
-  const lum = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
-  const theme = lum < 0.5 ? 'dark' : 'light';
+  const theme = themeOf(getComputedStyle(probe).backgroundColor);
+  if (!theme) return;
   const root = document.documentElement;
   if (root.dataset.theme === theme) return; // evita di riattivare l'osservatore sotto
   root.style.colorScheme = theme;
@@ -1602,10 +1675,10 @@ function render(): void {
         'div',
         {
           class: 'group',
-          title: t('tipRootDir', { root: S.root, source: sourceLabel(S.source) }),
+          title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
         },
         h('b', { class: 'trunc' }, groupName()),
-        h('span', { class: 'muted trunc' }, sourceLabel(S.source)),
+        h('span', { class: 'muted trunc' }, sourceText(S.source, t)),
       ),
     h(
       'div',
@@ -1666,7 +1739,7 @@ function render(): void {
           h('span', { class: 'fill' }, t('skippedRepos', { n: S.skipped.length })),
           S.root &&
             S.skipped.some((r) => r.reason === 'outside-trusted') &&
-            trustBtn(S.root, t('trustFolder', { name: leafPath(S.root) })),
+            trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) })),
         ),
         ...S.skipped.map((r) =>
           h(
@@ -1736,9 +1809,10 @@ document.addEventListener('mouseover', (e) => {
     tip.textContent = el.dataset.tip ?? '';
     tip.style.display = 'block';
     const r = el.getBoundingClientRect();
-    const w = tip.offsetWidth;
-    tip.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - w - 4))}px`;
-    tip.style.top = `${r.bottom + 6 + tip.offsetHeight > window.innerHeight ? Math.max(4, r.top - 6 - tip.offsetHeight) : r.bottom + 6}px`;
+    const size = { width: tip.offsetWidth, height: tip.offsetHeight };
+    const at = tipPosition(r, size, { width: window.innerWidth, height: window.innerHeight });
+    tip.style.left = `${at.left}px`;
+    tip.style.top = `${at.top}px`;
   }, 350);
 });
 document.addEventListener('mouseout', hideTip);
@@ -1748,6 +1822,12 @@ const STYLE = `
 :root { --c-warn:#e2c08d; --c-danger:#f0705f; --c-info:#6cb6ff; --c-ok:#73c991; --c-purple:#b392f0;
   --line: color-mix(in srgb, var(--orca-foreground) 16%, transparent); --hover: color-mix(in srgb, var(--orca-foreground) 8%, transparent);
   --sel: color-mix(in srgb, var(--orca-foreground) 15%, transparent); --dim: color-mix(in srgb, var(--orca-foreground) 62%, transparent) }
+.menu { position:fixed; z-index:900; min-width:160px; max-width:280px; padding:4px; border-radius:6px; display:flex; flex-direction:column;
+  color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.4) }
+.menu-head { font-size:11px; color:var(--dim); padding:2px 8px 4px }
+.menu-item { font:inherit; font-size:12px; text-align:left; display:flex; align-items:baseline; gap:8px; padding:4px 8px; border:0; border-radius:4px; color:inherit; background:transparent; cursor:pointer; min-width:0 }
+.menu-item:hover, .menu-item:focus-visible { background:var(--hover); outline:none }
+.menu-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .tip { display:none; position:fixed; z-index:1000; max-width:260px; padding:4px 8px; border-radius:5px; font-size:12px; line-height:1.35;
   pointer-events:none; color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.4) }
 html, body { height:100% }
@@ -1782,6 +1862,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .row-btn { flex:none; padding:2px 3px; margin:-4px 0; border-color:transparent; opacity:0; color:var(--dim) }
 .row-btn:hover { color:var(--orca-foreground) } .act-btn + .act-btn { margin-left:-5px }
 .row-btn.primary { opacity:1; color:#fff } .act-btn { display:none }
+.row-btn.bm-on { opacity:1; color:var(--c-warn) } .bm-on svg { fill:currentColor } .item.missing .fname { text-decoration:line-through; color:var(--dim) }
 .item:hover > .title > .row-btn, summary:hover > .hide-btn, summary:hover > .sum-btn, .row-btn:focus-visible, .item.hidden .hide-btn { opacity:1 }
 .item:hover > .title > .act-btn, .item.cur > .title > .act-btn, .item:focus-within > .title > .act-btn { display:inline-flex; opacity:1 }
 .inline-hist { margin:2px 0 6px 20px; padding-left:8px; border-left:1px solid var(--line) }
@@ -1811,7 +1892,9 @@ details[open] > summary::before { transform:rotate(90deg) }
 .cnt { flex:none; min-width:14px; text-align:right; font-size:11px; font-weight:600; color:var(--dim) }
 details.dir > summary .stitle { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500 }
 details:not(.dir) > .list { padding-left:12px }
-.tabs { display:flex; border-bottom:1px solid var(--line) }
+.tabs { display:flex; border-bottom:1px solid var(--line); container-type:inline-size }
+.tab .tico { display:none } .end { justify-content:flex-end }
+@container (max-width: 440px) { .tab { flex:1 1 0; display:inline-flex; justify-content:center; padding:6px 0 } .tab .tico { display:inline-flex } .tab .tlabel { display:none } }
 .tab { font:inherit; background:none; border:0; color:var(--dim); padding:5px 10px; cursor:pointer; border-bottom:2px solid transparent }
 .tab.on { color:var(--orca-foreground); border-bottom-color:var(--orca-foreground) }
 .note { padding:6px 8px; border-radius:6px; font-size:12px; white-space:pre-wrap }
@@ -1847,33 +1930,37 @@ document.head.append(h('style', {}, STYLE));
 
 // avvio: preferenze salvate, primo caricamento, eventi, auto-refresh
 void (async () => {
-  S.onlyDirty = (await orca.storage.get('onlyDirty')) === true;
-  const hidden = await orca.storage.get('hidden');
-  if (Array.isArray(hidden)) S.hidden = new Set(hidden.filter((p): p is string => typeof p === 'string'));
-  S.repoView = (await orca.storage.get('repoView')) === 'flat' ? 'flat' : 'tree';
-  const savedTab = await orca.storage.get('tab');
-  if (savedTab === 'changes' || savedTab === 'branches' || savedTab === 'graph' || savedTab === 'explorer')
-    S.tab = savedTab;
-  S.graphRemotes = (await orca.storage.get('graphRemotes')) !== false;
-  S.fileView = (await orca.storage.get('fileView')) === 'flat' ? 'flat' : 'tree';
-  lang = resolveLang(await orca.settings.get('language'), navigator.language);
-  S.changesLayout = (await orca.settings.get('changesLayout')) === 'split' ? 'split' : 'vscode';
-  S.clickOpens = (await orca.settings.get('changesClick')) === 'open';
-  S.fileIcons = (await orca.settings.get('fileIcons')) === 'material';
+  const read = async (get: (key: string) => Promise<unknown>, keys: string[]): Promise<Record<string, unknown>> => {
+    const values: Record<string, unknown> = {};
+    for (const key of keys) values[key] = await get(key);
+    return values;
+  };
+  const { hidden, selected, scroll, closed, ...prefs } = parsePrefs(
+    await read(
+      (k) => orca.storage.get(k),
+      [
+        'onlyDirty',
+        'hidden',
+        'repoView',
+        'tab',
+        'bookmarks',
+        'bookmarksChanged',
+        'graphRemotes',
+        'fileView',
+        'paneR',
+        'view',
+      ],
+    ),
+  );
+  const settings = await read((k) => orca.settings.get(k), ['language', 'changesLayout', 'changesClick', 'fileIcons']);
+  lang = resolveLang(settings.language, navigator.language);
   t = makeT(lang);
-  const pr = await orca.storage.get('paneR');
-  if (typeof pr === 'number' && pr >= 0.1 && pr <= 0.9) S.paneR = pr;
-  const view = (await orca.storage.get('view')) as {
-    selected?: string | null;
-    scroll?: number;
-    closed?: string[];
-  } | null;
-  if (Array.isArray(view?.closed)) S.closed = new Set(view.closed);
+  Object.assign(S, prefs, parseViewSettings(settings), { hidden: new Set(hidden), closed: new Set(closed) });
   render();
   await refresh();
-  if (view?.selected && activeRepos().some((r) => r.path === view.selected)) {
-    if (typeof view.scroll === 'number') restoreScroll = view.scroll;
-    await select(view.selected);
+  if (selected && activeRepos().some((r) => r.path === selected)) {
+    restoreScroll = scroll;
+    await select(selected);
   }
   app.addEventListener('scroll', saveView);
   let debounce: ReturnType<typeof setTimeout> | undefined;

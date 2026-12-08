@@ -16,6 +16,68 @@
       ],
       "releases": [
         {
+          "version": "0.7.0",
+          "commit": "f4d5ff80bdd9ec82532ce1f729be79d5115eedfc",
+          "contentHash": "9950b37ae0882bce27b996f5a8d3d512cad18b3864979572ed89c42f410b6337",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.248",
+          "name": "Multi-Repo Git Overview",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "Git Overview"
+            },
+            {
+              "kind": "customEditors",
+              "name": "Git Diff",
+              "detail": ".gitdiff"
+            },
+            {
+              "kind": "statusBarItems",
+              "name": "Git Overview"
+            }
+          ],
+          "capabilities": [
+            "storage:own",
+            "workspace:read",
+            "workspace:write",
+            "settings:own",
+            "agent:read",
+            "terminal:send"
+          ],
+          "fileTypes": [
+            "gitdiff"
+          ],
+          "editorFileTypes": [
+            "gitdiff"
+          ],
+          "images": {
+            "icon": {
+              "path": "assets/icon.png",
+              "alt": "Multi-Repo Git Overview",
+              "sha256": "5d3725cbb02cacde4468d7e2a3711861b2b1fd24740743d7ab6eda5c250b4c44",
+              "width": 512,
+              "height": 512
+            },
+            "cover": {
+              "path": "assets/cover.png",
+              "alt": "Multi-Repo Git Overview: every repository of a folder in one panel, with pending changes, ahead/behind and branch mismatches",
+              "sha256": "87a9b6a09719fe696971915c870126499d227f95a784bd06eba132fcc88f9a9e",
+              "width": 1600,
+              "height": 1000
+            },
+            "screenshots": [
+              {
+                "path": "assets/screenshot-overview.png",
+                "alt": "Summary bar (5 repos, 3 with changes, 1 behind, 1 ahead) over the five repos, with the commit graph and a commit's files of the selected repo",
+                "sha256": "24211ae05149aada70060e9568c4e583c21762c7751e935f3b0d869cdc53799f",
+                "width": 1402,
+                "height": 1260
+              }
+            ]
+          }
+        },
+        {
           "version": "0.6.0",
           "commit": "b0108e3ff4e17c3ddf681ace48603413e5b4a46e",
           "contentHash": "e824f9e66bede0a7f99042940fe5484b62d5428fbd8ab2f15009db45b8ad3298",

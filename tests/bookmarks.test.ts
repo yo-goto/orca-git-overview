@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../shared/bookmarks';
+import type { ExplorerFile } from '../shared/explorer';
+
+const file = (path: string, code: string | null = null): ExplorerFile => ({ path, code });
+
+test('toggleBookmark: adds a missing path and keeps the list sorted', () => {
+  assert.deepEqual(toggleBookmark(['src/', 'docs/b.md'], 'docs/'), ['docs/', 'docs/b.md', 'src/']);
+});
+
+test('toggleBookmark: removes a bookmarked path', () => {
+  assert.deepEqual(toggleBookmark(['docs/', 'a.md'], 'docs/'), ['a.md']);
+});
+
+test('parseBookmarks: keeps string lists per repo and drops anything else', () => {
+  assert.deepEqual(parseBookmarks({ '/r': ['a.md', 3, 'docs/'], '/s': 'x', '/t': [] }), { '/r': ['a.md', 'docs/'] });
+  assert.deepEqual(parseBookmarks(null), {});
+  assert.deepEqual(parseBookmarks(['a']), {});
+});
+
+test('bookmarkViews: a folder bookmark lists its files and takes their strongest code', () => {
+  const files = [file('docs/a.md'), file('docs/x/b.md', 'M'), file('docs/x/c.md', '?'), file('docsy.md', 'A')];
+  assert.deepEqual(bookmarkViews(['docs/'], files, false), [
+    { path: 'docs/', dir: true, missing: false, code: '?', files: files.slice(0, 3) },
+  ]);
+});
+
+test('bookmarkViews: a file bookmark shows that file with its code', () => {
+  assert.deepEqual(bookmarkViews(['a.md'], [file('a.md', 'M'), file('b.md')], false), [
+    { path: 'a.md', dir: false, missing: false, code: 'M', files: [file('a.md', 'M')] },
+  ]);
+});
+
+test('bookmarkViews: a bookmark whose path is gone is marked missing', () => {
+  assert.deepEqual(bookmarkViews(['gone/', 'gone.md'], [file('a.md')], false), [
+    { path: 'gone/', dir: true, missing: true, code: null, files: [] },
+    { path: 'gone.md', dir: false, missing: true, code: null, files: [] },
+  ]);
+});
+
+test('bookmarkViews: only changed keeps changed files, clean folders stay with no files, clean files go', () => {
+  const files = [file('docs/a.md'), file('docs/b.md', 'M'), file('src/c.ts'), file('d.md')];
+  assert.deepEqual(bookmarkViews(['d.md', 'docs/', 'src/'], files, true), [
+    { path: 'docs/', dir: true, missing: false, code: 'M', files: [file('docs/b.md', 'M')] },
+    { path: 'src/', dir: true, missing: false, code: null, files: [] },
+  ]);
+});
+
+test('bookmarkViews: only changed still shows a missing bookmark so it can be removed', () => {
+  assert.deepEqual(bookmarkViews(['gone.md'], [], true), [
+    { path: 'gone.md', dir: false, missing: true, code: null, files: [] },
+  ]);
+});
+
+test('toggleRepoBookmark: changes only that repository and drops it with its last bookmark', () => {
+  const all = { '/r': ['a.md'], '/s': ['b.md'] };
+  assert.deepEqual(toggleRepoBookmark(all, '/r', 'docs/'), { '/r': ['a.md', 'docs/'], '/s': ['b.md'] });
+  assert.deepEqual(toggleRepoBookmark(all, '/r', 'a.md'), { '/s': ['b.md'] });
+  assert.deepEqual(toggleRepoBookmark({}, '/r', 'a.md'), { '/r': ['a.md'] });
+  assert.deepEqual(all, { '/r': ['a.md'], '/s': ['b.md'] });
+});

@@ -1,0 +1,40 @@
+import { parseBookmarks } from './bookmarks';
+import type { ChangesLayout } from './changes';
+
+export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
+export type ListView = 'flat' | 'tree';
+
+export const PANE_MIN = 0.1;
+export const PANE_MAX = 0.9;
+
+const TABS: readonly unknown[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
+const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
+
+export function parsePrefs(raw: Record<string, unknown>) {
+  const view = raw.view as { selected?: string | null; scroll?: unknown; closed?: unknown } | null | undefined;
+  const pane = raw.paneR;
+  return {
+    onlyDirty: raw.onlyDirty === true,
+    hidden: Array.isArray(raw.hidden) ? raw.hidden.filter((p): p is string => typeof p === 'string') : [],
+    repoView: listView(raw.repoView),
+    fileView: listView(raw.fileView),
+    tab: TABS.includes(raw.tab) ? (raw.tab as Tab) : 'changes',
+    graphRemotes: raw.graphRemotes !== false,
+    bookmarks: parseBookmarks(raw.bookmarks),
+    bookmarksChanged: raw.bookmarksChanged === true,
+    paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
+    selected: view?.selected || null,
+    scroll: typeof view?.scroll === 'number' ? view.scroll : null,
+    closed: Array.isArray(view?.closed) ? (view.closed as string[]) : [],
+  };
+}
+
+export function parseViewSettings(raw: Record<string, unknown>) {
+  return {
+    changesLayout: (raw.changesLayout === 'split' ? 'split' : 'vscode') as ChangesLayout,
+    clickOpens: raw.changesClick === 'open',
+    fileIcons: raw.fileIcons === 'material',
+  };
+}
+
+export const usesTree = (tab: Tab): boolean => tab === 'explorer' || tab === 'bookmarks';

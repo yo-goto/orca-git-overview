@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { changeSections, hasHistory, opensFile, stageRequest, stageable } from '../shared/changes';
+import type { ChangedFile, FileGroup } from '../src/protocol';
+
+const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({
+  path,
+  group,
+  code,
+  ...(origPath ? { origPath } : {}),
+});
+
+const files = [
+  file('b.ts', 'unstaged'),
+  file('a.txt', 'untracked', '?'),
+  file('c.ts', 'staged'),
+  file('d.ts', 'conflict', 'U'),
+];
+const shape = (layout: 'split' | 'vscode') =>
+  changeSections(files, layout).map((s) => [s.title, s.items.map((f) => f.path)]);
+
+test('changeSections: vscode puts untracked files under Changes, sorted by path', () => {
+  assert.deepEqual(shape('vscode'), [
+    ['groupConflicts', ['d.ts']],
+    ['groupStaged', ['c.ts']],
+    ['groupChanges', ['a.txt', 'b.ts']],
+  ]);
+});
+
+test('changeSections: split keeps untracked files apart', () => {
+  assert.deepEqual(shape('split'), [
+    ['groupConflicts', ['d.ts']],
+    ['groupStaged', ['c.ts']],
+    ['groupChanges', ['b.ts']],
+    ['groupUntracked', ['a.txt']],
+  ]);
+});
+
+test('changeSections: empty sections are left out', () => {
+  assert.deepEqual(changeSections([], 'split'), []);
+});
+
+test('stageRequest: unstaging a rename resets both paths, once each', () => {
+  const list = [file('new.ts', 'staged', 'R', 'old.ts'), file('old.ts', 'staged', 'A')];
+  assert.deepEqual(stageRequest(list), { op: 'unstage', files: ['new.ts', 'old.ts'] });
+});
+
+test('stageRequest: staging adds only the current path', () => {
+  assert.deepEqual(stageRequest([file('new.ts', 'unstaged', 'R', 'old.ts')]), { op: 'stage', files: ['new.ts'] });
+  assert.deepEqual(stageRequest([file('a.txt', 'untracked', '?')]), { op: 'stage', files: ['a.txt'] });
+});
+
+test('stageable: conflicted files are never staged in bulk', () => {
+  assert.deepEqual(
+    stageable(files).map((f) => f.path),
+    ['b.ts', 'a.txt', 'c.ts'],
+  );
+});
+
+test('opensFile: a click opens the file only when set to, and never a deleted one', () => {
+  assert.equal(opensFile(file('a', 'unstaged'), true), true);
+  assert.equal(opensFile(file('a', 'unstaged'), false), false);
+  assert.equal(opensFile(file('a', 'unstaged', 'D'), true), false);
+});
+
+test('hasHistory: untracked files have none', () => {
+  assert.equal(hasHistory(file('a', 'untracked', '?')), false);
+  assert.equal(hasHistory(file('a', 'staged')), true);
+});

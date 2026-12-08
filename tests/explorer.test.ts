@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { explorerFiles, folderCodes } from '../shared/explorer';
+import { agentRef, explorerFiles, folderCodes } from '../shared/explorer';
 import type { ChangedFile, FileGroup } from '../src/protocol';
 
 const change = (path: string, code: string, group: FileGroup, origPath?: string): ChangedFile => ({
@@ -19,18 +19,28 @@ test('explorerFiles: clean files have no code and are sorted by path', () => {
   ]);
 });
 
-test('explorerFiles: a staged deletion missing from the listing still appears', () => {
-  assert.deepEqual(explorerFiles(['keep.ts'], [change('gone.ts', 'D', 'staged')]), [
-    { path: 'gone.ts', code: 'D' },
-    { path: 'keep.ts', code: null },
+test('explorerFiles: deleted files are left out', () => {
+  assert.deepEqual(
+    explorerFiles(['keep.ts', 'gone.ts'], [change('gone.ts', 'D', 'unstaged'), change('old.ts', 'D', 'staged')]),
+    [{ path: 'keep.ts', code: null }],
+  );
+});
+
+test('explorerFiles: staged M plus unstaged D is left out whatever the order', () => {
+  const staged = change('x.ts', 'M', 'staged');
+  const unstaged = change('x.ts', 'D', 'unstaged');
+  assert.deepEqual(explorerFiles(['x.ts'], [staged, unstaged]), []);
+  assert.deepEqual(explorerFiles(['x.ts'], [unstaged, staged]), []);
+});
+
+test('explorerFiles: a file removed from the index but kept on disk shows as untracked', () => {
+  assert.deepEqual(explorerFiles(['x.ts'], [change('x.ts', 'D', 'staged'), change('x.ts', '?', 'untracked')]), [
+    { path: 'x.ts', code: '?' },
   ]);
 });
 
-test('explorerFiles: staged M plus unstaged D shows D whatever the order', () => {
-  const staged = change('x.ts', 'M', 'staged');
-  const unstaged = change('x.ts', 'D', 'unstaged');
-  assert.deepEqual(explorerFiles(['x.ts'], [staged, unstaged]), [{ path: 'x.ts', code: 'D' }]);
-  assert.deepEqual(explorerFiles(['x.ts'], [unstaged, staged]), [{ path: 'x.ts', code: 'D' }]);
+test('explorerFiles: changes outside the listing do not add files', () => {
+  assert.deepEqual(explorerFiles(['a.ts'], [change('b.ts', 'M', 'unstaged')]), [{ path: 'a.ts', code: null }]);
 });
 
 test('explorerFiles: a staged new file modified again stays A', () => {
@@ -55,13 +65,31 @@ test('explorerFiles: a rename shows the new path only', () => {
 test('folderCodes: a folder takes the strongest code of its descendants, clean folders are absent', () => {
   const files = explorerFiles(
     ['docs/r.md', 'src/a/x.ts', 'src/b.ts', 'src/c.ts'],
-    [change('src/a/x.ts', 'M', 'unstaged'), change('src/b.ts', 'D', 'unstaged'), change('src/c.ts', '?', 'untracked')],
+    [change('src/a/x.ts', 'M', 'unstaged'), change('src/b.ts', 'A', 'staged'), change('src/c.ts', '?', 'untracked')],
   );
   assert.deepEqual(
     folderCodes(files),
     new Map([
-      ['src', 'D'],
+      ['src', 'A'],
       ['src/a', 'M'],
     ]),
   );
+});
+
+test('folderCodes: a folder holding only deletions is clean', () => {
+  const files = explorerFiles(['docs/r.md', 'src/b.ts'], [change('src/b.ts', 'D', 'unstaged')]);
+  assert.deepEqual(folderCodes(files), new Map());
+});
+
+test('agentRef: a file inside the workspace becomes an @ mention relative to it', () => {
+  assert.equal(agentRef('/w', '/w/docs/tasks.md'), '@docs/tasks.md');
+  assert.equal(agentRef('/w/', '/w/repo/a.ts'), '@repo/a.ts');
+  assert.equal(agentRef('/w', '/w/my docs/a b.md'), '@"my docs/a b.md"');
+});
+
+test('agentRef: a file outside the workspace keeps its absolute path, quoted when needed', () => {
+  assert.equal(agentRef('/w', '/wx/a.ts'), '/wx/a.ts');
+  assert.equal(agentRef('', '/r/a.ts'), '/r/a.ts');
+  assert.equal(agentRef('/w', '/r/$(x).ts'), "'/r/$(x).ts'");
+  assert.equal(agentRef('/w', "/r/it's.md"), "'/r/it'\\''s.md'");
 });
