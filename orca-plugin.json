@@ -94,6 +94,15 @@
         "default": "diff"
       },
       {
+        "key": "diffLayout",
+        "title": "Diff layout",
+        "description": "How the Git Diff tab shows a diff. Auto shows the two versions side by side when the tab is wide enough and in one column otherwise. The buttons in the tab header switch the layout of the open tab. Applies to diffs opened after the change.",
+        "type": "string",
+        "enum": ["auto", "split", "unified"],
+        "enumLabels": ["Auto (by tab width)", "Split", "Unified"],
+        "default": "auto"
+      },
+      {
         "key": "fileIcons",
         "title": "File icons",
         "description": "Icons of the file lists (Changes, Explorer and commit files). Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel reloads.",

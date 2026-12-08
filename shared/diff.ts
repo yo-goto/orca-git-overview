@@ -7,10 +7,19 @@ export interface DiffPayload {
   truncated?: boolean;
   /** Lingua dei testi dell'editor (l'editor isolato non legge i setting). */
   lang?: Lang;
+  layout?: DiffLayout;
 }
 import { makeT, type Lang } from './i18n';
 
 export type DiffMode = 'split' | 'unified';
+export type DiffLayout = 'auto' | DiffMode;
+
+const SPLIT_MIN_WIDTH = 800;
+
+export const parseLayout = (v: unknown): DiffLayout => (v === 'split' || v === 'unified' ? v : 'auto');
+
+export const resolveMode = (layout: DiffLayout, width: number): DiffMode =>
+  layout === 'auto' ? (width >= SPLIT_MIN_WIDTH ? 'split' : 'unified') : layout;
 
 type Kind = 'ctx' | 'del' | 'add' | 'mod';
 export interface Row {
@@ -84,6 +93,11 @@ header.dh { position:sticky; top:0; z-index:1; padding:8px 12px; display:flex; g
   background:var(--orca-background); border-bottom:1px solid rgba(128,128,128,.3); }
 header.dh b { font-weight:600 } header.dh span { opacity:.7 }
 .add-n { color:#3fb950 } .del-n { color:#f85149 }
+header.dh .dl { margin-left:auto; display:flex; border:1px solid rgba(128,128,128,.4); border-radius:4px; overflow:hidden }
+header.dh .dl button { font:inherit; font-size:11px; padding:1px 8px; border:0; color:inherit; background:none; opacity:.7; cursor:pointer }
+header.dh .dl button + button { border-left:1px solid rgba(128,128,128,.4) }
+header.dh .dl button:hover { opacity:1 }
+header.dh .dl button[aria-pressed=true] { opacity:1; background:rgba(128,128,128,.25) }
 table { width:100%; border-collapse:collapse; table-layout:fixed }
 td { vertical-align:top; padding:0 6px; white-space:pre-wrap; overflow-wrap:anywhere }
 td.n { text-align:right; opacity:.5; user-select:none }
@@ -136,7 +150,17 @@ function rowEl(r: Row): HTMLTableRowElement {
   return tr;
 }
 
-export function renderDiff(root: HTMLElement, p: DiffPayload, mode: DiffMode = 'split'): void {
+export function markMode(root: HTMLElement, mode: DiffMode): void {
+  for (const b of root.querySelectorAll<HTMLButtonElement>('header.dh .dl button'))
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+}
+
+export function renderDiff(
+  root: HTMLElement,
+  p: DiffPayload,
+  mode: DiffMode = 'split',
+  onMode?: (mode: DiffMode) => void,
+): void {
   root.replaceChildren();
   const t = makeT(p.lang ?? 'en');
   const { rows, binary, added, deleted } = parseUnified(p.diff);
@@ -161,6 +185,19 @@ export function renderDiff(root: HTMLElement, p: DiffPayload, mode: DiffMode = '
     m.textContent = binary ? t('diffBinary') : t('diffNone');
     root.append(m);
     return;
+  }
+  if (onMode) {
+    const dl = document.createElement('div');
+    dl.className = 'dl';
+    for (const m of ['split', 'unified'] as const) {
+      const btn = document.createElement('button');
+      btn.dataset.mode = m;
+      btn.textContent = t(m === 'split' ? 'diffSplit' : 'diffUnified');
+      btn.addEventListener('click', () => onMode(m));
+      dl.append(btn);
+    }
+    head.append(dl);
+    markMode(root, mode);
   }
   const els = (r: Row): HTMLTableRowElement[] => (mode === 'split' ? [rowEl(r)] : unifiedEls(r));
   const tbody = document.createElement('tbody');

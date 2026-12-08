@@ -134,6 +134,7 @@ trusted, nested repositories included.
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `changesLayout` | Sections of the Changes tab: `vscode` (default, Staged and Changes, with untracked files under Changes as in VS Code) or `split` (Staged, Changes and Untracked). |
+| `diffLayout` | Layout of the Git Diff tab: `auto` (default, side by side when the tab is wide enough, one column otherwise), `split` or `unified`. The **Split** / **Unified** buttons in the tab header switch the open tab. |
 | `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 

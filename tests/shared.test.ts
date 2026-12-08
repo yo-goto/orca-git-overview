@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseUnified } from '../shared/diff';
+import { parseLayout, parseUnified, resolveMode } from '../shared/diff';
 import { layoutGraph } from '../shared/graph';
 
 const c = (hash: string, ...parents: string[]) => ({ hash, parents });
@@ -49,4 +49,14 @@ test('parseUnified: righe, contatori e binari', () => {
     ['ctx', 'mod', 'ctx'],
   );
   assert.equal(parseUnified('Binary files a/x and b/x differ').binary, true);
+});
+
+test('diff layout: unknown values fall back to auto, auto follows the width', () => {
+  assert.equal(parseLayout('unified'), 'unified');
+  assert.equal(parseLayout(undefined), 'auto');
+  assert.equal(parseLayout('wide'), 'auto');
+  assert.equal(resolveMode('auto', 1200), 'split');
+  assert.equal(resolveMode('auto', 500), 'unified');
+  assert.equal(resolveMode('split', 300), 'split');
+  assert.equal(resolveMode('unified', 1600), 'unified');
 });
