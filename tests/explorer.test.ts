@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentPath, explorerFiles, folderCodes } from '../shared/explorer';
+import { agentRef, explorerFiles, folderCodes } from '../shared/explorer';
 import type { ChangedFile, FileGroup } from '../src/protocol';
 
 const change = (path: string, code: string, group: FileGroup, origPath?: string): ChangedFile => ({
@@ -81,12 +81,15 @@ test('folderCodes: a folder holding only deletions is clean', () => {
   assert.deepEqual(folderCodes(files), new Map());
 });
 
-test('agentPath: leaves plain paths as they are', () => {
-  assert.equal(agentPath('/Users/me/repo/src/a-b_c.ts'), '/Users/me/repo/src/a-b_c.ts');
+test('agentRef: a file inside the workspace becomes an @ mention relative to it', () => {
+  assert.equal(agentRef('/w', '/w/docs/tasks.md'), '@docs/tasks.md');
+  assert.equal(agentRef('/w/', '/w/repo/a.ts'), '@repo/a.ts');
+  assert.equal(agentRef('/w', '/w/my docs/a b.md'), '@"my docs/a b.md"');
 });
 
-test('agentPath: quotes paths with spaces or shell characters', () => {
-  assert.equal(agentPath('/Users/me/my repo/a.ts'), "'/Users/me/my repo/a.ts'");
-  assert.equal(agentPath('/r/$(x).ts'), "'/r/$(x).ts'");
-  assert.equal(agentPath("/r/it's.md"), "'/r/it'\\''s.md'");
+test('agentRef: a file outside the workspace keeps its absolute path, quoted when needed', () => {
+  assert.equal(agentRef('/w', '/wx/a.ts'), '/wx/a.ts');
+  assert.equal(agentRef('', '/r/a.ts'), '/r/a.ts');
+  assert.equal(agentRef('/w', '/r/$(x).ts'), "'/r/$(x).ts'");
+  assert.equal(agentRef('/w', "/r/it's.md"), "'/r/it'\\''s.md'");
 });

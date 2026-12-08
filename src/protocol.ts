@@ -96,6 +96,7 @@ declare module 'orca' {
       output: {
         root: string;
         source: string;
+        workspacePath: string;
         blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
         repos: RepoStatus[];
         skipped: SkippedRepo[];

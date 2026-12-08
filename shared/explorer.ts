@@ -34,6 +34,11 @@ export function folderCodes(files: ExplorerFile[]): Map<string, string> {
   return out;
 }
 
-export function agentPath(path: string): string {
-  return /^[\w@%+=:,./~-]+$/.test(path) ? path : `'${path.replaceAll("'", `'\\''`)}'`;
+const PLAIN = /^[\w@%+=:,./~-]+$/;
+
+export function agentRef(workspacePath: string, path: string): string {
+  const base = workspacePath.replace(/[\\/]+$/, '');
+  const rel = base && path.startsWith(`${base}/`) ? path.slice(base.length + 1) : '';
+  if (rel) return PLAIN.test(rel) ? `@${rel}` : `@"${rel}"`;
+  return PLAIN.test(path) ? path : `'${path.replaceAll("'", `'\\''`)}'`;
 }

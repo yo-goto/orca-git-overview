@@ -103,7 +103,8 @@ const en = {
   tipShowDiff: 'Show the diff in the panel',
   tipOpenFile: 'Open file',
   tipReveal: "Reveal in Orca's Explorer (also opens the file)",
-  tipSendToAgent: "Type the file path into an agent of the focused workspace (or drag the row into an agent's chat)",
+  tipSendToAgent:
+    "Type the file as an @ mention (relative to the workspace) into an agent of the focused workspace, or drag the row into an agent's chat",
   tipStage: 'Stage (git add)',
   tipUnstage: 'Unstage (git reset)',
   tipStageAll: 'Stage all',
@@ -257,7 +258,7 @@ const it: Record<Key, string> = {
   tipOpenFile: 'Apri file',
   tipReveal: "Mostra nell'Explorer di Orca (apre anche il file)",
   tipSendToAgent:
-    'Scrive il percorso del file in un agente del workspace attivo (o trascina la riga nella chat di un agente)',
+    'Scrive il file come menzione @ (relativa al workspace) in un agente del workspace attivo, oppure trascina la riga nella chat di un agente',
   tipStage: "Aggiungi all'indice (git add)",
   tipUnstage: "Togli dall'indice (git reset)",
   tipStageAll: "Aggiungi tutto all'indice",

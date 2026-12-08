@@ -1,5 +1,5 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { agentPath, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
+import { agentRef, explorerFiles, folderCodes, type ExplorerFile } from '../shared/explorer';
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { layoutGraph, renderGraphSvg, type GraphLayout } from '../shared/graph';
@@ -66,6 +66,7 @@ const S = {
   repos: [] as RepoStatus[],
   root: '',
   source: '',
+  workspacePath: '',
   blocked: '' as string,
   skipped: [] as SkippedRepo[],
   tookMs: 0,
@@ -239,6 +240,7 @@ async function refreshOnce(): Promise<void> {
     S.repos = a.repos;
     S.root = a.root;
     S.source = a.source;
+    S.workspacePath = a.workspacePath;
     S.blocked = a.blocked;
     S.skipped = a.skipped;
     S.tookMs = a.tookMs;
@@ -1464,7 +1466,7 @@ function explorerRow(repo: RepoStatus, f: ExplorerFile): HTMLElement {
       onclick: () => void openFile(repo, f),
       ondragstart: (e: DragEvent) => {
         if (!e.dataTransfer) return;
-        e.dataTransfer.setData('text/plain', agentPath(`${repo.path}/${f.path}`));
+        e.dataTransfer.setData('text/plain', agentRef(S.workspacePath, `${repo.path}/${f.path}`));
         e.dataTransfer.effectAllowed = 'copy';
       },
     },
