@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseUnified } from '../shared/diff';
+import { parseLayout, parseSplitMinWidth, parseUnified, resolveMode } from '../shared/diff';
 import { layoutGraph } from '../shared/graph';
 
 const c = (hash: string, ...parents: string[]) => ({ hash, parents });
@@ -49,4 +49,25 @@ test('parseUnified: righe, contatori e binari', () => {
     ['ctx', 'mod', 'ctx'],
   );
   assert.equal(parseUnified('Binary files a/x and b/x differ').binary, true);
+});
+
+test('diff layout: unknown values fall back to auto, auto follows the width', () => {
+  assert.equal(parseLayout('unified'), 'unified');
+  assert.equal(parseLayout(undefined), 'auto');
+  assert.equal(parseLayout('wide'), 'auto');
+  assert.equal(resolveMode('auto', 1200), 'split');
+  assert.equal(resolveMode('auto', 500), 'unified');
+  assert.equal(resolveMode('split', 300), 'split');
+  assert.equal(resolveMode('unified', 1600), 'unified');
+  assert.equal(resolveMode('auto', 700, 600), 'split');
+  assert.equal(resolveMode('auto', 700, 1000), 'unified');
+});
+
+test('parseSplitMinWidth: clamps integers, falls back to the default', () => {
+  assert.equal(parseSplitMinWidth(1000), 1000);
+  assert.equal(parseSplitMinWidth(50), 200);
+  assert.equal(parseSplitMinWidth(99999), 4000);
+  assert.equal(parseSplitMinWidth(undefined), 800);
+  assert.equal(parseSplitMinWidth(''), 800);
+  assert.equal(parseSplitMinWidth(12.5), 800);
 });

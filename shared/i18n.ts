@@ -158,6 +158,8 @@ const en = {
   diffNone: 'No textual differences.',
   diffTruncated: 'Diff too large: showing only the first 400 KB, the rest is omitted.',
   diffFold: '··· {n} unchanged lines ···',
+  diffSplit: 'Split',
+  diffUnified: 'Unified',
 };
 
 export type Key = keyof typeof en;
@@ -309,6 +311,8 @@ const it: Record<Key, string> = {
   diffNone: 'Nessuna differenza testuale.',
   diffTruncated: 'Diff troppo grande: mostrati solo i primi 400 KB, il resto è omesso.',
   diffFold: '··· {n} righe invariate ···',
+  diffSplit: 'Affiancato',
+  diffUnified: 'Unificato',
 };
 
 export const DICTIONARIES: Record<Lang, Record<Key, string>> = { en, it };

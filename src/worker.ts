@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
-import type { DiffPayload } from '../shared/diff';
+import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/diff';
 import { agentRef } from '../shared/explorer';
 import { createLimiter, unquoteC } from '../shared/gitutil';
 import {
@@ -910,7 +910,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   async function showPreview(
     path: string,
     m: WsMatch,
-    payload: Omit<DiffPayload, 'lang'>,
+    payload: Omit<DiffPayload, 'lang' | 'layout' | 'splitMinWidth'>,
   ): Promise<{ opened: boolean; reason?: OpenFailure }> {
     const gitDir = (await git(path, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
     // Fuori da `.git`: il watcher di Orca ignora quella cartella, quindi un tab già aperto
@@ -934,10 +934,12 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
     // L'editor isolato non legge i setting: la lingua viaggia nel file.
     const lang = resolveLang(await orca.settings.get('language'), Intl.DateTimeFormat().resolvedOptions().locale);
+    const layout = parseLayout(await orca.settings.get('diffLayout'));
+    const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
     // File temporaneo + rename: sostituisce la voce invece di seguire un eventuale symlink.
     const tmp = join(dir, `${name}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
     try {
-      await writeFile(tmp, JSON.stringify({ ...payload, lang }), { flag: 'wx' });
+      await writeFile(tmp, JSON.stringify({ ...payload, lang, layout, splitMinWidth }), { flag: 'wx' });
       await rename(tmp, file);
     } catch (e) {
       await rm(tmp, { force: true });

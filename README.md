@@ -39,7 +39,7 @@ and unstage single files and commit what is staged, but it does not discard anyt
 - **Hiding**: the eye button on a repository or folder row hides it from the list, the summary and Fetch. "N hidden" shows hidden repositories again so they can be restored. The choice is kept per repository path.
 - **Changes**: file list (flat or tree) with status letters. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), and stage (`+`) or unstage (`-`). Hovering a folder or a section header shows the same button for all of its files.
 - **Commit**: a message box at the top of Changes commits the staged files, with the button or ⌘/Ctrl+Enter. The button is disabled while nothing is staged. The draft message is kept per repository until the commit succeeds.
-- **Diff**: side-by-side diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. A native Orca diff is available too.
+- **Diff**: diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. It shows the two versions side by side (split) or in one column (unified); by default it picks split only when the tab is wide enough and switches as the tab is resized (**Diff layout**, `diffLayout`). The **Split** / **Unified** buttons in the tab header switch the open tab. A native Orca diff is available too.
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
@@ -136,6 +136,8 @@ trusted, nested repositories included.
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
 | `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `changesLayout` | Sections of the Changes tab: `vscode` (default, Staged and Changes, with untracked files under Changes as in VS Code) or `split` (Staged, Changes and Untracked). |
+| `diffLayout` | Layout of the Git Diff tab when it opens: `auto` (default, side by side when the tab is at least `diffSplitMinWidth` wide, one column otherwise), `split` or `unified`. The **Split** / **Unified** buttons in the tab header switch the open tab. |
+| `diffSplitMinWidth` | Narrowest tab width in pixels that still shows the split layout with `diffLayout` = `auto` (200-4000, default 800). |
 | `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
@@ -161,7 +163,7 @@ The explicit **Fetch**, **Switch**, **Stage**, **Unstage** and **Commit** action
 
 ```sh
 orca plugin validate .
-orca plugin test .          # parsers, layout, validation
+orca plugin test .          # parsers, layout, validation, diff editor DOM (happy-dom)
 orca plugin dev watch .     # load into Orca with logs
 pnpm install && pnpm run typecheck # also writes the API typings into .orca/
 pnpm run lint               # Oxlint with type-aware rules
