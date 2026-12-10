@@ -4,9 +4,13 @@ import { sortFiles, type SortKey } from './listquery';
 
 export type ChangesLayout = 'split' | 'vscode';
 
-type Section = { key: string; title: Key; groups: FileGroup[] };
+type Section = { readonly key: string; readonly title: Key; readonly groups: readonly FileGroup[] };
 
-const SECTIONS: Record<ChangesLayout, Section[]> = {
+export type ChangeSection = { readonly key: string; readonly title: Key; readonly items: readonly ChangedFile[] };
+
+export type Prompt = { readonly key: Key; readonly vars: Readonly<Record<string, string | number>> };
+
+const SECTIONS: Readonly<Record<ChangesLayout, readonly Section[]>> = {
   split: [
     { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
     { key: 'staged', title: 'groupStaged', groups: ['staged'] },
@@ -21,10 +25,10 @@ const SECTIONS: Record<ChangesLayout, Section[]> = {
 };
 
 export function changeSections(
-  files: ChangedFile[],
+  files: readonly ChangedFile[],
   layout: ChangesLayout,
   sort: SortKey = 'path',
-): { key: string; title: Key; items: ChangedFile[] }[] {
+): readonly ChangeSection[] {
   return SECTIONS[layout].flatMap(({ key, title, groups }) => {
     const items = sortFiles(
       files.filter((f) => groups.includes(f.group)),
@@ -34,32 +38,35 @@ export function changeSections(
   });
 }
 
-export function stageRequest(list: ChangedFile[]): { op: 'stage' | 'unstage'; files: string[] } {
+export function stageRequest(list: readonly ChangedFile[]): {
+  readonly op: 'stage' | 'unstage';
+  readonly files: readonly string[];
+} {
   const op = list[0]?.group === 'staged' ? 'unstage' : 'stage';
   const files = list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path]));
   return { op, files: [...new Set(files)] };
 }
 
-export const stageable = (files: ChangedFile[]): ChangedFile[] => files.filter((f) => f.group !== 'conflict');
+export const stageable = (files: readonly ChangedFile[]): readonly ChangedFile[] =>
+  files.filter((f) => f.group !== 'conflict');
 
 export const discardable = (f: ChangedFile): boolean => f.group === 'unstaged' || f.group === 'untracked';
 
 export const discardPrompt = (f: ChangedFile): Key => (f.group === 'untracked' ? 'confirmDelete' : 'confirmDiscard');
 
-export function discardRequests(files: ChangedFile[]): { group: 'unstaged' | 'untracked'; files: string[] }[] {
+export function discardRequests(
+  files: readonly ChangedFile[],
+): readonly { readonly group: 'unstaged' | 'untracked'; readonly files: readonly string[] }[] {
   return (['unstaged', 'untracked'] as const).flatMap((group) => {
     const list = files.filter((f) => f.group === group).map((f) => f.path);
     return list.length ? [{ group, files: [...new Set(list)] }] : [];
   });
 }
 
-export function discardDirPrompt(
-  files: ChangedFile[],
-  dir: string | null,
-): { key: Key; vars: Record<string, string | number> }[] {
+export function discardDirPrompt(files: readonly ChangedFile[], dir: string | null): readonly Prompt[] {
   const list = files.filter(discardable);
   const untracked = list.filter((f) => f.group === 'untracked').length;
-  const head: { key: Key; vars: Record<string, string | number> } =
+  const head: Prompt =
     dir === null
       ? { key: 'confirmDiscardAll', vars: { n: list.length } }
       : { key: 'confirmDiscardDir', vars: { n: list.length, dir } };
@@ -70,13 +77,13 @@ export const opensFile = (f: ChangedFile, clickOpens: boolean): boolean => click
 
 export const hasHistory = (f: ChangedFile): boolean => f.group !== 'untracked';
 
-type Selection = { path: string; group: FileGroup };
+type Selection = { readonly path: string; readonly group: FileGroup };
 
 export const sameFile = (sel: Selection | null, f: Selection): boolean =>
   !!sel && sel.path === f.path && sel.group === f.group;
 
-export const keepSelected = (sel: Selection | null, files: ChangedFile[]): Selection | null =>
+export const keepSelected = <S extends Selection>(sel: S | null, files: readonly ChangedFile[]): S | null =>
   files.some((f) => sameFile(sel, f)) ? sel : null;
 
-export const historyShown = (hist: { file: string } | null, sel: Selection | null, f: Selection): boolean =>
+export const historyShown = (hist: { readonly file: string } | null, sel: Selection | null, f: Selection): boolean =>
   hist?.file === f.path && sameFile(sel, f);

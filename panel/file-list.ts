@@ -1,6 +1,7 @@
 import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
 import { rowDir } from '../shared/present';
-import { assertNever, type Remote } from '../shared/remote';
+import { type Remote } from '../shared/remote';
+import { assertNever } from './never';
 import { type FileEntry } from '../protocol/protocol';
 import { t, S, render, type FileTree } from './state';
 import { type Child, h, muted, viewToggle } from './dom';
@@ -77,14 +78,14 @@ function fileRow(
 
 /** Elenco di file in lista piatta o ad albero, secondo `S.fileView`. */
 export function fileList<T extends FileEntry>(
-  files: T[],
+  files: readonly T[],
   scope: string,
   isSelected: (f: T) => boolean,
   onSelect: (f: T) => void,
   actions?: (f: T) => Child[],
   below?: (f: T) => Node | null,
-  dirActions?: (files: T[], path: string) => Child[],
-  dirBelow?: (files: T[], path: string) => Node | null,
+  dirActions?: (files: readonly T[], path: string) => Child[],
+  dirBelow?: (files: readonly T[], path: string) => Node | null,
 ): HTMLElement {
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));

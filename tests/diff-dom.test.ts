@@ -32,8 +32,9 @@ g.ResizeObserver = class {
   }
 };
 
-const { parsePayload, renderDiff } = await import('../shared/diff');
-const { renderWithPierre } = await import('../shared/pierre');
+const { parsePayload } = await import('../shared/diff');
+const { renderDiff } = await import('../dom/diff');
+const { renderWithPierre } = await import('../dom/pierre');
 
 const DIFF = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three'].join(
   '\n',

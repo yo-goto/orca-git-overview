@@ -1,5 +1,6 @@
 import { FileDiff, canUseWASM } from '../vendor/pierre-diffs.js';
-import { markMode, parseUnified, renderDiff, resolveMode, type DiffMode, type DiffPayload } from './diff';
+import { parseUnified, resolveMode, type DiffMode, type DiffPayload } from '../shared/diff';
+import { markMode, renderDiff } from './diff';
 
 let current: FileDiff | undefined;
 let observer: ResizeObserver | undefined;

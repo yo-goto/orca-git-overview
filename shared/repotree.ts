@@ -1,11 +1,12 @@
 import type { RepoStatus } from '../protocol/protocol';
+import { groupBy } from './group';
 import { dirtyCount } from './summary';
 
 export interface RepoGroup {
-  name: string;
-  path: string;
-  groups: RepoGroup[];
-  repos: RepoStatus[];
+  readonly name: string;
+  readonly path: string;
+  readonly groups: readonly RepoGroup[];
+  readonly repos: readonly RepoStatus[];
 }
 
 export const byDirtyThenName = (a: RepoStatus, b: RepoStatus): number =>
@@ -13,56 +14,76 @@ export const byDirtyThenName = (a: RepoStatus, b: RepoStatus): number =>
 
 export const leafName = (r: RepoStatus): string => r.name.split(/[\\/]/).filter(Boolean).pop() ?? r.name;
 
-export function repoTree(repos: RepoStatus[]): RepoGroup {
-  const root: RepoGroup = { name: '', path: '', groups: [], repos: [] };
-  const dirs = new Map<string, RepoGroup>();
-  for (const r of repos) {
-    let node = root;
-    for (const part of r.name.split(/[\\/]/).filter(Boolean).slice(0, -1)) {
-      const path = node.path ? `${node.path}/${part}` : part;
-      let next = dirs.get(path);
-      if (!next) {
-        next = { name: part, path, groups: [], repos: [] };
-        dirs.set(path, next);
-        node.groups.push(next);
-      }
-      node = next;
-    }
-    node.repos.push(r);
-  }
-  const finish = (g: RepoGroup): RepoGroup => {
-    let cur = g;
-    let name = g.name;
-    while (cur !== root && cur.repos.length === 0 && cur.groups.length === 1) {
-      cur = cur.groups[0] ?? cur;
-      name += '/' + cur.name;
-    }
-    return {
-      name,
-      path: cur.path,
-      groups: cur.groups.map(finish).sort((a, b) => a.name.localeCompare(b.name)),
-      repos: cur.repos.slice().sort(byDirtyThenName),
-    };
-  };
-  return finish(root);
+interface Placed {
+  readonly parts: readonly string[];
+  readonly repo: RepoStatus;
 }
 
-export const groupRepos = (g: RepoGroup): RepoStatus[] => [...g.repos, ...g.groups.flatMap(groupRepos)];
+function place(name: string, path: string, entries: readonly Placed[]): RepoGroup {
+  const groups = groupBy(
+    entries.filter((e) => e.parts.length > 0),
+    (e) => e.parts[0] ?? '',
+  );
+  return {
+    name,
+    path,
+    repos: entries.filter((e) => e.parts.length === 0).map((e) => e.repo),
+    groups: [...groups].map(([part, list]) =>
+      place(
+        part,
+        path ? `${path}/${part}` : part,
+        list.map((e) => ({ parts: e.parts.slice(1), repo: e.repo })),
+      ),
+    ),
+  };
+}
+
+function finish(g: RepoGroup): RepoGroup {
+  return {
+    name: g.name,
+    path: g.path,
+    groups: g.groups.map((child) => finish(collapse(child.name, child))).sort((a, b) => a.name.localeCompare(b.name)),
+    repos: [...g.repos].sort(byDirtyThenName),
+  };
+}
+
+function collapse(name: string, g: RepoGroup): RepoGroup {
+  const [only] = g.groups;
+  return g.repos.length === 0 && g.groups.length === 1 && only
+    ? collapse(`${name}/${only.name}`, only)
+    : { ...g, name };
+}
+
+export function repoTree(repos: readonly RepoStatus[]): RepoGroup {
+  return finish(
+    place(
+      '',
+      '',
+      repos.map((repo) => ({ parts: repo.name.split(/[\\/]/).filter(Boolean).slice(0, -1), repo })),
+    ),
+  );
+}
+
+export const groupRepos = (g: RepoGroup): readonly RepoStatus[] => [...g.repos, ...g.groups.flatMap(groupRepos)];
 
 export function shownRepos(
-  repos: RepoStatus[],
-  { hidden, showHidden, onlyDirty }: { hidden: ReadonlySet<string>; showHidden: boolean; onlyDirty: boolean },
-): RepoStatus[] {
+  repos: readonly RepoStatus[],
+  {
+    hidden,
+    showHidden,
+    onlyDirty,
+  }: { readonly hidden: ReadonlySet<string>; readonly showHidden: boolean; readonly onlyDirty: boolean },
+): readonly RepoStatus[] {
   return repos
     .filter((r) => (showHidden || !hidden.has(r.path)) && (!onlyDirty || dirtyCount(r) > 0))
     .sort(byDirtyThenName);
 }
 
 export function emptyReason(scan: {
-  blocked: string;
-  root: string;
-  source: string;
-  skipped: { reason: string }[];
+  readonly blocked: string;
+  readonly root: string;
+  readonly source: string;
+  readonly skipped: readonly { readonly reason: string }[];
 }): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'noRepos' {
   if (scan.blocked === 'no-trusted-dirs') return 'noTrustedDirs';
   if (scan.blocked === 'root-untrusted') return 'rootUntrusted';

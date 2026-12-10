@@ -1,47 +1,72 @@
+import { groupBy } from './group';
+
 export interface TreeNode<T> {
-  name: string;
-  dirs: Map<string, TreeNode<T>>;
-  files: T[];
+  readonly name: string;
+  readonly dirs: ReadonlyMap<string, TreeNode<T>>;
+  readonly files: readonly T[];
 }
 
-export function buildTree<T extends { path: string }>(files: T[], dirs: string[] = []): TreeNode<T> {
-  const root: TreeNode<T> = { name: '', dirs: new Map(), files: [] };
-  const walk = (parts: string[]): TreeNode<T> => {
-    let node = root;
-    for (const part of parts) {
-      const next: TreeNode<T> = node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] };
-      node.dirs.set(part, next);
-      node = next;
-    }
-    return node;
+interface Entry<T> {
+  readonly parts: readonly string[];
+  readonly file: T | null;
+}
+
+function grow<T>(name: string, entries: readonly Entry<T>[]): TreeNode<T> {
+  const groups = groupBy(
+    entries.filter((e) => e.parts.length > 0),
+    (e) => e.parts[0] ?? '',
+  );
+  return {
+    name,
+    files: entries.flatMap((e) => (e.parts.length === 0 && e.file !== null ? [e.file] : [])),
+    dirs: new Map(
+      [...groups].map(([part, list]) => [
+        part,
+        grow(
+          part,
+          list.map((e) => ({ parts: e.parts.slice(1), file: e.file })),
+        ),
+      ]),
+    ),
   };
-  for (const d of dirs) walk(d.split('/').filter(Boolean));
-  for (const f of files) walk(f.path.split('/').slice(0, -1)).files.push(f);
-  return root;
 }
 
-export const emptyDirs = (untracked: string[], paths: string[]): string[] =>
+export function buildTree<T extends { readonly path: string }>(
+  files: readonly T[],
+  dirs: readonly string[] = [],
+): TreeNode<T> {
+  return grow('', [
+    ...dirs.map((d) => ({ parts: d.split('/').filter(Boolean), file: null })),
+    ...files.map((f) => ({ parts: f.path.split('/').slice(0, -1), file: f })),
+  ]);
+}
+
+export const emptyDirs = (untracked: readonly string[], paths: readonly string[]): readonly string[] =>
   untracked.filter((d) => d.endsWith('/') && !paths.some((p) => p.startsWith(d)));
 
-export const allFiles = <T>(n: TreeNode<T>): T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
+export const allFiles = <T>(n: TreeNode<T>): readonly T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
 
-export function childDirs<T>(node: TreeNode<T>): { name: string; node: TreeNode<T> }[] {
-  return [...node.dirs.values()]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((d) => {
-      let cur = d;
-      let name = d.name;
-      while (cur.files.length === 0 && cur.dirs.size === 1) {
-        cur = [...cur.dirs.values()][0] ?? cur;
-        name += '/' + cur.name;
-      }
-      return { name, node: cur };
-    });
+function collapse<T>(name: string, node: TreeNode<T>): { readonly name: string; readonly node: TreeNode<T> } {
+  const [only] = node.dirs.values();
+  return node.files.length === 0 && node.dirs.size === 1 && only
+    ? collapse(`${name}/${only.name}`, only)
+    : { name, node };
 }
 
-export function subtree<T extends { path: string }>(files: T[], dir: string, dirs: string[] = []): TreeNode<T> {
-  let node = buildTree(files, dirs);
-  for (const part of dir.slice(0, -1).split('/'))
-    node = node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] };
-  return node;
+export function childDirs<T>(node: TreeNode<T>): readonly { readonly name: string; readonly node: TreeNode<T> }[] {
+  return [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name)).map((d) => collapse(d.name, d));
+}
+
+export function subtree<T extends { readonly path: string }>(
+  files: readonly T[],
+  dir: string,
+  dirs: readonly string[] = [],
+): TreeNode<T> {
+  return dir
+    .slice(0, -1)
+    .split('/')
+    .reduce<TreeNode<T>>(
+      (node, part) => node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] },
+      buildTree(files, dirs),
+    );
 }

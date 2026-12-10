@@ -1,4 +1,4 @@
-import { pool } from '../shared/async';
+import { pool } from './async';
 import { lastSegment } from '../shared/repotree';
 import { sourceText, summaryChips } from '../shared/present';
 import { branchGroups, fetchReport, summarize } from '../shared/summary';

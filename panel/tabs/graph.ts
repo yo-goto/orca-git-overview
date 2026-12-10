@@ -1,9 +1,10 @@
-import { CURRENT_BRANCH, graphRows, layoutGraph, renderGraphSvg } from '../../shared/graph';
+import { renderGraphSvg } from '../../dom/graph-svg';
+import { CURRENT_BRANCH, graphRows, layoutGraph } from '../../shared/graph';
 import { beginCommit, endCommit } from '../../shared/graphstate';
 import { dirtyCount } from '../../shared/summary';
 import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
 import { req } from '../rpc';
-import { t, GRAPH_PAGE, S, knownBranches, msg, render } from '../state';
+import { t, GRAPH_PAGE, type GraphState, S, knownBranches, msg, render } from '../state';
 import { type Child, h, btn, muted, checkbox } from '../dom';
 import { setPref } from '../persist';
 import { fmtDate } from '../format';
@@ -18,13 +19,16 @@ const GRAPH_ROW = 24;
 async function selectCommit(repoPath: string, c: GraphCommit): Promise<void> {
   const G = S.graph;
   if (!G) return;
-  beginCommit(G, c.hash);
+  S.graph = beginCommit(G, c.hash);
   render();
+  const same = (): GraphState | null => (S.graph?.ticket === G.ticket ? S.graph : null);
   try {
     const a = await req('commit.detail', { path: repoPath, hash: c.hash });
-    if (S.graph === G) endCommit(G, c.hash, { detail: a });
+    const g = same();
+    if (g) S.graph = endCommit(g, c.hash, { detail: a });
   } catch (e) {
-    if (S.graph === G) endCommit(G, c.hash, { error: t('commitErr', { msg: msg(e) }) });
+    const g = same();
+    if (g) S.graph = endCommit(g, c.hash, { error: t('commitErr', { msg: msg(e) }) });
   }
   render();
 }

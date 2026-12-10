@@ -23,7 +23,7 @@ function candidates(path: string): string[] {
 const ALLOWED: Record<string, string[]> = {
   core: ['core', 'type:protocol'],
   protocol: ['protocol'],
-  dom: ['dom', 'core', 'vendor', 'type:protocol'],
+  dom: ['dom', 'core', 'vendor', 'type:protocol', 'shared'],
   worker: ['worker', 'core', 'protocol', 'node', 'orca', 'shared'],
   panel: ['panel', 'core', 'dom', 'protocol', 'vendor', 'orca', 'shared'],
   editor: ['editor', 'core', 'dom', 'protocol', 'vendor', 'orca', 'shared'],

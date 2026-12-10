@@ -4,23 +4,22 @@ export function isInside(child: string, parent: string): boolean {
   return child === p || child.startsWith(p + '/') || child.startsWith(p + '\\');
 }
 
-export const insideAny = (child: string, parents: string[]): boolean => parents.some((p) => isInside(child, p));
+export const insideAny = (child: string, parents: readonly string[]): boolean =>
+  parents.some((p) => isInside(child, p));
 
-export function parseTrustedDirs(raw: unknown, delimiter: string, home: string): string[] {
+export function parseTrustedDirs(raw: unknown, delimiter: string, home: string): readonly string[] {
   if (typeof raw !== 'string') return [];
-  const out: string[] = [];
-  for (const part of raw.split('\n').flatMap((l) => l.split(delimiter))) {
-    let p = part.trim();
-    if (!p) continue;
-    if (p === '~' || p.startsWith('~/')) p = home + p.slice(1);
-    if (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p)) out.push(p);
-  }
-  return out;
+  return raw
+    .split('\n')
+    .flatMap((l) => l.split(delimiter))
+    .map((part) => part.trim())
+    .map((p) => (p === '~' || p.startsWith('~/') ? home + p.slice(1) : p))
+    .filter((p) => p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p));
 }
 
 export interface AutoTrust {
-  root: string;
-  depth: number;
+  readonly root: string;
+  readonly depth: number;
 }
 
 export function parseAutoTrust(raw: unknown): number | null {
@@ -47,24 +46,22 @@ export function appendTrustedDir(raw: string, dir: string, delimiter: string): s
 }
 
 export interface ConfigEntry {
-  scope: string;
-  key: string;
-  value: string | null;
+  readonly scope: string;
+  readonly key: string;
+  readonly value: string | null;
 }
 
-export function parseConfigZ(out: string): ConfigEntry[] {
+export function parseConfigZ(out: string): readonly ConfigEntry[] {
   const tok = out.split('\0');
-  const res: ConfigEntry[] = [];
-  for (let i = 0; i + 1 < tok.length; i += 2) {
-    const scope = tok[i] ?? '';
-    const kv = tok[i + 1] ?? '';
+  return Array.from({ length: Math.floor(tok.length / 2) }, (_, k) => {
+    const scope = tok[2 * k] ?? '';
+    const kv = tok[2 * k + 1] ?? '';
     const nl = kv.indexOf('\n');
-    res.push(nl < 0 ? { scope, key: kv, value: null } : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) });
-  }
-  return res;
+    return nl < 0 ? { scope, key: kv, value: null } : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) };
+  });
 }
 
-const LFS_FILTER: Record<string, string> = {
+const LFS_FILTER: Readonly<Record<string, string>> = {
   'filter.lfs.clean': 'git-lfs clean -- %f',
   'filter.lfs.smudge': 'git-lfs smudge -- %f',
   'filter.lfs.process': 'git-lfs filter-process',
@@ -72,7 +69,7 @@ const LFS_FILTER: Record<string, string> = {
 
 const BOOL_RE = /^(true|false|yes|no|on|off|1|0|)$/i;
 
-const RISKY: RegExp[] = [
+const RISKY: readonly RegExp[] = [
   /^filter\..+\.(clean|smudge|process)$/,
   /^core\.(sshcommand|gitproxy|askpass|worktree|alternaterefscommand)$/,
   /^credential\.(.+\.)?helper$/,
@@ -85,43 +82,41 @@ const RISKY: RegExp[] = [
   /^uploadpack\.packobjectshook$/,
 ];
 
-export function riskyConfigKeys(entries: ConfigEntry[]): string[] {
-  const hits = new Set<string>();
-  for (const { scope, key, value } of entries) {
-    if (scope !== 'local' && scope !== 'worktree') continue;
-    if (key in LFS_FILTER && value === LFS_FILTER[key]) continue;
-    if (key === 'core.fsmonitor') {
-      if (!BOOL_RE.test(value ?? '')) hits.add(key);
-      continue;
-    }
-    if (RISKY.some((re) => re.test(key))) hits.add(key);
-  }
-  return [...hits].sort();
+function risky({ scope, key, value }: ConfigEntry): boolean {
+  if (scope !== 'local' && scope !== 'worktree') return false;
+  if (key in LFS_FILTER && value === LFS_FILTER[key]) return false;
+  if (key === 'core.fsmonitor') return !BOOL_RE.test(value ?? '');
+  return RISKY.some((re) => re.test(key));
+}
+
+export function riskyConfigKeys(entries: readonly ConfigEntry[]): readonly string[] {
+  return [...new Set(entries.filter(risky).map((e) => e.key))].sort();
 }
 
 export interface WorktreeEntry {
-  path: string;
-  bare: boolean;
-  prunable: boolean;
+  readonly path: string;
+  readonly bare: boolean;
+  readonly prunable: boolean;
 }
 
-export function parseWorktreesZ(out: string): WorktreeEntry[] {
-  const res: WorktreeEntry[] = [];
-  let cur: WorktreeEntry | null = null;
-  for (const t of out.split('\0')) {
-    if (t.startsWith('worktree ')) {
-      if (cur) res.push(cur);
-      cur = { path: t.slice(9), bare: false, prunable: false };
-    } else if (!cur) continue;
-    else if (t === 'bare') cur.bare = true;
-    else if (t === 'prunable' || t.startsWith('prunable ')) cur.prunable = true;
-    else if (t === '') {
-      res.push(cur);
-      cur = null;
-    }
-  }
-  if (cur) res.push(cur);
-  return res;
+interface WorktreeScan {
+  readonly done: readonly WorktreeEntry[];
+  readonly cur: WorktreeEntry | null;
+}
+
+function scanWorktree({ done, cur }: WorktreeScan, t: string): WorktreeScan {
+  if (t.startsWith('worktree '))
+    return { done: cur ? [...done, cur] : done, cur: { path: t.slice(9), bare: false, prunable: false } };
+  if (!cur) return { done, cur };
+  if (t === 'bare') return { done, cur: { ...cur, bare: true } };
+  if (t === 'prunable' || t.startsWith('prunable ')) return { done, cur: { ...cur, prunable: true } };
+  if (t === '') return { done: [...done, cur], cur: null };
+  return { done, cur };
+}
+
+export function parseWorktreesZ(out: string): readonly WorktreeEntry[] {
+  const { done, cur } = out.split('\0').reduce<WorktreeScan>(scanWorktree, { done: [], cur: null });
+  return cur ? [...done, cur] : done;
 }
 
 export function parseGitFile(content: string): string | null {

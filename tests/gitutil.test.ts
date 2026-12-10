@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createLimiter, unquoteC } from '../shared/gitutil';
+import { unquoteC } from '../shared/gitutil';
+import { createLimiter } from '../worker/limiter';
 import { parseFiles, parseNameStatus } from '../worker/main';
 
 test('unquoteC lascia stare i percorsi non quotati', () => {

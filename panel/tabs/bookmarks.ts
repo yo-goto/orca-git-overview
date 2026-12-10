@@ -31,7 +31,7 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
   return remoteView(S.tree, (tree) => bookmarkList(repo, list, toggle, tree));
 }
 
-function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
+function bookmarkList(repo: RepoStatus, list: readonly string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
   const query = S.query.bookmarks;

@@ -3,8 +3,8 @@ export type NameProblem = 'empty' | 'invalid' | 'git';
 
 // oxfmt-ignore
 export type NewPath =
-  | { ok: true; path: string }
-  | { ok: false; problem: NameProblem };
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: false; readonly problem: NameProblem };
 
 export const targetDir = (path: string): string =>
   path.endsWith('/') ? path : path.slice(0, path.lastIndexOf('/') + 1);

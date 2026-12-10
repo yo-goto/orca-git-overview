@@ -7,7 +7,8 @@ import type { OrcaWorkerApi } from 'orca/worker';
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/diff';
 import { agentRef } from '../shared/explorer';
 import { emptyDirs } from '../shared/filetree';
-import { createLimiter, unquoteC } from '../shared/gitutil';
+import { unquoteC } from '../shared/gitutil';
+import { createLimiter } from './limiter';
 import { newEntryPath } from '../shared/newentry';
 import {
   appendTrustedDir,
@@ -127,7 +128,7 @@ export function assertRel(file: string): string {
   return file;
 }
 
-export function stageArgs(op: string, files: string[]): string[] {
+export function stageArgs(op: string, files: readonly string[]): string[] {
   if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');
   const list = files.map(assertRel);
   const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : null;
@@ -135,7 +136,7 @@ export function stageArgs(op: string, files: string[]): string[] {
   return ['--literal-pathspecs', ...cmd, '--', ...list];
 }
 
-export function discardArgs(group: string, files: string[]): string[] {
+export function discardArgs(group: string, files: readonly string[]): string[] {
   const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
   if (!cmd) throw new Error('invalid operation');
   if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');

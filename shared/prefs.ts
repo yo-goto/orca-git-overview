@@ -12,7 +12,7 @@ export const PANE_MAX = 0.9;
 const TABS: readonly Tab[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
 const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
 
-export function parsePrefs(raw: Record<string, unknown>) {
+export function parsePrefs(raw: Readonly<Record<string, unknown>>) {
   const view = isRecord(raw.view) ? raw.view : {};
   const pane = raw.paneR;
   return {
@@ -32,7 +32,7 @@ export function parsePrefs(raw: Record<string, unknown>) {
   };
 }
 
-export function parseViewSettings(raw: Record<string, unknown>) {
+export function parseViewSettings(raw: Readonly<Record<string, unknown>>) {
   return {
     changesLayout: (raw.changesLayout === 'split' ? 'split' : 'vscode') as ChangesLayout,
     clickOpens: raw.changesClick === 'open',

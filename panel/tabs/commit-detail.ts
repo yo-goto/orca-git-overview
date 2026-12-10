@@ -1,8 +1,8 @@
 import { splitMessage } from '../../shared/graph';
-import { closeCommit, type CommitDetail, type OpenCommit } from '../../shared/graphstate';
-import { assertNever } from '../../shared/remote';
+import { closeCommit, selectCommitFile, type CommitDetail, type OpenCommit } from '../../shared/graphstate';
+import { assertNever } from '../never';
 import { type FileEntry, type GraphCommit, type RepoStatus } from '../../protocol/protocol';
-import { t, type GraphState, render } from '../state';
+import { t, type GraphState, S, render } from '../state';
 import { h, iconBtn, muted } from '../dom';
 import { section } from '../section';
 import { fmtDate } from '../format';
@@ -10,7 +10,7 @@ import { fileList, fileViewToggle } from '../file-list';
 import { previewDiff } from '../actions';
 
 function showGraphFile(repo: RepoStatus, open: OpenCommit, f: FileEntry): void {
-  open.fileSel = f;
+  if (S.graph) S.graph = selectCommitFile(S.graph, open.hash, f);
   void previewDiff(repo, {
     file: f.path,
     group: 'unstaged',
@@ -33,7 +33,7 @@ export function viewCommitDetail(repo: RepoStatus, G: GraphState, open: OpenComm
       { class: 'row between' },
       h('b', {}, c.hash.slice(0, 10)),
       iconBtn('close', t('tipCloseDetail'), () => {
-        closeCommit(G);
+        if (S.graph) S.graph = closeCommit(S.graph);
         render();
       }),
     ),

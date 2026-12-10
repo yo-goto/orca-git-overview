@@ -1,24 +1,4 @@
-/** Utilità pure per il worker, isolate per poterle testare. */
-
-/** Limita i lavori asincroni concorrenti; gli altri attendono il turno in ordine di arrivo. */
-export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promise<T> {
-  let busy = 0;
-  const waiters: Array<() => void> = [];
-  return async function limited<T>(job: () => Promise<T>): Promise<T> {
-    if (busy >= max) await new Promise<void>((res) => waiters.push(res));
-    else busy++;
-    try {
-      return await job();
-    } finally {
-      // Passaggio di consegna: lo slot liberato va al primo in attesa senza passare da 0.
-      const next = waiters.shift();
-      if (next) next();
-      else busy--;
-    }
-  };
-}
-
-const C_ESCAPES: Record<string, number> = {
+const C_ESCAPES: Readonly<Record<string, number>> = {
   a: 7,
   b: 8,
   t: 9,
@@ -36,24 +16,15 @@ const C_ESCAPES: Record<string, number> = {
  */
 export function unquoteC(s: string): string {
   if (s.length < 2 || !s.startsWith('"') || !s.endsWith('"')) return s;
-  const bytes: number[] = [];
   const enc = new TextEncoder();
-  const body = s.slice(1, -1);
-  for (let i = 0; i < body.length; i++) {
-    const ch = body.charAt(i);
-    if (ch !== '\\') {
-      bytes.push(...enc.encode(ch));
-      continue;
-    }
-    const next = body.charAt(++i);
-    const escape = C_ESCAPES[next];
-    if (escape !== undefined) bytes.push(escape);
-    else if (/[0-7]/.test(next)) {
-      // Ottale a 3 cifre: byte grezzo (UTF-8 con quotepath attivo).
-      let oct = next;
-      while (oct.length < 3 && /[0-7]/.test(body.charAt(i + 1))) oct += body.charAt(++i);
-      bytes.push(parseInt(oct, 8) & 0xff);
-    } else bytes.push(...enc.encode(next));
-  }
+  const bytes = [...s.slice(1, -1).matchAll(/\\([0-7]{1,3})|\\(.)|([^\\]+)/gs)].flatMap(
+    ([, oct, ch, text]): readonly number[] => {
+      if (oct) return [parseInt(oct, 8) & 0xff];
+      const escape = ch === undefined ? undefined : C_ESCAPES[ch];
+      if (escape !== undefined) return [escape];
+      if (ch !== undefined) return [...enc.encode(ch)];
+      return [...enc.encode(text)];
+    },
+  );
   return new TextDecoder().decode(new Uint8Array(bytes));
 }

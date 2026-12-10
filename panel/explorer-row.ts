@@ -9,7 +9,10 @@ import { entryMenu } from './entry-menu';
 
 function setBookmark(repo: RepoStatus, path: string): void {
   S.bookmarks = toggleRepoBookmark(S.bookmarks, repo.path, path);
-  void orca.storage.set('bookmarks', S.bookmarks);
+  void orca.storage.set(
+    'bookmarks',
+    Object.fromEntries(Object.entries(S.bookmarks).map(([repo, list]) => [repo, [...list]])),
+  );
   render();
 }
 

@@ -209,7 +209,7 @@ const en = {
 export type Key = keyof typeof en;
 export type Lang = 'en' | 'it';
 
-const it: Record<Key, string> = {
+const it: Readonly<Record<Key, string>> = {
   reasonNoWorkspace: 'Nessun workspace Orca registrato per {path}',
   reasonPreviewUnsafe: '.orca-overview è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',
@@ -403,7 +403,7 @@ const it: Record<Key, string> = {
   diffUnified: 'Unificato',
 };
 
-export const DICTIONARIES: Record<Lang, Record<Key, string>> = { en, it };
+export const DICTIONARIES: Readonly<Record<Lang, Readonly<Record<Key, string>>>> = { en, it };
 
 /** `setting` = valore di `language` (auto|en|it); `locale` = lingua del sistema (es. `it-IT`). */
 export function resolveLang(setting: unknown, locale: string): Lang {
@@ -411,7 +411,7 @@ export function resolveLang(setting: unknown, locale: string): Lang {
   return locale.toLowerCase().startsWith('it') ? 'it' : 'en';
 }
 
-export type Translate = (key: Key, vars?: Record<string, string | number>) => string;
+export type Translate = (key: Key, vars?: Readonly<Record<string, string | number>>) => string;
 
 export function makeT(lang: Lang): Translate {
   const dict = DICTIONARIES[lang];

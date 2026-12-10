@@ -1,5 +1,5 @@
 import { type Bookmarks } from '../shared/bookmarks';
-import { latest } from '../shared/async';
+import { latest } from './async';
 import { type ChangesLayout } from '../shared/changes';
 import { type GraphLayout } from '../shared/graph';
 import { type GraphData } from '../shared/graphstate';
@@ -40,19 +40,19 @@ export interface GraphState extends GraphData {
 export const GRAPH_PAGE = 300;
 
 export interface FileTree {
-  paths: string[];
-  dirs: string[];
+  paths: readonly string[];
+  dirs: readonly string[];
   total: number;
 }
 
 // ---- stato
 export const S = {
-  repos: [] as RepoStatus[],
+  repos: [] as readonly RepoStatus[],
   root: '',
   source: '',
   workspacePath: '',
   blocked: '' as string,
-  skipped: [] as SkippedRepo[],
+  skipped: [] as readonly SkippedRepo[],
   tookMs: 0,
   failure: null as string | null,
   note: '',
@@ -64,11 +64,11 @@ export const S = {
   repoView: 'tree' as 'flat' | 'tree',
   tab: 'changes' as Tab,
   selected: null as string | null,
-  files: LOADING as Remote<{ files: ChangedFile[]; total: number }>,
+  files: LOADING as Remote<{ files: readonly ChangedFile[]; total: number }>,
   selFile: null as { path: string; group: FileGroup } | null,
   discard: null as { path: string; group: FileGroup } | null,
   discardDir: null as string | null,
-  branches: LOADING as Remote<Branch[]>,
+  branches: LOADING as Remote<readonly Branch[]>,
   target: null as Branch | null,
   switchNote: null as { ok: boolean; message: string } | null,
   graph: null as null | GraphState,
@@ -87,7 +87,7 @@ export const S = {
   committing: false,
   hist: null as null | {
     file: string;
-    commits: FileCommit[];
+    commits: readonly FileCommit[];
     truncated: boolean;
     sel: string | null;
     note: string;
@@ -101,9 +101,9 @@ export const S = {
 
 export const msg = errorMessage;
 
-export const changedFiles = (): ChangedFile[] => (S.files.type === 'ready' ? S.files.value.files : []);
+export const changedFiles = (): readonly ChangedFile[] => (S.files.type === 'ready' ? S.files.value.files : []);
 
-export const knownBranches = (): Branch[] => (S.branches.type === 'ready' ? S.branches.value : []);
+export const knownBranches = (): readonly Branch[] => (S.branches.type === 'ready' ? S.branches.value : []);
 
 export const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
 

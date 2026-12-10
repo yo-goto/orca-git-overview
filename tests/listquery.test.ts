@@ -12,7 +12,7 @@ import {
 } from '../shared/listquery';
 
 const file = (path: string, code: string | null = null) => ({ path, code });
-const paths = (list: { path: string }[]): string[] => list.map((f) => f.path);
+const paths = (list: readonly { path: string }[]): string[] => list.map((f) => f.path);
 
 test('matchesQuery: matches any part of the path, ignoring case', () => {
   assert.equal(matchesQuery('src/Auth/refresh.ts', 'auth'), true);

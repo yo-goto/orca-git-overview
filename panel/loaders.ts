@@ -1,4 +1,4 @@
-import { coalesce, latest } from '../shared/async';
+import { coalesce, latest } from './async';
 import { keepSelected } from '../shared/changes';
 import { CURRENT_BRANCH } from '../shared/graph';
 import { applyGraph, beginGraphLoad, emptyGraph } from '../shared/graphstate';
@@ -46,7 +46,7 @@ export function resetDetail(path: string | null): void {
   S.hist = null;
 }
 
-export function runLoads(path: string, loads: Load[], graphLimit?: number): void {
+export function runLoads(path: string, loads: readonly Load[], graphLimit?: number): void {
   for (const load of loads) {
     if (load === 'files') void loadFiles(path);
     else if (load === 'graph') void loadGraph(path, graphLimit);
@@ -115,16 +115,20 @@ export async function loadGraph(
   limit = GRAPH_PAGE,
   branch = S.graph?.branch ?? CURRENT_BRANCH,
 ): Promise<void> {
-  // Un solo oggetto per repo: le risposte in volo di selectCommit confrontano l'identità di S.graph.
-  const G: GraphState = S.graph ?? {
-    ...emptyGraph(limit, branch),
-    layout: null,
-    layoutKey: '',
-    svg: null,
-    ticket: latest(),
-  };
-  beginGraphLoad(G, limit, branch);
+  // Un solo ticket per repo: le risposte in volo di selectCommit confrontano il ticket di S.graph.
+  const G = beginGraphLoad(
+    S.graph ?? {
+      ...emptyGraph(limit, branch),
+      layout: null,
+      layoutKey: '',
+      svg: null,
+      ticket: latest(),
+    },
+    limit,
+    branch,
+  );
   const current = G.ticket();
+  const same = (): GraphState | null => (S.graph?.ticket === G.ticket && current() ? S.graph : null);
   S.graph = G;
   render();
   try {
@@ -134,11 +138,12 @@ export async function loadGraph(
       remotes: S.graphRemotes,
       ...(branch ? { branch } : {}),
     });
-    if (S.graph !== G || !current()) return;
-    applyGraph(G, a);
+    const g = same();
+    if (!g) return;
+    S.graph = { ...applyGraph(g, a), loading: false };
   } catch (e) {
-    if (S.graph === G && current()) G.note = t('graphErr', { msg: msg(e) });
+    const g = same();
+    if (g) S.graph = { ...g, note: t('graphErr', { msg: msg(e) }), loading: false };
   }
-  if (current()) G.loading = false;
   render();
 }

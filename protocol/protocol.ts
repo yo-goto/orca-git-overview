@@ -1,32 +1,32 @@
 export interface RepoStatus {
-  name: string;
-  path: string;
-  branch: string;
-  detached: boolean;
-  upstream: string | null;
-  ahead: number;
-  behind: number;
-  staged: number;
-  unstaged: number;
-  untracked: number;
-  conflicts: number;
-  stash: number;
-  lastCommitAt: number | null;
-  lastCommitSubject: string;
-  error?: string;
+  readonly name: string;
+  readonly path: string;
+  readonly branch: string;
+  readonly detached: boolean;
+  readonly upstream: string | null;
+  readonly ahead: number;
+  readonly behind: number;
+  readonly staged: number;
+  readonly unstaged: number;
+  readonly untracked: number;
+  readonly conflicts: number;
+  readonly stash: number;
+  readonly lastCommitAt: number | null;
+  readonly lastCommitSubject: string;
+  readonly error?: string;
 }
 
 export interface AgentTarget {
-  terminalId: string;
-  title: string | null;
-  agent: string | null;
-  state: string;
+  readonly terminalId: string;
+  readonly title: string | null;
+  readonly agent: string | null;
+  readonly state: string;
 }
 
 /** Esito del fetch di un repo: `error` assente = riuscito. */
 export interface FetchResult {
-  name: string;
-  error?: string;
+  readonly name: string;
+  readonly error?: string;
 }
 
 /** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
@@ -35,59 +35,59 @@ export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
 export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
 
 export interface SkippedRepo {
-  name: string;
-  path: string;
-  reason: SkipReason;
-  detail: string;
+  readonly name: string;
+  readonly path: string;
+  readonly reason: SkipReason;
+  readonly detail: string;
 }
 
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
 /** File con stato. */
 export interface FileEntry {
-  path: string;
-  origPath?: string;
+  readonly path: string;
+  readonly origPath?: string;
   /** Lettera di stato git (M, A, D, R, C, T, ?, U). */
-  code: string;
+  readonly code: string;
 }
 
 export interface ChangedFile extends FileEntry {
-  group: FileGroup;
+  readonly group: FileGroup;
 }
 
 export interface Branch {
   /** Nome breve: `develop` oppure `origin/develop`. */
-  name: string;
-  remote: boolean;
-  current: boolean;
-  upstream: string | null;
+  readonly name: string;
+  readonly remote: boolean;
+  readonly current: boolean;
+  readonly upstream: string | null;
   /** Esempio: `[ahead 1, behind 2]`. */
-  track: string;
-  at: number | null;
+  readonly track: string;
+  readonly at: number | null;
 }
 
 export interface Commit {
-  hash: string;
-  author: string;
-  at: number;
-  subject: string;
+  readonly hash: string;
+  readonly author: string;
+  readonly at: number;
+  readonly subject: string;
 }
 
 /** Commit che ha toccato un file; `path` è il nome del file in quel commit (rinomine incluse). */
 export interface FileCommit extends Commit {
-  path: string;
+  readonly path: string;
 }
 
 export interface GraphRef {
-  name: string;
-  kind: 'head' | 'remote' | 'tag';
+  readonly name: string;
+  readonly kind: 'head' | 'remote' | 'tag';
   /** Branch su cui è HEAD. */
-  current?: boolean;
+  readonly current?: boolean;
 }
 
 export interface GraphCommit extends Commit {
-  parents: string[];
-  refs: GraphRef[];
+  readonly parents: readonly string[];
+  readonly refs: readonly GraphRef[];
 }
 
 declare module 'orca' {
@@ -98,18 +98,18 @@ declare module 'orca' {
         source: string;
         workspacePath: string;
         blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
-        repos: RepoStatus[];
-        skipped: SkippedRepo[];
+        repos: readonly RepoStatus[];
+        skipped: readonly SkippedRepo[];
         tookMs: number;
       };
     };
     'repo.files': {
       input: { path: string };
-      output: { files: ChangedFile[]; total: number };
+      output: { files: readonly ChangedFile[]; total: number };
     };
     'repo.tree': {
       input: { path: string };
-      output: { paths: string[]; dirs: string[]; total: number };
+      output: { paths: readonly string[]; dirs: readonly string[]; total: number };
     };
     'file.open': {
       input: { repoPath: string; file: string };
@@ -120,7 +120,7 @@ declare module 'orca' {
       output: { opened: boolean };
     };
     'agents.targets': {
-      output: { agents: AgentTarget[]; chats: number };
+      output: { agents: readonly AgentTarget[]; chats: number };
     };
     'file.sendToAgent': {
       input: { repoPath: string; file: string; terminalId: string };
@@ -157,12 +157,12 @@ declare module 'orca' {
     };
     /** Writes the index (git add / git reset): only on an explicit user action. */
     'file.stage': {
-      input: { path: string; files: string[]; op: 'stage' | 'unstage' };
+      input: { path: string; files: readonly string[]; op: 'stage' | 'unstage' };
       output: { error?: string };
     };
     /** Discards the working-tree changes (git restore) or deletes the untracked files (git clean): only on an explicit user action. */
     'file.discard': {
-      input: { path: string; files: string[]; group: FileGroup };
+      input: { path: string; files: readonly string[]; group: FileGroup };
       output: { error?: string };
     };
     /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */
@@ -180,7 +180,7 @@ declare module 'orca' {
       input: { path: string; file: string };
       output: { error?: string };
     };
-    'repo.branches': { input: { path: string }; output: { branches: Branch[] } };
+    'repo.branches': { input: { path: string }; output: { branches: readonly Branch[] } };
     /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
     'repo.switch': {
       input: { path: string; branch: string; remote: boolean };
@@ -188,15 +188,15 @@ declare module 'orca' {
     };
     'file.log': {
       input: { path: string; file: string };
-      output: { commits: FileCommit[]; truncated: boolean };
+      output: { commits: readonly FileCommit[]; truncated: boolean };
     };
     'repo.graph': {
       input: { path: string; limit: number; remotes: boolean; branch?: string };
-      output: { commits: GraphCommit[]; head: string | null; hasMore: boolean };
+      output: { commits: readonly GraphCommit[]; head: string | null; hasMore: boolean };
     };
     'commit.detail': {
       input: { path: string; hash: string };
-      output: { body: string; files: FileEntry[] };
+      output: { body: string; files: readonly FileEntry[] };
     };
     'commit.diff': {
       input: { path: string; hash: string; file: string; origFile?: string };

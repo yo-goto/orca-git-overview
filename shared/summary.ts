@@ -5,36 +5,42 @@ import type { Translate } from './i18n';
 export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;
 
 export interface Summary {
-  total: number;
+  readonly total: number;
   /** Repo con almeno una modifica locale. */
-  dirty: number;
+  readonly dirty: number;
   /** Repo con commit da scaricare (behind > 0). */
-  behind: number;
+  readonly behind: number;
   /** Repo con commit da pubblicare (ahead > 0). */
-  ahead: number;
+  readonly ahead: number;
   /** Repo con conflitti in corso. */
-  conflicts: number;
+  readonly conflicts: number;
   /** Repo che git non ha saputo leggere. */
-  errors: number;
+  readonly errors: number;
   /** Branch distinti fra i repo leggibili (HEAD staccato conta come uno a parte): >1 = gruppo non allineato. */
-  branches: number;
+  readonly branches: number;
 }
 
+export interface BranchGroup {
+  readonly branch: string;
+  readonly detached: boolean;
+  readonly repos: readonly string[];
+}
+
+const groupKey = (r: RepoStatus): string => (r.detached ? '\0detached' : r.branch);
+
 /** Repo leggibili raggruppati per branch (HEAD staccato in un gruppo a sé), il più numeroso prima. */
-export function branchGroups(repos: RepoStatus[]): { branch: string; detached: boolean; repos: string[] }[] {
-  const groups = new Map<string, { branch: string; detached: boolean; repos: string[] }>();
-  for (const r of repos) {
-    if (r.error) continue;
-    const key = r.detached ? '\0detached' : r.branch;
-    const g = groups.get(key) ?? { branch: r.branch, detached: r.detached, repos: [] };
-    g.repos.push(r.name);
-    groups.set(key, g);
-  }
-  return [...groups.values()].sort((a, b) => b.repos.length - a.repos.length || a.branch.localeCompare(b.branch));
+export function branchGroups(repos: readonly RepoStatus[]): readonly BranchGroup[] {
+  const readable = repos.filter((r) => !r.error);
+  const groups = [...new Set(readable.map(groupKey))].flatMap((key) => {
+    const members = readable.filter((r) => groupKey(r) === key);
+    const [first] = members;
+    return first ? [{ branch: first.branch, detached: first.detached, repos: members.map((r) => r.name) }] : [];
+  });
+  return [...groups].sort((a, b) => b.repos.length - a.repos.length || a.branch.localeCompare(b.branch));
 }
 
 /** Testo multilinea con l'esito del fetch di ogni repo: intestazione + una riga per repo. */
-export function fetchReport(results: FetchResult[], tookMs: number, t: Translate): string {
+export function fetchReport(results: readonly FetchResult[], tookMs: number, t: Translate): string {
   const failed = results.filter((r) => r.error);
   const head = failed.length
     ? t('fetchFailed', { n: failed.length, total: results.length })
@@ -43,39 +49,31 @@ export function fetchReport(results: FetchResult[], tookMs: number, t: Translate
   return [head, ...lines].join('\n');
 }
 
-export function summarize(repos: RepoStatus[]): Summary {
-  const s: Summary = {
+export function summarize(repos: readonly RepoStatus[]): Summary {
+  const readable = repos.filter((r) => !r.error);
+  const count = (pred: (r: RepoStatus) => boolean): number => readable.filter(pred).length;
+  return {
     total: repos.length,
-    dirty: 0,
-    behind: 0,
-    ahead: 0,
-    conflicts: 0,
-    errors: 0,
+    dirty: count((r) => dirtyCount(r) > 0),
+    behind: count((r) => r.behind > 0),
+    ahead: count((r) => r.ahead > 0),
+    conflicts: count((r) => r.conflicts > 0),
+    errors: repos.length - readable.length,
     branches: branchGroups(repos).length,
   };
-  for (const r of repos) {
-    if (r.error) {
-      s.errors++;
-      continue;
-    }
-    if (dirtyCount(r) > 0) s.dirty++;
-    if (r.behind > 0) s.behind++;
-    if (r.ahead > 0) s.ahead++;
-    if (r.conflicts > 0) s.conflicts++;
-  }
-  return s;
 }
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger';
 
 /** Voce della status bar: testo breve (max 64 caratteri per Orca) e tono. */
-export function statusBarState(s: Summary, t: Translate): { text: string; tone: Tone } {
+export function statusBarState(s: Summary, t: Translate): { readonly text: string; readonly tone: Tone } {
   if (s.total === 0) return { text: t('sbNone'), tone: 'neutral' };
-  const parts: string[] = [];
-  if (s.errors) parts.push(t('sbErrors', { n: s.errors }));
-  if (s.conflicts) parts.push(t('sbConflicts', { n: s.conflicts }));
-  if (s.dirty) parts.push(t('sbDirty', { n: s.dirty }));
-  if (s.behind) parts.push(t('sbBehind', { n: s.behind }));
+  const parts = [
+    s.errors ? t('sbErrors', { n: s.errors }) : '',
+    s.conflicts ? t('sbConflicts', { n: s.conflicts }) : '',
+    s.dirty ? t('sbDirty', { n: s.dirty }) : '',
+    s.behind ? t('sbBehind', { n: s.behind }) : '',
+  ].filter(Boolean);
   if (parts.length === 0)
     return {
       text: s.total === 1 ? t('sbClean1') : t('sbClean', { n: s.total }),

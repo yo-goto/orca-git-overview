@@ -1,38 +1,45 @@
 import type { ChangedFile } from '../protocol/protocol';
 
 export interface ExplorerFile {
-  path: string;
-  code: string | null;
+  readonly path: string;
+  readonly code: string | null;
 }
 
-export const RANK: Record<string, number> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
+export const RANK: Readonly<Record<string, number>> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
 
 export const stronger = (a: string | null | undefined, b: string): string =>
   a && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b;
 
-export function explorerFiles(paths: string[], changes: ChangedFile[]): ExplorerFile[] {
-  const codes = new Map<string, string | null>(paths.map((p) => [p, null]));
-  const deleted = new Set<string>();
-  const untracked = new Set<string>();
-  for (const c of changes) {
-    if (c.code === 'D') deleted.add(c.path);
-    else if (codes.has(c.path)) codes.set(c.path, stronger(codes.get(c.path), c.code));
-    if (c.code === '?') untracked.add(c.path);
-  }
-  for (const p of deleted) if (!untracked.has(p)) codes.delete(p);
-  return [...codes].map(([path, code]) => ({ path, code })).sort((a, b) => a.path.localeCompare(b.path));
+const rank = (code: string): number => RANK[code] ?? 0;
+
+/** The strongest code of each key; on a tie the first one wins, as with `stronger`. */
+function strongest(entries: readonly (readonly [string, string])[]): ReadonlyMap<string, string> {
+  return new Map(
+    entries
+      .map((entry, i) => ({ entry, i }))
+      .sort((a, b) => rank(a.entry[1]) - rank(b.entry[1]) || b.i - a.i)
+      .map(({ entry }) => entry),
+  );
 }
 
-export function folderCodes(files: ExplorerFile[]): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const { path, code } of files) {
-    if (!code) continue;
-    for (let i = path.indexOf('/'); i >= 0; i = path.indexOf('/', i + 1)) {
-      const dir = path.slice(0, i);
-      out.set(dir, stronger(out.get(dir), code));
-    }
-  }
-  return out;
+export function explorerFiles(paths: readonly string[], changes: readonly ChangedFile[]): readonly ExplorerFile[] {
+  const codes = strongest(changes.filter((c) => c.code !== 'D').map((c) => [c.path, c.code] as const));
+  const untracked = new Set(changes.filter((c) => c.code === '?').map((c) => c.path));
+  const gone = new Set(changes.filter((c) => c.code === 'D' && !untracked.has(c.path)).map((c) => c.path));
+  return [...new Set(paths)]
+    .filter((path) => !gone.has(path))
+    .map((path) => ({ path, code: codes.get(path) ?? null }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+const ancestors = (path: string): readonly string[] =>
+  path
+    .split('/')
+    .slice(0, -1)
+    .map((_, i, parts) => parts.slice(0, i + 1).join('/'));
+
+export function folderCodes(files: readonly ExplorerFile[]): ReadonlyMap<string, string> {
+  return strongest(files.flatMap(({ path, code }) => (code ? ancestors(path).map((dir) => [dir, code] as const) : [])));
 }
 
 const PLAIN = /^[\w@%+=:,./~-]+$/;

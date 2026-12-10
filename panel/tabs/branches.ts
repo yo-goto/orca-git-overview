@@ -47,7 +47,7 @@ export function viewBranches(repo: RepoStatus): HTMLElement {
   return remoteView(S.branches, (branches) => branchList(repo, branches));
 }
 
-function branchList(repo: RepoStatus, branches: Branch[]): HTMLElement {
+function branchList(repo: RepoStatus, branches: readonly Branch[]): HTMLElement {
   const local = branches.filter((b) => !b.remote);
   const remote = branches.filter((b) => b.remote);
   const tg = S.target;

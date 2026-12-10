@@ -2,17 +2,17 @@ import { only } from './unknown';
 
 /** Workspace come lo elenca `workspace.list` (solo i campi usati per riconoscere quello attivo). */
 export interface WsInfo {
-  id?: string;
-  name: string;
-  path: string;
-  branch: string | null;
+  readonly id?: string;
+  readonly name: string;
+  readonly path: string;
+  readonly branch: string | null;
 }
 
 // oxfmt-ignore
 export type WsPick<T extends WsInfo> =
-  | { kind: 'found'; ws: T }
-  | { kind: 'none' }
-  | { kind: 'ambiguous'; names: string[] };
+  | { readonly kind: 'found'; readonly ws: T }
+  | { readonly kind: 'none' }
+  | { readonly kind: 'ambiguous'; readonly names: readonly string[] };
 
 const inside = (child: string, parent: string): boolean =>
   child === parent || child.startsWith(parent.replace(/[\\/]+$/, '') + '/');
@@ -23,7 +23,7 @@ const inside = (child: string, parent: string): boolean =>
  * workspace attivo (`terminalPaths`) per sceglierne uno; se non basta, si dichiara l'ambiguità
  * invece di prenderne uno a caso.
  */
-export function byWorkspaceId<T extends WsInfo>(list: T[], id: string): T | null {
+export function byWorkspaceId<T extends WsInfo>(list: readonly T[], id: string): T | null {
   const exact = only(list.filter((w) => w.id === id));
   if (exact) return exact;
   const sep = id.indexOf('::');
@@ -33,9 +33,9 @@ export function byWorkspaceId<T extends WsInfo>(list: T[], id: string): T | null
 }
 
 export function pickWorkspace<T extends WsInfo>(
-  list: T[],
-  ctx: { displayName: string; branch: string | null; workspaceId?: string },
-  terminalPaths: string[],
+  list: readonly T[],
+  ctx: { readonly displayName: string; readonly branch: string | null; readonly workspaceId?: string },
+  terminalPaths: readonly string[],
 ): WsPick<T> {
   const byId = ctx.workspaceId ? byWorkspaceId(list, ctx.workspaceId) : null;
   if (byId) return { kind: 'found', ws: byId };

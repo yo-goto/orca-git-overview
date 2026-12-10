@@ -4,34 +4,29 @@ import { isRecord } from './unknown';
 
 export type ListTab = 'changes' | 'explorer' | 'bookmarks';
 export type SortKey = 'path' | 'name' | 'ext' | 'status';
-export type Sorts = Record<ListTab, SortKey>;
+export type Sorts = Readonly<Record<ListTab, SortKey>>;
 
 export const SORT_KEYS: readonly SortKey[] = ['path', 'name', 'ext', 'status'];
-const LIST_TABS: readonly ListTab[] = ['changes', 'explorer', 'bookmarks'];
 
 export const DEFAULT_SORTS: Sorts = { changes: 'path', explorer: 'path', bookmarks: 'path' };
 
 export function parseSorts(v: unknown): Sorts {
   const raw = isRecord(v) && !Array.isArray(v) ? v : {};
-  const out = { ...DEFAULT_SORTS };
-  for (const tab of LIST_TABS) {
-    const key = SORT_KEYS.find((k) => k === raw[tab]);
-    if (key) out[tab] = key;
-  }
-  return out;
+  const pick = (tab: ListTab): SortKey => SORT_KEYS.find((k) => k === raw[tab]) ?? DEFAULT_SORTS[tab];
+  return { changes: pick('changes'), explorer: pick('explorer'), bookmarks: pick('bookmarks') };
 }
 
-const terms = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
+const terms = (query: string): readonly string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
 
 export function matchesQuery(path: string, query: string): boolean {
   const p = path.toLowerCase();
   return terms(query).every((w) => p.includes(w));
 }
 
-export const filterFiles = <T extends { path: string }>(files: T[], query: string): T[] =>
+export const filterFiles = <T extends { readonly path: string }>(files: readonly T[], query: string): readonly T[] =>
   terms(query).length ? files.filter((f) => matchesQuery(f.path, query)) : files;
 
-export const filterDirs = (dirs: string[], query: string): string[] =>
+export const filterDirs = (dirs: readonly string[], query: string): readonly string[] =>
   terms(query).length ? dirs.filter((d) => matchesQuery(d, query)) : dirs;
 
 const baseName = (path: string): string => {
@@ -48,27 +43,27 @@ const extOf = (path: string): string => {
 
 const rankOf = (code: string | null | undefined): number => (code ? (RANK[code] ?? 0) : -1);
 
-type Sortable = { path: string; code?: string | null };
+type Sortable = { readonly path: string; readonly code?: string | null };
 
 const byPath = (a: Sortable, b: Sortable): number => a.path.localeCompare(b.path);
 const byName = (a: Sortable, b: Sortable): number => baseName(a.path).localeCompare(baseName(b.path));
 
-const COMPARE: Record<SortKey, (a: Sortable, b: Sortable) => number> = {
+const COMPARE: Readonly<Record<SortKey, (a: Sortable, b: Sortable) => number>> = {
   path: byPath,
   name: (a, b) => byName(a, b) || byPath(a, b),
   ext: (a, b) => extOf(a.path).localeCompare(extOf(b.path)) || byName(a, b) || byPath(a, b),
   status: (a, b) => rankOf(b.code) - rankOf(a.code) || byPath(a, b),
 };
 
-export const sortFiles = <T extends Sortable>(files: T[], key: SortKey): T[] => [...files].sort(COMPARE[key]);
+export const sortFiles = <T extends Sortable>(files: readonly T[], key: SortKey): readonly T[] =>
+  [...files].sort(COMPARE[key]);
 
-export function refineBookmarks(views: BookmarkView[], query: string, key: SortKey): BookmarkView[] {
+export function refineBookmarks(views: readonly BookmarkView[], query: string, key: SortKey): readonly BookmarkView[] {
   const searching = terms(query).length > 0;
-  const out: BookmarkView[] = [];
-  for (const b of views) {
+  const refined = views.flatMap((b) => {
     const files = sortFiles(filterFiles(b.files, query), key);
-    if (searching && (b.missing || !b.dir ? !matchesQuery(b.path, query) : files.length === 0)) continue;
-    out.push({ ...b, files });
-  }
-  return sortFiles(out, key);
+    if (searching && (b.missing || !b.dir ? !matchesQuery(b.path, query) : files.length === 0)) return [];
+    return [{ ...b, files }];
+  });
+  return sortFiles(refined, key);
 }
