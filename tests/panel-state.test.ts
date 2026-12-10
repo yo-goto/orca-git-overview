@@ -17,6 +17,8 @@ before(async () => {
   panel = await mountPanel(Window, 'graph', {
     'repos.list': () => ({ ...scan, repos }),
     'repo.graph': () => ({ ...graph, commits, hasMore: true }),
+    'file.diff.open': () => ({ opened: false, reason: 'no-workspace' }),
+    'file.open': () => ({ opened: false }),
   });
 });
 beforeEach(() => {
@@ -79,4 +81,49 @@ test('panel: a selected repo that disappears is deselected', async () => {
   assert.equal($('.item.repo.cur'), null);
   assert.equal($('.tabs'), null);
   assert.deepEqual(names(), ['repos.list']);
+});
+
+const button = (label: string, root: ParentNode = panel.document): Element | null =>
+  root.querySelector(`button[aria-label="${label}"]`);
+const item = (name: string): Element | null =>
+  [...panel.document.querySelectorAll('.item')].find(
+    (i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name,
+  ) ?? null;
+const text = () => $('#app')!.textContent ?? '';
+const HISTORY = 'File history: commits that touched this file (follows renames)';
+
+test('panel: a diff or file that does not open says why', async () => {
+  await refresh();
+  await panel.pick('api');
+  await tab('Changes');
+  await panel.click(item('session.ts'));
+  assert.match(text(), /No Orca workspace registered for \/Users\/dev\/work\/api/);
+  await panel.click($('.note.warn[data-tip], .note.warn[title]'));
+  assert.doesNotMatch(text(), /No Orca workspace registered/);
+  await panel.click(button('Open file', item('session.ts')!));
+  assert.match(text(), /No Orca workspace registered for \/Users\/dev\/work\/api/);
+});
+
+test('panel: the history button opens and closes the file history', async () => {
+  await panel.click(button(HISTORY, item('session.ts')!));
+  assert.match(text(), /History of src\/auth\/session\.ts/);
+  assert.match(text(), /No commits for this file\./);
+  await panel.click(button(HISTORY, item('session.ts')!));
+  assert.doesNotMatch(text(), /History of/);
+});
+
+test('panel: a repo without changes says so', async () => {
+  await panel.pick('docs');
+  assert.match(text(), /No changes\./);
+});
+
+test('panel: picking a branch asks to switch, picking the current one cancels', async () => {
+  await panel.pick('api');
+  await tab('Branches');
+  await panel.click(item('main'));
+  assert.match(text(), /Switch to main\?/);
+  assert.ok(item('main')?.classList.contains('cur'));
+  await panel.click(item('feat/auth-refresh'));
+  assert.doesNotMatch(text(), /Switch to main\?/);
+  assert.ok(!item('main')?.classList.contains('cur'));
 });
