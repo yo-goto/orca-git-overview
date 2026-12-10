@@ -13,12 +13,16 @@ const { values } = parseArgs({
     styles: { type: 'boolean', default: false },
     width: { type: 'string', default: '380' },
     height: { type: 'string', default: '900' },
+    only: { type: 'string' },
   },
 });
 
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const page = pathToFileURL(fileURLToPath(new URL('./out/frame.html', import.meta.url))).href;
 const { width, height } = values;
+const names = values.only ? values.only.split(',') : Object.keys(SCENARIOS);
+const unknown = names.filter((n) => !(n in SCENARIOS));
+if (unknown.length) throw new Error(`unknown scenario: ${unknown.join(', ')}`);
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), 'panel-preview-'));
@@ -51,7 +55,7 @@ const capture = async (name, theme) => {
 };
 
 try {
-  for (const name of Object.keys(SCENARIOS)) for (const theme of ['dark', 'light']) await capture(name, theme);
+  for (const name of names) for (const theme of ['dark', 'light']) await capture(name, theme);
   console.log(`wrote ${values.styles ? 'styles' : 'screenshots'} to ${out}`);
 } finally {
   rmSync(profile, { recursive: true, force: true });
