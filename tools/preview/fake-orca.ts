@@ -2,14 +2,14 @@ import { SCENARIOS, type Scenario } from './fixtures';
 import { fakeOrca } from './host';
 
 const DARK: Record<string, string> = {
-  background: '#1f1f1f',
-  foreground: '#cccccc',
+  background: '#181818',
+  foreground: '#f0f0f0',
   card: '#181818',
   'card-foreground': '#cccccc',
-  popover: '#202020',
-  'popover-foreground': '#cccccc',
-  primary: '#0078d4',
-  'primary-foreground': '#ffffff',
+  popover: '#171717',
+  'popover-foreground': '#f0f0f0',
+  primary: '#e5e5e5',
+  'primary-foreground': '#171717',
   secondary: '#1f1f1f',
   'secondary-foreground': '#cccccc',
   muted: '#313131',
@@ -20,18 +20,18 @@ const DARK: Record<string, string> = {
   'destructive-foreground': '#ffffff',
   border: '#2b2b2b',
   input: '#3c3c3c',
-  ring: '#0078d4',
+  ring: '#737373',
 };
 
 const LIGHT: Record<string, string> = {
-  background: '#ffffff',
-  foreground: '#3b3b3b',
+  background: '#f0f0f0',
+  foreground: '#0a0a0a',
   card: '#f8f8f8',
   'card-foreground': '#3b3b3b',
-  popover: '#f8f8f8',
-  'popover-foreground': '#3b3b3b',
-  primary: '#005fb8',
-  'primary-foreground': '#ffffff',
+  popover: '#ffffff',
+  'popover-foreground': '#0a0a0a',
+  primary: '#171717',
+  'primary-foreground': '#fafafa',
   secondary: '#e5e5e5',
   'secondary-foreground': '#3b3b3b',
   muted: '#ffffff',
@@ -42,7 +42,7 @@ const LIGHT: Record<string, string> = {
   'destructive-foreground': '#ffffff',
   border: '#e5e5e5',
   input: '#cecece',
-  ring: '#005fb8',
+  ring: '#a1a1a1',
 };
 
 const params = new URLSearchParams(location.search);
@@ -52,7 +52,7 @@ const dark = params.get('theme') !== 'light';
 const root = document.documentElement;
 root.classList.add(dark ? 'dark' : 'light');
 for (const [k, v] of Object.entries(dark ? DARK : LIGHT)) root.style.setProperty(`--orca-${k}`, v);
-root.style.setProperty('--orca-radius', '6px');
+root.style.setProperty('--orca-radius', '0.625rem');
 root.style.setProperty('--orca-font-sans', 'system-ui, sans-serif');
 root.style.setProperty('--orca-font-mono', 'ui-monospace, Menlo, monospace');
 

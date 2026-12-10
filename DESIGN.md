@@ -13,6 +13,8 @@ Git Overview のパネル（`panel/`）と diff エディタ（`editor/`）の�
 - 情報を詰める。余白や文字の大きさは `panel/style.ts` の `--text-*`・`--radius*` から選び、新しい値を足さない
 - 色は状態の意味で選ぶ。成功 `--c-ok`、注意 `--c-warn`、情報 `--c-info`、危険 `--c-danger`、衝突 `--c-conflict`。light 用の値は `:root[data-theme='light']` で上書きする
 - 面と線は Orca の `--orca-background`・`--orca-foreground` から `color-mix` で作る（`--surface`、`--line`、`--hover`、`--sel`、`--dim`）。テーマに合わせて自動で変わる
+- アクセント（`--accent`）は Orca の `--orca-primary` に任せる。既定のテーマでは白黒で、Orca 自身の UI と同じ見え方になる。独自の青などに固定しない
+- 角丸は `--radius`（6px）を使い、Orca の `--orca-radius`（既定 10px）は使わない。詰めた行や小さいボタンには丸すぎるため
 - データを読む画面は、読み込み中・失敗・空を区別して見せる。状態は `shared/remote.ts` の `Remote<T>` で持ち、`remoteView` で描く
   - 再読み込みの間は前の内容を出し続ける（ちらつかせない）
   - 最初の読み込みの失敗はタブの中に、再読み込みの失敗はヘッダーに出す
@@ -42,4 +44,4 @@ Git Overview のパネル（`panel/`）と diff エディタ（`editor/`）の�
 
 - 見た目は `nu scripts/preview.nu <worktree名> --shots <dir>` で dark / light を撮って見る
 - 見た目を変えない変更は、前後の `--styles` が一致することを確かめる
-- Orca のテーマ変数を使う変更は、プレビューに加えて実物の Orca でも見る（プレビューの値は `tools/preview/fake-orca.ts` の仮のもの）
+- Orca のテーマ変数を使う変更は、プレビューに加えて実物の Orca でも見る（`tools/preview/fake-orca.ts` の値は、パネルが使う変数だけ Orca の既定のテーマに合わせてある）
