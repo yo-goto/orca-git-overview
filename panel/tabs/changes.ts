@@ -1,5 +1,9 @@
 import {
   changeSections,
+  discardable,
+  discardDirPrompt,
+  discardPrompt,
+  discardRequests,
   historyShown,
   hasHistory,
   opensFile,
@@ -12,7 +16,7 @@ import { bulkTip, openNote, openFailureKey } from '../../shared/present';
 import { type ChangedFile, type RepoStatus } from '../../src/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';
-import { type Child, h, rowBtn, muted } from '../dom';
+import { type Child, btn, h, rowBtn, muted } from '../dom';
 import { section } from '../section';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { previewDiff, openFile, noteError } from '../actions';
@@ -49,6 +53,70 @@ async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> 
   await refresh();
 }
 
+function askDiscard(f: ChangedFile): void {
+  S.discard = sameFile(S.discard, f) ? null : { path: f.path, group: f.group };
+  S.discardDir = null;
+  render();
+}
+
+function askDiscardDir(key: string, sectionKey: string): void {
+  S.discardDir = S.discardDir === key ? null : key;
+  S.discard = null;
+  if (S.discardDir) S.closed.delete(sectionKey);
+  render();
+}
+
+async function discardFiles(repo: RepoStatus, files: ChangedFile[]): Promise<void> {
+  S.discard = null;
+  S.discardDir = null;
+  for (const { group, files: list } of discardRequests(files)) {
+    const r = await call(t('lblDiscard'), 'file.discard', { path: repo.path, files: list, group });
+    if (r?.error) noteError('lblDiscard', r.error);
+    if (!r || r.error) break;
+  }
+  await refresh();
+}
+
+const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void): HTMLElement =>
+  h(
+    'div',
+    { class: 'confirm stack-confirm' },
+    h('div', { class: 'confirm-text' }, ...text),
+    h('div', { class: 'row end' }, btn(t('lblDiscard'), onDiscard, 'danger'), btn(t('cancel'), onCancel)),
+  );
+
+function viewDiscard(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
+  if (!sameFile(S.discard, f)) return null;
+  return confirmRow(
+    [t(discardPrompt(f), { file: f.path })],
+    () => void discardFiles(repo, [f]),
+    () => askDiscard(f),
+  );
+}
+
+/** Discard for a folder (`dir`) or a whole section (`dir` null); `open` is the `S.closed` key of what holds the confirm. */
+function bulkDiscardBtn(key: string, open: string, files: ChangedFile[], dir: string | null): Child {
+  if (!files.some(discardable)) return false;
+  const tip = dir === null ? 'tipDiscardAll' : 'tipDiscardFolder';
+  return rowBtn('undo', t(tip), () => askDiscardDir(key, open), 'sum-btn', S.discardDir === key);
+}
+
+function viewDiscardDir(
+  repo: RepoStatus,
+  key: string,
+  open: string,
+  files: ChangedFile[],
+  dir: string | null,
+): HTMLElement | null {
+  const list = files.filter(discardable);
+  if (S.discardDir !== key || list.length === 0) return null;
+  return confirmRow(
+    discardDirPrompt(list, dir).map(({ key: k, vars }) => h('span', { class: 'confirm-line' }, t(k, vars))),
+    () => void discardFiles(repo, list),
+    () => askDiscardDir(key, open),
+  );
+}
+
 function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
   const list = stageable(files);
   if (list.length === 0) return false;
@@ -70,6 +138,7 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
       ? rowBtn('diff', t('tipShowDiff'), () => showDiff(repo, f), 'act-btn')
       : rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
     hasHistory(f) && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
+    discardable(f) && rowBtn('undo', t('tipDiscard'), () => askDiscard(f), 'act-btn', sameFile(S.discard, f)),
     f.group !== 'conflict' &&
       (f.group === 'staged'
         ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
@@ -95,23 +164,31 @@ function changesList(repo: RepoStatus, files: ChangedFile[], total: number): Nod
   const sections = changeSections(filterFiles(files, S.query.changes), S.changesLayout, S.sort.changes);
   if (sections.length === 0) nodes.push(noMatch('changes'));
   for (const { key, title, items } of sections) {
-    nodes.push(
-      section(
-        'g:' + key,
-        t(title),
-        fileList(
-          items,
-          `${repo.path}:${key}`,
-          isSelFile,
-          (f) => clickChanged(repo, f),
-          (f) => fileActions(repo, f),
-          (f) => viewHistory(repo, f),
-          (files) => [bulkStageBtn(repo, files, 'folder')],
-        ),
-        true,
-        items.length,
-        [bulkStageBtn(repo, items, 'all')],
+    const scope = `${repo.path}:${key}`;
+    const dirKey = (dir: string): string => `${scope}:${dir}`;
+    const body = document.createDocumentFragment();
+    const all = viewDiscardDir(repo, dirKey(''), 'g:' + key, items, null);
+    if (all) body.append(all);
+    body.append(
+      fileList(
+        items,
+        scope,
+        isSelFile,
+        (f) => clickChanged(repo, f),
+        (f) => fileActions(repo, f),
+        (f) => viewDiscard(repo, f) ?? viewHistory(repo, f),
+        (files, dir) => [
+          bulkDiscardBtn(dirKey(dir), `t:${scope}:${dir}`, files, dir),
+          bulkStageBtn(repo, files, 'folder'),
+        ],
+        (files, dir) => viewDiscardDir(repo, dirKey(dir), `t:${scope}:${dir}`, files, dir),
       ),
+    );
+    nodes.push(
+      section('g:' + key, t(title), body, true, items.length, [
+        bulkDiscardBtn(dirKey(''), 'g:' + key, items, null),
+        bulkStageBtn(repo, items, 'all'),
+      ]),
     );
   }
   if (total > files.length) nodes.push(muted(t('filesCapped', { n: files.length, total })));

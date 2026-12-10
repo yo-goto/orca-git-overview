@@ -13,6 +13,7 @@ export interface DirLook {
   title: Child;
   count?: number;
   extra?: Child[];
+  head?: Node | null;
 }
 
 const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
@@ -32,12 +33,12 @@ export function treeNodes<T extends { path: string }>(
   const out: Node[] = [];
   for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
-    const { open, title, count, extra } = look(cur, name, path);
+    const { open, title, count, extra, head } = look(cur, name, path);
     out.push(
       dirSection(
         `t:${scope}:${path}`,
         title,
-        () => h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, look, path)),
+        () => h('div', { class: 'tree' }, head, ...treeNodes(cur, scope, row, look, path)),
         open,
         count,
         extra,
@@ -81,17 +82,25 @@ export function fileList<T extends FileEntry>(
   onSelect: (f: T) => void,
   actions?: (f: T) => Child[],
   below?: (f: T) => Node | null,
-  dirActions?: (files: T[]) => Child[],
+  dirActions?: (files: T[], path: string) => Child[],
+  dirBelow?: (files: T[], path: string) => Node | null,
 ): HTMLElement {
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
     const b = below?.(f);
     return b ? [r, b] : [r];
   };
-  const look = (n: TreeNode<T>, name: string): DirLook => {
+  const look = (n: TreeNode<T>, name: string, path: string): DirLook => {
     const all = allFiles(n);
-    const extra = dirActions?.(all);
-    return { open: true, title: dirTitle(name, name), count: all.length, ...(extra ? { extra } : {}) };
+    const extra = dirActions?.(all, path);
+    const head = dirBelow?.(all, path);
+    return {
+      open: true,
+      title: dirTitle(name, name),
+      count: all.length,
+      ...(extra ? { extra } : {}),
+      ...(head ? { head } : {}),
+    };
   };
   return h(
     'div',

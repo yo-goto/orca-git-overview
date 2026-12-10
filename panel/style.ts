@@ -35,6 +35,8 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .btn { font:inherit; font-size:var(--text-sm); padding:3px 9px; border-radius:var(--radius); cursor:pointer; color:inherit; background:transparent; border:1px solid var(--line) }
 .ico-btn { display:inline-flex; align-items:center; justify-content:center; padding:4px 6px } .ico-btn svg { display:block }
 .btn:hover { background:var(--hover) } .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
+.confirm-line { display:block } .stack-confirm { display:flex; flex-direction:column; gap:6px }
+.btn.danger { color:var(--c-danger); border-color:color-mix(in srgb, var(--c-danger) 50%, transparent) }
 .btn:disabled { opacity:.5; cursor:default }
 .commit-box { gap:6px }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
