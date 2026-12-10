@@ -1,0 +1,49 @@
+import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
+import { buildTree, type TreeNode } from '../../shared/filetree';
+import { filterDirs, filterFiles, sortFiles } from '../../shared/listquery';
+import { type RepoStatus } from '../../src/protocol';
+import { changedFiles, S, type FileTree } from '../state';
+import { h } from '../dom';
+import { codedDirTitle } from '../file-icons';
+import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
+import { bookmarkBtn, explorerRow } from '../explorer-row';
+import { addEntryBtn, entryMenu } from '../entry-menu';
+import { listTools, noMatch, searchScope } from '../list-tools';
+
+export function viewExplorer(repo: RepoStatus): HTMLElement {
+  return remoteView(S.tree, (tree) => explorerList(repo, tree));
+}
+
+function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
+  const files = explorerFiles(tree.paths, changedFiles());
+  const codes = folderCodes(files);
+  const query = S.query.explorer;
+  const shown = sortFiles(filterFiles(files, query), S.sort.explorer);
+  const dirs = filterDirs(tree.dirs, query);
+  const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
+    return {
+      open: !!query.trim(),
+      title: codedDirTitle(name, codes.get(path.slice(0, -1))),
+      extra: [addEntryBtn(repo, path), bookmarkBtn(repo, path, 'sum-btn')],
+      menu: entryMenu(repo, path),
+    };
+  };
+  return h(
+    'div',
+    { class: 'stack' },
+    listTools('explorer'),
+    shown.length || dirs.length || !query.trim()
+      ? h(
+          'div',
+          { class: 'list', oncontextmenu: entryMenu(repo, '') },
+          ...treeNodes(
+            buildTree(shown, dirs),
+            searchScope('explorer', `${repo.path}:explorer`),
+            (f) => [explorerRow(repo, f)],
+            look,
+          ),
+        )
+      : noMatch('explorer'),
+    treeCapped(tree),
+  );
+}

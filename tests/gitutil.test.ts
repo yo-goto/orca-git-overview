@@ -18,11 +18,11 @@ test('unquoteC decodifica escape, virgolette e ottali UTF-8', () => {
 
 test('parseFiles e parseNameStatus decodificano i percorsi quotati', () => {
   const st = '? "a\\"b.txt"\n';
-  assert.equal(parseFiles(st)[0].path, 'a"b.txt');
+  assert.equal(parseFiles(st)[0]!.path, 'a"b.txt');
   const ns = 'R100\t"old\\tname"\t"new\\tname"\n';
   const [f] = parseNameStatus(ns);
-  assert.equal(f.path, 'new\tname');
-  assert.equal(f.origPath, 'old\tname');
+  assert.equal(f!.path, 'new\tname');
+  assert.equal(f!.origPath, 'old\tname');
 });
 
 test('createLimiter: mai oltre il massimo, ordine FIFO, slot liberato se il lavoro fallisce', async () => {

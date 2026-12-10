@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeSections, hasHistory, opensFile, stageRequest, stageable } from '../shared/changes';
+import {
+  changeSections,
+  discardDirPrompt,
+  discardPrompt,
+  discardRequests,
+  discardable,
+  hasHistory,
+  opensFile,
+  stageRequest,
+  stageable,
+} from '../shared/changes';
 import type { ChangedFile, FileGroup } from '../src/protocol';
 
 const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({
@@ -36,6 +46,18 @@ test('changeSections: split keeps untracked files apart', () => {
   ]);
 });
 
+test('changeSections: sorts every section by the chosen key', () => {
+  const list = [file('z.md', 'unstaged'), file('a.ts', 'unstaged', 'D'), file('m.ts', 'untracked', '?')];
+  assert.deepEqual(
+    changeSections(list, 'split', 'status').map((s) => s.items.map((f) => f.path)),
+    [['a.ts', 'z.md'], ['m.ts']],
+  );
+  assert.deepEqual(
+    changeSections(list, 'vscode', 'ext').map((s) => s.items.map((f) => f.path)),
+    [['z.md', 'a.ts', 'm.ts']],
+  );
+});
+
 test('changeSections: empty sections are left out', () => {
   assert.deepEqual(changeSections([], 'split'), []);
 });
@@ -66,4 +88,41 @@ test('opensFile: a click opens the file only when set to, and never a deleted on
 test('hasHistory: untracked files have none', () => {
   assert.equal(hasHistory(file('a', 'untracked', '?')), false);
   assert.equal(hasHistory(file('a', 'staged')), true);
+});
+
+test('discardable: only unstaged and untracked files, and untracked ones warn about deletion', () => {
+  assert.deepEqual(
+    (['staged', 'unstaged', 'untracked', 'conflict'] as FileGroup[]).map((g) => discardable(file('a', g))),
+    [false, true, true, false],
+  );
+  assert.equal(discardPrompt(file('a', 'unstaged')), 'confirmDiscard');
+  assert.equal(discardPrompt(file('a', 'untracked', '?')), 'confirmDelete');
+});
+
+test('discardRequests: changed files first, then untracked ones, never staged or conflicted', () => {
+  const list = [
+    file('d/new.ts', 'untracked', '?'),
+    file('d/a.ts', 'unstaged'),
+    file('d/a.ts', 'staged'),
+    file('d/c.ts', 'conflict', 'U'),
+    file('d/b.ts', 'unstaged', 'D'),
+  ];
+  assert.deepEqual(discardRequests(list), [
+    { group: 'unstaged', files: ['d/a.ts', 'd/b.ts'] },
+    { group: 'untracked', files: ['d/new.ts'] },
+  ]);
+  assert.deepEqual(discardRequests([file('d/a.ts', 'staged')]), []);
+});
+
+test('discardDirPrompt: counts the files and warns only when untracked ones would be deleted', () => {
+  assert.deepEqual(discardDirPrompt([file('d/a', 'unstaged'), file('d/b', 'staged')], 'd/'), [
+    { key: 'confirmDiscardDir', vars: { n: 1, dir: 'd/' } },
+  ]);
+  assert.deepEqual(discardDirPrompt([file('d/a', 'unstaged'), file('d/n', 'untracked', '?')], 'd/'), [
+    { key: 'confirmDiscardDir', vars: { n: 2, dir: 'd/' } },
+    { key: 'confirmDeleteDir', vars: { n: 1 } },
+  ]);
+  assert.deepEqual(discardDirPrompt([file('a', 'unstaged'), file('b', 'unstaged')], null), [
+    { key: 'confirmDiscardAll', vars: { n: 2 } },
+  ]);
 });

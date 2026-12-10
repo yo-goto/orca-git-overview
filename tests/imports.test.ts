@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { dirname, extname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -28,7 +28,22 @@ test('every relative import resolves the way Orca loads plugin files', () => {
   const broken: string[] = [];
   for (const file of sources) {
     for (const [, spec] of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) {
-      if (!candidates(join(dirname(file), spec)).some((c) => existsSync(c))) broken.push(`${file}: ${spec}`);
+      if (!candidates(join(dirname(file), spec!)).some((c) => existsSync(c))) broken.push(`${file}: ${spec}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+test('shared does not depend on the worker, the panel or the editor', () => {
+  const broken: string[] = [];
+  for (const file of sources.filter((f) => relative(ROOT, f).startsWith('shared'))) {
+    for (const [statement, spec] of readFileSync(file, 'utf8').matchAll(
+      /(?:^(?:import|export)\b[^;']*?from|\bimport\s*\(|^import)\s*'([^']+)'/gm,
+    )) {
+      const target = relative(ROOT, join(dirname(file), spec!)).split(sep)[0]!;
+      if (!['src', 'panel', 'editor'].includes(target)) continue;
+      if (spec === '../src/protocol' && statement.startsWith('import type ')) continue;
+      broken.push(`${relative(ROOT, file)}: ${spec}`);
     }
   }
   assert.deepEqual(broken, []);

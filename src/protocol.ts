@@ -109,7 +109,7 @@ declare module 'orca' {
     };
     'repo.tree': {
       input: { path: string };
-      output: { paths: string[]; total: number };
+      output: { paths: string[]; dirs: string[]; total: number };
     };
     'file.open': {
       input: { repoPath: string; file: string };
@@ -160,9 +160,24 @@ declare module 'orca' {
       input: { path: string; files: string[]; op: 'stage' | 'unstage' };
       output: { error?: string };
     };
+    /** Discards the working-tree changes (git restore) or deletes the untracked files (git clean): only on an explicit user action. */
+    'file.discard': {
+      input: { path: string; files: string[]; group: FileGroup };
+      output: { error?: string };
+    };
     /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */
     'repo.commit': {
       input: { path: string; message: string };
+      output: { error?: string };
+    };
+    /** Creates an empty file or a folder (and the folders in between): only on an explicit user action. */
+    'file.create': {
+      input: { path: string; file: string; kind: 'file' | 'dir' };
+      output: { error?: string };
+    };
+    /** Moves a file or a folder to the system Trash, never deleting it for good: only on an explicit user action. */
+    'file.trash': {
+      input: { path: string; file: string };
       output: { error?: string };
     };
     'repo.branches': { input: { path: string }; output: { branches: Branch[] } };

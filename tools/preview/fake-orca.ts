@@ -1,0 +1,69 @@
+import { SCENARIOS, type Scenario } from './fixtures';
+import { fakeOrca } from './host';
+
+const DARK: Record<string, string> = {
+  background: '#181818',
+  foreground: '#f0f0f0',
+  card: '#181818',
+  'card-foreground': '#cccccc',
+  popover: '#171717',
+  'popover-foreground': '#f0f0f0',
+  primary: '#e5e5e5',
+  'primary-foreground': '#171717',
+  secondary: '#1f1f1f',
+  'secondary-foreground': '#cccccc',
+  muted: '#313131',
+  'muted-foreground': '#9d9d9d',
+  accent: '#2a2d2e',
+  'accent-foreground': '#cccccc',
+  destructive: '#f85149',
+  'destructive-foreground': '#ffffff',
+  border: '#2b2b2b',
+  input: '#3c3c3c',
+  ring: '#737373',
+};
+
+const LIGHT: Record<string, string> = {
+  background: '#f0f0f0',
+  foreground: '#0a0a0a',
+  card: '#f8f8f8',
+  'card-foreground': '#3b3b3b',
+  popover: '#ffffff',
+  'popover-foreground': '#0a0a0a',
+  primary: '#171717',
+  'primary-foreground': '#fafafa',
+  secondary: '#e5e5e5',
+  'secondary-foreground': '#3b3b3b',
+  muted: '#ffffff',
+  'muted-foreground': '#3b3b3b',
+  accent: '#f2f2f2',
+  'accent-foreground': '#3b3b3b',
+  destructive: '#cf222e',
+  'destructive-foreground': '#ffffff',
+  border: '#e5e5e5',
+  input: '#cecece',
+  ring: '#a1a1a1',
+};
+
+const params = new URLSearchParams(location.search);
+const scenario: Scenario = (SCENARIOS as Record<string, Scenario>)[params.get('s') ?? 'changes'] ?? SCENARIOS.changes;
+const dark = params.get('theme') !== 'light';
+
+const root = document.documentElement;
+root.classList.add(dark ? 'dark' : 'light');
+for (const [k, v] of Object.entries(dark ? DARK : LIGHT)) root.style.setProperty(`--orca-${k}`, v);
+root.style.setProperty('--orca-radius', '0.625rem');
+root.style.setProperty('--orca-font-sans', 'system-ui, sans-serif');
+root.style.setProperty('--orca-font-mono', 'ui-monospace, Menlo, monospace');
+
+Object.assign(globalThis, { orca: fakeOrca(scenario).orca });
+
+const target = scenario.click;
+if (target) {
+  const press = (): void => {
+    const el = document.querySelector<HTMLElement>(target);
+    if (el) el.click();
+    else setTimeout(press, 50);
+  };
+  setTimeout(press, 0);
+}

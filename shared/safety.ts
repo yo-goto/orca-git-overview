@@ -56,8 +56,8 @@ export function parseConfigZ(out: string): ConfigEntry[] {
   const tok = out.split('\0');
   const res: ConfigEntry[] = [];
   for (let i = 0; i + 1 < tok.length; i += 2) {
-    const scope = tok[i];
-    const kv = tok[i + 1];
+    const scope = tok[i] ?? '';
+    const kv = tok[i + 1] ?? '';
     const nl = kv.indexOf('\n');
     res.push(nl < 0 ? { scope, key: kv, value: null } : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) });
   }
@@ -126,5 +126,5 @@ export function parseWorktreesZ(out: string): WorktreeEntry[] {
 
 export function parseGitFile(content: string): string | null {
   const m = /^gitdir: *(.+?)\s*$/m.exec(content);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }

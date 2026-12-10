@@ -1,6 +1,6 @@
 // Editor di sola lettura per i file `.gitdiff` generati dal worker: diff affiancato.
 // Il file contiene JSON { title, file, diff } con `diff` in formato unified (contesto completo).
-import { DIFF_CSS, type DiffPayload } from '../shared/diff';
+import { DIFF_CSS, parsePayload, type DiffPayload } from '../shared/diff';
 import { makeT } from '../shared/i18n';
 import { renderWithPierre } from '../shared/pierre';
 
@@ -14,13 +14,8 @@ declare const orca: {
   };
 };
 
-function parse(text: string): DiffPayload {
-  try {
-    return JSON.parse(text) as DiffPayload;
-  } catch {
-    return { title: makeT('en')('diffInvalid'), file: '', diff: '' };
-  }
-}
+const parse = (text: string): DiffPayload =>
+  parsePayload(text) ?? { title: makeT('en')('diffInvalid'), file: '', diff: '' };
 
 const style = document.createElement('style');
 style.textContent = DIFF_CSS;
@@ -28,6 +23,7 @@ document.head.append(style);
 const root = document.createElement('div');
 document.body.append(root);
 
-const doc = await orca.document!.session<string>({ merge: (_base, outside) => outside });
+if (!orca.document) throw new Error('document API unavailable');
+const doc = await orca.document.session<string>({ merge: (_base, outside) => outside });
 renderWithPierre(root, parse(doc.value));
 doc.onReplace((v) => renderWithPierre(root, parse(v)));

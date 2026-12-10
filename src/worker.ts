@@ -6,7 +6,9 @@ import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/diff';
 import { agentRef } from '../shared/explorer';
+import { emptyDirs } from '../shared/filetree';
 import { createLimiter, unquoteC } from '../shared/gitutil';
+import { newEntryPath } from '../shared/newentry';
 import {
   appendTrustedDir,
   type AutoTrust,
@@ -20,6 +22,7 @@ import {
   parseWorktreesZ,
   riskyConfigKeys,
 } from '../shared/safety';
+import { errorField, errorMessage, errorText, isRecord } from '../shared/unknown';
 import { makeT, resolveLang, type Translate } from '../shared/i18n';
 import { statusBarState, summarize } from '../shared/summary';
 import { pickWorkspace, type WsPick } from '../shared/workspace';
@@ -39,6 +42,12 @@ import type {
 } from './protocol';
 
 const run = promisify(execFile);
+
+export const system = {
+  trash: async (path: string): Promise<void> => {
+    await run('/usr/bin/trash', [path], { timeout: 60_000 });
+  },
+};
 const STATUS_BAR_POLL_MS = 120_000;
 
 const GIT_ENV = {
@@ -92,8 +101,7 @@ async function git(
     return stdout;
   } catch (e) {
     // ENOENT anche se manca la cartella (cwd): solo `path === 'git'` indica l'eseguibile assente.
-    const err = e as { code?: unknown; path?: unknown };
-    if (err.code === 'ENOENT' && err.path === 'git') throw new Error('git not found in PATH');
+    if (errorField(e, 'code') === 'ENOENT' && errorField(e, 'path') === 'git') throw new Error('git not found in PATH');
     throw e;
   }
 }
@@ -119,12 +127,19 @@ export function assertRel(file: string): string {
   return file;
 }
 
-export function stageArgs(op: 'stage' | 'unstage', files: string[]): string[] {
+export function stageArgs(op: string, files: string[]): string[] {
   if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');
   const list = files.map(assertRel);
   const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : null;
   if (!cmd) throw new Error('invalid operation');
   return ['--literal-pathspecs', ...cmd, '--', ...list];
+}
+
+export function discardArgs(group: string, files: string[]): string[] {
+  const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
+  if (!cmd) throw new Error('invalid operation');
+  if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');
+  return ['--literal-pathspecs', ...cmd, '--', ...files.map(assertRel)];
 }
 
 export function clampLimit(limit: unknown, max = 5000): number {
@@ -201,7 +216,7 @@ export async function repoStatus({ name, path }: Candidate): Promise<RepoStatus>
       stash: 0,
       lastCommitAt: null,
       lastCommitSubject: '',
-      error: gitErrorLine(String((e as Error).message)),
+      error: gitErrorLine(errorMessage(e)),
     };
   }
 }
@@ -256,12 +271,14 @@ async function terminalPaths(terminals: { id: string }[]): Promise<string[]> {
     const { stdout } = await run(bin, ['terminal', 'list', '--json'], {
       timeout: 10_000,
     });
-    const all = (JSON.parse(stdout).result?.terminals ?? []) as {
-      handle?: string;
-      worktreePath?: string;
-    }[];
+    const parsed: unknown = JSON.parse(stdout);
+    const result = isRecord(parsed) ? parsed.result : undefined;
+    const all: unknown[] = isRecord(result) && Array.isArray(result.terminals) ? result.terminals : [];
     const ids = new Set(terminals.map((t) => t.id));
-    return all.filter((t) => t.handle && ids.has(t.handle) && t.worktreePath).map((t) => t.worktreePath as string);
+    return all.flatMap((t) => {
+      if (!isRecord(t) || typeof t.handle !== 'string' || !ids.has(t.handle)) return [];
+      return typeof t.worktreePath === 'string' && t.worktreePath ? [t.worktreePath] : [];
+    });
   } catch {
     return [];
   }
@@ -310,7 +327,10 @@ async function gitDirs(repo: string): Promise<string[] | null> {
   return dirs;
 }
 
-export type Vet = { ok: true } | { ok: false; reason: SkipReason; detail: string };
+// oxfmt-ignore
+export type Vet =
+  | { ok: true }
+  | { ok: false; reason: SkipReason; detail: string };
 
 export async function vetRepo(path: string, trusted: string[], auto: AutoTrust | null = null): Promise<Vet> {
   const skip = (reason: SkipReason, detail = ''): Vet => ({ ok: false, reason, detail });
@@ -324,7 +344,7 @@ export async function vetRepo(path: string, trusted: string[], auto: AutoTrust |
   try {
     cfg = await git(path, ['config', '--list', '--show-scope', '-z']);
   } catch (e) {
-    return skip('config-error', gitErrorLine(String((e as Error).message)));
+    return skip('config-error', gitErrorLine(errorMessage(e)));
   }
   const keys = riskyConfigKeys(parseConfigZ(cfg));
   return keys.length > 0 ? skip('risky-config', keys.join(', ')) : { ok: true };
@@ -335,13 +355,13 @@ async function vetAll(
   trusted: string[],
   auto: AutoTrust | null,
 ): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> {
-  const res = await Promise.all(cands.map((c) => vetRepo(c.path, trusted, auto)));
+  const res = await Promise.all(cands.map(async (c) => ({ c, v: await vetRepo(c.path, trusted, auto) })));
   const repos: Candidate[] = [];
   const skipped: SkippedRepo[] = [];
-  res.forEach((v, i) => {
-    if (v.ok) repos.push(cands[i]);
-    else skipped.push({ ...cands[i], reason: v.reason, detail: v.detail });
-  });
+  for (const { c, v } of res) {
+    if (v.ok) repos.push(c);
+    else skipped.push({ ...c, reason: v.reason, detail: v.detail });
+  }
   return { repos, skipped };
 }
 
@@ -467,23 +487,23 @@ export function parseFiles(out: string): ChangedFile[] {
         .split(' ')
         .slice(t === '1' ? 8 : 9)
         .join(' ');
-      const [rawPath, rawOrig] = rest.split('\t');
+      const [rawPath = '', rawOrig] = rest.split('\t');
       const path = unquoteC(rawPath);
       const orig = rawOrig ? unquoteC(rawOrig) : '';
       // Niente chiavi undefined: l'host rifiuta valori non JSON.
       const origPath = orig ? { origPath: orig } : {};
-      if (xy[0] !== '.')
+      if (xy.charAt(0) !== '.')
         files.push({
           path,
           ...origPath,
-          code: xy[0],
+          code: xy.charAt(0),
           group: 'staged',
         });
-      if (xy[1] !== '.')
+      if (xy.charAt(1) !== '.')
         files.push({
           path,
           ...origPath,
-          code: xy[1],
+          code: xy.charAt(1),
           group: 'unstaged',
         });
     } else if (t === 'u') {
@@ -514,7 +534,7 @@ function diffArgs(file: string, group: FileGroup): string[] {
     case 'untracked':
     case 'conflict':
       return ['diff', '--no-ext-diff', '--no-textconv', '--no-index', '-U1000000', '--', '/dev/null', file];
-    default:
+    case 'unstaged':
       return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '-U1000000', '--', file];
   }
 }
@@ -559,9 +579,10 @@ async function gitDiff(cwd: string, args: string[]): Promise<string> {
   try {
     return await git(cwd, args);
   } catch (e) {
-    const err = e as { stdout?: string; code?: unknown };
-    const tolerated = err.code === 1 || err.code === 'ERR_CHILD_PROCESS_STDOUT_MAXBUFFER';
-    if (tolerated && typeof err.stdout === 'string' && err.stdout.length > 0) return err.stdout;
+    const code = errorField(e, 'code');
+    const stdout = errorText(e, 'stdout');
+    const tolerated = code === 1 || code === 'ERR_CHILD_PROCESS_STDOUT_MAXBUFFER';
+    if (tolerated && stdout) return stdout;
     throw e;
   }
 }
@@ -598,7 +619,7 @@ function commitDiffArgs(hash: string, file: string, origFile?: string): string[]
 export function parseBranches(out: string): Branch[] {
   const res: Branch[] = [];
   for (const line of out.split('\n').filter(Boolean)) {
-    const [ref, name, upstream, track, ct, head] = line.split('\t');
+    const [ref = '', name = '', upstream, track, ct, head] = line.split('\t');
     if (ref.endsWith('/HEAD')) continue;
     res.push({
       name,
@@ -618,8 +639,8 @@ const LOG_LIMIT = 200;
 export function parseFileLog(out: string): FileCommit[] {
   const res: FileCommit[] = [];
   for (const rec of out.split('\x01').filter((r) => r.trim())) {
-    const [head, ...files] = rec.split('\n');
-    const [hash, author, ct, ...subj] = head.split('\t');
+    const [head = '', ...files] = rec.split('\n');
+    const [hash, author = '', ct, ...subj] = head.split('\t');
     const path = files.find((f) => f.trim());
     if (!hash || !path) continue;
     res.push({ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path });
@@ -649,7 +670,7 @@ export function parseRefs(decor: string, remotes: string[]): GraphRef[] {
 export function parseGraphLog(out: string, remotes: string[]): GraphCommit[] {
   const res: GraphCommit[] = [];
   for (const rec of out.split('\x01').filter((r) => r.trim())) {
-    const [hash, parents, author, ct, decor, ...subj] = rec.replace(/\n$/, '').split('\t');
+    const [hash, parents, author = '', ct, decor, ...subj] = rec.replace(/\n$/, '').split('\t');
     if (!hash) continue;
     res.push({
       hash,
@@ -671,7 +692,7 @@ export function parseNameStatus(out: string): FileEntry[] {
     if (!st || !ra) continue;
     const a = unquoteC(ra);
     const b = rb ? unquoteC(rb) : '';
-    const base = { code: st[0] };
+    const base = { code: st.charAt(0) };
     files.push(b ? { path: b, origPath: a, ...base } : { path: a, ...base });
   }
   return files;
@@ -706,7 +727,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       await git(path, ['fetch', '--quiet', '--no-tags'], 120_000, fetchSlot, 'write');
     } catch (e) {
-      return { error: gitErrorLine(String((e as Error).message)) };
+      return { error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
     return {};
@@ -771,18 +792,12 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('repo.tree', async ({ path }) => {
     await assertRepo(path);
-    const out = await git(path, [
-      '-c',
-      'core.quotepath=false',
-      'ls-files',
-      '-z',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '--deduplicate',
-    ]);
-    const paths = out.split('\0').filter(Boolean);
-    return { paths: paths.slice(0, MAX_TREE), total: paths.length };
+    const list = async (args: string[]): Promise<string[]> =>
+      (await git(path, ['-c', 'core.quotepath=false', 'ls-files', '-z', ...args])).split('\0').filter(Boolean);
+    const paths = await list(['--cached', '--others', '--exclude-standard', '--deduplicate']);
+    const untracked = await list(['--others', '--exclude-standard', '--directory']);
+    const dirs = emptyDirs(untracked, paths);
+    return { paths: paths.slice(0, MAX_TREE), dirs: dirs.slice(0, MAX_TREE), total: paths.length };
   });
 
   /** Workspace Orca del repo, portato in primo piano (editor.open da solo apre il tab in background). */
@@ -979,7 +994,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       }
       return {};
     } catch (e) {
-      return { error: String((e as Error).message) };
+      return { error: errorMessage(e) };
     }
   });
 
@@ -997,9 +1012,60 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       await git(path, args, 15_000, readSlot, 'write');
     } catch (e) {
-      return { error: gitErrorLine(String((e as Error).message)) };
+      return { error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
+    return {};
+  });
+
+  orca.panels.handle('file.discard', async ({ path, files, group }) => {
+    await assertRepo(path);
+    const args = discardArgs(group, files);
+    if (group === 'untracked') await Promise.all(files.map((f) => assertInside(path, dirname(f))));
+    try {
+      await git(path, args, 15_000, readSlot, 'write');
+    } catch (e) {
+      return { error: gitErrorLine(errorMessage(e)) };
+    }
+    void updateStatusBar();
+    return {};
+  });
+
+  orca.panels.handle('file.create', async ({ path, file, kind }) => {
+    await assertRepo(path);
+    const target = newEntryPath('', assertRel(file));
+    if (!target.ok) throw new Error('invalid path');
+    const parts = target.path.split('/');
+    const existing = async (n: number): Promise<number> =>
+      n > 0 && !(await lstat(join(path, ...parts.slice(0, n))).catch(() => null)) ? existing(n - 1) : n;
+    await assertInside(path, parts.slice(0, await existing(parts.length - 1)).join('/') || '.');
+    const full = join(path, target.path);
+    try {
+      await mkdir(dirname(full), { recursive: true });
+      if (kind === 'dir') await mkdir(full);
+      else await writeFile(full, '', { flag: 'wx' });
+    } catch (e) {
+      if (errorField(e, 'code') === 'EEXIST')
+        return { error: (await translator())('createExists', { path: target.path }) };
+      return { error: errorMessage(e) };
+    }
+    return {};
+  });
+
+  orca.panels.handle('file.trash', async ({ path, file }) => {
+    await assertRepo(path);
+    const target = newEntryPath('', assertRel(file));
+    if (!target.ok) throw new Error('invalid path');
+    const parent = dirname(target.path);
+    await assertInside(path, parent);
+    const full = join(await realpath(join(path, parent)), basename(target.path));
+    const t = await translator();
+    if (!(await lstat(full).catch(() => null))) return { error: t('trashMissing', { path: target.path }) };
+    try {
+      await system.trash(full);
+    } catch (e) {
+      return { error: errorField(e, 'code') === 'ENOENT' ? t('trashUnavailable') : errorMessage(e) };
+    }
     return {};
   });
 
@@ -1010,8 +1076,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       await git(path, ['commit', `--message=${text}`], 120_000, readSlot, 'write');
     } catch (e) {
-      const err = e as { stderr?: string; stdout?: string; message?: string };
-      return { error: gitErrorLine(err.stderr || err.stdout || String(err.message)) };
+      return { error: gitErrorLine(errorText(e, 'stderr') || errorText(e, 'stdout') || errorMessage(e)) };
     }
     void updateStatusBar();
     return {};
@@ -1044,10 +1109,9 @@ export default function activate(orca: OrcaWorkerApi): void {
         }),
       };
     } catch (e) {
-      const err = e as { stderr?: string; message?: string };
       return {
         ok: false,
-        message: (err.stderr || err.message || (await translator())('switchFailed')).trim(),
+        message: (errorText(e, 'stderr') || errorText(e, 'message') || (await translator())('switchFailed')).trim(),
       };
     }
   });

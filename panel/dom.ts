@@ -1,0 +1,120 @@
+// ---- DOM helper
+export type Child = Node | string | null | false | undefined;
+
+const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
+
+const isListener = (v: unknown): v is EventListener => typeof v === 'function';
+
+export function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Record<string, unknown> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = String(v);
+    else if (k.startsWith('on') && isListener(v)) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
+  }
+  // Righe e voci cliccabili (div/span): focus da tastiera e attivazione con Invio/Spazio.
+  if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    const target: HTMLElement = el;
+    target.addEventListener('keydown', (ev) => {
+      // Solo se il focus è sull'elemento stesso: un pulsante interno gestisce i propri tasti.
+      if (ev.target !== el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+      ev.preventDefault();
+      el.click();
+    });
+  }
+  for (const c of children) if (c) el.append(c);
+  return el;
+}
+
+export const btn = (label: string, onclick: () => void, cls = '', title?: string) =>
+  h('button', { class: 'btn ' + cls, onclick, title }, label);
+
+// Icone (tratti stile Lucide, ISC): un solo <path> per icona, costanti fidate.
+export const ICONS = {
+  refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+  download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  external: 'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  tree: 'M3 3h6v5H3zM6 8v10M6 12h7M6 18h7M15 10h6v4h-6zM15 16h6v4h-6z',
+  close: 'M18 6L6 18M6 6l12 12',
+  split: 'M3 5h7v14H3zM14 5h7v14h-7z',
+  diff: 'M12 3v14M5 10h14M5 21h14',
+  file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
+  folder: 'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z',
+  history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  plus: 'M12 5v14M5 12h14',
+  filePlus: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11v6M9 14h6',
+  minus: 'M5 12h14',
+  undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
+  eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
+  send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
+  branch: 'M6 3v12M18 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 9a9 9 0 0 1-9 9',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
+} as const;
+
+const lineIcon = (name: keyof typeof ICONS): string =>
+  `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+
+export function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
+  const el = h('span', { class: cls });
+  el.innerHTML = lineIcon(name);
+  return el;
+}
+
+/** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
+export function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
+  const b = h('button', {
+    class: 'btn ico-btn' + (active ? ' primary' : ''),
+    title,
+    'aria-label': title,
+    onclick,
+  });
+  b.innerHTML = lineIcon(name);
+  return b;
+}
+
+export function rowBtn(
+  name: keyof typeof ICONS,
+  title: string,
+  onclick: () => void,
+  cls: string,
+  active = false,
+): HTMLElement {
+  const b = iconBtn(name, title, onclick, active);
+  b.classList.add('row-btn', cls);
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+  });
+  b.addEventListener('keydown', (e) => e.stopPropagation());
+  return b;
+}
+
+// ---- viste
+export const pill = (label: string, cls: string, title: string): HTMLElement =>
+  h('span', { class: `pill ${cls}`, title }, label);
+
+export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'muted' }, ...children);
+
+export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement => {
+  const input: HTMLInputElement = h('input', { type: 'checkbox', checked, onchange: () => onChange(input.checked) });
+  return h('label', { class: 'row' }, input, label);
+};
+
+export const viewToggle = (
+  current: 'flat' | 'tree',
+  [flat, tree]: [string, string],
+  pick: (view: 'flat' | 'tree') => void,
+): [HTMLElement, HTMLElement] => [
+  iconBtn('list', flat, () => pick('flat'), current === 'flat'),
+  iconBtn('tree', tree, () => pick('tree'), current === 'tree'),
+];

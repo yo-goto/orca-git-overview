@@ -125,7 +125,8 @@ export function layoutGraph(
     const isTip = lane < 0;
     if (isTip) lane = freeLane();
     // 2. segmenti in arrivo (le corsie che aspettavano questo commit convergono qui)
-    const prevColour = isTip ? freeColour() : lanes[lane]!.colour;
+    const waiting = isTip ? null : lanes[lane];
+    const prevColour = waiting ? waiting.colour : freeColour();
     flushIncoming(row, c.hash, lane);
     const colour = prevColour;
     const committed = !c.uncommitted;
@@ -141,9 +142,9 @@ export function layoutGraph(
     // 3. genitori
     lanes[lane] = null;
     c.parents.forEach((p, i) => {
-      const existing = lanes.findIndex((l) => l?.hash === p);
-      if (existing >= 0) {
-        lanes[existing]!.incoming.push({ from: lane, committed });
+      const existing = lanes.find((l) => l?.hash === p);
+      if (existing) {
+        existing.incoming.push({ from: lane, committed });
         return;
       }
       const target = i === 0 ? lane : freeLane();
@@ -191,9 +192,9 @@ export function layoutGraph(
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const colourOf = (i: number, committed: boolean): string =>
-  committed ? GRAPH_COLOURS[i % GRAPH_COLOURS.length] : UNCOMMITTED_COLOUR;
+  (committed ? GRAPH_COLOURS[i % GRAPH_COLOURS.length] : undefined) ?? UNCOMMITTED_COLOUR;
 
-function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
+function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>): SVGElementTagNameMap[K] {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;
@@ -201,7 +202,7 @@ function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
 
 /** Disegna il layout in un nuovo <svg>. Il fondo dei nodi "correnti" è quello della pagina. */
 export function renderGraphSvg(layout: GraphLayout): SVGSVGElement {
-  const svg = svgEl('svg', { width: String(layout.width), height: String(layout.height) }) as SVGSVGElement;
+  const svg = svgEl('svg', { width: String(layout.width), height: String(layout.height) });
   for (const p of layout.paths) {
     // Alone del colore di sfondo sotto la linea: separa i tratti che si incrociano.
     svg.append(svgEl('path', { d: p.d, fill: 'none', stroke: 'var(--orca-background)', 'stroke-width': '4' }));
@@ -231,21 +232,24 @@ export function renderGraphSvg(layout: GraphLayout): SVGSVGElement {
 
 export const UNCOMMITTED = 'UNCOMMITTED';
 
+export const CURRENT_BRANCH = 'HEAD';
+
 export function graphRows(
   commits: { hash: string; parents: string[] }[],
   head: string | null,
   { branch, dirty }: { branch: string; dirty: boolean },
 ): { rows: { hash: string; parents: string[]; uncommitted?: boolean }[]; uncommitted: boolean; key: string } {
-  const uncommitted = dirty && !branch && head !== null;
+  const parent = dirty && (!branch || branch === CURRENT_BRANCH) ? head : null;
+  const uncommitted = parent !== null;
   const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] = commits.map((c) => ({
     hash: c.hash,
     parents: c.parents,
   }));
-  if (uncommitted) rows.unshift({ hash: UNCOMMITTED, parents: [head!], uncommitted: true });
+  if (parent !== null) rows.unshift({ hash: UNCOMMITTED, parents: [parent], uncommitted: true });
   return { rows, uncommitted, key: `${commits.map((c) => c.hash).join(',')}|${head}|${uncommitted}` };
 }
 
 export function splitMessage(body: string): { subject: string; rest: string } {
-  const [subject, ...rest] = body.split('\n');
+  const [subject = '', ...rest] = body.split('\n');
   return { subject, rest: rest.join('\n').trim() };
 }

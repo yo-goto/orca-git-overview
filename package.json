@@ -9,18 +9,22 @@
     "test": "orca plugin test .",
     "validate": "orca plugin validate .",
     "lint": "oxlint --type-aware --deny-warnings",
+    "lint:functional": "eslint --no-error-on-unmatched-pattern --report-unused-disable-directives --max-warnings 0 core",
     "format": "oxfmt src shared panel editor tests tools",
     "format:check": "oxfmt --check src shared panel editor tests tools"
   },
   "devDependencies": {
     "@pierre/diffs": "1.7.2",
     "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-plugin-functional": "^10.0.1",
     "happy-dom": "21.0.4",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
     "rolldown": "1.4.0",
-    "typescript": "^7.0.2"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   },
   "packageManager": "pnpm@12.24.0"
 }

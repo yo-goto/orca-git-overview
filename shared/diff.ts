@@ -10,7 +10,20 @@ export interface DiffPayload {
   layout?: DiffLayout;
   splitMinWidth?: number;
 }
+
+const isPayload = (v: unknown): v is DiffPayload =>
+  isRecord(v) && typeof v.title === 'string' && typeof v.file === 'string' && typeof v.diff === 'string';
+
+export function parsePayload(text: string): DiffPayload | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isPayload(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
 import { makeT, type Lang } from './i18n';
+import { isRecord } from './unknown';
 
 export type DiffMode = 'split' | 'unified';
 export type DiffLayout = 'auto' | DiffMode;
@@ -56,9 +69,9 @@ export function parseUnified(diff: string): { rows: Row[]; binary: boolean; adde
       rows.push({
         kind: d && a ? 'mod' : d ? 'del' : 'add',
         oldNo: d ? oldNo++ : null,
-        oldText: d ? dels[i] : '',
+        oldText: dels[i] ?? '',
         newNo: a ? newNo++ : null,
-        newText: a ? adds[i] : '',
+        newText: adds[i] ?? '',
       });
     }
     deleted += dels.length;
@@ -92,31 +105,34 @@ export function parseUnified(diff: string): { rows: Row[]; binary: boolean; adde
 }
 
 export const DIFF_CSS = `
-:root { color-scheme: light dark; }
+:root { color-scheme: light dark;
+  --diff-add:#3fb950; --diff-del:#f85149;
+  --diff-line:rgba(128,128,128,.3); --diff-line-strong:rgba(128,128,128,.4); --diff-pressed:rgba(128,128,128,.25);
+  --diff-add-bg:rgba(63,185,80,.18); --diff-del-bg:rgba(248,81,73,.18); --diff-blank-bg:rgba(128,128,128,.10); --diff-fold-bg:rgba(128,128,128,.12); --diff-warn-bg:rgba(210,153,34,.2) }
 body { margin:0; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   color:var(--orca-foreground); background:var(--orca-background); }
 header.dh { position:sticky; top:0; z-index:1; padding:8px 12px; display:flex; gap:12px; align-items:baseline;
-  background:var(--orca-background); border-bottom:1px solid rgba(128,128,128,.3); }
+  background:var(--orca-background); border-bottom:1px solid var(--diff-line); }
 header.dh b { font-weight:600 } header.dh span { opacity:.7 }
-.add-n { color:#3fb950 } .del-n { color:#f85149 }
-header.dh .dl { margin-left:auto; display:flex; border:1px solid rgba(128,128,128,.4); border-radius:4px; overflow:hidden }
+.add-n { color:var(--diff-add) } .del-n { color:var(--diff-del) }
+header.dh .dl { margin-left:auto; display:flex; border:1px solid var(--diff-line-strong); border-radius:4px; overflow:hidden }
 header.dh .dl button { font:inherit; font-size:11px; padding:1px 8px; border:0; color:inherit; background:none; opacity:.7; cursor:pointer }
-header.dh .dl button + button { border-left:1px solid rgba(128,128,128,.4) }
+header.dh .dl button + button { border-left:1px solid var(--diff-line-strong) }
 header.dh .dl button:hover { opacity:1 }
-header.dh .dl button[aria-pressed=true] { opacity:1; background:rgba(128,128,128,.25) }
+header.dh .dl button[aria-pressed=true] { opacity:1; background:var(--diff-pressed) }
 table { width:100%; border-collapse:collapse; table-layout:fixed }
 td { vertical-align:top; padding:0 6px; white-space:pre-wrap; overflow-wrap:anywhere }
 td.n { text-align:right; opacity:.5; user-select:none }
-tr.del td.u { background:rgba(248,81,73,.18) }
-tr.add td.u { background:rgba(63,185,80,.18) }
-td.gap { border-left:1px solid rgba(128,128,128,.3) }
-tr.del td.o, tr.mod td.o { background:rgba(248,81,73,.18) }
-tr.add td.nw, tr.mod td.nw { background:rgba(63,185,80,.18) }
-tr.del td.nw, tr.add td.o { background:rgba(128,128,128,.10) }
-tr.fold td { text-align:center; padding:2px; cursor:pointer; opacity:.7; background:rgba(128,128,128,.12) }
+tr.del td.u { background:var(--diff-del-bg) }
+tr.add td.u { background:var(--diff-add-bg) }
+td.gap { border-left:1px solid var(--diff-line) }
+tr.del td.o, tr.mod td.o { background:var(--diff-del-bg) }
+tr.add td.nw, tr.mod td.nw { background:var(--diff-add-bg) }
+tr.del td.nw, tr.add td.o { background:var(--diff-blank-bg) }
+tr.fold td { text-align:center; padding:2px; cursor:pointer; opacity:.7; background:var(--diff-fold-bg) }
 tr.fold:hover td { opacity:1 }
 .msg { padding:16px; opacity:.7 }
-.msg.warn { opacity:1; padding:8px 16px; background:rgba(210,153,34,.2) }
+.msg.warn { opacity:1; padding:8px 16px; background:var(--diff-warn-bg) }
 `;
 
 function cell(cls: string, text: string): HTMLTableCellElement {
@@ -172,12 +188,18 @@ export function renderDiff(
   const { rows, binary, added, deleted } = parseUnified(p.diff);
   const head = document.createElement('header');
   head.className = 'dh';
-  head.innerHTML = '<b></b><span></span><span class="add-n"></span><span class="del-n"></span>';
-  const [b, s, a, d] = Array.from(head.children) as HTMLElement[];
-  b.textContent = p.file;
-  s.textContent = p.title;
-  a.textContent = `+${added}`;
-  d.textContent = `-${deleted}`;
+  const part = (tag: 'b' | 'span', cls: string, text: string): HTMLElement => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.textContent = text;
+    return el;
+  };
+  head.append(
+    part('b', '', p.file),
+    part('span', '', p.title),
+    part('span', 'add-n', `+${added}`),
+    part('span', 'del-n', `-${deleted}`),
+  );
   root.append(head);
   if (p.truncated) {
     const w = document.createElement('div');
@@ -218,12 +240,14 @@ export function renderDiff(
   table.append(cols, tbody);
   let i = 0;
   while (i < rows.length) {
-    if (rows[i].kind !== 'ctx') {
-      tbody.append(...els(rows[i++]));
+    const first = rows[i];
+    if (first && first.kind !== 'ctx') {
+      tbody.append(...els(first));
+      i++;
       continue;
     }
     let j = i;
-    while (j < rows.length && rows[j].kind === 'ctx') j++;
+    while (rows[j]?.kind === 'ctx') j++;
     const run = rows.slice(i, j);
     const atStart = i === 0;
     const atEnd = j === rows.length;
