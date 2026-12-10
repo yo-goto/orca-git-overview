@@ -1,0 +1,174 @@
+import type {
+  Branch,
+  ChangedFile,
+  FileCommit,
+  FileEntry,
+  GraphCommit,
+  GraphRef,
+  RepoStatus,
+} from '../../protocol/protocol';
+import { unquoteC } from './quote';
+
+export type StatusCounts = Omit<RepoStatus, 'name' | 'path' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'>;
+
+const EMPTY_STATUS: StatusCounts = {
+  branch: '',
+  detached: false,
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  staged: 0,
+  unstaged: 0,
+  untracked: 0,
+  conflicts: 0,
+};
+
+function statusLine(r: StatusCounts, line: string): StatusCounts {
+  if (line.startsWith('# branch.head ')) {
+    const h = line.slice(14);
+    return { ...r, detached: h === '(detached)', branch: h };
+  }
+  if (line.startsWith('# branch.upstream ')) return { ...r, upstream: line.slice(18) };
+  if (line.startsWith('# branch.ab ')) {
+    const m = /\+(\d+) -(\d+)/.exec(line);
+    return m ? { ...r, ahead: Number(m[1]), behind: Number(m[2]) } : r;
+  }
+  if (line.startsWith('1 ') || line.startsWith('2 '))
+    return {
+      ...r,
+      staged: r.staged + (line[2] === '.' ? 0 : 1),
+      unstaged: r.unstaged + (line[3] === '.' ? 0 : 1),
+    };
+  if (line.startsWith('u ')) return { ...r, conflicts: r.conflicts + 1 };
+  if (line.startsWith('? ')) return { ...r, untracked: r.untracked + 1 };
+  return r;
+}
+
+/** Output di `git status --porcelain=v2 --branch`. */
+export const parseStatus = (out: string): StatusCounts => out.split('\n').reduce(statusLine, EMPTY_STATUS);
+
+/** Riga utile di un errore di git: la prima `fatal:`/`error:` (senza prefisso), altrimenti l'ultima non vuota. */
+export function gitErrorLine(message: string): string {
+  const lines = message
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const hit = lines.find((l) => /^(fatal|error):/i.test(l));
+  return (hit ? hit.replace(/^(fatal|error):\s*/i, '') : lines.at(-1)) ?? '';
+}
+
+function changedFiles(line: string): readonly ChangedFile[] {
+  const t = line[0];
+  if (t === 'u') return [{ path: unquoteC(line.split(' ').slice(10).join(' ')), code: 'U', group: 'conflict' }];
+  if (t === '?') return [{ path: unquoteC(line.slice(2)), code: '?', group: 'untracked' }];
+  if (t !== '1' && t !== '2') return [];
+  const xy = line.slice(2, 4);
+  const rest = line
+    .split(' ')
+    .slice(t === '1' ? 8 : 9)
+    .join(' ');
+  const [rawPath = '', rawOrig] = rest.split('\t');
+  const path = unquoteC(rawPath);
+  const orig = rawOrig ? unquoteC(rawOrig) : '';
+  // Niente chiavi undefined: l'host rifiuta valori non JSON.
+  const origPath = orig ? { origPath: orig } : {};
+  return [
+    ...(xy.charAt(0) === '.' ? [] : [{ path, ...origPath, code: xy.charAt(0), group: 'staged' as const }]),
+    ...(xy.charAt(1) === '.' ? [] : [{ path, ...origPath, code: xy.charAt(1), group: 'unstaged' as const }]),
+  ];
+}
+
+export const parseFiles = (out: string): readonly ChangedFile[] => out.split('\n').flatMap(changedFiles);
+
+export const MAX_DIFF = 400_000;
+
+/** Tronca il diff a MAX_DIFF caratteri e segnala se è successo. */
+export function capDiff(full: string): { readonly diff: string; readonly truncated: boolean } {
+  const truncated = full.length > MAX_DIFF;
+  return { diff: truncated ? full.slice(0, MAX_DIFF) : full, truncated };
+}
+
+export function parseBranches(out: string): readonly Branch[] {
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((line) => {
+      const [ref = '', name = '', upstream, track, ct, head] = line.split('\t');
+      if (ref.endsWith('/HEAD')) return [];
+      return [
+        {
+          name,
+          remote: ref.startsWith('refs/remotes/'),
+          current: head === '*',
+          upstream: upstream || null,
+          track: track || '',
+          at: ct ? Number(ct) * 1000 : null,
+        },
+      ];
+    });
+}
+
+/** Output di `git log --follow --name-only` con record separati da \x01. */
+export function parseFileLog(out: string): readonly FileCommit[] {
+  return out
+    .split('\x01')
+    .filter((r) => r.trim())
+    .flatMap((rec) => {
+      const [head = '', ...files] = rec.split('\n');
+      const [hash, author = '', ct, ...subj] = head.split('\t');
+      const path = files.find((f) => f.trim());
+      return hash && path ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path }] : [];
+    });
+}
+
+function ref(raw: string, remotes: readonly string[]): readonly GraphRef[] {
+  if (raw === 'HEAD') return [];
+  const current = raw.startsWith('HEAD -> ');
+  const name = current ? raw.slice(8) : raw;
+  if (name.startsWith('tag: ')) return [{ name: name.slice(5), kind: 'tag' }];
+  if (name.endsWith('/HEAD')) return [];
+  if (remotes.some((r) => name.startsWith(`${r}/`))) return [{ name, kind: 'remote' }];
+  return [{ name, kind: 'head', ...(current ? { current } : {}) }];
+}
+
+/** Decorazioni di `%D` ("HEAD -> develop, origin/develop, tag: v1") in riferimenti tipizzati. */
+export const parseRefs = (decor: string, remotes: readonly string[]): readonly GraphRef[] =>
+  decor
+    .split(', ')
+    .filter(Boolean)
+    .flatMap((raw) => ref(raw, remotes));
+
+export function parseGraphLog(out: string, remotes: readonly string[]): readonly GraphCommit[] {
+  return out
+    .split('\x01')
+    .filter((r) => r.trim())
+    .flatMap((rec) => {
+      const [hash, parents, author = '', ct, decor, ...subj] = rec.replace(/\n$/, '').split('\t');
+      if (!hash) return [];
+      return [
+        {
+          hash,
+          author,
+          at: Number(ct) * 1000,
+          subject: subj.join('\t'),
+          parents: parents ? parents.split(' ') : [],
+          refs: parseRefs(decor ?? '', remotes),
+        },
+      ];
+    });
+}
+
+/** Output di `git show --name-status` (R/C con due percorsi) in file di un commit. */
+export function parseNameStatus(out: string): readonly FileEntry[] {
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((line) => {
+      const [st, ra, rb] = line.split('\t');
+      if (!st || !ra) return [];
+      const a = unquoteC(ra);
+      const b = rb ? unquoteC(rb) : '';
+      const base = { code: st.charAt(0) };
+      return [b ? { path: b, origPath: a, ...base } : { path: a, ...base }];
+    });
+}

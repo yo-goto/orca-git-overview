@@ -7,7 +7,28 @@ import type { OrcaWorkerApi } from 'orca/worker';
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
 import { agentRef } from '../core/repo/explorer';
 import { emptyDirs } from '../core/repo/filetree';
-import { unquoteC } from '../core/git/quote';
+import {
+  clampDepth,
+  clampLimit,
+  commitDiffArgs as coreCommitDiffArgs,
+  diffArgs as coreDiffArgs,
+  discardArgs as coreDiscardArgs,
+  isHash,
+  isRelPath,
+  stageArgs as coreStageArgs,
+  MAX_FILES,
+  type Checked,
+} from '../core/git/args';
+import {
+  capDiff,
+  gitErrorLine,
+  parseBranches,
+  parseFileLog,
+  parseFiles,
+  parseGraphLog,
+  parseNameStatus,
+  parseStatus,
+} from '../core/git/parse';
 import { createLimiter } from './limiter';
 import { newEntryPath } from '../core/repo/newentry';
 import {
@@ -27,20 +48,7 @@ import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
 import { makeT, resolveLang, type Translate } from '../core/i18n/i18n';
 import { statusBarState, summarize } from '../core/repo/summary';
 import { pickWorkspace, type WsPick } from '../core/repo/workspace';
-import type {
-  AgentTarget,
-  Branch,
-  ChangedFile,
-  FileCommit,
-  FileEntry,
-  FileGroup,
-  GraphCommit,
-  GraphRef,
-  OpenFailure,
-  RepoStatus,
-  SkippedRepo,
-  SkipReason,
-} from '../protocol/protocol';
+import type { AgentTarget, FileGroup, OpenFailure, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
 
 const run = promisify(execFile);
 
@@ -56,7 +64,6 @@ const GIT_ENV = {
   GIT_OPTIONAL_LOCKS: '0',
   GIT_TERMINAL_PROMPT: '0',
 };
-const MAX_FILES = 2000;
 const MAX_TREE = 5000;
 const GRAPH_MAX = 2000;
 /** Code separate: un fetch lento su ssh non deve far aspettare lo stato dei repo. */
@@ -82,7 +89,7 @@ const READ_ONLY_CONFIG = [
  */
 async function git(
   cwd: string,
-  args: string[],
+  args: readonly string[],
   timeout = 15_000,
   slot = readSlot,
   mode: 'read' | 'write' = 'read',
@@ -107,81 +114,26 @@ async function git(
   }
 }
 
-const HASH_RE = /^[0-9a-f]{4,64}$/i;
+const unwrap = <T>(checked: Checked<T>): T => {
+  if (!checked.ok) throw new Error(checked.error);
+  return checked.value;
+};
 
 export function assertHash(hash: string): string {
-  if (typeof hash !== 'string' || !HASH_RE.test(hash)) throw new Error('invalid commit hash');
+  if (!isHash(hash)) throw new Error('invalid commit hash');
   return hash;
 }
 
-/** Percorso relativo al repo: niente assoluti, NUL o segmenti `..`. */
 export function assertRel(file: string): string {
-  if (
-    typeof file !== 'string' ||
-    !file ||
-    file.includes('\0') ||
-    isAbsolute(file) ||
-    file.split(/[\\/]/).includes('..')
-  ) {
-    throw new Error('invalid path');
-  }
+  if (!isRelPath(file, isAbsolute)) throw new Error('invalid path');
   return file;
 }
 
-export function stageArgs(op: string, files: readonly string[]): string[] {
-  if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');
-  const list = files.map(assertRel);
-  const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : null;
-  if (!cmd) throw new Error('invalid operation');
-  return ['--literal-pathspecs', ...cmd, '--', ...list];
-}
+export const stageArgs = (op: string, files: readonly string[]): readonly string[] =>
+  unwrap(coreStageArgs(op, files, isAbsolute));
 
-export function discardArgs(group: string, files: readonly string[]): string[] {
-  const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
-  if (!cmd) throw new Error('invalid operation');
-  if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');
-  return ['--literal-pathspecs', ...cmd, '--', ...files.map(assertRel)];
-}
-
-export function clampLimit(limit: unknown, max = 5000): number {
-  const n = Number(limit);
-  return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : 300;
-}
-
-export function parseStatus(
-  out: string,
-): Omit<RepoStatus, 'name' | 'path' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'> {
-  const r = {
-    branch: '',
-    detached: false,
-    upstream: null as string | null,
-    ahead: 0,
-    behind: 0,
-    staged: 0,
-    unstaged: 0,
-    untracked: 0,
-    conflicts: 0,
-  };
-  for (const line of out.split('\n')) {
-    if (line.startsWith('# branch.head ')) {
-      const h = line.slice(14);
-      r.detached = h === '(detached)';
-      r.branch = h;
-    } else if (line.startsWith('# branch.upstream ')) r.upstream = line.slice(18);
-    else if (line.startsWith('# branch.ab ')) {
-      const m = /\+(\d+) -(\d+)/.exec(line);
-      if (m) {
-        r.ahead = Number(m[1]);
-        r.behind = Number(m[2]);
-      }
-    } else if (line.startsWith('1 ') || line.startsWith('2 ')) {
-      if (line[2] !== '.') r.staged++;
-      if (line[3] !== '.') r.unstaged++;
-    } else if (line.startsWith('u ')) r.conflicts++;
-    else if (line.startsWith('? ')) r.untracked++;
-  }
-  return r;
-}
+export const discardArgs = (group: string, files: readonly string[]): readonly string[] =>
+  unwrap(coreDiscardArgs(group, files, isAbsolute));
 
 export type Candidate = { name: string; path: string };
 
@@ -232,11 +184,6 @@ async function isRepo(dir: string): Promise<boolean> {
 }
 
 const SKIP_DIRS = new Set(['node_modules']);
-
-export function clampDepth(value: unknown): number {
-  const n = value == null || value === '' ? NaN : Number(value);
-  return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
-}
 
 export async function findRepos(root: string, depth: number): Promise<string[]> {
   if (!root) return [];
@@ -468,76 +415,8 @@ export async function trustTarget(path: unknown): Promise<string> {
   return real;
 }
 
-/** Riga utile di un errore di git: la prima `fatal:`/`error:` (senza prefisso), altrimenti l'ultima non vuota. */
-export function gitErrorLine(message: string): string {
-  const lines = message
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const hit = lines.find((l) => /^(fatal|error):/i.test(l));
-  return (hit ? hit.replace(/^(fatal|error):\s*/i, '') : lines.at(-1)) ?? '';
-}
-
-export function parseFiles(out: string): ChangedFile[] {
-  const files: ChangedFile[] = [];
-  for (const line of out.split('\n')) {
-    const t = line[0];
-    if (t === '1' || t === '2') {
-      const xy = line.slice(2, 4);
-      const rest = line
-        .split(' ')
-        .slice(t === '1' ? 8 : 9)
-        .join(' ');
-      const [rawPath = '', rawOrig] = rest.split('\t');
-      const path = unquoteC(rawPath);
-      const orig = rawOrig ? unquoteC(rawOrig) : '';
-      // Niente chiavi undefined: l'host rifiuta valori non JSON.
-      const origPath = orig ? { origPath: orig } : {};
-      if (xy.charAt(0) !== '.')
-        files.push({
-          path,
-          ...origPath,
-          code: xy.charAt(0),
-          group: 'staged',
-        });
-      if (xy.charAt(1) !== '.')
-        files.push({
-          path,
-          ...origPath,
-          code: xy.charAt(1),
-          group: 'unstaged',
-        });
-    } else if (t === 'u') {
-      files.push({
-        path: unquoteC(line.split(' ').slice(10).join(' ')),
-        code: 'U',
-        group: 'conflict',
-      });
-    } else if (t === '?') {
-      files.push({
-        path: unquoteC(line.slice(2)),
-        code: '?',
-        group: 'untracked',
-      });
-    }
-  }
-  return files;
-}
-
-const MAX_DIFF = 400_000;
-
-/** Argomenti git per il diff di un file con contesto completo, secondo il gruppo. */
-function diffArgs(file: string, group: FileGroup): string[] {
-  assertRel(file);
-  switch (group) {
-    case 'staged':
-      return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '--cached', '-U1000000', '--', file];
-    case 'untracked':
-    case 'conflict':
-      return ['diff', '--no-ext-diff', '--no-textconv', '--no-index', '-U1000000', '--', '/dev/null', file];
-    case 'unstaged':
-      return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '-U1000000', '--', file];
-  }
+function diffArgs(file: string, group: FileGroup): readonly string[] {
+  return coreDiffArgs(assertRel(file), group);
 }
 
 const ORCA_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Orca.app/Contents/Resources/bin'];
@@ -576,7 +455,7 @@ async function nativeDiff(repoPath: string, file: string, group: FileGroup): Pro
  * Come `git`, ma tollera i due casi in cui lo stdout è comunque valido: exit code 1
  * (`diff --no-index` esce 1 se differisce) e buffer pieno (il chiamante tronca a MAX_DIFF).
  */
-async function gitDiff(cwd: string, args: string[]): Promise<string> {
+async function gitDiff(cwd: string, args: readonly string[]): Promise<string> {
   try {
     return await git(cwd, args);
   } catch (e) {
@@ -588,116 +467,17 @@ async function gitDiff(cwd: string, args: string[]): Promise<string> {
   }
 }
 
-async function cappedDiff(cwd: string, args: string[]): Promise<{ diff: string; truncated: boolean }> {
+async function cappedDiff(cwd: string, args: readonly string[]): Promise<{ diff: string; truncated: boolean }> {
   return capDiff(await gitDiff(cwd, ['-c', 'core.quotepath=false', ...args]));
 }
 
-/** Tronca il diff a MAX_DIFF caratteri e segnala se è successo. */
-export function capDiff(full: string): { diff: string; truncated: boolean } {
-  const truncated = full.length > MAX_DIFF;
-  return { diff: truncated ? full.slice(0, MAX_DIFF) : full, truncated };
-}
-
-/** Argomenti git per il diff di un file dentro un commit (merge: rispetto al primo genitore). */
-function commitDiffArgs(hash: string, file: string, origFile?: string): string[] {
-  const paths = origFile && origFile !== file ? [assertRel(origFile), assertRel(file)] : [assertRel(file)];
-  return [
-    'show',
-    '--no-ext-diff',
-    '--no-textconv',
-    '--ignore-submodules=all',
-    '-m',
-    '--first-parent',
-    '--format=',
-    '-M',
-    '-U1000000',
-    assertHash(hash),
-    '--',
-    ...paths,
-  ];
-}
-
-export function parseBranches(out: string): Branch[] {
-  const res: Branch[] = [];
-  for (const line of out.split('\n').filter(Boolean)) {
-    const [ref = '', name = '', upstream, track, ct, head] = line.split('\t');
-    if (ref.endsWith('/HEAD')) continue;
-    res.push({
-      name,
-      remote: ref.startsWith('refs/remotes/'),
-      current: head === '*',
-      upstream: upstream || null,
-      track: track || '',
-      at: ct ? Number(ct) * 1000 : null,
-    });
-  }
-  return res;
+function commitDiffArgs(hash: string, file: string, origFile?: string): readonly string[] {
+  if (origFile && origFile !== file) assertRel(origFile);
+  assertRel(file);
+  return coreCommitDiffArgs(assertHash(hash), file, origFile);
 }
 
 const LOG_LIMIT = 200;
-
-/** Output di `git log --follow --name-only` con record separati da \x01. */
-export function parseFileLog(out: string): FileCommit[] {
-  const res: FileCommit[] = [];
-  for (const rec of out.split('\x01').filter((r) => r.trim())) {
-    const [head = '', ...files] = rec.split('\n');
-    const [hash, author = '', ct, ...subj] = head.split('\t');
-    const path = files.find((f) => f.trim());
-    if (!hash || !path) continue;
-    res.push({ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path });
-  }
-  return res;
-}
-
-/** Decorazioni di `%D` ("HEAD -> develop, origin/develop, tag: v1") in riferimenti tipizzati. */
-export function parseRefs(decor: string, remotes: string[]): GraphRef[] {
-  const refs: GraphRef[] = [];
-  for (const raw of decor.split(', ').filter(Boolean)) {
-    let name = raw;
-    let current = false;
-    if (name === 'HEAD') continue;
-    if (name.startsWith('HEAD -> ')) {
-      name = name.slice(8);
-      current = true;
-    }
-    if (name.startsWith('tag: ')) refs.push({ name: name.slice(5), kind: 'tag' });
-    else if (name.endsWith('/HEAD')) continue;
-    else if (remotes.some((r) => name.startsWith(`${r}/`))) refs.push({ name, kind: 'remote' });
-    else refs.push({ name, kind: 'head', ...(current ? { current } : {}) });
-  }
-  return refs;
-}
-
-export function parseGraphLog(out: string, remotes: string[]): GraphCommit[] {
-  const res: GraphCommit[] = [];
-  for (const rec of out.split('\x01').filter((r) => r.trim())) {
-    const [hash, parents, author = '', ct, decor, ...subj] = rec.replace(/\n$/, '').split('\t');
-    if (!hash) continue;
-    res.push({
-      hash,
-      author,
-      at: Number(ct) * 1000,
-      subject: subj.join('\t'),
-      parents: parents ? parents.split(' ') : [],
-      refs: parseRefs(decor ?? '', remotes),
-    });
-  }
-  return res;
-}
-
-/** Output di `git show --name-status` (R/C con due percorsi) in file di un commit. */
-export function parseNameStatus(out: string): FileEntry[] {
-  const files: FileEntry[] = [];
-  for (const line of out.split('\n').filter(Boolean)) {
-    const [st, ra, rb] = line.split('\t');
-    if (!st || !ra) continue;
-    const a = unquoteC(ra);
-    const b = rb ? unquoteC(rb) : '';
-    const base = { code: st.charAt(0) };
-    files.push(b ? { path: b, origPath: a, ...base } : { path: a, ...base });
-  }
-  return files;
-}
 
 export default function activate(orca: OrcaWorkerApi): void {
   /** Traduttore nella lingua scelta nel setting `language` (auto = lingua del sistema). */
@@ -787,8 +567,8 @@ export default function activate(orca: OrcaWorkerApi): void {
       unstaged: 2,
       untracked: 3,
     };
-    files.sort((x, y) => order[x.group] - order[y.group]);
-    return { files: files.slice(0, MAX_FILES), total: files.length };
+    const sorted = [...files].sort((x, y) => order[x.group] - order[y.group]);
+    return { files: sorted.slice(0, MAX_FILES), total: sorted.length };
   });
 
   orca.panels.handle('repo.tree', async ({ path }) => {
