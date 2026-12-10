@@ -1,4 +1,5 @@
 import { SCENARIOS } from './fixtures';
+import { fakeOrca } from './host';
 
 const DARK: Record<string, string> = {
   background: '#1f1f1f',
@@ -46,26 +47,4 @@ root.style.setProperty('--orca-radius', '6px');
 root.style.setProperty('--orca-font-sans', 'system-ui, sans-serif');
 root.style.setProperty('--orca-font-mono', 'ui-monospace, Menlo, monospace');
 
-const storage = new Map<string, unknown>(Object.entries(scenario.storage));
-const settings: Record<string, unknown> = { language: 'en', refreshSeconds: 0, ...scenario.settings };
-const handlers = scenario.handlers as Record<string, ((input: unknown) => unknown) | undefined>;
-
-const fake = {
-  plugin: {
-    request: async (name: string, input?: unknown): Promise<unknown> => {
-      const handler = handlers[name];
-      if (!handler) throw new Error(`preview: no fixture for ${name}`);
-      return structuredClone(handler(input));
-    },
-  },
-  storage: {
-    get: async (key: string): Promise<unknown> => structuredClone(storage.get(key) ?? null),
-    set: async (key: string, value: unknown): Promise<void> => {
-      storage.set(key, structuredClone(value));
-    },
-  },
-  settings: { get: async (key: string): Promise<unknown> => settings[key] ?? null },
-  on: () => ({ dispose: () => {} }),
-};
-
-Object.assign(globalThis, { orca: fake });
+Object.assign(globalThis, { orca: fakeOrca(scenario).orca });
