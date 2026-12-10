@@ -92,31 +92,34 @@ export function parseUnified(diff: string): { rows: Row[]; binary: boolean; adde
 }
 
 export const DIFF_CSS = `
-:root { color-scheme: light dark; }
+:root { color-scheme: light dark;
+  --diff-add:#3fb950; --diff-del:#f85149;
+  --diff-line:rgba(128,128,128,.3); --diff-line-strong:rgba(128,128,128,.4); --diff-pressed:rgba(128,128,128,.25);
+  --diff-add-bg:rgba(63,185,80,.18); --diff-del-bg:rgba(248,81,73,.18); --diff-blank-bg:rgba(128,128,128,.10); --diff-fold-bg:rgba(128,128,128,.12); --diff-warn-bg:rgba(210,153,34,.2) }
 body { margin:0; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   color:var(--orca-foreground); background:var(--orca-background); }
 header.dh { position:sticky; top:0; z-index:1; padding:8px 12px; display:flex; gap:12px; align-items:baseline;
-  background:var(--orca-background); border-bottom:1px solid rgba(128,128,128,.3); }
+  background:var(--orca-background); border-bottom:1px solid var(--diff-line); }
 header.dh b { font-weight:600 } header.dh span { opacity:.7 }
-.add-n { color:#3fb950 } .del-n { color:#f85149 }
-header.dh .dl { margin-left:auto; display:flex; border:1px solid rgba(128,128,128,.4); border-radius:4px; overflow:hidden }
+.add-n { color:var(--diff-add) } .del-n { color:var(--diff-del) }
+header.dh .dl { margin-left:auto; display:flex; border:1px solid var(--diff-line-strong); border-radius:4px; overflow:hidden }
 header.dh .dl button { font:inherit; font-size:11px; padding:1px 8px; border:0; color:inherit; background:none; opacity:.7; cursor:pointer }
-header.dh .dl button + button { border-left:1px solid rgba(128,128,128,.4) }
+header.dh .dl button + button { border-left:1px solid var(--diff-line-strong) }
 header.dh .dl button:hover { opacity:1 }
-header.dh .dl button[aria-pressed=true] { opacity:1; background:rgba(128,128,128,.25) }
+header.dh .dl button[aria-pressed=true] { opacity:1; background:var(--diff-pressed) }
 table { width:100%; border-collapse:collapse; table-layout:fixed }
 td { vertical-align:top; padding:0 6px; white-space:pre-wrap; overflow-wrap:anywhere }
 td.n { text-align:right; opacity:.5; user-select:none }
-tr.del td.u { background:rgba(248,81,73,.18) }
-tr.add td.u { background:rgba(63,185,80,.18) }
-td.gap { border-left:1px solid rgba(128,128,128,.3) }
-tr.del td.o, tr.mod td.o { background:rgba(248,81,73,.18) }
-tr.add td.nw, tr.mod td.nw { background:rgba(63,185,80,.18) }
-tr.del td.nw, tr.add td.o { background:rgba(128,128,128,.10) }
-tr.fold td { text-align:center; padding:2px; cursor:pointer; opacity:.7; background:rgba(128,128,128,.12) }
+tr.del td.u { background:var(--diff-del-bg) }
+tr.add td.u { background:var(--diff-add-bg) }
+td.gap { border-left:1px solid var(--diff-line) }
+tr.del td.o, tr.mod td.o { background:var(--diff-del-bg) }
+tr.add td.nw, tr.mod td.nw { background:var(--diff-add-bg) }
+tr.del td.nw, tr.add td.o { background:var(--diff-blank-bg) }
+tr.fold td { text-align:center; padding:2px; cursor:pointer; opacity:.7; background:var(--diff-fold-bg) }
 tr.fold:hover td { opacity:1 }
 .msg { padding:16px; opacity:.7 }
-.msg.warn { opacity:1; padding:8px 16px; background:rgba(210,153,34,.2) }
+.msg.warn { opacity:1; padding:8px 16px; background:var(--diff-warn-bg) }
 `;
 
 function cell(cls: string, text: string): HTMLTableCellElement {
