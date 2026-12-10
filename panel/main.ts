@@ -627,8 +627,8 @@ async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
     branch: b.name,
     remote: b.remote,
   });
-  if (!r) return;
   S.switchNote = r;
+  if (!r) return render();
   if (r.ok) {
     S.target = null;
     await refresh();

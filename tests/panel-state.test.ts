@@ -19,6 +19,9 @@ before(async () => {
     'repo.graph': () => ({ ...graph, commits, hasMore: true }),
     'file.diff.open': () => ({ opened: false, reason: 'no-workspace' }),
     'file.open': () => ({ opened: false }),
+    'repo.switch': () => {
+      throw new Error('worker timed out');
+    },
   });
 });
 beforeEach(() => {
@@ -126,4 +129,11 @@ test('panel: picking a branch asks to switch, picking the current one cancels', 
   await panel.click(item('feat/auth-refresh'));
   assert.doesNotMatch(text(), /Switch to main\?/);
   assert.ok(!item('main')?.classList.contains('cur'));
+});
+
+test('panel: a switch request that fails leaves no "Switching..." behind', async () => {
+  await panel.click(item('main'));
+  await panel.click([...panel.document.querySelectorAll('.confirm button')][0]);
+  assert.match(text(), /Switch: worker timed out/);
+  assert.doesNotMatch(text(), /Switching\.\.\./);
 });
