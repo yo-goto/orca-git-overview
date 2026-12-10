@@ -28,7 +28,7 @@ test('every relative import resolves the way Orca loads plugin files', () => {
   const broken: string[] = [];
   for (const file of sources) {
     for (const [, spec] of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) {
-      if (!candidates(join(dirname(file), spec)).some((c) => existsSync(c))) broken.push(`${file}: ${spec}`);
+      if (!candidates(join(dirname(file), spec!)).some((c) => existsSync(c))) broken.push(`${file}: ${spec}`);
     }
   }
   assert.deepEqual(broken, []);

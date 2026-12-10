@@ -54,7 +54,8 @@ export function agentChoice({
   agents: AgentTarget[];
   chats: number;
 }): { kind: 'send'; terminalId: string } | { kind: 'menu' } | { kind: 'note'; key: Key } {
-  if (agents.length === 1) return { kind: 'send', terminalId: agents[0].terminalId };
+  const [first] = agents;
+  if (first && agents.length === 1) return { kind: 'send', terminalId: first.terminalId };
   if (agents.length > 1) return { kind: 'menu' };
   return { kind: 'note', key: chats > 0 ? 'chatsOnly' : 'noAgents' };
 }

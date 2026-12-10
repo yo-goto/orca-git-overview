@@ -32,7 +32,7 @@ g.ResizeObserver = class {
   }
 };
 
-const { renderDiff } = await import('../shared/diff');
+const { parsePayload, renderDiff } = await import('../shared/diff');
 const { renderWithPierre } = await import('../shared/pierre');
 
 const DIFF = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three'].join(
@@ -140,4 +140,10 @@ test('renderWithPierre: a button choice overrides auto and survives resizes and 
   renderWithPierre(root, p);
   await settle();
   assert.equal(pierreMode(root), 'unified');
+});
+
+test('parsePayload: rejects text that is not a diff payload', () => {
+  const payload = { title: 'staged', file: 'a.ts', diff: '' };
+  assert.deepEqual(parsePayload(JSON.stringify(payload)), payload);
+  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}']) assert.equal(parsePayload(text), null);
 });

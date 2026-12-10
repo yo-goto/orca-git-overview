@@ -9,8 +9,9 @@ export function buildTree<T extends { path: string }>(files: T[]): TreeNode<T> {
   for (const f of files) {
     let node = root;
     for (const part of f.path.split('/').slice(0, -1)) {
-      if (!node.dirs.has(part)) node.dirs.set(part, { name: part, dirs: new Map(), files: [] });
-      node = node.dirs.get(part)!;
+      const next: TreeNode<T> = node.dirs.get(part) ?? { name: part, dirs: new Map(), files: [] };
+      node.dirs.set(part, next);
+      node = next;
     }
     node.files.push(f);
   }
@@ -26,7 +27,7 @@ export function childDirs<T>(node: TreeNode<T>): { name: string; node: TreeNode<
       let cur = d;
       let name = d.name;
       while (cur.files.length === 0 && cur.dirs.size === 1) {
-        cur = [...cur.dirs.values()][0];
+        cur = [...cur.dirs.values()][0] ?? cur;
         name += '/' + cur.name;
       }
       return { name, node: cur };

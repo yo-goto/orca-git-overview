@@ -50,7 +50,7 @@ async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> 
 function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
   const list = stageable(files);
   if (list.length === 0) return false;
-  const unstage = list[0].group === 'staged';
+  const unstage = list[0]?.group === 'staged';
   const tip = bulkTip(unstage, scope);
   return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
 }

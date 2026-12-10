@@ -11,8 +11,8 @@ test('graphRows: uncommitted changes sit on top of HEAD', () => {
   const g = graphRows(commits, 'b', { branch: '', dirty: true });
   assert.equal(g.uncommitted, true);
   assert.equal(g.rows.length, 3);
-  assert.deepEqual(g.rows[0].parents, ['b']);
-  assert.equal(g.rows[0].uncommitted, true);
+  assert.deepEqual(g.rows[0]!.parents, ['b']);
+  assert.equal(g.rows[0]!.uncommitted, true);
 });
 
 test('graphRows: no uncommitted row when clean, filtered to a branch, or without HEAD', () => {
@@ -31,7 +31,7 @@ test('graphRows: the layout key changes with the history, not only with its leng
   const opts = { branch: '', dirty: false };
   const key = graphRows(commits, 'b', opts).key;
   assert.equal(graphRows(commits, 'b', opts).key, key);
-  assert.notEqual(graphRows([commits[0], { hash: 'rebased', parents: [] }], 'b', opts).key, key);
+  assert.notEqual(graphRows([commits[0]!, { hash: 'rebased', parents: [] }], 'b', opts).key, key);
   assert.notEqual(graphRows(commits, 'a', opts).key, key);
   assert.notEqual(graphRows(commits, 'b', { branch: '', dirty: true }).key, key);
 });

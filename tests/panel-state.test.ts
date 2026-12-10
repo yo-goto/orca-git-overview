@@ -133,7 +133,7 @@ test('panel: picking a branch asks to switch, picking the current one cancels', 
 
 test('panel: a switch request that fails leaves no "Switching..." behind', async () => {
   await panel.click(item('main'));
-  await panel.click([...panel.document.querySelectorAll('.confirm button')][0]);
+  await panel.click([...panel.document.querySelectorAll('.confirm button')][0]!);
   assert.match(text(), /Switch: worker timed out/);
   assert.doesNotMatch(text(), /Switching\.\.\./);
 });

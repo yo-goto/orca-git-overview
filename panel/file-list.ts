@@ -90,7 +90,8 @@ export function fileList<T extends FileEntry>(
   };
   const look = (n: TreeNode<T>, name: string): DirLook => {
     const all = allFiles(n);
-    return { open: true, title: dirTitle(name, name), count: all.length, extra: dirActions?.(all) };
+    const extra = dirActions?.(all);
+    return { open: true, title: dirTitle(name, name), count: all.length, ...(extra ? { extra } : {}) };
   };
   return h(
     'div',

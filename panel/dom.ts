@@ -3,6 +3,8 @@ export type Child = Node | string | null | false | undefined;
 
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 
+const isListener = (v: unknown): v is EventListener => typeof v === 'function';
+
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Record<string, unknown> = {},
@@ -11,7 +13,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') el.className = String(v);
-    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v as EventListener);
+    else if (k.startsWith('on') && isListener(v)) el.addEventListener(k.slice(2), v);
     else if (v === true) el.setAttribute(k, '');
     else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
@@ -19,8 +21,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
     el.tabIndex = 0;
-    el.addEventListener('keydown', (e) => {
-      const ev = e as KeyboardEvent;
+    const target: HTMLElement = el;
+    target.addEventListener('keydown', (ev) => {
       // Solo se il focus è sull'elemento stesso: un pulsante interno gestisce i propri tasti.
       if (ev.target !== el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
       ev.preventDefault();
@@ -101,13 +103,10 @@ export const pill = (label: string, cls: string, title: string): HTMLElement =>
 
 export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'muted' }, ...children);
 
-export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement =>
-  h(
-    'label',
-    { class: 'row' },
-    h('input', { type: 'checkbox', checked, onchange: (e: Event) => onChange((e.target as HTMLInputElement).checked) }),
-    label,
-  );
+export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement => {
+  const input: HTMLInputElement = h('input', { type: 'checkbox', checked, onchange: () => onChange(input.checked) });
+  return h('label', { class: 'row' }, input, label);
+};
 
 export const viewToggle = (
   current: 'flat' | 'tree',

@@ -15,7 +15,7 @@ export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: 
     closeMenu = null;
   };
   const outside = (e: Event): void => {
-    if (!menu.contains(e.target as Node)) close();
+    if (!(e.target instanceof Node) || !menu.contains(e.target)) close();
   };
   const onKey = (e: KeyboardEvent): void => {
     if (e.key !== 'Escape') return;

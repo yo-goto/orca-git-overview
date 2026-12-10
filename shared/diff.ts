@@ -10,7 +10,20 @@ export interface DiffPayload {
   layout?: DiffLayout;
   splitMinWidth?: number;
 }
+
+const isPayload = (v: unknown): v is DiffPayload =>
+  isRecord(v) && typeof v.title === 'string' && typeof v.file === 'string' && typeof v.diff === 'string';
+
+export function parsePayload(text: string): DiffPayload | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isPayload(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
 import { makeT, type Lang } from './i18n';
+import { isRecord } from './unknown';
 
 export type DiffMode = 'split' | 'unified';
 export type DiffLayout = 'auto' | DiffMode;
@@ -56,9 +69,9 @@ export function parseUnified(diff: string): { rows: Row[]; binary: boolean; adde
       rows.push({
         kind: d && a ? 'mod' : d ? 'del' : 'add',
         oldNo: d ? oldNo++ : null,
-        oldText: d ? dels[i] : '',
+        oldText: dels[i] ?? '',
         newNo: a ? newNo++ : null,
-        newText: a ? adds[i] : '',
+        newText: adds[i] ?? '',
       });
     }
     deleted += dels.length;
@@ -175,12 +188,18 @@ export function renderDiff(
   const { rows, binary, added, deleted } = parseUnified(p.diff);
   const head = document.createElement('header');
   head.className = 'dh';
-  head.innerHTML = '<b></b><span></span><span class="add-n"></span><span class="del-n"></span>';
-  const [b, s, a, d] = Array.from(head.children) as HTMLElement[];
-  b.textContent = p.file;
-  s.textContent = p.title;
-  a.textContent = `+${added}`;
-  d.textContent = `-${deleted}`;
+  const part = (tag: 'b' | 'span', cls: string, text: string): HTMLElement => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.textContent = text;
+    return el;
+  };
+  head.append(
+    part('b', '', p.file),
+    part('span', '', p.title),
+    part('span', 'add-n', `+${added}`),
+    part('span', 'del-n', `-${deleted}`),
+  );
   root.append(head);
   if (p.truncated) {
     const w = document.createElement('div');
@@ -221,12 +240,14 @@ export function renderDiff(
   table.append(cols, tbody);
   let i = 0;
   while (i < rows.length) {
-    if (rows[i].kind !== 'ctx') {
-      tbody.append(...els(rows[i++]));
+    const first = rows[i];
+    if (first && first.kind !== 'ctx') {
+      tbody.append(...els(first));
+      i++;
       continue;
     }
     let j = i;
-    while (j < rows.length && rows[j].kind === 'ctx') j++;
+    while (rows[j]?.kind === 'ctx') j++;
     const run = rows.slice(i, j);
     const atStart = i === 0;
     const atEnd = j === rows.length;

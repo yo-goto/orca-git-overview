@@ -34,7 +34,7 @@ export function repoTree(repos: RepoStatus[]): RepoGroup {
     let cur = g;
     let name = g.name;
     while (cur !== root && cur.repos.length === 0 && cur.groups.length === 1) {
-      cur = cur.groups[0];
+      cur = cur.groups[0] ?? cur;
       name += '/' + cur.name;
     }
     return {

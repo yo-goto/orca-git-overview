@@ -15,6 +15,7 @@ import {
   type RepoStatus,
   type SkippedRepo,
 } from '../src/protocol';
+import { errorMessage } from '../shared/unknown';
 
 // Lingua e traduttore: si impostano all'avvio dal setting `language`.
 export let lang: Lang = 'en';
@@ -92,7 +93,7 @@ export const S = {
   closed: new Set<string>(), // sezioni <details> cambiate dall'utente
 };
 
-export const msg = (e: unknown): string => String((e as Error)?.message ?? e);
+export const msg = errorMessage;
 
 export const changedFiles = (): ChangedFile[] => (S.files.type === 'ready' ? S.files.value.files : []);
 

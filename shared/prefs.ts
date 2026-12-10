@@ -1,5 +1,6 @@
 import { parseBookmarks } from './bookmarks';
 import type { ChangesLayout } from './changes';
+import { isRecord } from './unknown';
 
 export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
 export type ListView = 'flat' | 'tree';
@@ -7,25 +8,25 @@ export type ListView = 'flat' | 'tree';
 export const PANE_MIN = 0.1;
 export const PANE_MAX = 0.9;
 
-const TABS: readonly unknown[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
+const TABS: readonly Tab[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
 const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
 
 export function parsePrefs(raw: Record<string, unknown>) {
-  const view = raw.view as { selected?: string | null; scroll?: unknown; closed?: unknown } | null | undefined;
+  const view = isRecord(raw.view) ? raw.view : {};
   const pane = raw.paneR;
   return {
     onlyDirty: raw.onlyDirty === true,
     hidden: Array.isArray(raw.hidden) ? raw.hidden.filter((p): p is string => typeof p === 'string') : [],
     repoView: listView(raw.repoView),
     fileView: listView(raw.fileView),
-    tab: TABS.includes(raw.tab) ? (raw.tab as Tab) : 'changes',
+    tab: TABS.find((tab) => tab === raw.tab) ?? 'changes',
     graphRemotes: raw.graphRemotes !== false,
     bookmarks: parseBookmarks(raw.bookmarks),
     bookmarksChanged: raw.bookmarksChanged === true,
     paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
-    selected: view?.selected || null,
-    scroll: typeof view?.scroll === 'number' ? view.scroll : null,
-    closed: Array.isArray(view?.closed) ? (view.closed as string[]) : [],
+    selected: typeof view.selected === 'string' && view.selected ? view.selected : null,
+    scroll: typeof view.scroll === 'number' ? view.scroll : null,
+    closed: Array.isArray(view.closed) ? view.closed.filter((k): k is string => typeof k === 'string') : [],
   };
 }
 

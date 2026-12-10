@@ -27,14 +27,17 @@ export function draw(): void {
   const hiddenN = S.repos.length - activeRepos().length;
   if (hiddenN === 0) S.showHidden = false;
   const parts: Child[] = [...viewHeader(hiddenN), viewRepos(), h('hr'), viewDetail()];
-  const focused = document.activeElement as HTMLTextAreaElement | null;
-  const keep = focused?.id ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd } : null;
+  const focused = document.activeElement;
+  const keep =
+    focused instanceof HTMLTextAreaElement && focused.id
+      ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd }
+      : null;
   app.replaceChildren(...parts.filter((c): c is Node => !!c));
   app.scrollTop = scroll;
-  const again = keep && (document.getElementById(keep.id) as HTMLTextAreaElement | null);
-  if (again) {
+  const again = keep ? document.getElementById(keep.id) : null;
+  if (keep && again instanceof HTMLTextAreaElement) {
     again.focus({ preventScroll: true });
-    if (keep.start !== null && keep.start !== undefined) again.setSelectionRange(keep.start, keep.end);
+    if (typeof keep.start === 'number') again.setSelectionRange(keep.start, keep.end);
   }
   // Ripristino dello scroll salvato: il contenuto cresce man mano che arrivano i file, quindi si riapplica finché non ha finito.
   if (S.restoreScroll !== null) {

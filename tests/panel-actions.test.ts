@@ -100,7 +100,7 @@ test('panel: sending a file goes to the only agent, or asks which one', async ()
   await send();
   agents = [...agents, { terminalId: 't2', title: 'two', agent: 'codex' }];
   await send();
-  await panel.click($$('.menu-item')[1]);
+  await panel.click($$('.menu-item')[1]!);
   assert.equal($('.menu'), null);
   assert.deepEqual(panel.requests('file.sendToAgent'), [
     { repoPath: API, file: 'README.md', terminalId: 't1' },

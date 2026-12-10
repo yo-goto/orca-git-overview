@@ -72,7 +72,7 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
     r.error
-      ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] }))
+      ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] ?? '' }))
       : h(
           'div',
           { class: 'desc frow' },

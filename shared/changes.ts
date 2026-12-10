@@ -31,7 +31,7 @@ export function changeSections(
 }
 
 export function stageRequest(list: ChangedFile[]): { op: 'stage' | 'unstage'; files: string[] } {
-  const op = list[0].group === 'staged' ? 'unstage' : 'stage';
+  const op = list[0]?.group === 'staged' ? 'unstage' : 'stage';
   const files = list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path]));
   return { op, files: [...new Set(files)] };
 }

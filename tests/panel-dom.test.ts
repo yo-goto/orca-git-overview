@@ -24,7 +24,7 @@ test('panel: "Stage all" stages every unstaged and untracked file, then rescans'
   await panel.click(panel.document.querySelector('button[aria-label="Stage all"]'));
   const [req] = panel.requests('file.stage') as { path: string; op: string; files: string[] }[];
   assert.deepEqual(
-    { ...req, files: new Set(req.files) },
+    { ...req!, files: new Set(req!.files) },
     {
       path: API,
       op: 'stage',

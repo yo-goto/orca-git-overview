@@ -30,7 +30,9 @@ export function viewCommitBox(repo: RepoStatus): HTMLElement {
     rows: 2,
     placeholder: t('commitPlaceholder'),
     disabled: S.committing,
-    oninput: (e: Event) => S.commitMsg.set(repo.path, (e.target as HTMLTextAreaElement).value),
+    oninput: (e: Event) => {
+      if (e.target instanceof HTMLTextAreaElement) S.commitMsg.set(repo.path, e.target.value);
+    },
     onkeydown: (e: KeyboardEvent) => {
       if (!isCommitShortcut(e)) return;
       e.preventDefault();

@@ -12,7 +12,7 @@ const selected = () => {
   applyGraph(g, page('b', 'a'));
   beginCommit(g, 'a');
   endCommit(g, 'a', { detail });
-  g.commit!.fileSel = detail.files[0];
+  g.commit!.fileSel = detail.files[0]!;
   return g;
 };
 
