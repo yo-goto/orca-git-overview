@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import { Window } from 'happy-dom';
+import { mountPanel, type MountedPanel } from './panel-harness';
+
+const API = '/Users/dev/work/api';
+
+let panel: MountedPanel;
+before(async () => {
+  panel = await mountPanel(Window, 'bookmarks', {
+    'file.create': (input) =>
+      (input as { file: string }).file.endsWith('taken.ts') ? { error: 'taken.ts already exists' } : {},
+    'file.open': () => ({ opened: true }),
+  });
+});
+beforeEach(async () => {
+  panel.document.dispatchEvent(new panel.document.defaultView!.KeyboardEvent('keydown', { key: 'Escape' }));
+  await panel.pick('api');
+  panel.calls.length = 0;
+});
+after(() => panel.close());
+
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+};
+const body = (): Element => panel.document.querySelector('.tabs')!.nextElementSibling!;
+const tab = (label: string) => panel.click(panel.document.querySelector(`button.tab[aria-label="${label}"]`));
+const row = (name: string): Element =>
+  [...body().querySelectorAll('.item')].find((i) => i.querySelector('.fname')?.textContent === name)!;
+const folder = (name: string): Element =>
+  [...body().querySelectorAll('details.dir')].find(
+    (d) => d.querySelector(':scope > summary .stitle')?.textContent === name,
+  )!;
+const menu = (): HTMLElement | null => panel.document.querySelector('.menu');
+const input = (): HTMLInputElement => panel.document.querySelector('.menu-input')!;
+
+async function rightClick(el: Element): Promise<void> {
+  const MouseEvent = panel.document.defaultView!.MouseEvent;
+  el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }));
+  await settle();
+}
+
+async function choose(label: string): Promise<void> {
+  const item = [...menu()!.querySelectorAll('.menu-item')].find((b) => b.textContent === label);
+  await panel.click(item ?? null);
+}
+
+async function enter(name: string): Promise<void> {
+  await panel.type(input(), name);
+  input().dispatchEvent(new panel.document.defaultView!.KeyboardEvent('keydown', { key: 'Enter' }));
+  await settle();
+}
+
+test('explorer: a new file from a file row goes next to it, then opens', async () => {
+  await tab('Explorer');
+  await rightClick(row('README.md'));
+  assert.equal(menu()?.querySelector('.menu-head')?.textContent, 'api/');
+  for (const name of ['src', 'auth']) {
+    const d = folder(name) as HTMLDetailsElement;
+    d.open = true;
+    d.dispatchEvent(new panel.document.defaultView!.Event('toggle'));
+  }
+  await rightClick(row('session.ts'));
+  assert.equal(menu()?.querySelector('.menu-head')?.textContent, 'src/auth/');
+  await choose('New File…');
+  assert.equal(panel.document.activeElement, input());
+  await enter('lib/new.ts');
+  assert.equal(menu(), null);
+  assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'src/auth/lib/new.ts', kind: 'file' }]);
+  assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'src/auth/lib/new.ts' }]);
+  assert.ok(panel.requests('repo.tree').length > 0, 'the tree is reloaded');
+});
+
+test('explorer: a new folder from a folder goes inside it and opens nothing', async () => {
+  await tab('Explorer');
+  await rightClick(folder('docs').querySelector('summary')!);
+  await choose('New Folder…');
+  await enter('notes');
+  assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'docs/notes', kind: 'dir' }]);
+  assert.deepEqual(panel.requests('file.open'), []);
+});
+
+test('explorer: the empty part of the list creates at the repository root', async () => {
+  await tab('Explorer');
+  await rightClick(body().querySelector('.list')!);
+  await choose('New File…');
+  await enter('CHANGELOG.md');
+  assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'CHANGELOG.md', kind: 'file' }]);
+});
+
+test('explorer: a bad name or a refusal is shown in the menu, which stays open', async () => {
+  await tab('Explorer');
+  await rightClick(row('README.md'));
+  await choose('New File…');
+  await enter('../out.ts');
+  assert.match(menu()?.textContent ?? '', /without \.\./);
+  assert.deepEqual(panel.requests('file.create'), []);
+  await enter('taken.ts');
+  assert.match(menu()?.textContent ?? '', /taken\.ts already exists/);
+  assert.deepEqual(panel.requests('file.open'), []);
+  input().dispatchEvent(new panel.document.defaultView!.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await settle();
+  assert.equal(menu(), null);
+});
+
+test('bookmarks: a bookmarked folder creates inside it, a bookmarked file next to it', async () => {
+  await tab('Bookmarks');
+  await rightClick(folder('src/auth'));
+  assert.equal(menu()?.querySelector('.menu-head')?.textContent, 'src/auth/');
+  await rightClick(row('README.md'));
+  await choose('New Folder…');
+  await enter('notes');
+  assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'notes', kind: 'dir' }]);
+});

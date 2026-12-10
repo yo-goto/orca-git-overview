@@ -22,6 +22,11 @@ export function menuPosition(anchor: Rect, menu: Size, view: Size): { left: numb
   };
 }
 
+export function pointMenuPosition(at: { x: number; y: number }, menu: Size, view: Size): { left: number; top: number } {
+  const flip = (p: number, len: number, max: number): number => Math.max(4, p + len + 4 > max ? p - len : p);
+  return { left: flip(at.x, menu.width, view.width), top: flip(at.y, menu.height, view.height) };
+}
+
 export function tipPosition(anchor: Rect, tip: Size, view: Size): { left: number; top: number } {
   const above = anchor.bottom + 6 + tip.height > view.height;
   return {
