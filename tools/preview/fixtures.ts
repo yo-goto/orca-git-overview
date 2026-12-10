@@ -1,0 +1,221 @@
+import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../src/protocol';
+
+type Requests = import('orca').PluginRequests;
+type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
+type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
+export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
+
+export interface Scenario {
+  title: string;
+  storage: Record<string, unknown>;
+  settings: Record<string, unknown>;
+  handlers: Handlers;
+}
+
+const ROOT = '/Users/dev/work';
+const NOW = Date.UTC(2026, 11, 10, 9, 0);
+const HOUR = 3_600_000;
+
+const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
+  name,
+  path: `${ROOT}/${name}`,
+  branch: 'main',
+  detached: false,
+  upstream: 'origin/main',
+  ahead: 0,
+  behind: 0,
+  staged: 0,
+  unstaged: 0,
+  untracked: 0,
+  conflicts: 0,
+  stash: 0,
+  lastCommitAt: NOW - 5 * HOUR,
+  lastCommitSubject: 'chore: update dependencies',
+  ...over,
+});
+
+const REPOS: RepoStatus[] = [
+  repo('api', {
+    branch: 'feat/auth-refresh',
+    upstream: 'origin/feat/auth-refresh',
+    ahead: 2,
+    staged: 2,
+    unstaged: 3,
+    untracked: 1,
+    stash: 1,
+    lastCommitSubject: 'feat: refresh tokens before they expire',
+  }),
+  repo('web', { behind: 4, lastCommitAt: NOW - 30 * HOUR, lastCommitSubject: 'fix: keep the sidebar open on reload' }),
+  repo('docs', { lastCommitAt: NOW - 400 * HOUR }),
+  repo('infra', {
+    branch: 'release/2026-12',
+    upstream: 'origin/release/2026-12',
+    conflicts: 2,
+    unstaged: 1,
+    lastCommitSubject: 'Merge branch main into release/2026-12',
+  }),
+  repo('packages/ui', {
+    branch: 'a1b2c3d',
+    detached: true,
+    upstream: null,
+    lastCommitSubject: 'refactor: split the button styles',
+  }),
+  repo('packages/cli', { upstream: null, ahead: 0, lastCommitSubject: 'feat: add the init command' }),
+  repo('legacy', { error: 'fatal: bad object HEAD', lastCommitAt: null, lastCommitSubject: '' }),
+];
+
+const SKIPPED: SkippedRepo[] = [
+  { name: 'vendor-sdk', path: '/Users/dev/vendor-sdk', reason: 'outside-trusted', detail: '' },
+  { name: 'tools', path: `${ROOT}/tools`, reason: 'risky-config', detail: 'core.fsmonitor' },
+];
+
+const FILES: ChangedFile[] = [
+  { path: 'src/auth/refresh.ts', code: 'M', group: 'staged' },
+  { path: 'src/auth/token.test.ts', code: 'A', group: 'staged' },
+  { path: 'src/auth/session.ts', code: 'M', group: 'unstaged' },
+  { path: 'src/routes/login.ts', code: 'M', group: 'unstaged' },
+  { path: 'src/legacy/cookie.ts', code: 'D', group: 'unstaged' },
+  { path: 'docs/auth.md', code: '?', group: 'untracked' },
+];
+
+const CONFLICT_FILES: ChangedFile[] = [
+  { path: 'terraform/main.tf', code: 'U', group: 'conflict' },
+  { path: 'terraform/variables.tf', code: 'U', group: 'conflict' },
+  { path: 'README.md', code: 'M', group: 'unstaged' },
+];
+
+const TREE = [
+  'package.json',
+  'README.md',
+  'tsconfig.json',
+  'docs/auth.md',
+  'src/index.ts',
+  'src/auth/refresh.ts',
+  'src/auth/session.ts',
+  'src/auth/token.test.ts',
+  'src/routes/login.ts',
+  'src/routes/logout.ts',
+  'src/legacy/cookie.ts',
+];
+
+const BRANCHES: Branch[] = [
+  {
+    name: 'feat/auth-refresh',
+    remote: false,
+    current: true,
+    upstream: 'origin/feat/auth-refresh',
+    track: '[ahead 2]',
+    at: NOW - 5 * HOUR,
+  },
+  { name: 'main', remote: false, current: false, upstream: 'origin/main', track: '[behind 3]', at: NOW - 50 * HOUR },
+  { name: 'fix/login-redirect', remote: false, current: false, upstream: null, track: '', at: NOW - 200 * HOUR },
+  { name: 'origin/feat/auth-refresh', remote: true, current: false, upstream: null, track: '', at: NOW - 30 * HOUR },
+  { name: 'origin/main', remote: true, current: false, upstream: null, track: '', at: NOW - 20 * HOUR },
+];
+
+const commit = (
+  hash: string,
+  parents: string[],
+  hoursAgo: number,
+  subject: string,
+  refs: GraphCommit['refs'] = [],
+): GraphCommit => ({ hash, parents, refs, author: 'Dev', at: NOW - hoursAgo * HOUR, subject });
+
+const GRAPH: GraphCommit[] = [
+  commit('c9', ['c8'], 5, 'feat: refresh tokens before they expire', [
+    { name: 'feat/auth-refresh', kind: 'head', current: true },
+  ]),
+  commit('c8', ['c5'], 8, 'test: cover the expiry window'),
+  commit('c7', ['c6', 'c4'], 20, "Merge branch 'fix/login-redirect'", [
+    { name: 'origin/main', kind: 'remote' },
+    { name: 'main', kind: 'head' },
+  ]),
+  commit('c6', ['c3'], 26, 'docs: describe the session lifetime'),
+  commit('c5', ['c3'], 30, 'feat: add the token store', [{ name: 'origin/feat/auth-refresh', kind: 'remote' }]),
+  commit('c4', ['c3'], 40, 'fix: keep the redirect after login', [{ name: 'fix/login-redirect', kind: 'head' }]),
+  commit('c3', ['c2'], 60, 'refactor: split the auth module', [{ name: 'v1.2.0', kind: 'tag' }]),
+  commit('c2', ['c1'], 90, 'chore: update dependencies'),
+  commit('c1', [], 120, 'feat: initial commit'),
+];
+
+const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Handlers => ({
+  'repos.list': () => ({
+    root: ROOT,
+    source: 'workspace:work',
+    workspacePath: ROOT,
+    blocked: '',
+    repos,
+    skipped: [],
+    tookMs: 42,
+    ...over,
+  }),
+  'repo.files': ({ path }) => {
+    const files = path.endsWith('/api') ? FILES : path.endsWith('/infra') ? CONFLICT_FILES : [];
+    return { files, total: files.length };
+  },
+  'repo.tree': () => ({ paths: TREE, total: TREE.length }),
+  'repo.branches': () => ({ branches: BRANCHES }),
+  'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
+  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),
+  'file.log': () => ({ commits: [], truncated: false }),
+  'agents.targets': () => ({ agents: [], chats: 0 }),
+});
+
+const selected = (name: string, tab: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+  tab,
+  view: { selected: `${ROOT}/${name}`, scroll: 0, closed: [] },
+  ...over,
+});
+
+const many: RepoStatus[] = Array.from({ length: 24 }, (_, i) =>
+  repo(`${['apps', 'services', 'libs'][i % 3]}/project-${String(i + 1).padStart(2, '0')}`, {
+    unstaged: i % 4 === 0 ? i + 1 : 0,
+    behind: i % 5 === 0 ? 2 : 0,
+    ahead: i % 7 === 0 ? 1 : 0,
+  }),
+);
+
+export const SCENARIOS: Record<string, Scenario> = {
+  changes: {
+    title: 'Changes of a dirty repo',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS, { skipped: SKIPPED }),
+  },
+  conflict: {
+    title: 'Repo with conflicts, flat lists',
+    storage: selected('infra', 'changes', { repoView: 'flat', fileView: 'flat' }),
+    settings: { changesLayout: 'split' },
+    handlers: base(REPOS),
+  },
+  graph: {
+    title: 'Commit graph',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  branches: {
+    title: 'Branches',
+    storage: selected('api', 'branches'),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  explorer: {
+    title: 'Explorer with file icons',
+    storage: selected('api', 'explorer', { bookmarks: { [`${ROOT}/api`]: ['src/auth/refresh.ts'] } }),
+    settings: { fileIcons: 'material' },
+    handlers: base(REPOS),
+  },
+  many: {
+    title: 'Many repos, none selected',
+    storage: {},
+    settings: {},
+    handlers: base(many),
+  },
+  blocked: {
+    title: 'No trusted folders',
+    storage: {},
+    settings: {},
+    handlers: base([], { blocked: 'no-trusted-dirs' }),
+  },
+};
