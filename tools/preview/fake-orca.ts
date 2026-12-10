@@ -57,3 +57,13 @@ root.style.setProperty('--orca-font-sans', 'system-ui, sans-serif');
 root.style.setProperty('--orca-font-mono', 'ui-monospace, Menlo, monospace');
 
 Object.assign(globalThis, { orca: fakeOrca(scenario).orca });
+
+const target = scenario.click;
+if (target) {
+  const press = (): void => {
+    const el = document.querySelector<HTMLElement>(target);
+    if (el) el.click();
+    else setTimeout(press, 50);
+  };
+  setTimeout(press, 0);
+}
