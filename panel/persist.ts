@@ -1,4 +1,5 @@
-import { S } from './state';
+import { type Pref, type Prefs } from '../core/panel/model';
+import { S, dispatch } from './state';
 import { h } from './dom';
 
 export const app = h('div', { id: 'app' });
@@ -17,9 +18,8 @@ export function saveView(): void {
   }, 250);
 }
 
-type Pref = 'onlyDirty' | 'repoView' | 'tab' | 'bookmarksChanged' | 'graphRemotes' | 'fileView' | 'paneR' | 'sort';
-
 export function setPref<K extends Pref>(key: K, value: (typeof S)[K]): void {
-  S[key] = value;
+  const values: Prefs = { [key]: value };
+  dispatch({ type: 'pref', values });
   void orca.storage.set(key, value);
 }

@@ -4,7 +4,6 @@ import {
   groupRepos,
   lastSegment,
   leafName,
-  losesSelection,
   repoState,
   repoTree,
   shownRepos,
@@ -15,11 +14,11 @@ import { dirtyCount } from '../core/repo/summary';
 import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 import { call } from './rpc';
 import { noteError } from './actions';
-import { t, S, render } from './state';
+import { t, S, dispatch, render } from './state';
 import { h, rowBtn, pill } from './dom';
 import { saveView, setPref } from './persist';
 import { dirSection } from './section';
-import { refresh, resetDetail, select } from './loaders';
+import { refresh, select } from './loaders';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',
@@ -32,16 +31,11 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
 /** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
 const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
-function setHidden(paths: string[], hide: boolean): void {
-  for (const p of paths) {
-    if (hide) S.hidden.add(p);
-    else S.hidden.delete(p);
-  }
+function setHidden(paths: readonly string[], hide: boolean): void {
+  const before = S.selected;
+  dispatch({ type: 'hide', paths, hide });
   void orca.storage.set('hidden', [...S.hidden]);
-  if (losesSelection(S.selected, S.hidden, S.showHidden)) {
-    resetDetail(null);
-    saveView();
-  }
+  if (S.selected !== before) saveView();
   render();
 }
 

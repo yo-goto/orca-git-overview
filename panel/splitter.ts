@@ -1,5 +1,5 @@
 import { dragPane, stepPane } from '../core/panel/place';
-import { t, S } from './state';
+import { t, S, dispatch } from './state';
 import { h } from './dom';
 import { setPref } from './persist';
 
@@ -35,7 +35,7 @@ export function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     const move = (e: PointerEvent) => {
       const next = dragPane(l0, e.clientY - y0, total, MIN_PANE);
       if (next === null) return;
-      S.paneR = next;
+      dispatch({ type: 'pane', ratio: next });
       resize();
     };
     const end = () => {

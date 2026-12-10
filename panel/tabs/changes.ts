@@ -15,7 +15,7 @@ import { filterFiles } from '../../core/panel/listquery';
 import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
 import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
-import { t, S, render } from '../state';
+import { t, S, dispatch, render } from '../state';
 import { type Child, btn, h, rowBtn, muted } from '../dom';
 import { section } from '../section';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
@@ -28,8 +28,7 @@ import { toggleHistory, viewHistory } from './history';
 const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
 function showDiff(repo: RepoStatus, f: ChangedFile): void {
-  S.selFile = { path: f.path, group: f.group };
-  if (S.hist?.file !== f.path) S.hist = null;
+  dispatch({ type: 'showDiff', file: { path: f.path, group: f.group } });
   void previewDiff(repo, { file: f.path, group: f.group });
 }
 
@@ -41,7 +40,7 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    S.note = openNote(r.opened, openFailureKey(r.reason), repo.path, t);
+    dispatch({ type: 'note', note: openNote(r.opened, openFailureKey(r.reason), repo.path, t) });
     render();
   }
 }
@@ -54,21 +53,17 @@ async function stageFiles(repo: RepoStatus, list: readonly ChangedFile[]): Promi
 }
 
 function askDiscard(f: ChangedFile): void {
-  S.discard = sameFile(S.discard, f) ? null : { path: f.path, group: f.group };
-  S.discardDir = null;
+  dispatch({ type: 'discardAsk', file: { path: f.path, group: f.group } });
   render();
 }
 
 function askDiscardDir(key: string, sectionKey: string): void {
-  S.discardDir = S.discardDir === key ? null : key;
-  S.discard = null;
-  if (S.discardDir) S.closed.delete(sectionKey);
+  dispatch({ type: 'discardAskDir', key, section: sectionKey });
   render();
 }
 
 async function discardFiles(repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> {
-  S.discard = null;
-  S.discardDir = null;
+  dispatch({ type: 'discardClear' });
   for (const { group, files: list } of discardRequests(files)) {
     const r = await call(t('lblDiscard'), 'file.discard', { path: repo.path, files: list, group });
     if (r?.error) noteError('lblDiscard', r.error);

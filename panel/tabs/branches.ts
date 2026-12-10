@@ -1,27 +1,27 @@
 import { isShownBranch } from '../../core/panel/present';
 import { type Branch, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
-import { t, S, render } from '../state';
+import { t, S, dispatch, render } from '../state';
 import { h, btn, muted } from '../dom';
 import { section } from '../section';
 import { remoteView } from '../file-list';
 import { refresh, select } from '../loaders';
 
 async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
-  S.switchNote = { ok: true, message: t('switchRunning') };
+  dispatch({ type: 'switchNote', note: { ok: true, message: t('switchRunning') } });
   render();
   const r = await call('Switch', 'repo.switch', {
     path: repo.path,
     branch: b.name,
     remote: b.remote,
   });
-  S.switchNote = r;
+  dispatch({ type: 'switchNote', note: r });
   if (!r) return render();
   if (r.ok) {
-    S.target = null;
+    dispatch({ type: 'target', branch: null });
     await refresh();
     await select(repo.path);
-    S.switchNote = r; // select() riparte da zero e azzera la nota
+    dispatch({ type: 'switchNote', note: r }); // select() riparte da zero e azzera la nota
   }
   render();
 }
@@ -34,7 +34,7 @@ function branchItem(b: Branch): HTMLElement {
     {
       class: 'item' + (cur ? ' cur' : ''),
       onclick: () => {
-        S.target = b.current ? null : b;
+        dispatch({ type: 'target', branch: b.current ? null : b });
         render();
       },
     },
@@ -65,7 +65,7 @@ function branchList(repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
           { class: 'row' },
           btn('Switch', () => void doSwitch(repo, tg), 'primary'),
           btn(t('cancel'), () => {
-            S.target = null;
+            dispatch({ type: 'target', branch: null });
             render();
           }),
         ),

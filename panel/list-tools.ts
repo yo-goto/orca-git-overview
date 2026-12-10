@@ -1,13 +1,13 @@
 import { SORT_KEYS, type ListTab, type SortKey } from '../core/panel/listquery';
 import { type Key } from '../core/i18n/i18n';
-import { t, S, render } from './state';
+import { t, S, dispatch, render } from './state';
 import { type Child, h, muted } from './dom';
 import { setPref } from './persist';
 
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
 function setQuery(tab: ListTab, e: Event): void {
-  if (e.target instanceof HTMLInputElement) S.query[tab] = e.target.value;
+  if (e.target instanceof HTMLInputElement) dispatch({ type: 'query', tab, text: e.target.value });
   if (!('isComposing' in e && e.isComposing)) render();
 }
 
@@ -46,7 +46,7 @@ export function listTools(tab: ListTab, ...extra: Child[]): HTMLElement {
       onkeydown: (e: KeyboardEvent) => {
         if (e.key !== 'Escape' || !S.query[tab]) return;
         e.stopPropagation();
-        S.query[tab] = '';
+        dispatch({ type: 'query', tab, text: '' });
         render();
       },
     }),

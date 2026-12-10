@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
+import type { RepoStatus } from '../protocol/protocol';
+
+const repo = (path: string): RepoStatus => ({
+  name: path,
+  path,
+  branch: 'main',
+  detached: false,
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  staged: 0,
+  unstaged: 0,
+  untracked: 0,
+  conflicts: 0,
+  stash: 0,
+  lastCommitAt: null,
+  lastCommitSubject: '',
+});
+const scan = (...paths: string[]) => ({
+  root: '/w',
+  source: '',
+  workspacePath: '/w',
+  blocked: '',
+  repos: paths.map(repo),
+  skipped: [],
+  tookMs: 1,
+});
+const run = (s: PanelState, ...msgs: Msg[]): PanelState => msgs.reduce(update, s);
+const file = { path: 'a', code: 'M', group: 'unstaged' as const };
+
+test('update: an answer for a replaced file load is dropped', () => {
+  const first = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
+  const second = update(first, { type: 'filesLoading' });
+  const value = { files: [file], total: 1 };
+  assert.equal(
+    update(second, { type: 'filesLoaded', path: '/w/a', load: first.filesLoad, value }).files.type,
+    'loading',
+  );
+  assert.deepEqual(update(second, { type: 'filesLoaded', path: '/w/a', load: second.filesLoad, value }).files, {
+    type: 'ready',
+    value,
+  });
+});
+
+test('update: an answer for another repo is dropped', () => {
+  const s = run(initialState, { type: 'select', path: '/w/a' }, { type: 'treeLoading' });
+  const value = { paths: ['x'], dirs: [], total: 1 };
+  const moved = update(s, { type: 'select', path: '/w/b' });
+  assert.equal(update(moved, { type: 'treeLoaded', path: '/w/a', load: s.treeLoad, value }).tree.type, 'loading');
+  assert.equal(update(moved, { type: 'branchesLoaded', path: '/w/a', branches: [] }).branches.type, 'loading');
+});
+
+test('update: a failed reload keeps the files and reports the error at the top', () => {
+  const s = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
+  const ready = update(s, { type: 'filesLoaded', path: '/w/a', load: s.filesLoad, value: { files: [file], total: 1 } });
+  const again = update(ready, { type: 'filesLoading' });
+  const failed = update(again, {
+    type: 'filesFailed',
+    path: '/w/a',
+    load: again.filesLoad,
+    failure: 'boom',
+    message: 'Files: boom',
+  });
+  assert.equal(failed.failure, 'boom');
+  assert.equal(failed.files.type, 'ready');
+  const first = update(s, {
+    type: 'filesFailed',
+    path: '/w/a',
+    load: s.filesLoad,
+    failure: 'boom',
+    message: 'Files: boom',
+  });
+  assert.equal(first.failure, null);
+  assert.deepEqual(first.files, { type: 'failed', message: 'Files: boom' });
+});
+
+test('update: graph answers of an older load or another selection are dropped', () => {
+  const page = { commits: [], head: 'h', hasMore: false };
+  const one = run(initialState, { type: 'select', path: '/w/a' }, { type: 'graphLoading', limit: 300, branch: 'HEAD' });
+  const two = update(one, { type: 'graphLoading', limit: 600, branch: 'HEAD' });
+  assert.equal(two.graph?.session, one.graph?.session);
+  assert.equal(update(two, { type: 'graphLoaded', load: one.graph!.load, page }).graph?.loading, true);
+  assert.equal(update(two, { type: 'graphLoaded', load: two.graph!.load, page }).graph?.loading, false);
+
+  const opened = update(two, { type: 'commitOpen', hash: 'h' });
+  const other = run(opened, { type: 'select', path: '/w/a' }, { type: 'graphLoading', limit: 300, branch: 'HEAD' });
+  assert.notEqual(other.graph?.session, opened.graph?.session);
+  const detail = { body: 'b', files: [] };
+  const late = update(other, { type: 'commitLoaded', session: opened.graph!.session, hash: 'h', detail });
+  assert.equal(late.graph?.commit, null);
+});
+
+test('update: a scan that drops the selected repo clears the detail', () => {
+  const s = run(initialState, { type: 'scanned', scan: scan('/w/a', '/w/b') }, { type: 'select', path: '/w/b' });
+  assert.equal(update(s, { type: 'scanned', scan: scan('/w/a', '/w/b') }).selected, '/w/b');
+  assert.equal(update(s, { type: 'scanned', scan: scan('/w/a') }).selected, null);
+});
+
+test('update: hiding the selected repo clears the detail unless hidden repos are shown', () => {
+  const s = run(initialState, { type: 'scanned', scan: scan('/w/a') }, { type: 'select', path: '/w/a' });
+  assert.equal(update(s, { type: 'hide', paths: ['/w/a'], hide: true }).selected, null);
+  const shown = update(s, { type: 'showHidden', on: true });
+  assert.equal(update(shown, { type: 'hide', paths: ['/w/a'], hide: true }).selected, '/w/a');
+  assert.deepEqual([...update(s, { type: 'hide', paths: ['/w/a'], hide: true }).hidden], ['/w/a']);
+});
+
+test('update: asking to discard a folder opens its section and cancels a file discard', () => {
+  const s = run(
+    initialState,
+    { type: 'section', key: 'g:unstaged', closed: true },
+    { type: 'discardAsk', file: { path: 'a', group: 'unstaged' } },
+    { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' },
+  );
+  assert.equal(s.discard, null);
+  assert.equal(s.discardDir, 'd:src');
+  assert.equal(s.closed.has('g:unstaged'), false);
+  assert.equal(update(s, { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' }).discardDir, null);
+});
+
+test('update: an ok fetch note expires only while it is still shown', () => {
+  const s = update(initialState, { type: 'fetchDone', note: 'ok' });
+  assert.equal(update(s, { type: 'noteExpired', note: 'ok' }).note, '');
+  const replaced = update(s, { type: 'note', note: 'other' });
+  assert.equal(update(replaced, { type: 'noteExpired', note: 'ok' }).note, 'other');
+});
+
+test('update: history answers apply only to the file still shown', () => {
+  const s = run(
+    initialState,
+    { type: 'historyOpen', file: 'a', note: '…' },
+    { type: 'historyOpen', file: 'b', note: '…' },
+  );
+  const late = update(s, { type: 'historyLoaded', file: 'a', commits: [], truncated: false, note: 'none' });
+  assert.equal(late.hist?.file, 'b');
+  assert.equal(late.hist?.note, '…');
+});
+
+test('update: the given state is never changed', () => {
+  const s = run(initialState, { type: 'scanned', scan: scan('/w/a') }, { type: 'select', path: '/w/a' });
+  const before = structuredClone(s);
+  run(
+    s,
+    { type: 'hide', paths: ['/w/a'], hide: true },
+    { type: 'commitMessage', repo: '/w/a', text: 'msg' },
+    { type: 'query', tab: 'changes', text: 'x' },
+    { type: 'fetchRepo', path: '/w/a', running: true },
+  );
+  assert.deepEqual(s, before);
+});

@@ -2,7 +2,7 @@ import { agentChoice, openNote, openFailureKey } from '../core/panel/present';
 import { type FileGroup, type RepoStatus } from '../protocol/protocol';
 import { type Key } from '../core/i18n/i18n';
 import { call } from './rpc';
-import { t, S, render } from './state';
+import { t, dispatch, render } from './state';
 import { showAgentMenu } from './menu';
 
 /** Apre il diff nel tab centrale del workspace, titolato `<nome-file>.gitdiff` (riusato per lo stesso nome). */
@@ -17,7 +17,7 @@ export async function previewDiff(
     ...input,
   });
   if (r && !r.opened) {
-    S.note = openNote(false, openFailureKey(r.reason), repo.path, t);
+    dispatch({ type: 'note', note: openNote(false, openFailureKey(r.reason), repo.path, t) });
     render();
   }
 }
@@ -25,7 +25,7 @@ export async function previewDiff(
 async function reportOpen(pending: Promise<{ opened: boolean } | null>, repoPath: string): Promise<void> {
   const r = await pending;
   if (r) {
-    S.note = openNote(r.opened, 'reasonNoWorkspace', repoPath, t);
+    dispatch({ type: 'note', note: openNote(r.opened, 'reasonNoWorkspace', repoPath, t) });
     render();
   }
 }
@@ -40,7 +40,7 @@ export const openRepo = (repo: RepoStatus): Promise<void> =>
   reportOpen(call(t('lblOpenWorkspace'), 'repo.open', { path: repo.path }), repo.path);
 
 export function noteError(label: Key, error: string): void {
-  S.note = `${t(label)}: ${error}`;
+  dispatch({ type: 'note', note: `${t(label)}: ${error}` });
 }
 
 export async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor: HTMLElement): Promise<void> {
@@ -49,14 +49,14 @@ export async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor:
   const choice = agentChoice(r);
   if (choice.kind === 'send') return sendPath(repo, f, choice.terminalId);
   if (choice.kind === 'menu') return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
-  S.note = t(choice.key);
+  dispatch({ type: 'note', note: t(choice.key) });
   render();
 }
 
 async function sendPath(repo: RepoStatus, f: { path: string }, terminalId: string): Promise<void> {
   const r = await call(t('lblSendToAgent'), 'file.sendToAgent', { repoPath: repo.path, file: f.path, terminalId });
   if (r) {
-    S.note = r.accepted ? '' : t('agentRejected');
+    dispatch({ type: 'note', note: r.accepted ? '' : t('agentRejected') });
     render();
   }
 }

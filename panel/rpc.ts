@@ -1,4 +1,4 @@
-import { S, msg, render } from './state';
+import { dispatch, msg, render } from './state';
 
 type Requests = import('orca').PluginRequests;
 
@@ -28,7 +28,7 @@ export async function call<K extends keyof Requests>(
   try {
     return await req(name, input, timeoutMs);
   } catch (e) {
-    S.note = `${label}: ${msg(e)}`;
+    dispatch({ type: 'note', note: `${label}: ${msg(e)}` });
     render();
     return null;
   }

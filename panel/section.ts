@@ -1,4 +1,4 @@
-import { S } from './state';
+import { S, dispatch } from './state';
 import { type Child, h } from './dom';
 import { saveView } from './persist';
 
@@ -29,8 +29,7 @@ export function section(
   fill();
   d.addEventListener('toggle', () => {
     fill();
-    if (d.open !== openByDefault) S.closed.add(key);
-    else S.closed.delete(key);
+    dispatch({ type: 'section', key, closed: d.open !== openByDefault });
     saveView();
   });
   return d;

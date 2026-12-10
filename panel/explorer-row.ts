@@ -1,14 +1,13 @@
-import { toggleRepoBookmark } from '../core/repo/bookmarks';
 import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 import { type RepoStatus } from '../protocol/protocol';
-import { t, S, render } from './state';
+import { t, S, dispatch, render } from './state';
 import { h, rowBtn } from './dom';
 import { stCls, rowIcon, statusCode } from './file-icons';
 import { openFile, revealFile, sendToAgent } from './actions';
 import { entryMenu } from './entry-menu';
 
 function setBookmark(repo: RepoStatus, path: string): void {
-  S.bookmarks = toggleRepoBookmark(S.bookmarks, repo.path, path);
+  dispatch({ type: 'bookmark', repo: repo.path, path });
   void orca.storage.set(
     'bookmarks',
     Object.fromEntries(Object.entries(S.bookmarks).map(([repo, list]) => [repo, [...list]])),

@@ -4,7 +4,7 @@ import { sourceText, summaryChips } from '../core/panel/present';
 import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 import { type FetchResult, type RepoStatus } from '../protocol/protocol';
 import { req } from './rpc';
-import { t, S, msg, activeRepos, groupName, render } from './state';
+import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
 import { type Child, h, iconBtn, checkbox, viewToggle } from './dom';
 import { setPref } from './persist';
 import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
@@ -22,11 +22,10 @@ async function fetchAll(): Promise<void> {
   const repos = activeRepos();
   const t0 = Date.now();
   const results: FetchResult[] = [];
-  S.note = t('fetchRunning');
-  S.fetching = new Set();
+  dispatch({ type: 'fetchStart', note: t('fetchRunning') });
   render();
   const fetchOne = async (r: RepoStatus): Promise<void> => {
-    S.fetching.add(r.path);
+    dispatch({ type: 'fetchRepo', path: r.path, running: true });
     render();
     try {
       const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
@@ -34,27 +33,23 @@ async function fetchAll(): Promise<void> {
     } catch (e) {
       results.push({ name: r.name, error: msg(e) });
     } finally {
-      S.fetching.delete(r.path);
+      dispatch({ type: 'fetchRepo', path: r.path, running: false });
       render();
     }
   };
   try {
     await pool(repos, FETCH_PARALLEL, fetchOne);
     const report = fetchReport(results, Date.now() - t0, t);
-    S.note = report;
+    dispatch({ type: 'fetchDone', note: report });
     // Esito tutto ok: sparisce da solo; con errori resta finché non si clicca.
     if (!results.some((x) => x.error)) {
       setTimeout(() => {
-        if (S.note === report) {
-          S.note = '';
-          render();
-        }
+        dispatch({ type: 'noteExpired', note: report });
+        render();
       }, NOTE_OK_MS);
     }
   } catch (e) {
-    S.note = `Fetch: ${msg(e)}`;
-  } finally {
-    S.fetching = new Set();
+    dispatch({ type: 'fetchDone', note: `Fetch: ${msg(e)}` });
   }
   await refresh();
 }
@@ -99,7 +94,7 @@ export function viewHeader(hiddenN: number): Child[] {
               class: 'btn' + (S.showHidden ? ' primary' : ''),
               title: t('tipShowHidden'),
               onclick: () => {
-                S.showHidden = !S.showHidden;
+                dispatch({ type: 'showHidden', on: !S.showHidden });
                 render();
               },
             },
@@ -141,7 +136,7 @@ export function viewHeader(hiddenN: number): Child[] {
           class: 'note warn',
           title: t('tipDismiss'),
           onclick: () => {
-            S.note = '';
+            dispatch({ type: 'note', note: '' });
             render();
           },
         },
