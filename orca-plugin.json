@@ -16,7 +16,7 @@
   ],
   "version": "0.7.0",
   "license": "MIT",
-  "description": "For a folder of independent git repos, each with its own .git and no shared parent. See which have pending changes, are behind their remote or sit on a different branch, and fetch them all in one click. Orca's native Source Control covers attached worktrees; this covers plain sub-repos.",
+  "description": "See and work on every git repository in your Orca workspace from one panel: status, diffs, history, stage and commit.",
   "repository": "https://github.com/yo-goto/orca-git-overview",
   "engines": {
     "orca": ">=1.4.248"

@@ -2,19 +2,21 @@
 
 Every repo in your workspace, on one deck.
 
+Orca's Source Control shows one repository at a time. Repo Deck shows them all, in one right-sidebar
+panel of [Orca](https://github.com/stablyai/orca). It is for a project folder that holds several
+repositories with no common `.git` (for example `project/api`, `project/web`, `project/docs`).
+
+- **See the whole deck**: changes, ahead/behind, branch and stash of every repository, grouped by
+  folder, with a single **Fetch** for all of them.
+- **Pick a card**: diffs, commit graph, file history, explorer and bookmarks for the repository you
+  select, plus stage and commit.
+- **Play it safe**: only the workspace and the folders you trust are scanned, repositories whose own
+  config can run commands are skipped, and the panel never discards your changes.
+
 > Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview) as a hardened fork.
 > Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
 > folder of a single-repository workspace is no longer scanned, and repositories whose own config can
 > run commands are skipped.
-
-Orca's Source Control shows one repository at a time. If your project is a folder with several
-repositories and no common `.git` (for example `project/api`, `project/web`, `project/docs`), you
-end up opening each one to find out which has pending work, which is behind its remote and which
-is on the wrong branch.
-
-This plugin puts **every repository inside the active workspace folder** in one right-sidebar panel
-of [Orca](https://github.com/stablyai/orca): status at a glance, a summary ("3 with changes",
-"on 2 different branches") and a single **Fetch** for all of them.
 
 ## What it covers, and what it does not
 
