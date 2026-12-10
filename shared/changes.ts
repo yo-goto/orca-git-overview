@@ -52,8 +52,3 @@ export const keepSelected = (sel: Selection | null, files: ChangedFile[]): Selec
 
 export const historyShown = (hist: { file: string } | null, sel: Selection | null, f: Selection): boolean =>
   hist?.file === f.path && sameFile(sel, f);
-
-export function changesPlaceholder(loading: boolean, count: number): 'loading' | 'noChanges' | null {
-  if (count > 0) return null;
-  return loading ? 'loading' : 'noChanges';
-}

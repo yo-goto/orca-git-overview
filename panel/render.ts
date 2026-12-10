@@ -39,6 +39,6 @@ export function draw(): void {
   // Ripristino dello scroll salvato: il contenuto cresce man mano che arrivano i file, quindi si riapplica finché non ha finito.
   if (S.restoreScroll !== null) {
     app.scrollTop = S.restoreScroll;
-    if (!S.filesLoading) S.restoreScroll = null;
+    if (S.files.type !== 'loading') S.restoreScroll = null;
   }
 }

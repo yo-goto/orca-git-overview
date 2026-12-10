@@ -1,6 +1,5 @@
 import {
   changeSections,
-  changesPlaceholder,
   historyShown,
   hasHistory,
   opensFile,
@@ -14,7 +13,7 @@ import { call } from '../rpc';
 import { t, S, render } from '../state';
 import { type Child, h, rowBtn, muted } from '../dom';
 import { section } from '../section';
-import { fileList, fileViewToggle } from '../file-list';
+import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { previewDiff, openFile, noteError } from '../actions';
 import { refresh } from '../loaders';
 import { viewCommitBox } from './commit-box';
@@ -77,13 +76,21 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
 }
 
 export function viewChanges(repo: RepoStatus): HTMLElement {
-  const root = h('div', { class: 'stack' }, viewCommitBox(repo));
-  const placeholder = changesPlaceholder(S.filesLoading, S.files.length);
-  if (placeholder) root.append(muted(t(placeholder)));
-  else
-    root.append(h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: S.files.length })), fileViewToggle()));
-  for (const { key, title, items } of changeSections(S.files, S.changesLayout)) {
-    root.append(
+  return h(
+    'div',
+    { class: 'stack' },
+    viewCommitBox(repo),
+    ...[remoteView(S.files, ({ files, total }) => changesList(repo, files, total))].flat(),
+  );
+}
+
+function changesList(repo: RepoStatus, files: ChangedFile[], total: number): Node[] {
+  if (files.length === 0) return [muted(t('noChanges'))];
+  const nodes: Node[] = [
+    h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
+  ];
+  for (const { key, title, items } of changeSections(files, S.changesLayout)) {
+    nodes.push(
       section(
         'g:' + key,
         t(title),
@@ -102,6 +109,6 @@ export function viewChanges(repo: RepoStatus): HTMLElement {
       ),
     );
   }
-  if (S.filesTotal > S.files.length) root.append(muted(t('filesCapped', { n: S.files.length, total: S.filesTotal })));
-  return root;
+  if (total > files.length) nodes.push(muted(t('filesCapped', { n: files.length, total })));
+  return nodes;
 }
