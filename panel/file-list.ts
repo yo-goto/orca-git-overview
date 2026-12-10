@@ -1,0 +1,113 @@
+import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
+import { rowDir } from '../shared/present';
+import { type FileEntry } from '../src/protocol';
+import { t, S, render } from './state';
+import { type Child, h, iconBtn } from './dom';
+import { dirSection } from './section';
+import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
+
+export interface DirLook {
+  open: boolean;
+  title: Child;
+  count?: number;
+  extra?: Child[];
+}
+
+export const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
+  open: true,
+  title: name,
+  count: allFiles(n).length,
+});
+
+/** Cartelle richiudibili (catene di cartelle con un solo figlio fuse: `src/a/b`), poi i file. */
+export function treeNodes<T extends { path: string }>(
+  node: TreeNode<T>,
+  scope: string,
+  row: (f: T, tree: boolean) => Node[],
+  look: (n: TreeNode<T>, name: string, path: string) => DirLook = plainDir,
+  prefix = '',
+): Node[] {
+  const out: Node[] = [];
+  for (const { name, node: cur } of childDirs(node)) {
+    const path = `${prefix}${name}/`;
+    const { open, title, count, extra } = look(cur, name, path);
+    out.push(
+      dirSection(
+        `t:${scope}:${path}`,
+        title,
+        () => h('div', { class: 'tree' }, ...treeNodes(cur, scope, row, look, path)),
+        open,
+        count,
+        extra,
+      ),
+    );
+  }
+  out.push(...node.files.flatMap((f) => row(f, true)));
+  return out;
+}
+
+/** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), lettera di stato a destra. */
+export function fileRow(
+  f: FileEntry,
+  tree: boolean,
+  selected: boolean,
+  onclick: () => void,
+  actions: Child[] = [],
+): HTMLElement {
+  const i = f.path.lastIndexOf('/');
+  const desc = rowDir(f.path, tree, f.origPath);
+  return h(
+    'div',
+    { class: 'item' + (selected ? ' cur' : ''), onclick },
+    h(
+      'div',
+      { class: 'title frow' },
+      rowIcon(f.path, stCls(f.code)),
+      h('span', { class: S.fileIcons ? `fname ${stCls(f.code)}` : 'fname' }, f.path.slice(i + 1)),
+      ...actions,
+      statusCode(f.code),
+    ),
+    desc && h('div', { class: 'desc' }, desc),
+  );
+}
+
+/** Elenco di file in lista piatta o ad albero, secondo `S.fileView`. */
+export function fileList<T extends FileEntry>(
+  files: T[],
+  scope: string,
+  isSelected: (f: T) => boolean,
+  onSelect: (f: T) => void,
+  actions?: (f: T) => Child[],
+  below?: (f: T) => Node | null,
+  dirActions?: (files: T[]) => Child[],
+): HTMLElement {
+  const row = (f: T, tree: boolean): Node[] => {
+    const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
+    const b = below?.(f);
+    return b ? [r, b] : [r];
+  };
+  const look = (n: TreeNode<T>, name: string): DirLook => {
+    const all = allFiles(n);
+    return { open: true, title: dirTitle(name, name), count: all.length, extra: dirActions?.(all) };
+  };
+  return h(
+    'div',
+    { class: 'list' },
+    ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row, look) : files.flatMap((f) => row(f, false))),
+  );
+}
+
+export function setFileView(v: 'flat' | 'tree'): void {
+  S.fileView = v;
+  void orca.storage.set('fileView', v);
+  render();
+}
+
+export function fileViewToggle(): HTMLElement {
+  return h(
+    'span',
+    { class: 'row' },
+    iconBtn('list', t('tipFlat'), () => setFileView('flat'), S.fileView === 'flat'),
+    iconBtn('tree', t('tipTree'), () => setFileView('tree'), S.fileView === 'tree'),
+  );
+}
