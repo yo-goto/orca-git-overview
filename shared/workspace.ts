@@ -6,6 +6,7 @@ export interface WsInfo {
   branch: string | null;
 }
 
+// oxfmt-ignore
 export type WsPick<T extends WsInfo> =
   | { kind: 'found'; ws: T }
   | { kind: 'none' }

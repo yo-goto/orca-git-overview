@@ -1,5 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./tools/oxlint/multiline-union.mjs"],
+  "rules": {
+    "local/multiline-union": "error"
+  },
   "ignorePatterns": [".orca/**", "vendor/**"],
   "overrides": [
     {

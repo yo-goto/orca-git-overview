@@ -310,7 +310,10 @@ async function gitDirs(repo: string): Promise<string[] | null> {
   return dirs;
 }
 
-export type Vet = { ok: true } | { ok: false; reason: SkipReason; detail: string };
+// oxfmt-ignore
+export type Vet =
+  | { ok: true }
+  | { ok: false; reason: SkipReason; detail: string };
 
 export async function vetRepo(path: string, trusted: string[], auto: AutoTrust | null = null): Promise<Vet> {
   const skip = (reason: SkipReason, detail = ''): Vet => ({ ok: false, reason, detail });
