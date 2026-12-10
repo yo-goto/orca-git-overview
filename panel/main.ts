@@ -16,6 +16,15 @@ import { allFiles, buildTree, childDirs, subtree, type TreeNode } from '../share
 import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { graphRows, layoutGraph, renderGraphSvg, splitMessage, type GraphLayout } from '../shared/graph';
+import {
+  applyGraph,
+  beginCommit,
+  beginGraphLoad,
+  closeCommit,
+  emptyGraph,
+  endCommit,
+  type GraphData,
+} from '../shared/graphstate';
 import { dateLocale, makeT, resolveLang, type Key, type Lang, type Translate } from '../shared/i18n';
 import {
   emptyReason,
@@ -70,21 +79,11 @@ const req = <K extends keyof Requests>(name: K, input?: ReqInput<K>, timeoutMs?:
 let lang: Lang = 'en';
 let t: Translate = makeT(lang);
 
-interface GraphState {
-  commits: GraphCommit[];
-  head: string | null;
-  hasMore: boolean;
-  loading: boolean;
-  limit: number;
-  branch: string;
+interface GraphState extends GraphData {
   layout: GraphLayout | null;
   layoutKey: string;
   /** SVG già costruito per `layout`: si riusa finché il layout non cambia. */
   svg: Node | null;
-  sel: string | null;
-  detail: { body: string; files: FileEntry[] } | null;
-  fileSel: FileEntry | null;
-  note: string;
   /** Un ticket per caricamento: scarta le risposte di caricamenti superati. */
   ticket: ReturnType<typeof latest>;
 }
@@ -344,25 +343,13 @@ async function select(path: string): Promise<void> {
 async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.branch ?? ''): Promise<void> {
   // Un solo oggetto per repo: le risposte in volo di selectCommit confrontano l'identità di S.graph.
   const G: GraphState = S.graph ?? {
-    commits: [],
-    head: null,
-    hasMore: false,
-    loading: true,
-    limit,
-    branch,
+    ...emptyGraph(limit, branch),
     layout: null,
     layoutKey: '',
     svg: null,
-    sel: null,
-    detail: null,
-    fileSel: null,
-    note: '',
     ticket: latest(),
   };
-  G.loading = true;
-  G.limit = limit;
-  G.branch = branch;
-  if (!G.sel) G.note = '';
+  beginGraphLoad(G, limit, branch);
   const current = G.ticket();
   S.graph = G;
   render();
@@ -374,14 +361,7 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
       ...(branch ? { branch } : {}),
     });
     if (S.graph !== G || !current()) return;
-    G.commits = a.commits;
-    G.head = a.head;
-    G.hasMore = a.hasMore;
-    if (G.sel && !a.commits.some((c: GraphCommit) => c.hash === G.sel)) {
-      G.sel = null;
-      G.detail = null;
-      G.fileSel = null;
-    }
+    applyGraph(G, a);
   } catch (e) {
     if (S.graph === G && current()) G.note = t('graphErr', { msg: msg(e) });
   }
@@ -392,19 +372,13 @@ async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.bra
 async function selectCommit(repoPath: string, c: GraphCommit): Promise<void> {
   const G = S.graph;
   if (!G) return;
-  G.sel = c.hash;
-  G.detail = null;
-  G.fileSel = null;
-  G.note = t('loadingCommit');
+  beginCommit(G, c.hash, t('loadingCommit'));
   render();
   try {
     const a = await req('commit.detail', { path: repoPath, hash: c.hash });
-    if (S.graph === G && G.sel === c.hash) {
-      G.detail = a;
-      G.note = '';
-    }
+    if (S.graph === G) endCommit(G, c.hash, { detail: a });
   } catch (e) {
-    if (S.graph === G && G.sel === c.hash) G.note = t('commitErr', { msg: msg(e) });
+    if (S.graph === G) endCommit(G, c.hash, { error: t('commitErr', { msg: msg(e) }) });
   }
   render();
 }
@@ -1509,9 +1483,7 @@ function viewCommitDetail(repo: RepoStatus, G: GraphState): HTMLElement {
       { class: 'row between' },
       h('b', {}, c.hash.slice(0, 10)),
       iconBtn('close', t('tipCloseDetail'), () => {
-        G.sel = null;
-        G.detail = null;
-        G.fileSel = null;
+        closeCommit(G);
         render();
       }),
     ),
