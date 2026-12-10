@@ -1,23 +1,24 @@
 export const STYLE = `
 :root { --green:#73c991; --yellow:#e2c08d; --blue:#6cb6ff; --red:#f0705f; --purple:#b392f0; --orange:#ff9f43;
   --c-ok:var(--green); --c-warn:var(--yellow); --c-info:var(--blue); --c-danger:var(--red); --c-purple:var(--purple); --c-conflict:var(--orange);
-  --accent:#2f6feb; --on-accent:#fff;
+  --accent:var(--orca-primary, #2f6feb); --on-accent:var(--orca-primary-foreground, #fff);
+  --popup:var(--orca-popover, var(--orca-background)); --on-popup:var(--orca-popover-foreground, var(--orca-foreground)); --ring:var(--orca-ring, var(--c-info));
   --bg-err:rgba(248,81,73,.2); --bg-warn:rgba(210,153,34,.2); --bg-ok:rgba(63,185,80,.2);
   --surface: color-mix(in srgb, var(--orca-foreground) 6%, var(--orca-background));
   --line: color-mix(in srgb, var(--orca-foreground) 16%, transparent); --hover: color-mix(in srgb, var(--orca-foreground) 8%, transparent);
   --sel: color-mix(in srgb, var(--orca-foreground) 15%, transparent); --dim: color-mix(in srgb, var(--orca-foreground) 62%, transparent);
   --shadow-popup:0 2px 8px rgba(0,0,0,.4);
-  --font-ui:system-ui, sans-serif; --font-mono:ui-monospace,SFMono-Regular,Menlo,monospace; --font-mono-plain:ui-monospace,monospace;
+  --font-ui:var(--orca-font-sans, system-ui, sans-serif); --font-mono:var(--orca-font-mono, ui-monospace,SFMono-Regular,Menlo,monospace); --font-mono-plain:ui-monospace,monospace;
   --text-2xs:11px; --text-xs:11.5px; --text-sm:12px; --text-md:12.5px; --text-base:13px;
   --radius:6px; --radius-sm:4px }
 .menu { position:fixed; z-index:900; min-width:160px; max-width:280px; padding:4px; border-radius:var(--radius); display:flex; flex-direction:column;
-  color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
+  color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
 .menu-head { font-size:var(--text-2xs); color:var(--dim); padding:2px 8px 4px }
 .menu-item { font:inherit; font-size:var(--text-sm); text-align:left; display:flex; align-items:baseline; gap:8px; padding:4px 8px; border:0; border-radius:var(--radius-sm); color:inherit; background:transparent; cursor:pointer; min-width:0 }
 .menu-item:hover, .menu-item:focus-visible { background:var(--hover); outline:none }
 .menu-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .tip { display:none; position:fixed; z-index:1000; max-width:260px; padding:4px 8px; border-radius:5px; font-size:var(--text-sm); line-height:1.35;
-  pointer-events:none; color:var(--orca-foreground); background:var(--orca-background); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
+  pointer-events:none; color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
 html, body { height:100% }
 body { margin:0; padding:10px 0; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; font:var(--text-base) var(--font-ui); color:var(--orca-foreground);
   background:var(--surface); }
@@ -27,7 +28,7 @@ body { margin:0; padding:10px 0; height:100vh; box-sizing:border-box; display:fl
 .fill { flex:1; min-width:0 } .trust-btn { flex:none; padding:1px 6px; font-size:var(--text-2xs) }
 .stack { display:flex; flex-direction:column; gap:8px }
 :root[data-theme='light'] { --c-conflict:#b45309; --c-warn:#8a5a00; --c-danger:#b42318; --c-info:#0b5cad; --c-ok:#1a7f37; --c-purple:#6f42c1 }
-[role='button']:focus-visible, .vsplit:focus-visible { outline:1px solid var(--c-info); outline-offset:-1px }
+[role='button']:focus-visible, .vsplit:focus-visible { outline:1px solid var(--ring); outline-offset:-1px }
 .muted { color:var(--dim); font-size:var(--text-sm) } .dim { color:var(--dim) } .trunc { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .mono { font-family:var(--font-mono) }
 hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
@@ -37,7 +38,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .btn:disabled { opacity:.5; cursor:default }
 .commit-box { gap:6px }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
-.commit-msg:focus { outline:1px solid var(--c-info); outline-offset:-1px }
+.commit-msg:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .group { display:flex; flex-direction:column; gap:1px; min-width:0 } .group b { font-size:var(--text-base) }
 .chips { display:flex; flex-wrap:wrap; gap:4px; min-width:0 }
 .chip { font-size:var(--text-2xs); padding:1px 8px; border-radius:10px; border:1px solid var(--line); color:var(--dim) }
