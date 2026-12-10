@@ -160,6 +160,11 @@ declare module 'orca' {
       input: { path: string; files: string[]; op: 'stage' | 'unstage' };
       output: { error?: string };
     };
+    /** Discards the working-tree changes (git restore) or deletes the untracked files (git clean): only on an explicit user action. */
+    'file.discard': {
+      input: { path: string; files: string[]; group: FileGroup };
+      output: { error?: string };
+    };
     /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */
     'repo.commit': {
       input: { path: string; message: string };

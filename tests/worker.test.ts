@@ -5,6 +5,7 @@ import {
   assertRel,
   capDiff,
   clampLimit,
+  discardArgs,
   gitErrorLine,
   parseBranches,
   parseFileLog,
@@ -166,4 +167,21 @@ test('stageArgs: literal pathspecs, validated paths, known operation', () => {
   assert.throws(() => stageArgs('stage', ['../x']));
   assert.throws(() => stageArgs('unstage', ['/etc/passwd']));
   assert.throws(() => stageArgs('drop' as 'stage', ['a']));
+});
+
+test('discardArgs: literal pathspecs, validated paths, only unstaged or untracked', () => {
+  assert.deepEqual(discardArgs('unstaged', [':(glob)*', 'b']), [
+    '--literal-pathspecs',
+    'restore',
+    '--worktree',
+    '--',
+    ':(glob)*',
+    'b',
+  ]);
+  assert.deepEqual(discardArgs('untracked', ['a b.ts']), ['--literal-pathspecs', 'clean', '-f', '-q', '--', 'a b.ts']);
+  assert.throws(() => discardArgs('unstaged', ['a', '../x']), /invalid path/);
+  assert.throws(() => discardArgs('untracked', ['/etc/passwd']), /invalid path/);
+  assert.throws(() => discardArgs('staged', ['a']), /invalid operation/);
+  assert.throws(() => discardArgs('conflict', ['a']), /invalid operation/);
+  assert.throws(() => discardArgs('unstaged', []), /invalid path/);
 });

@@ -128,6 +128,13 @@ export function stageArgs(op: string, files: string[]): string[] {
   return ['--literal-pathspecs', ...cmd, '--', ...list];
 }
 
+export function discardArgs(group: string, files: string[]): string[] {
+  const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
+  if (!cmd) throw new Error('invalid operation');
+  if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) throw new Error('invalid path');
+  return ['--literal-pathspecs', ...cmd, '--', ...files.map(assertRel)];
+}
+
 export function clampLimit(limit: unknown, max = 5000): number {
   const n = Number(limit);
   return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : 300;
@@ -995,6 +1002,19 @@ export default function activate(orca: OrcaWorkerApi): void {
           }),
         ),
       );
+    try {
+      await git(path, args, 15_000, readSlot, 'write');
+    } catch (e) {
+      return { error: gitErrorLine(errorMessage(e)) };
+    }
+    void updateStatusBar();
+    return {};
+  });
+
+  orca.panels.handle('file.discard', async ({ path, files, group }) => {
+    await assertRepo(path);
+    const args = discardArgs(group, files);
+    if (group === 'untracked') await Promise.all(files.map((f) => assertInside(path, dirname(f))));
     try {
       await git(path, args, 15_000, readSlot, 'write');
     } catch (e) {
