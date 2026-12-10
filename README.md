@@ -30,14 +30,14 @@ The plugin does not manage worktrees. It reads repositories straight from disk.
 It **complements** the native Source Control view and does not replace it (Orca's plugin API has no
 extension point for that view). Use the native view to review one repository in depth; use
 this panel to see all the repositories of a folder at once and to move between them. It can stage
-and unstage single files and commit what is staged, but it does not discard anything.
+and unstage single files, discard the changes of a file, a folder or a whole section after asking, and commit what is staged.
 
 ## Features
 
 - **Repositories**: branch, ahead/behind, staged / modified / untracked / conflict counts, stash, last commit. Optional "only dirty" filter.
 - **Folder tree**: repositories are grouped by folder (single-child chains merged, such as `projects/app/.worktrees`). Each group can be collapsed and shows how many of its repositories have changes. A toggle switches to a flat list.
 - **Hiding**: the eye button on a repository or folder row hides it from the list, the summary and Fetch. "N hidden" shows hidden repositories again so they can be restored. The choice is kept per repository path.
-- **Changes**: file list (flat or tree) with status letters. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), and stage (`+`) or unstage (`-`). Hovering a folder or a section header shows the same button for all of its files.
+- **Changes**: file list (flat or tree) with status letters. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), stage (`+`) or unstage (`-`), and discard for changed and untracked files. Discard asks under the row first: a changed file goes back to its staged (or committed) content, an untracked file is deleted. Hovering a folder or a section header shows the same stage button for all of its files; hovering a folder or the header of a section with changes also shows discard for its changed and untracked files; the question, with the counts, opens at the top of that folder or section.
 - **Commit**: a message box at the top of Changes commits the staged files, with the button or ⌘/Ctrl+Enter. The button is disabled while nothing is staged. The draft message is kept per repository until the commit succeeds.
 - **Diff**: diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. It shows the two versions side by side (split) or in one column (unified); by default it picks split only when the tab is wide enough and switches as the tab is resized (**Diff layout**, `diffLayout`). The **Split** / **Unified** buttons in the tab header switch the open tab. A native Orca diff is available too.
 - **File history**: commits that touched a file, following renames.
@@ -47,7 +47,7 @@ and unstage single files and commit what is staged, but it does not discard anyt
 - **Bookmarks**: the files and folders starred in the Explorer tab (the star appears on hover), saved per repository. A folder bookmark shows its files as a tree; a file bookmark shows the file with its folder. Status colors and letters are those of the Explorer. The filter button (Only with changes) keeps the changed files of each bookmark and hides clean file bookmarks. A bookmark whose path no longer exists is struck through and can be removed with its star.
 - On a narrow panel the tabs show only their icons; hover one for its name.
 
-Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage** and **Commit** actions.
+Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage**, **Discard** and **Commit** actions.
 
 ## Requirements
 
@@ -157,7 +157,7 @@ cannot be read through symlinks that leave the repository. Temporary diff files 
 - Reads run with `core.fsmonitor=false`, `core.hooksPath=/dev/null`, `log.showSignature=false`, `--ignore-submodules=all` (submodules are never entered), `color.ui=never`, no optional index locks, no external diff or textconv drivers, and `GIT_CEILING_DIRECTORIES` so a broken `.git` never makes git use a parent repository.
 - `core.hooksPath` is not a reason to skip a repository (husky and similar tools use it).
 
-The explicit **Fetch**, **Switch**, **Stage**, **Unstage** and **Commit** actions are different: they run `git` with the repository's hooks (such as `post-checkout`) and your global configuration, exactly as if you ran them in a terminal. Stage and Unstage run `git add` and `git reset` on the listed file paths (one file, a folder or a whole section) with `--literal-pathspecs`, so a file name is never read as a pathspec; `git add` applies the clean filters of your global configuration (such as Git LFS). Conflicted files get no stage button and are left out of folder and section buttons, because staging marks them resolved. Commit runs `git commit` with your message, so `pre-commit`, `commit-msg` and the other commit hooks run, and signing follows your global configuration. Still, do not open folders whose `.git` you received from someone you do not trust.
+The explicit **Fetch**, **Switch**, **Stage**, **Unstage**, **Discard** and **Commit** actions are different: they run `git` with the repository's hooks (such as `post-checkout`) and your global configuration, exactly as if you ran them in a terminal. Stage and Unstage run `git add` and `git reset` on the listed file paths (one file, a folder or a whole section) with `--literal-pathspecs`, so a file name is never read as a pathspec; `git add` applies the clean filters of your global configuration (such as Git LFS). Conflicted files get no stage button and are left out of folder and section buttons, because staging marks them resolved. Discard works on one file, one folder or one section (the files shown in it): a changed file runs `git restore --worktree` (the staged part of the file is kept), an untracked file runs `git clean -f`, which never deletes ignored or tracked files; a folder or a section restores its changed files first and stops there if that fails; both use `--literal-pathspecs`. Neither can be undone. Commit runs `git commit` with your message, so `pre-commit`, `commit-msg` and the other commit hooks run, and signing follows your global configuration. Still, do not open folders whose `.git` you received from someone you do not trust.
 
 **Windows.** The native diff needs `orca.exe` on `PATH`; without it the plugin falls back to its own preview.
 
