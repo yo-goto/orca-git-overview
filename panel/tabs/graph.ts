@@ -1,4 +1,4 @@
-import { graphRows, layoutGraph, renderGraphSvg } from '../../shared/graph';
+import { CURRENT_BRANCH, graphRows, layoutGraph, renderGraphSvg } from '../../shared/graph';
 import { beginCommit, endCommit } from '../../shared/graphstate';
 import { dirtyCount } from '../../shared/summary';
 import { type GraphCommit, type RepoStatus } from '../../src/protocol';
@@ -57,6 +57,11 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
               },
             },
             h('option', { value: '', selected: !G.branch }, t('allBranches')),
+            h(
+              'option',
+              { value: CURRENT_BRANCH, selected: G.branch === CURRENT_BRANCH },
+              t('currentBranch', { name: repo.detached ? t('detached') : repo.branch }),
+            ),
             ...locals.map((b) => h('option', { value: b.name, selected: G.branch === b.name }, b.name)),
           ),
         ),

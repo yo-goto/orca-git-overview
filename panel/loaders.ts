@@ -1,5 +1,6 @@
 import { coalesce, latest } from '../shared/async';
 import { keepSelected } from '../shared/changes';
+import { CURRENT_BRANCH } from '../shared/graph';
 import { applyGraph, beginGraphLoad, emptyGraph } from '../shared/graphstate';
 import { failed, loaded, LOADING, reloading, type Remote } from '../shared/remote';
 import { afterScan, loadsFor, type Load } from '../shared/selection';
@@ -106,7 +107,11 @@ export async function select(path: string): Promise<void> {
 }
 
 /** Carica (o ricarica) il grafo; `limit` commit dalla cima. Mantiene la selezione se il commit c'è ancora. */
-export async function loadGraph(path: string, limit = GRAPH_PAGE, branch = S.graph?.branch ?? ''): Promise<void> {
+export async function loadGraph(
+  path: string,
+  limit = GRAPH_PAGE,
+  branch = S.graph?.branch ?? CURRENT_BRANCH,
+): Promise<void> {
   // Un solo oggetto per repo: le risposte in volo di selectCommit confrontano l'identità di S.graph.
   const G: GraphState = S.graph ?? {
     ...emptyGraph(limit, branch),
