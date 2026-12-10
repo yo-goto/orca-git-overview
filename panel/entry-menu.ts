@@ -1,0 +1,100 @@
+import { type Key } from '../shared/i18n';
+import { newEntryPath, targetDir, type NameProblem, type NewKind } from '../shared/newentry';
+import { type RepoStatus } from '../src/protocol';
+import { t, msg } from './state';
+import { h } from './dom';
+import { openPopup, type Popup } from './menu';
+import { req } from './rpc';
+import { refresh } from './loaders';
+import { openFile } from './actions';
+
+const PROBLEM: Record<NameProblem, Key> = { empty: 'nameEmpty', invalid: 'nameInvalid', git: 'nameGit' };
+
+const menuButton = (label: string, onclick: () => void, cls = ''): HTMLElement =>
+  h('button', { class: `menu-item ${cls}`, role: 'menuitem', onclick }, h('span', { class: 'menu-label' }, label));
+
+function asDialog(popup: Popup, label: string, ...children: HTMLElement[]): HTMLElement {
+  const err = h('div', { class: 'menu-err err-text', role: 'alert' });
+  popup.menu.setAttribute('role', 'dialog');
+  popup.menu.setAttribute('aria-label', label);
+  popup.menu.replaceChildren(h('div', { class: 'menu-head' }, label), ...children, err);
+  return err;
+}
+
+async function send(popup: Popup, err: HTMLElement, request: () => Promise<{ error?: string }>): Promise<boolean> {
+  try {
+    const r = await request();
+    if (r.error) {
+      err.textContent = r.error;
+      return false;
+    }
+  } catch (e) {
+    err.textContent = msg(e);
+    return false;
+  }
+  popup.close();
+  await refresh();
+  return true;
+}
+
+function askName(repo: RepoStatus, dir: string, where: string, kind: NewKind, popup: Popup): void {
+  const label = t(kind === 'file' ? 'newFileIn' : 'newFolderIn', { dir: where });
+  const input = h('input', {
+    class: 'menu-input',
+    'aria-label': label,
+    onkeydown: (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      const target = newEntryPath(dir, input.value);
+      if (!target.ok) {
+        err.textContent = t(PROBLEM[target.problem]);
+        return;
+      }
+      const file = target.path;
+      void send(popup, err, () => req('file.create', { path: repo.path, file, kind })).then(async (ok) => {
+        if (ok && kind === 'file') await openFile(repo, { path: file });
+      });
+    },
+  });
+  const err = asDialog(popup, label, input);
+  input.focus();
+}
+
+function askTrash(repo: RepoStatus, path: string, popup: Popup): void {
+  const file = path.replace(/\/$/, '');
+  const cancel = menuButton(t('cancel'), popup.close);
+  const err = asDialog(
+    popup,
+    t('trashAsk', { path }),
+    menuButton(
+      t('trashConfirm'),
+      () => void send(popup, err, () => req('file.trash', { path: repo.path, file })),
+      'danger',
+    ),
+    cancel,
+  );
+  cancel.focus();
+}
+
+export function entryMenu(repo: RepoStatus, path: string): (e: MouseEvent) => void {
+  return (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const dir = targetDir(path);
+    const where = dir || `${repo.name}/`;
+    const back = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    const create = (kind: NewKind): HTMLElement =>
+      menuButton(t(kind === 'file' ? 'newFile' : 'newFolder'), () => askName(repo, dir, where, kind, popup));
+    const popup = openPopup({ x: e.clientX, y: e.clientY, back }, where, [
+      h('div', { class: 'menu-head' }, where),
+      create('file'),
+      create('dir'),
+      ...(path
+        ? [
+            h('div', { class: 'menu-sep', role: 'separator' }),
+            menuButton(t('delete'), () => askTrash(repo, path, popup), 'danger'),
+          ]
+        : []),
+    ]);
+  };
+}

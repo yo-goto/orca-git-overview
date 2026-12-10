@@ -10,7 +10,7 @@ import { dirSection } from '../section';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
-import { createMenu } from '../create-menu';
+import { entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
 
 export function viewBookmarks(repo: RepoStatus): HTMLElement {
@@ -38,7 +38,7 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
     open: S.bookmarksChanged || !!query.trim(),
     title: codedDirTitle(name, codes.get(path.slice(0, -1))),
-    menu: createMenu(repo, path),
+    menu: entryMenu(repo, path),
   });
   const views = refineBookmarks(bookmarkViews(list, files, S.bookmarksChanged, tree.dirs), query, S.sort.bookmarks);
   const items = views.map((b): Node => {
@@ -71,7 +71,7 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
       b.files.length,
       [bookmarkBtn(repo, b.path, 'sum-btn')],
     );
-    section.addEventListener('contextmenu', createMenu(repo, b.path));
+    section.addEventListener('contextmenu', entryMenu(repo, b.path));
     return section;
   });
   const body = items.length || !query.trim() ? h('div', { class: 'list' }, ...items) : noMatch('bookmarks');

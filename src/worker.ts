@@ -42,6 +42,12 @@ import type {
 } from './protocol';
 
 const run = promisify(execFile);
+
+export const system = {
+  trash: async (path: string): Promise<void> => {
+    await run('/usr/bin/trash', [path], { timeout: 60_000 });
+  },
+};
 const STATUS_BAR_POLL_MS = 120_000;
 
 const GIT_ENV = {
@@ -1022,6 +1028,23 @@ export default function activate(orca: OrcaWorkerApi): void {
       if (errorField(e, 'code') === 'EEXIST')
         return { error: (await translator())('createExists', { path: target.path }) };
       return { error: errorMessage(e) };
+    }
+    return {};
+  });
+
+  orca.panels.handle('file.trash', async ({ path, file }) => {
+    await assertRepo(path);
+    const target = newEntryPath('', assertRel(file));
+    if (!target.ok) throw new Error('invalid path');
+    const parent = dirname(target.path);
+    await assertInside(path, parent);
+    const full = join(await realpath(join(path, parent)), basename(target.path));
+    const t = await translator();
+    if (!(await lstat(full).catch(() => null))) return { error: t('trashMissing', { path: target.path }) };
+    try {
+      await system.trash(full);
+    } catch (e) {
+      return { error: errorField(e, 'code') === 'ENOENT' ? t('trashUnavailable') : errorMessage(e) };
     }
     return {};
   });

@@ -170,6 +170,11 @@ declare module 'orca' {
       input: { path: string; file: string; kind: 'file' | 'dir' };
       output: { error?: string };
     };
+    /** Moves a file or a folder to the system Trash, never deleting it for good: only on an explicit user action. */
+    'file.trash': {
+      input: { path: string; file: string };
+      output: { error?: string };
+    };
     'repo.branches': { input: { path: string }; output: { branches: Branch[] } };
     /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
     'repo.switch': {

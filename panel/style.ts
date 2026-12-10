@@ -19,6 +19,7 @@ export const STYLE = `
 .menu-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .menu-input { font:inherit; font-size:var(--text-sm); margin:0 4px; padding:3px 8px; border-radius:var(--radius-sm); color:inherit; background:transparent; border:1px solid var(--line) }
 .menu-input:focus { outline:1px solid var(--ring); outline-offset:-1px }
+.menu-item.danger { color:var(--c-danger) } .menu-sep { height:1px; margin:4px 0; background:var(--line) }
 .menu-err { font-size:var(--text-2xs); padding:2px 8px; overflow-wrap:anywhere } .menu-err:empty { display:none }
 .tip { display:none; position:fixed; z-index:1000; max-width:260px; padding:4px 8px; border-radius:5px; font-size:var(--text-sm); line-height:1.35;
   pointer-events:none; color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }

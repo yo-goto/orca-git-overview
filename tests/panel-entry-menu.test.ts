@@ -11,6 +11,7 @@ before(async () => {
     'file.create': (input) =>
       (input as { file: string }).file.endsWith('taken.ts') ? { error: 'taken.ts already exists' } : {},
     'file.open': () => ({ opened: true }),
+    'file.trash': (input) => ((input as { file: string }).file === 'tsconfig.json' ? { error: 'locked' } : {}),
   });
 });
 beforeEach(async () => {
@@ -111,4 +112,58 @@ test('bookmarks: a bookmarked folder creates inside it, a bookmarked file next t
   await choose('New Folder…');
   await enter('notes');
   assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'notes', kind: 'dir' }]);
+});
+
+const labels = (): string[] => [...menu()!.querySelectorAll('button')].map((b) => b.textContent ?? '');
+const press = (label: string) =>
+  panel.click([...menu()!.querySelectorAll('button')].find((b) => b.textContent === label) ?? null);
+
+test('explorer: deleting a file asks first, and Cancel sends nothing', async () => {
+  await tab('Explorer');
+  await rightClick(row('README.md'));
+  await choose('Delete');
+  assert.match(menu()?.textContent ?? '', /Move README\.md to the Trash\?/);
+  assert.equal(panel.document.activeElement?.textContent, 'Cancel');
+  await press('Cancel');
+  assert.equal(menu(), null);
+  assert.deepEqual(panel.requests('file.trash'), []);
+});
+
+test('explorer: a confirmed delete moves the file or folder to the Trash and reloads', async () => {
+  await tab('Explorer');
+  await rightClick(row('README.md'));
+  await choose('Delete');
+  await press('Move to Trash');
+  assert.equal(menu(), null);
+  await rightClick(folder('docs'));
+  await choose('Delete');
+  assert.match(menu()?.textContent ?? '', /Move docs\/ to the Trash\?/);
+  await press('Move to Trash');
+  assert.deepEqual(panel.requests('file.trash'), [
+    { path: API, file: 'README.md' },
+    { path: API, file: 'docs' },
+  ]);
+  assert.ok(panel.requests('repo.tree').length > 0, 'the tree is reloaded');
+});
+
+test('explorer: a refused delete is shown in the menu', async () => {
+  await tab('Explorer');
+  await rightClick(row('tsconfig.json'));
+  await choose('Delete');
+  await press('Move to Trash');
+  assert.match(menu()?.textContent ?? '', /locked/);
+});
+
+test('explorer: the repository root cannot be deleted', async () => {
+  await tab('Explorer');
+  await rightClick(body().querySelector('.list')!);
+  assert.deepEqual(labels(), ['New File…', 'New Folder…']);
+});
+
+test('bookmarks: a bookmarked folder can be deleted', async () => {
+  await tab('Bookmarks');
+  await rightClick(folder('src/auth'));
+  await choose('Delete');
+  await press('Move to Trash');
+  assert.deepEqual(panel.requests('file.trash'), [{ path: API, file: 'src/auth' }]);
 });
