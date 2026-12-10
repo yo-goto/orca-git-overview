@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { type BookmarkView } from '../shared/bookmarks';
+import { DEFAULT_SORTS, filterFiles, matchesQuery, parseSorts, refineBookmarks, sortFiles } from '../shared/listquery';
+
+const file = (path: string, code: string | null = null) => ({ path, code });
+const paths = (list: { path: string }[]): string[] => list.map((f) => f.path);
+
+test('matchesQuery: matches any part of the path, ignoring case', () => {
+  assert.equal(matchesQuery('src/Auth/refresh.ts', 'auth'), true);
+  assert.equal(matchesQuery('src/auth/refresh.ts', 'FRESH'), true);
+  assert.equal(matchesQuery('src/auth/refresh.ts', 'login'), false);
+});
+
+test('matchesQuery: every space-separated word must match', () => {
+  assert.equal(matchesQuery('src/auth/refresh.ts', 'auth  ts'), true);
+  assert.equal(matchesQuery('src/auth/refresh.ts', 'auth login'), false);
+});
+
+test('filterFiles: a blank query keeps every file', () => {
+  const files = [file('a.ts'), file('b.md')];
+  assert.equal(filterFiles(files, '  '), files);
+  assert.deepEqual(paths(filterFiles(files, '.md')), ['b.md']);
+});
+
+const files = [
+  file('src/b.ts', 'M'),
+  file('README.md'),
+  file('docs/a.md', '?'),
+  file('src/z/a.ts', 'U'),
+  file('Makefile', 'D'),
+];
+
+test('sortFiles: by path', () => {
+  assert.deepEqual(paths(sortFiles(files, 'path')), ['docs/a.md', 'Makefile', 'README.md', 'src/b.ts', 'src/z/a.ts']);
+});
+
+test('sortFiles: by file name, then path', () => {
+  assert.deepEqual(paths(sortFiles(files, 'name')), ['docs/a.md', 'src/z/a.ts', 'src/b.ts', 'Makefile', 'README.md']);
+});
+
+test('sortFiles: by extension, files without one first', () => {
+  assert.deepEqual(paths(sortFiles(files, 'ext')), ['Makefile', 'docs/a.md', 'README.md', 'src/z/a.ts', 'src/b.ts']);
+});
+
+test('sortFiles: by status, conflicts first and unchanged files last', () => {
+  assert.deepEqual(paths(sortFiles(files, 'status')), ['src/z/a.ts', 'Makefile', 'docs/a.md', 'src/b.ts', 'README.md']);
+});
+
+test('sortFiles: does not change the given list', () => {
+  const list = [file('b'), file('a')];
+  sortFiles(list, 'path');
+  assert.deepEqual(paths(list), ['b', 'a']);
+});
+
+test('parseSorts: keeps known keys per tab and falls back for the rest', () => {
+  assert.deepEqual(parseSorts({ changes: 'status', explorer: 'size', graph: 'name' }), {
+    ...DEFAULT_SORTS,
+    changes: 'status',
+  });
+  assert.deepEqual(parseSorts('name'), DEFAULT_SORTS);
+  assert.deepEqual(parseSorts(null), DEFAULT_SORTS);
+});
+
+const view = (
+  path: string,
+  list: { path: string; code: string | null }[],
+  code: string | null = null,
+): BookmarkView => ({
+  path,
+  dir: path.endsWith('/'),
+  missing: list.length === 0,
+  code,
+  files: list,
+});
+
+const views = [
+  view('src/', [file('src/z.ts', 'M'), file('src/a.md')], 'M'),
+  view('README.md', [file('README.md')]),
+  view('gone.ts', []),
+  view('docs/', [file('docs/b.md', '?')], '?'),
+];
+
+test('refineBookmarks: without a query keeps every bookmark and sorts bookmarks and their files', () => {
+  const out = refineBookmarks(views, '', 'name');
+  assert.deepEqual(paths(out), ['docs/', 'gone.ts', 'README.md', 'src/']);
+  assert.deepEqual(paths(out[3]!.files), ['src/a.md', 'src/z.ts']);
+});
+
+test('refineBookmarks: a query keeps matching files and drops bookmarks with nothing left', () => {
+  const out = refineBookmarks(views, '.md', 'path');
+  assert.deepEqual(paths(out), ['docs/', 'README.md', 'src/']);
+  assert.deepEqual(paths(out[2]!.files), ['src/a.md']);
+});
+
+test('refineBookmarks: a missing bookmark stays only when its path matches', () => {
+  assert.deepEqual(paths(refineBookmarks(views, 'gone', 'path')), ['gone.ts']);
+});
+
+test('refineBookmarks: by status puts changed bookmarks first', () => {
+  assert.deepEqual(paths(refineBookmarks(views, '', 'status')), ['docs/', 'src/', 'gone.ts', 'README.md']);
+});

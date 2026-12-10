@@ -110,6 +110,8 @@ details:not(.dir) > .list { padding-left:12px }
 .histlist { max-height:30vh; overflow:auto }
 .histlist > .item { margin:0; padding:4px 6px }
 .row:has(> .select), .select { min-width:0 }
+.list-tools > .search { flex:1; min-width:0; font:inherit; font-size:var(--text-sm); padding:3px 8px; border-radius:var(--radius); color:inherit; background:transparent; border:1px solid var(--line) }
+.list-tools > .search:focus { outline:1px solid var(--ring); outline-offset:-1px } .list-tools > .select { flex:none }
 .select { position:relative; display:inline-flex }
 .select > select { appearance:none; min-width:0; max-width:100%; padding-right:26px; text-overflow:ellipsis }
 .select::after { content:''; position:absolute; right:10px; top:50%; width:5px; height:5px; border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none }

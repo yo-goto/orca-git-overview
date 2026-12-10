@@ -7,6 +7,7 @@ import {
   stageRequest,
   stageable,
 } from '../../shared/changes';
+import { filterFiles } from '../../shared/listquery';
 import { bulkTip, openNote, openFailureKey } from '../../shared/present';
 import { type ChangedFile, type RepoStatus } from '../../src/protocol';
 import { call } from '../rpc';
@@ -16,6 +17,7 @@ import { section } from '../section';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { previewDiff, openFile, noteError } from '../actions';
 import { refresh } from '../loaders';
+import { listTools, noMatch } from '../list-tools';
 import { viewCommitBox } from './commit-box';
 import { toggleHistory, viewHistory } from './history';
 
@@ -88,8 +90,11 @@ function changesList(repo: RepoStatus, files: ChangedFile[], total: number): Nod
   if (files.length === 0) return [muted(t('noChanges'))];
   const nodes: Node[] = [
     h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
+    listTools('changes'),
   ];
-  for (const { key, title, items } of changeSections(files, S.changesLayout)) {
+  const sections = changeSections(filterFiles(files, S.query.changes), S.changesLayout, S.sort.changes);
+  if (sections.length === 0) nodes.push(noMatch('changes'));
+  for (const { key, title, items } of sections) {
     nodes.push(
       section(
         'g:' + key,

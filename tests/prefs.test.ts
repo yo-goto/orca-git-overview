@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DEFAULT_SORTS } from '../shared/listquery';
 import { parsePrefs, parseViewSettings, usesTree } from '../shared/prefs';
 
 const defaults = {
@@ -11,6 +12,7 @@ const defaults = {
   graphRemotes: true,
   bookmarks: {},
   bookmarksChanged: false,
+  sort: DEFAULT_SORTS,
   paneR: 0.55,
   selected: null,
   scroll: null,
@@ -32,6 +34,7 @@ test('parsePrefs: restores what was saved', () => {
     bookmarks: { '/b': ['src/'] },
     bookmarksChanged: true,
     paneR: 0.3,
+    sort: { changes: 'status', explorer: 'name', bookmarks: 'ext' },
     view: { selected: '/b', scroll: 12, closed: ['g:staged'] },
   };
   const { view, ...rest } = saved;
