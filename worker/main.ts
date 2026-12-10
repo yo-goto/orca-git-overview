@@ -39,7 +39,7 @@ import type {
   RepoStatus,
   SkippedRepo,
   SkipReason,
-} from './protocol';
+} from '../protocol/protocol';
 
 const run = promisify(execFile);
 

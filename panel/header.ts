@@ -2,7 +2,7 @@ import { pool } from '../shared/async';
 import { lastSegment } from '../shared/repotree';
 import { sourceText, summaryChips } from '../shared/present';
 import { branchGroups, fetchReport, summarize } from '../shared/summary';
-import { type FetchResult, type RepoStatus } from '../src/protocol';
+import { type FetchResult, type RepoStatus } from '../protocol/protocol';
 import { req } from './rpc';
 import { t, S, msg, activeRepos, groupName, render } from './state';
 import { type Child, h, iconBtn, checkbox, viewToggle } from './dom';

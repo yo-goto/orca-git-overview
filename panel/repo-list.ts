@@ -12,7 +12,7 @@ import {
 } from '../shared/repotree';
 import { repoCounts } from '../shared/present';
 import { dirtyCount } from '../shared/summary';
-import { type RepoStatus, type SkippedRepo } from '../src/protocol';
+import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 import { call } from './rpc';
 import { noteError } from './actions';
 import { t, S, render } from './state';

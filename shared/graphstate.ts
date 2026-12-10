@@ -1,4 +1,4 @@
-import type { FileEntry, GraphCommit } from '../src/protocol';
+import type { FileEntry, GraphCommit } from '../protocol/protocol';
 import { failed, loaded, LOADING, type Remote } from './remote';
 
 export interface CommitDetail {

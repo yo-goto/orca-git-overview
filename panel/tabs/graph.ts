@@ -1,7 +1,7 @@
 import { CURRENT_BRANCH, graphRows, layoutGraph, renderGraphSvg } from '../../shared/graph';
 import { beginCommit, endCommit } from '../../shared/graphstate';
 import { dirtyCount } from '../../shared/summary';
-import { type GraphCommit, type RepoStatus } from '../../src/protocol';
+import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
 import { req } from '../rpc';
 import { t, GRAPH_PAGE, S, knownBranches, msg, render } from '../state';
 import { type Child, h, btn, muted, checkbox } from '../dom';

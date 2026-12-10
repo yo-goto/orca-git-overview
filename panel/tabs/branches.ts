@@ -1,5 +1,5 @@
 import { isShownBranch } from '../../shared/present';
-import { type Branch, type RepoStatus } from '../../src/protocol';
+import { type Branch, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';
 import { h, btn, muted } from '../dom';

@@ -15,7 +15,7 @@ import {
   parseRefs,
   parseStatus,
   stageArgs,
-} from '../src/worker';
+} from '../worker/main';
 
 test('parseStatus: branch, upstream, ahead/behind e conteggi', () => {
   const out = [

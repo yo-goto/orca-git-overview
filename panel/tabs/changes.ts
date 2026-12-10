@@ -13,7 +13,7 @@ import {
 } from '../../shared/changes';
 import { filterFiles } from '../../shared/listquery';
 import { bulkTip, openNote, openFailureKey } from '../../shared/present';
-import { type ChangedFile, type RepoStatus } from '../../src/protocol';
+import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';
 import { type Child, btn, h, rowBtn, muted } from '../dom';

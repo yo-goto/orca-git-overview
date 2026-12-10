@@ -19,16 +19,15 @@ function candidates(path: string): string[] {
 }
 
 // Where each top-level directory may import from. `type:` targets only through `import type`.
-// `src` and `shared` are the layout before the core/shell split, and go away with it.
+// `shared` is the layout before the core/shell split, and goes away with it.
 const ALLOWED: Record<string, string[]> = {
   core: ['core', 'type:protocol'],
   protocol: ['protocol'],
   dom: ['dom', 'core', 'vendor', 'type:protocol'],
-  worker: ['worker', 'core', 'protocol', 'node', 'orca'],
-  panel: ['panel', 'core', 'dom', 'protocol', 'vendor', 'orca', 'shared', 'src'],
+  worker: ['worker', 'core', 'protocol', 'node', 'orca', 'shared'],
+  panel: ['panel', 'core', 'dom', 'protocol', 'vendor', 'orca', 'shared'],
   editor: ['editor', 'core', 'dom', 'protocol', 'vendor', 'orca', 'shared'],
-  src: ['src', 'shared', 'core', 'protocol', 'node', 'orca'],
-  shared: ['shared', 'core', 'vendor', 'type:src', 'type:protocol'],
+  shared: ['shared', 'core', 'vendor', 'type:protocol'],
 };
 
 const sources = Object.keys(ALLOWED)

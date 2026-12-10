@@ -1,7 +1,7 @@
 import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
 import { rowDir } from '../shared/present';
 import { assertNever, type Remote } from '../shared/remote';
-import { type FileEntry } from '../src/protocol';
+import { type FileEntry } from '../protocol/protocol';
 import { t, S, render, type FileTree } from './state';
 import { type Child, h, muted, viewToggle } from './dom';
 import { setPref } from './persist';

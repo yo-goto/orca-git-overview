@@ -1,5 +1,5 @@
 import { canCommit, isCommitShortcut } from '../../shared/present';
-import { type RepoStatus } from '../../src/protocol';
+import { type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';
 import { h } from '../dom';

@@ -11,7 +11,7 @@ import {
   stageRequest,
   stageable,
 } from '../shared/changes';
-import type { ChangedFile, FileGroup } from '../src/protocol';
+import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
 const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({
   path,

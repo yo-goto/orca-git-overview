@@ -1,4 +1,4 @@
-import type { ChangedFile } from '../src/protocol';
+import type { ChangedFile } from '../protocol/protocol';
 
 export interface ExplorerFile {
   path: string;

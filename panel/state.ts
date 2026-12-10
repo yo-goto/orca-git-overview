@@ -15,7 +15,7 @@ import {
   type FileGroup,
   type RepoStatus,
   type SkippedRepo,
-} from '../src/protocol';
+} from '../protocol/protocol';
 import { errorMessage } from '../shared/unknown';
 
 // Lingua e traduttore: si impostano all'avvio dal setting `language`.

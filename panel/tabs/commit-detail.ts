@@ -1,7 +1,7 @@
 import { splitMessage } from '../../shared/graph';
 import { closeCommit, type CommitDetail, type OpenCommit } from '../../shared/graphstate';
 import { assertNever } from '../../shared/remote';
-import { type FileEntry, type GraphCommit, type RepoStatus } from '../../src/protocol';
+import { type FileEntry, type GraphCommit, type RepoStatus } from '../../protocol/protocol';
 import { t, type GraphState, render } from '../state';
 import { h, iconBtn, muted } from '../dom';
 import { section } from '../section';

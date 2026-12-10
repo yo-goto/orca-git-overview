@@ -1,5 +1,5 @@
 import { agentChoice, openNote, openFailureKey } from '../shared/present';
-import { type FileGroup, type RepoStatus } from '../src/protocol';
+import { type FileGroup, type RepoStatus } from '../protocol/protocol';
 import { type Key } from '../shared/i18n';
 import { call } from './rpc';
 import { t, S, render } from './state';

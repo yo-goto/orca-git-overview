@@ -1,5 +1,5 @@
 import { historyShown } from '../../shared/changes';
-import { type ChangedFile, type FileCommit, type RepoStatus } from '../../src/protocol';
+import { type ChangedFile, type FileCommit, type RepoStatus } from '../../protocol/protocol';
 import { req } from '../rpc';
 import { t, S, msg, render } from '../state';
 import { h, iconBtn, muted } from '../dom';

@@ -1,4 +1,4 @@
-import type { RepoStatus } from '../src/protocol';
+import type { RepoStatus } from '../protocol/protocol';
 import { dirtyCount } from './summary';
 
 export interface RepoGroup {

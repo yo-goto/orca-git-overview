@@ -14,7 +14,7 @@ import {
 } from '../shared/present';
 import { lastSegment, losesSelection } from '../shared/repotree';
 import type { Summary } from '../shared/summary';
-import type { RepoStatus } from '../src/protocol';
+import type { RepoStatus } from '../protocol/protocol';
 
 const summary = (over: Partial<Summary>): Summary => ({
   total: 2,

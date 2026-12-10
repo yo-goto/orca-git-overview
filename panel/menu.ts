@@ -1,5 +1,5 @@
 import { menuPosition, pointMenuPosition } from '../shared/place';
-import { type AgentTarget } from '../src/protocol';
+import { type AgentTarget } from '../protocol/protocol';
 import { t } from './state';
 import { type Child, h } from './dom';
 

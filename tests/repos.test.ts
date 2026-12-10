@@ -13,7 +13,7 @@ import {
   trustTarget,
   vetRepo,
   worktreeCandidates,
-} from '../src/worker';
+} from '../worker/main';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));
