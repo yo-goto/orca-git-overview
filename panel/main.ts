@@ -1,8 +1,10 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { bookmarkViews, toggleRepoBookmark, type Bookmarks } from '../shared/bookmarks';
+import { bookmarksPlaceholder, bookmarkViews, toggleRepoBookmark, type Bookmarks } from '../shared/bookmarks';
 import { coalesce, latest, pool } from '../shared/async';
 import {
   changeSections,
+  changesPlaceholder,
+  historyShown,
   hasHistory,
   keepSelected,
   opensFile,
@@ -45,6 +47,9 @@ import {
   bulkTip,
   canCommit,
   isCommitShortcut,
+  isShownBranch,
+  openNote,
+  rowDir,
   openFailureKey,
   repoCounts,
   sourceText,
@@ -395,7 +400,7 @@ async function previewDiff(
     ...input,
   });
   if (r && !r.opened) {
-    S.note = t(openFailureKey(r.reason), { path: repo.path });
+    S.note = openNote(false, openFailureKey(r.reason), repo.path, t);
     render();
   }
 }
@@ -461,7 +466,7 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    S.note = r.opened ? '' : t(openFailureKey(r.reason), { path: repo.path });
+    S.note = openNote(r.opened, openFailureKey(r.reason), repo.path, t);
     render();
   }
 }
@@ -472,7 +477,7 @@ async function openFile(repo: RepoStatus, f: { path: string }): Promise<void> {
     file: f.path,
   });
   if (r) {
-    S.note = r.opened ? '' : t('reasonNoWorkspace', { path: repo.path });
+    S.note = openNote(r.opened, 'reasonNoWorkspace', repo.path, t);
     render();
   }
 }
@@ -483,7 +488,7 @@ async function revealFile(repo: RepoStatus, f: { path: string }): Promise<void> 
     file: f.path,
   });
   if (r) {
-    S.note = r.opened ? '' : t('reasonNoWorkspace', { path: repo.path });
+    S.note = openNote(r.opened, 'reasonNoWorkspace', repo.path, t);
     render();
   }
 }
@@ -562,7 +567,7 @@ function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: Age
 async function openRepo(repo: RepoStatus): Promise<void> {
   const r = await call(t('lblOpenWorkspace'), 'repo.open', { path: repo.path });
   if (r) {
-    S.note = r.opened ? '' : t('reasonNoWorkspace', { path: repo.path });
+    S.note = openNote(r.opened, 'reasonNoWorkspace', repo.path, t);
     render();
   }
 }
@@ -823,7 +828,7 @@ function viewSummary(): HTMLElement {
 }
 
 function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
-  if (S.hist?.file === f.path && isSelFile(f)) {
+  if (historyShown(S.hist, S.selFile, f)) {
     S.hist = null;
     render();
     return;
@@ -869,7 +874,7 @@ function clickChanged(repo: RepoStatus, f: ChangedFile): void {
 }
 
 function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
-  const histOpen = S.hist?.file === f.path && isSelFile(f);
+  const histOpen = historyShown(S.hist, S.selFile, f);
   return [
     rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
     opensFile(f, S.clickOpens)
@@ -885,7 +890,7 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
 
 function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
   const H = S.hist;
-  if (!H || H.file !== f.path || !isSelFile(f)) return null;
+  if (!H || !historyShown(H, S.selFile, f)) return null;
   const box = h('div', { class: 'diffbox inline-hist' });
   box.append(
     h(
@@ -980,8 +985,8 @@ function viewCommitBox(repo: RepoStatus): HTMLElement {
 
 function viewChanges(repo: RepoStatus): HTMLElement {
   const root = h('div', { class: 'stack' }, viewCommitBox(repo));
-  if (S.filesLoading && S.files.length === 0) root.append(h('div', { class: 'muted' }, t('loading')));
-  else if (S.files.length === 0) root.append(h('div', { class: 'muted' }, t('noChanges')));
+  const placeholder = changesPlaceholder(S.filesLoading, S.files.length);
+  if (placeholder) root.append(h('div', { class: 'muted' }, t(placeholder)));
   else
     root.append(h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: S.files.length })), fileViewToggle()));
   for (const { key, title, items } of changeSections(S.files, S.changesLayout)) {
@@ -1011,7 +1016,7 @@ function viewChanges(repo: RepoStatus): HTMLElement {
 
 function branchItem(b: Branch): HTMLElement {
   const tg = S.target;
-  const cur = b.current || (!!tg && tg.name === b.name && tg.remote === b.remote);
+  const cur = isShownBranch(b, tg);
   return h(
     'div',
     {
@@ -1285,7 +1290,7 @@ function fileRow(
   actions: Child[] = [],
 ): HTMLElement {
   const i = f.path.lastIndexOf('/');
-  const desc = (tree ? '' : i >= 0 ? f.path.slice(0, i) : '.') + (f.origPath ? ` ← ${f.origPath}` : '');
+  const desc = rowDir(f.path, tree, f.origPath);
   return h(
     'div',
     { class: 'item' + (selected ? ' cur' : ''), onclick },
@@ -1429,8 +1434,8 @@ function viewBookmarks(repo: RepoStatus): HTMLElement {
       S.bookmarksChanged,
     ),
   );
-  if (!list.length) return h('div', { class: 'muted' }, t('noBookmarks'));
-  if (!S.tree) return h('div', { class: 'muted' }, t('loading'));
+  const placeholder = bookmarksPlaceholder(list.length, !!S.tree);
+  if (placeholder || !S.tree) return h('div', { class: 'muted' }, t(placeholder ?? 'loading'));
   const files = explorerFiles(S.tree.paths, S.files);
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {

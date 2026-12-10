@@ -7,6 +7,9 @@ export function openFailureKey(reason: string | undefined): Key {
   return reason === 'no-workspace' ? 'reasonNoWorkspace' : 'diffNotOpened';
 }
 
+export const openNote = (opened: boolean, failure: Key, path: string, t: Translate): string =>
+  opened ? '' : t(failure, { path });
+
 export function sourceText(source: string, t: Translate): string {
   if (source.startsWith('workspace:')) return t('sourceWorkspace', { name: source.slice(10) });
   return t(source === 'ambiguous' ? 'sourceAmbiguous' : 'sourceSetting');
@@ -60,3 +63,14 @@ export const isCommitShortcut = (e: { key: string; metaKey: boolean; ctrlKey: bo
   e.key === 'Enter' && (e.metaKey || e.ctrlKey);
 
 export const canCommit = (staged: number, committing: boolean): boolean => staged > 0 && !committing;
+
+type BranchRef = { name: string; remote: boolean; current: boolean };
+
+export const isShownBranch = (b: BranchRef, target: BranchRef | null): boolean =>
+  b.current || (!!target && target.name === b.name && target.remote === b.remote);
+
+export function rowDir(path: string, tree: boolean, origPath?: string): string {
+  const i = path.lastIndexOf('/');
+  const dir = tree ? '' : i >= 0 ? path.slice(0, i) : '.';
+  return dir + (origPath ? ` ← ${origPath}` : '');
+}
