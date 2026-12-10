@@ -7,8 +7,27 @@ import { setPref } from './persist';
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
 function setQuery(tab: ListTab, e: Event): void {
-  S.query[tab] = (e.target as HTMLInputElement).value;
-  if (!(e as InputEvent).isComposing) render();
+  if (e.target instanceof HTMLInputElement) S.query[tab] = e.target.value;
+  if (!('isComposing' in e && e.isComposing)) render();
+}
+
+function sortSelect(tab: ListTab): HTMLElement {
+  const select: HTMLSelectElement = h(
+    'select',
+    {
+      class: 'btn',
+      title: t('sortBy'),
+      'aria-label': t('sortBy'),
+      onchange: () => {
+        const key = SORT_KEYS.find((k) => k === select.value);
+        if (!key) return;
+        setPref('sort', { ...S.sort, [tab]: key });
+        render();
+      },
+    },
+    ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
+  );
+  return h('span', { class: 'select' }, select);
 }
 
 export function listTools(tab: ListTab, ...extra: Child[]): HTMLElement {
@@ -31,23 +50,7 @@ export function listTools(tab: ListTab, ...extra: Child[]): HTMLElement {
         render();
       },
     }),
-    h(
-      'span',
-      { class: 'select' },
-      h(
-        'select',
-        {
-          class: 'btn',
-          title: t('sortBy'),
-          'aria-label': t('sortBy'),
-          onchange: (e: Event) => {
-            setPref('sort', { ...S.sort, [tab]: (e.target as HTMLSelectElement).value as SortKey });
-            render();
-          },
-        },
-        ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
-      ),
-    ),
+    sortSelect(tab),
     ...extra,
   );
 }

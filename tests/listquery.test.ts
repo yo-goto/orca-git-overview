@@ -84,13 +84,13 @@ const views = [
 test('refineBookmarks: without a query keeps every bookmark and sorts bookmarks and their files', () => {
   const out = refineBookmarks(views, '', 'name');
   assert.deepEqual(paths(out), ['docs/', 'gone.ts', 'README.md', 'src/']);
-  assert.deepEqual(paths(out[3].files), ['src/a.md', 'src/z.ts']);
+  assert.deepEqual(paths(out[3]!.files), ['src/a.md', 'src/z.ts']);
 });
 
 test('refineBookmarks: a query keeps matching files and drops bookmarks with nothing left', () => {
   const out = refineBookmarks(views, '.md', 'path');
   assert.deepEqual(paths(out), ['docs/', 'README.md', 'src/']);
-  assert.deepEqual(paths(out[2].files), ['src/a.md']);
+  assert.deepEqual(paths(out[2]!.files), ['src/a.md']);
 });
 
 test('refineBookmarks: a missing bookmark stays only when its path matches', () => {

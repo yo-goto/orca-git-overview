@@ -1,8 +1,18 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
   "jsPlugins": ["./tools/oxlint/multiline-union.mjs"],
   "rules": {
-    "local/multiline-union": "error"
+    "local/multiline-union": "error",
+    "import/no-cycle": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unnecessary-condition": "error"
   },
   "ignorePatterns": [".orca/**", "vendor/**"],
   "overrides": [
@@ -10,6 +20,15 @@
       "files": ["tests/**"],
       "rules": {
         "typescript/no-floating-promises": "off"
+      }
+    },
+    {
+      "files": ["tests/**", "tools/**", "eslint.config.mjs"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-unnecessary-condition": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-type-assertion": "off"
       }
     }
   ]

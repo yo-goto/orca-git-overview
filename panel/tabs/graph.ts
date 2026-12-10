@@ -52,7 +52,9 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
             {
               class: 'btn',
               title: t('tipBranchSel'),
-              onchange: (e: Event) => void loadGraph(repo.path, G.limit, (e.target as HTMLSelectElement).value),
+              onchange: (e: Event) => {
+                if (e.target instanceof HTMLSelectElement) void loadGraph(repo.path, G.limit, e.target.value);
+              },
             },
             h('option', { value: '', selected: !G.branch }, t('allBranches')),
             ...locals.map((b) => h('option', { value: b.name, selected: G.branch === b.name }, b.name)),
@@ -76,14 +78,14 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
   if (G.layoutKey !== key || !G.layout) {
     G.layout = layoutGraph(rows, G.head);
     G.layoutKey = key;
-    G.svg = renderGraphSvg(G.layout) as unknown as Node;
+    G.svg = renderGraphSvg(G.layout);
   }
   const gw = Math.min(G.layout.width, GRAPH_MAX_WIDTH);
 
   const svgBox = h(
     'div',
     { class: 'gsvg', style: `width:${gw}px;height:${G.layout.height}px` },
-    G.svg ?? (renderGraphSvg(G.layout) as unknown as Node),
+    G.svg ?? renderGraphSvg(G.layout),
   );
   const line = (children: Child[], cls: string, onclick: () => void, title: string) =>
     h(

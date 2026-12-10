@@ -13,7 +13,7 @@ function fileIcon(cls: string): HTMLElement {
 const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LIGHT : DARK);
 
 const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
-  h('img', { class: cls, src: `data:image/svg+xml,${encodeURIComponent(SVG[name])}`, alt: '' });
+  h('img', { class: cls, src: `data:image/svg+xml,${encodeURIComponent(SVG[name] ?? '')}`, alt: '' });
 
 export const rowIcon = (path: string, cls: string): HTMLElement =>
   S.fileIcons ? themeIcon(fileIconName(iconTheme(), path)) : fileIcon(cls);
@@ -25,8 +25,10 @@ export function dirTitle(name: string, title: Child): Child {
   return h('span', {}, icon(false), icon(true), title);
 }
 
-export const statusCode = (code: string): HTMLElement =>
-  h('span', { class: `code ${stCls(code)}`, title: STATUS_KEY[code] ? t(STATUS_KEY[code]) : code }, code);
+export const statusCode = (code: string): HTMLElement => {
+  const key = STATUS_KEY[code];
+  return h('span', { class: `code ${stCls(code)}`, title: key ? t(key) : code }, code);
+};
 
 const STATUS_KEY: Record<string, Key> = {
   M: 'stM',

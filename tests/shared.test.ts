@@ -11,7 +11,7 @@ test('layoutGraph: storia lineare = una sola corsia', () => {
     l.nodes.map((n) => n.cx),
     [12, 12, 12],
   );
-  assert.equal(l.nodes[0].current, true);
+  assert.equal(l.nodes[0]!.current, true);
   assert.equal(l.height, 72);
 });
 
@@ -29,7 +29,7 @@ test('layoutGraph: merge a diamante usa due corsie e si richiude', () => {
 
 test('layoutGraph: la riga "non committata" è tratteggiata', () => {
   const l = layoutGraph([{ hash: 'U', parents: ['h'], uncommitted: true }, c('h')], 'h');
-  assert.equal(l.nodes[0].committed, false);
+  assert.equal(l.nodes[0]!.committed, false);
   assert.ok(l.paths.some((p) => !p.committed));
 });
 

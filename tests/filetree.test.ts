@@ -18,9 +18,9 @@ test('childDirs: merges chains of single folders and sorts by name', () => {
 
 test('childDirs: a folder with its own files or several folders is not merged', () => {
   const [src] = childDirs(tree('src/own', 'src/a/x', 'src/b/y'));
-  assert.equal(src.name, 'src');
+  assert.equal(src!.name, 'src');
   assert.deepEqual(
-    childDirs(src.node).map((d) => d.name),
+    childDirs(src!.node).map((d) => d.name),
     ['a', 'b'],
   );
 });
@@ -28,7 +28,7 @@ test('childDirs: a folder with its own files or several folders is not merged', 
 test('allFiles: lists every file below a folder', () => {
   const [src] = childDirs(tree('src/own', 'src/a/x', 'top'));
   assert.deepEqual(
-    allFiles(src.node).map((f) => f.path),
+    allFiles(src!.node).map((f) => f.path),
     ['src/own', 'src/a/x'],
   );
 });

@@ -8,6 +8,8 @@ const DIRS = ['panel', 'panel/tabs', 'shared', 'editor'];
 const PALETTES = new Set(['shared/fileicon-data.ts', 'shared/graph.ts']);
 const COLOR = /(?<![\w-])#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/g;
 
+const byName = (a: string | undefined, b: string | undefined): number => (a ?? '').localeCompare(b ?? '');
+
 const sources = (): string[] =>
   DIRS.flatMap((dir) =>
     readdirSync(join(ROOT, dir))
@@ -64,6 +66,6 @@ test('preview: the fake Orca sets every theme color Orca gives a panel, in both 
   for (const theme of ['DARK', 'LIGHT']) {
     const block = new RegExp(`const ${theme}[^{]*\\{([^}]*)\\}`).exec(text)?.[1] ?? '';
     const keys = [...block.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((m) => m[1]);
-    assert.deepEqual([...keys].sort(), [...ORCA_COLORS].sort(), theme);
+    assert.deepEqual([...keys].sort(byName), [...ORCA_COLORS].sort(byName), theme);
   }
 });

@@ -1,5 +1,6 @@
 import { type BookmarkView } from './bookmarks';
 import { RANK } from './explorer';
+import { isRecord } from './unknown';
 
 export type ListTab = 'changes' | 'explorer' | 'bookmarks';
 export type SortKey = 'path' | 'name' | 'ext' | 'status';
@@ -11,9 +12,12 @@ const LIST_TABS: readonly ListTab[] = ['changes', 'explorer', 'bookmarks'];
 export const DEFAULT_SORTS: Sorts = { changes: 'path', explorer: 'path', bookmarks: 'path' };
 
 export function parseSorts(v: unknown): Sorts {
-  const raw = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  const raw = isRecord(v) && !Array.isArray(v) ? v : {};
   const out = { ...DEFAULT_SORTS };
-  for (const tab of LIST_TABS) if (SORT_KEYS.includes(raw[tab] as SortKey)) out[tab] = raw[tab] as SortKey;
+  for (const tab of LIST_TABS) {
+    const key = SORT_KEYS.find((k) => k === raw[tab]);
+    if (key) out[tab] = key;
+  }
   return out;
 }
 

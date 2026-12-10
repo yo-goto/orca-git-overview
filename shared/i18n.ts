@@ -357,10 +357,11 @@ export type Translate = (key: Key, vars?: Record<string, string | number>) => st
 
 export function makeT(lang: Lang): Translate {
   const dict = DICTIONARIES[lang];
+  const isKey = (k: string): k is Key => k in dict;
   return (key, vars) => {
     // Singolare: se esiste `<chiave>1` e il conteggio (n, o total) vale 1, si usa quella.
-    const one = `${key}1` as Key;
-    const text = (vars?.n ?? vars?.total) === 1 && one in dict ? dict[one] : dict[key];
+    const one = `${key}1`;
+    const text = (vars?.n ?? vars?.total) === 1 && isKey(one) ? dict[one] : dict[key];
     return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''));
   };
 }

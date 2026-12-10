@@ -9,14 +9,17 @@ import { previewDiff } from '../actions';
 async function loadHistory(repoPath: string, file: string): Promise<void> {
   S.hist = { file, commits: [], truncated: false, sel: null, note: t('loadingHistory') };
   render();
+  const current = () => (S.hist?.file === file ? S.hist : null);
   try {
     const a = await req('file.log', { path: repoPath, file });
-    if (S.hist?.file !== file) return;
-    S.hist.commits = a.commits;
-    S.hist.truncated = a.truncated;
-    S.hist.note = a.commits.length ? '' : t('noFileCommits');
+    const hist = current();
+    if (!hist) return;
+    hist.commits = a.commits;
+    hist.truncated = a.truncated;
+    hist.note = a.commits.length ? '' : t('noFileCommits');
   } catch (e) {
-    if (S.hist?.file === file) S.hist.note = t('historyErr', { msg: msg(e) });
+    const hist = current();
+    if (hist) hist.note = t('historyErr', { msg: msg(e) });
   }
   render();
 }

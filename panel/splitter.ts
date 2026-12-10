@@ -33,7 +33,9 @@ export function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     const total = l0 + detail.offsetHeight;
     if (dragPane(l0, 0, total, MIN_PANE) === null) return;
     const move = (e: PointerEvent) => {
-      S.paneR = dragPane(l0, e.clientY - y0, total, MIN_PANE)!;
+      const next = dragPane(l0, e.clientY - y0, total, MIN_PANE);
+      if (next === null) return;
+      S.paneR = next;
       resize();
     };
     const end = () => {

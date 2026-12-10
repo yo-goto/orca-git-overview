@@ -52,7 +52,7 @@ test('parseFiles: un file staged e modificato compare due volte; spazi nei nomi'
       ['dir/x.txt', 'untracked', '?'],
     ],
   );
-  assert.equal(files[2].origPath, 'old.ts');
+  assert.equal(files[2]!.origPath, 'old.ts');
 });
 
 test('parseBranches: salta HEAD remoto, riconosce corrente e remoti', () => {
@@ -63,9 +63,9 @@ test('parseBranches: salta HEAD remoto, riconosce corrente e remoti', () => {
   ].join('\n');
   const b = parseBranches(out);
   assert.equal(b.length, 2);
-  assert.equal(b[0].current, true);
-  assert.equal(b[0].track, '[ahead 1]');
-  assert.equal(b[1].remote, true);
+  assert.equal(b[0]!.current, true);
+  assert.equal(b[0]!.track, '[ahead 1]');
+  assert.equal(b[1]!.remote, true);
 });
 
 test('parseRefs: HEAD, tag e remoti', () => {
@@ -82,9 +82,9 @@ test('parseGraphLog: genitori multipli e oggetto con tab', () => {
   const out = '\x01aaa\tbbb ccc\tAnn\t1700000000\tHEAD -> main\tfix:\tdue tab\n\x01bbb\t\tBob\t1699999999\t\tinizio\n';
   const c = parseGraphLog(out, []);
   assert.equal(c.length, 2);
-  assert.deepEqual(c[0].parents, ['bbb', 'ccc']);
-  assert.equal(c[0].subject, 'fix:\tdue tab');
-  assert.deepEqual(c[1].parents, []);
+  assert.deepEqual(c[0]!.parents, ['bbb', 'ccc']);
+  assert.equal(c[0]!.subject, 'fix:\tdue tab');
+  assert.deepEqual(c[1]!.parents, []);
 });
 
 test('parseFileLog: prende il percorso del file nel commit (rinomine)', () => {

@@ -30,7 +30,7 @@ async function fetchAll(): Promise<void> {
     render();
     try {
       const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
-      results.push({ name: r.name, error: o.error });
+      results.push({ name: r.name, ...(o.error === undefined ? {} : { error: o.error }) });
     } catch (e) {
       results.push({ name: r.name, error: msg(e) });
     } finally {

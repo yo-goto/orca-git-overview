@@ -40,19 +40,20 @@ export function unquoteC(s: string): string {
   const enc = new TextEncoder();
   const body = s.slice(1, -1);
   for (let i = 0; i < body.length; i++) {
-    const ch = body[i];
+    const ch = body.charAt(i);
     if (ch !== '\\') {
       bytes.push(...enc.encode(ch));
       continue;
     }
-    const next = body[++i];
-    if (next !== undefined && next in C_ESCAPES) bytes.push(C_ESCAPES[next]);
-    else if (next !== undefined && /[0-7]/.test(next)) {
+    const next = body.charAt(++i);
+    const escape = C_ESCAPES[next];
+    if (escape !== undefined) bytes.push(escape);
+    else if (/[0-7]/.test(next)) {
       // Ottale a 3 cifre: byte grezzo (UTF-8 con quotepath attivo).
       let oct = next;
-      while (oct.length < 3 && /[0-7]/.test(body[i + 1] ?? '')) oct += body[++i];
+      while (oct.length < 3 && /[0-7]/.test(body.charAt(i + 1))) oct += body.charAt(++i);
       bytes.push(parseInt(oct, 8) & 0xff);
-    } else if (next !== undefined) bytes.push(...enc.encode(next));
+    } else bytes.push(...enc.encode(next));
   }
   return new TextDecoder().decode(new Uint8Array(bytes));
 }

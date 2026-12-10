@@ -71,3 +71,8 @@ test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
   const tabs = ['explorer', 'bookmarks', 'changes', 'branches', 'graph'] as const;
   assert.deepEqual(tabs.filter(usesTree), ['explorer', 'bookmarks']);
 });
+
+test('parsePrefs: ignores stored view values of the wrong type', () => {
+  const p = parsePrefs({ tab: 'nope', view: { selected: 5, scroll: '3', closed: ['a', 1, null] } });
+  assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', null, null, ['a']]);
+});

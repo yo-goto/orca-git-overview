@@ -52,7 +52,8 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
           bookmarkBtn(repo, b.path, 'act-btn'),
         ),
       );
-    if (!b.dir) return explorerRow(repo, b.files[0], true);
+    const [file] = b.files;
+    if (!b.dir && file) return explorerRow(repo, file, true);
     const node = subtree(b.files, b.path);
     const name = b.path.slice(0, -1);
     return dirSection(
