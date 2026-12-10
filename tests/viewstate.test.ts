@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changesPlaceholder, historyShown } from '../shared/changes';
+import { historyShown } from '../shared/changes';
 import { makeT } from '../shared/i18n';
 import { isShownBranch, openNote, rowDir } from '../shared/present';
 
@@ -16,12 +16,6 @@ test('historyShown: only for the selected entry of the file whose history is ope
   assert.equal(historyShown({ file: 'b' }, f, f), false);
   assert.equal(historyShown({ file: 'a' }, { path: 'a', group: 'staged' }, f), false);
   assert.equal(historyShown(null, f, f), false);
-});
-
-test('changesPlaceholder: loading and empty are told apart, and files hide both', () => {
-  assert.equal(changesPlaceholder(true, 0), 'loading');
-  assert.equal(changesPlaceholder(false, 0), 'noChanges');
-  assert.equal(changesPlaceholder(true, 2), null);
 });
 
 test('isShownBranch: the current branch and the one waiting for confirmation', () => {

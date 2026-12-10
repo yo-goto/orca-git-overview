@@ -1,4 +1,16 @@
 import type { FileEntry, GraphCommit } from '../src/protocol';
+import { failed, loaded, LOADING, type Remote } from './remote';
+
+export interface CommitDetail {
+  body: string;
+  files: FileEntry[];
+}
+
+export interface OpenCommit {
+  hash: string;
+  detail: Remote<CommitDetail>;
+  fileSel: FileEntry | null;
+}
 
 export interface GraphData {
   commits: GraphCommit[];
@@ -7,9 +19,7 @@ export interface GraphData {
   loading: boolean;
   limit: number;
   branch: string;
-  sel: string | null;
-  detail: { body: string; files: FileEntry[] } | null;
-  fileSel: FileEntry | null;
+  commit: OpenCommit | null;
   note: string;
 }
 
@@ -20,9 +30,7 @@ export const emptyGraph = (limit: number, branch: string): GraphData => ({
   loading: true,
   limit,
   branch,
-  sel: null,
-  detail: null,
-  fileSel: null,
+  commit: null,
   note: '',
 });
 
@@ -30,37 +38,25 @@ export function beginGraphLoad(g: GraphData, limit: number, branch: string): voi
   g.loading = true;
   g.limit = limit;
   g.branch = branch;
-  if (!g.sel) g.note = '';
+  g.note = '';
 }
 
 export function closeCommit(g: GraphData): void {
-  g.sel = null;
-  g.detail = null;
-  g.fileSel = null;
+  g.commit = null;
 }
 
 export function applyGraph(g: GraphData, page: Pick<GraphData, 'commits' | 'head' | 'hasMore'>): void {
   g.commits = page.commits;
   g.head = page.head;
   g.hasMore = page.hasMore;
-  if (g.sel && !page.commits.some((c) => c.hash === g.sel)) closeCommit(g);
+  if (g.commit && !page.commits.some((c) => c.hash === g.commit?.hash)) closeCommit(g);
 }
 
-export function beginCommit(g: GraphData, hash: string, note: string): void {
-  closeCommit(g);
-  g.sel = hash;
-  g.note = note;
+export function beginCommit(g: GraphData, hash: string): void {
+  g.commit = { hash, detail: LOADING, fileSel: null };
 }
 
-export function endCommit(
-  g: GraphData,
-  hash: string,
-  result: { detail: GraphData['detail'] } | { error: string },
-): void {
-  if (g.sel !== hash) return;
-  if ('error' in result) g.note = result.error;
-  else {
-    g.detail = result.detail;
-    g.note = '';
-  }
+export function endCommit(g: GraphData, hash: string, result: { detail: CommitDetail } | { error: string }): void {
+  if (g.commit?.hash !== hash) return;
+  g.commit.detail = 'error' in result ? failed(g.commit.detail, result.error) : loaded(result.detail);
 }

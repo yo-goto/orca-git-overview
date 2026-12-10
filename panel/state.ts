@@ -61,9 +61,7 @@ export const S = {
   repoView: 'tree' as 'flat' | 'tree',
   tab: 'changes' as Tab,
   selected: null as string | null,
-  files: [] as ChangedFile[],
-  filesTotal: 0,
-  filesLoading: false,
+  files: LOADING as Remote<{ files: ChangedFile[]; total: number }>,
   selFile: null as { path: string; group: FileGroup } | null,
   branches: [] as Branch[],
   target: null as Branch | null,
@@ -95,6 +93,8 @@ export const S = {
 };
 
 export const msg = (e: unknown): string => String((e as Error)?.message ?? e);
+
+export const changedFiles = (): ChangedFile[] => (S.files.type === 'ready' ? S.files.value.files : []);
 
 export const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
 

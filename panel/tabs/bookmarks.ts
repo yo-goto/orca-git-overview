@@ -2,7 +2,7 @@ import { bookmarkViews } from '../../shared/bookmarks';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { subtree, type TreeNode } from '../../shared/filetree';
 import { type RepoStatus } from '../../src/protocol';
-import { t, S, render, type FileTree } from '../state';
+import { changedFiles, t, S, render, type FileTree } from '../state';
 import { h, iconBtn, muted } from '../dom';
 import { setPref } from '../persist';
 import { dirSection } from '../section';
@@ -30,7 +30,7 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
 }
 
 function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
-  const files = explorerFiles(tree.paths, S.files);
+  const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
     open: S.bookmarksChanged,

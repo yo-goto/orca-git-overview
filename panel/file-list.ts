@@ -108,7 +108,7 @@ export function fileViewToggle(): HTMLElement {
   return h('span', { class: 'row' }, ...viewToggle(S.fileView, [t('tipFlat'), t('tipTree')], setFileView));
 }
 
-export function remoteView<T>(r: Remote<T>, ready: (value: T) => HTMLElement): HTMLElement {
+export function remoteView<T, R extends Node | Node[]>(r: Remote<T>, ready: (value: T) => R): R | HTMLElement {
   switch (r.type) {
     case 'loading':
       return muted(t('loading'));

@@ -1,7 +1,7 @@
 import { coalesce, latest } from '../shared/async';
 import { keepSelected } from '../shared/changes';
 import { applyGraph, beginGraphLoad, emptyGraph } from '../shared/graphstate';
-import { failed, loaded, LOADING, reloading } from '../shared/remote';
+import { failed, loaded, LOADING, reloading, type Remote } from '../shared/remote';
 import { afterScan, loadsFor, type Load } from '../shared/selection';
 import { req } from './rpc';
 import { t, type GraphState, GRAPH_PAGE, S, msg, render } from './state';
@@ -33,8 +33,7 @@ async function refreshOnce(): Promise<void> {
 
 export function resetDetail(path: string | null): void {
   S.selected = path;
-  S.files = [];
-  S.filesTotal = 0;
+  S.files = LOADING;
   S.selFile = null;
   S.branches = [];
   S.target = null;
@@ -56,20 +55,24 @@ const filesTicket = latest();
 
 async function loadFiles(path: string): Promise<void> {
   const current = filesTicket();
-  S.filesLoading = true;
+  S.files = reloading(S.files);
   render();
   try {
     const a = await req('repo.files', { path });
     if (S.selected === path && current()) {
-      S.files = a.files;
-      S.filesTotal = a.total;
+      S.files = loaded(a);
       S.selFile = keepSelected(S.selFile, a.files);
     }
   } catch (e) {
-    S.failure = msg(e);
+    if (S.selected !== path || !current()) return;
+    S.files = failedLoad(S.files, 'filesErr', e);
   }
-  if (current()) S.filesLoading = false;
   render();
+}
+
+function failedLoad<T>(r: Remote<T>, key: 'filesErr' | 'treeErr', e: unknown): Remote<T> {
+  if (r.type === 'ready') S.failure = msg(e);
+  return failed(r, t(key, { msg: msg(e) }));
 }
 
 const treeTicket = latest();
@@ -83,8 +86,7 @@ async function loadTree(path: string): Promise<void> {
     if (S.selected === path && current()) S.tree = loaded(a);
   } catch (e) {
     if (S.selected !== path || !current()) return;
-    if (S.tree.type === 'ready') S.failure = msg(e);
-    S.tree = failed(S.tree, t('treeErr', { msg: msg(e) }));
+    S.tree = failedLoad(S.tree, 'treeErr', e);
   }
   render();
 }

@@ -1,7 +1,7 @@
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { buildTree, type TreeNode } from '../../shared/filetree';
 import { type RepoStatus } from '../../src/protocol';
-import { S, type FileTree } from '../state';
+import { changedFiles, S, type FileTree } from '../state';
 import { h } from '../dom';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
@@ -12,7 +12,7 @@ export function viewExplorer(repo: RepoStatus): HTMLElement {
 }
 
 function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
-  const files = explorerFiles(tree.paths, S.files);
+  const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     return {
