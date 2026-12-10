@@ -105,7 +105,7 @@ export function entryMenu(repo: RepoStatus, path: string): (e: MouseEvent) => vo
 export function addEntryBtn(repo: RepoStatus, dir: string): HTMLElement {
   const label = t('newEntryIn', { dir });
   const b: HTMLElement = rowBtn(
-    'plus',
+    'filePlus',
     t('tipAddEntry'),
     () => askName(repo, dir, label, 'file', openPopup({ anchor: b }, label, [])),
     'sum-btn',
