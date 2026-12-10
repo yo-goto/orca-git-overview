@@ -6,6 +6,7 @@ import { type GraphData } from '../shared/graphstate';
 import { makeT, type Lang, type Translate } from '../shared/i18n';
 import { lastSegment } from '../shared/repotree';
 import { type Tab } from '../shared/prefs';
+import { LOADING, type Remote } from '../shared/remote';
 import {
   type Branch,
   type ChangedFile,
@@ -36,6 +37,11 @@ export interface GraphState extends GraphData {
 
 export const GRAPH_PAGE = 300;
 
+export interface FileTree {
+  paths: string[];
+  total: number;
+}
+
 // ---- stato
 export const S = {
   repos: [] as RepoStatus[],
@@ -64,7 +70,7 @@ export const S = {
   switchNote: null as { ok: boolean; message: string } | null,
   graph: null as null | GraphState,
   graphRemotes: true,
-  tree: null as null | { paths: string[]; total: number },
+  tree: LOADING as Remote<FileTree>,
   fileView: 'tree' as 'flat' | 'tree',
   bookmarks: {} as Bookmarks,
   bookmarksChanged: false,

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bookmarksPlaceholder } from '../shared/bookmarks';
 import { changesPlaceholder, historyShown } from '../shared/changes';
 import { makeT } from '../shared/i18n';
 import { isShownBranch, openNote, rowDir } from '../shared/present';
@@ -23,12 +22,6 @@ test('changesPlaceholder: loading and empty are told apart, and files hide both'
   assert.equal(changesPlaceholder(true, 0), 'loading');
   assert.equal(changesPlaceholder(false, 0), 'noChanges');
   assert.equal(changesPlaceholder(true, 2), null);
-});
-
-test('bookmarksPlaceholder: no bookmarks wins over a tree still loading', () => {
-  assert.equal(bookmarksPlaceholder(0, false), 'noBookmarks');
-  assert.equal(bookmarksPlaceholder(1, false), 'loading');
-  assert.equal(bookmarksPlaceholder(1, true), null);
 });
 
 test('isShownBranch: the current branch and the one waiting for confirmation', () => {

@@ -43,8 +43,3 @@ export function toggleRepoBookmark(all: Bookmarks, repo: string, path: string): 
   const list = toggleBookmark(current, path);
   return list.length ? { ...rest, [repo]: list } : rest;
 }
-
-export function bookmarksPlaceholder(count: number, treeLoaded: boolean): 'noBookmarks' | 'loading' | null {
-  if (count === 0) return 'noBookmarks';
-  return treeLoaded ? null : 'loading';
-}

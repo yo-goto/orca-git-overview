@@ -1,4 +1,4 @@
-import { SCENARIOS } from './fixtures';
+import { SCENARIOS, type Scenario } from './fixtures';
 import { fakeOrca } from './host';
 
 const DARK: Record<string, string> = {
@@ -37,7 +37,7 @@ const LIGHT: Record<string, string> = {
 };
 
 const params = new URLSearchParams(location.search);
-const scenario = SCENARIOS[params.get('s') ?? 'changes'] ?? SCENARIOS.changes;
+const scenario: Scenario = (SCENARIOS as Record<string, Scenario>)[params.get('s') ?? 'changes'] ?? SCENARIOS.changes;
 const dark = params.get('theme') !== 'light';
 
 const root = document.documentElement;
