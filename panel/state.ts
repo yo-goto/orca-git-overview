@@ -66,6 +66,8 @@ export const S = {
   selected: null as string | null,
   files: LOADING as Remote<{ files: ChangedFile[]; total: number }>,
   selFile: null as { path: string; group: FileGroup } | null,
+  discard: null as { path: string; group: FileGroup } | null,
+  discardDir: null as string | null,
   branches: LOADING as Remote<Branch[]>,
   target: null as Branch | null,
   switchNote: null as { ok: boolean; message: string } | null,

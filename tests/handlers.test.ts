@@ -85,6 +85,7 @@ test('write requests refuse a repository the scan did not accept, and leave it u
   await assert.rejects(w.request('repo.commit', { path: other, message: 'x' }), refused);
   await assert.rejects(w.request('repo.switch', { path: other, branch: 'feature', remote: false }), refused);
   await assert.rejects(w.request('repo.fetch', { path: other }), refused);
+  await assert.rejects(w.request('file.discard', { path: other, files: ['a.txt'], group: 'unstaged' }), refused);
   await assert.rejects(w.request('file.create', { path: other, file: 'new.txt', kind: 'file' }), refused);
   await assert.rejects(w.request('file.trash', { path: other, file: 'a.txt' }), refused);
   assert.equal(existsSync(join(other, 'a.txt')), true);
@@ -247,6 +248,97 @@ test('file.trash: says when the file is gone or there is no Trash', async () => 
     worker.system.trash = trashLike;
   }
   assert.equal(existsSync(join(ws, 'a.txt')), true);
+});
+
+test('file.discard: restores the working tree from the index, keeping the staged change', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'staged\n');
+  git(ws, 'add', 'a.txt');
+  write(ws, 'a.txt', 'unstaged\n');
+  write(ws, '*.txt', 'x\n');
+  git(ws, 'add', ':(literal)*.txt');
+  write(ws, '*.txt', 'y\n');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), {});
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'staged\n');
+  assert.deepEqual(staged(ws), ['*.txt', 'a.txt']);
+  assert.equal(readFileSync(join(ws, '*.txt'), 'utf8'), 'y\n');
+});
+
+test('file.discard: brings back a deleted file', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  rmSync(join(ws, 'a.txt'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), {});
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'a\n');
+});
+
+test('file.discard: deletes exactly the named untracked file, never tracked or ignored ones', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, '.gitignore', 'secret.env\n');
+  git(ws, 'add', '.gitignore');
+  git(ws, 'commit', '-q', '-m', 'ignore');
+  write(ws, '*.txt', 'x\n');
+  write(ws, 'b.txt', 'b\n');
+  write(ws, 'secret.env', 's\n');
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['*.txt'], group: 'untracked' }), {});
+  assert.equal(existsSync(join(ws, '*.txt')), false);
+  assert.equal(existsSync(join(ws, 'b.txt')), true);
+
+  await w.request('file.discard', { path: ws, files: ['secret.env'], group: 'untracked' });
+  await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'untracked' });
+  assert.equal(existsSync(join(ws, 'secret.env')), true);
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'changed\n');
+});
+
+test('file.discard: discards several files of a folder at once', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  mkdirSync(join(ws, 'src'));
+  write(ws, 'src/b.txt', 'b\n');
+  write(ws, 'src/c.txt', 'c\n');
+  git(ws, 'add', '.');
+  git(ws, 'commit', '-q', '-m', 'src');
+  write(ws, 'src/b.txt', 'B\n');
+  write(ws, 'src/c.txt', 'C\n');
+  write(ws, 'src/new.txt', 'n\n');
+  write(ws, 'src/keep.txt', 'k\n');
+  const w = await mount(ws);
+
+  const files = ['src/b.txt', 'src/c.txt'];
+  assert.deepEqual(await w.request('file.discard', { path: ws, files, group: 'unstaged' }), {});
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['src/new.txt'], group: 'untracked' }), {});
+  assert.equal(git(ws, 'status', '--porcelain'), '?? src/keep.txt');
+});
+
+test('file.discard: refuses other groups and paths that leave the repository', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  write(root, 'secret.txt', 's\n');
+  symlinkSync(root, join(ws, 'link'));
+  write(ws, 'a.txt', 'changed\n');
+  git(ws, 'add', 'a.txt');
+  const w = await mount(ws);
+
+  await assert.rejects(w.request('file.discard', { path: ws, files: ['a.txt'], group: 'staged' }), /invalid operation/);
+  await assert.rejects(
+    w.request('file.discard', { path: ws, files: ['a.txt'], group: 'conflict' }),
+    /invalid operation/,
+  );
+  await assert.rejects(
+    w.request('file.discard', { path: ws, files: ['../secret.txt'], group: 'untracked' }),
+    /invalid path/,
+  );
+  await assert.rejects(
+    w.request('file.discard', { path: ws, files: ['link/secret.txt'], group: 'untracked' }),
+    /outside the repository/,
+  );
+  assert.equal(existsSync(join(root, 'secret.txt')), true);
+  assert.deepEqual(staged(ws), ['a.txt']);
 });
 
 test('repo.tree: lists empty folders apart from the files, but not ignored ones', async () => {

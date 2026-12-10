@@ -276,6 +276,27 @@ export const SCENARIOS = {
     },
     click: '.grow:not(.unc)',
   },
+  discardConfirm: {
+    title: 'Changes asking before deleting an untracked file',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Discard changes"]',
+  },
+  discardFolderConfirm: {
+    title: 'Changes asking before discarding a folder',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Discard folder changes"]',
+  },
+  discardAllConfirm: {
+    title: 'Changes asking before discarding everything',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Discard all changes"]',
+  },
   clean: {
     title: 'Changes of a clean repo',
     storage: selected('web', 'changes'),

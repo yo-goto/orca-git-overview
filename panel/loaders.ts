@@ -36,6 +36,8 @@ export function resetDetail(path: string | null): void {
   S.selected = path;
   S.files = LOADING;
   S.selFile = null;
+  S.discard = null;
+  S.discardDir = null;
   S.branches = LOADING;
   S.target = null;
   S.switchNote = null;
@@ -63,6 +65,7 @@ async function loadFiles(path: string): Promise<void> {
     if (S.selected === path && current()) {
       S.files = loaded(a);
       S.selFile = keepSelected(S.selFile, a.files);
+      S.discard = keepSelected(S.discard, a.files);
     }
   } catch (e) {
     if (S.selected !== path || !current()) return;
