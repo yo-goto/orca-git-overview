@@ -18,7 +18,7 @@ const GRAPH_ROW = 24;
 async function selectCommit(repoPath: string, c: GraphCommit): Promise<void> {
   const G = S.graph;
   if (!G) return;
-  beginCommit(G, c.hash, t('loadingCommit'));
+  beginCommit(G, c.hash);
   render();
   try {
     const a = await req('commit.detail', { path: repoPath, hash: c.hash });
@@ -66,7 +66,7 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
       G.loading && h('span', { class: 'muted' }, t('loading')),
     ),
   );
-  if (G.note && !G.sel) root.append(h('div', { class: 'note warn' }, G.note));
+  if (G.note) root.append(h('div', { class: 'note warn' }, G.note));
 
   const {
     rows,
@@ -123,7 +123,7 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
           h('span', { class: 'gmeta' }, fmtDate(c.at)),
           h('span', { class: 'gmeta mono' }, c.hash.slice(0, 7)),
         ],
-        G.sel === c.hash ? 'cur' : '',
+        G.commit?.hash === c.hash ? 'cur' : '',
         () => void selectCommit(repo.path, c),
         `${c.hash.slice(0, 7)} · ${c.author} · ${fmtDate(c.at)}`,
       ),
@@ -131,14 +131,18 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
   }
   const list = h(
     'div',
-    { class: 'gscroll', style: `flex:${G.sel ? S.paneR : 1} 1 0` },
+    { class: 'gscroll', style: `flex:${G.commit ? S.paneR : 1} 1 0` },
     h('div', { class: 'ginner' }, svgBox, ...items),
   );
   root.append(list);
   if (G.hasMore)
     root.append(btn(t('loadMore', { n: GRAPH_PAGE }), () => void loadGraph(repo.path, G.limit + GRAPH_PAGE)));
-  if (G.sel) {
-    const detail = h('div', { class: 'gdetail', style: `flex:${1 - S.paneR} 1 0` }, viewCommitDetail(repo, G));
+  if (G.commit) {
+    const detail = h(
+      'div',
+      { class: 'gdetail', style: `flex:${1 - S.paneR} 1 0` },
+      viewCommitDetail(repo, G, G.commit),
+    );
     root.append(splitter(list, detail), detail);
   }
   return root;
