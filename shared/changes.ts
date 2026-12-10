@@ -49,3 +49,11 @@ export const sameFile = (sel: Selection | null, f: Selection): boolean =>
 
 export const keepSelected = (sel: Selection | null, files: ChangedFile[]): Selection | null =>
   files.some((f) => sameFile(sel, f)) ? sel : null;
+
+export const historyShown = (hist: { file: string } | null, sel: Selection | null, f: Selection): boolean =>
+  hist?.file === f.path && sameFile(sel, f);
+
+export function changesPlaceholder(loading: boolean, count: number): 'loading' | 'noChanges' | null {
+  if (count > 0) return null;
+  return loading ? 'loading' : 'noChanges';
+}
