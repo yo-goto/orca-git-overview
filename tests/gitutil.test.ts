@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unquoteC } from '../shared/gitutil';
+import { unquoteC } from '../core/git/quote';
 import { createLimiter } from '../worker/limiter';
 import { parseFiles, parseNameStatus } from '../worker/main';
 

@@ -1,4 +1,4 @@
-import { only } from './unknown';
+import { only } from '../unknown';
 
 /** Workspace come lo elenca `workspace.list` (solo i campi usati per riconoscere quello attivo). */
 export interface WsInfo {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { byWorkspaceId, pickWorkspace } from '../shared/workspace';
+import { byWorkspaceId, pickWorkspace } from '../core/repo/workspace';
 
 const ws = (name: string, path: string, branch: string | null = 'develop') => ({
   name,

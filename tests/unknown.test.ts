@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { errorMessage, errorText, only } from '../shared/unknown';
+import { errorMessage, errorText, only } from '../core/unknown';
 
 test('errorMessage: the message of an error, otherwise the value as text', () => {
   assert.equal(errorMessage(new Error('boom')), 'boom');

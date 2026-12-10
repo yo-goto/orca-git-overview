@@ -1,6 +1,6 @@
 // Riepilogo di un gruppo di repo: lo usano il pannello (barra in testa) e il worker (status bar).
-import type { FetchResult, RepoStatus } from '../protocol/protocol';
-import type { Translate } from './i18n';
+import type { FetchResult, RepoStatus } from '../../protocol/protocol';
+import type { Translate } from '../i18n/i18n';
 
 export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;
 

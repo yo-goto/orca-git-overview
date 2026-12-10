@@ -1,4 +1,4 @@
-import { tipPosition } from '../shared/place';
+import { tipPosition } from '../core/panel/place';
 import { h } from './dom';
 
 // Tooltip proprio: il `title` nativo non compare nel pannello di Orca. Delega su qualunque [title].

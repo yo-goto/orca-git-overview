@@ -8,7 +8,7 @@ import {
   emptyGraph,
   endCommit,
   selectCommitFile,
-} from '../shared/graphstate';
+} from '../core/graph/state';
 import type { GraphCommit } from '../protocol/protocol';
 
 const commit = (hash: string): GraphCommit => ({ hash, parents: [], refs: [], author: 'a', at: 0, subject: hash });

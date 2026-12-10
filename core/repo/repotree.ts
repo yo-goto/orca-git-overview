@@ -1,5 +1,5 @@
-import type { RepoStatus } from '../protocol/protocol';
-import { groupBy } from './group';
+import type { RepoStatus } from '../../protocol/protocol';
+import { groupBy } from '../group';
 import { dirtyCount } from './summary';
 
 export interface RepoGroup {

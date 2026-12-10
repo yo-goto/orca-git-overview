@@ -1,6 +1,6 @@
-import { type BookmarkView } from './bookmarks';
-import { RANK } from './explorer';
-import { isRecord } from './unknown';
+import { type BookmarkView } from '../repo/bookmarks';
+import { RANK } from '../repo/explorer';
+import { isRecord } from '../unknown';
 
 export type ListTab = 'changes' | 'explorer' | 'bookmarks';
 export type SortKey = 'path' | 'name' | 'ext' | 'status';

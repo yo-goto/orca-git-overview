@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentRef, explorerFiles, folderCodes } from '../shared/explorer';
+import { agentRef, explorerFiles, folderCodes } from '../core/repo/explorer';
 import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
 const change = (path: string, code: string, group: FileGroup, origPath?: string): ChangedFile => ({

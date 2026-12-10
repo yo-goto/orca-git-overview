@@ -1,4 +1,4 @@
-import { groupBy } from './group';
+import { groupBy } from '../group';
 
 export interface TreeNode<T> {
   readonly name: string;

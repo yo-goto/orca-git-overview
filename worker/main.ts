@@ -4,12 +4,12 @@ import { homedir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
-import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/diff';
-import { agentRef } from '../shared/explorer';
-import { emptyDirs } from '../shared/filetree';
-import { unquoteC } from '../shared/gitutil';
+import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
+import { agentRef } from '../core/repo/explorer';
+import { emptyDirs } from '../core/repo/filetree';
+import { unquoteC } from '../core/git/quote';
 import { createLimiter } from './limiter';
-import { newEntryPath } from '../shared/newentry';
+import { newEntryPath } from '../core/repo/newentry';
 import {
   appendTrustedDir,
   type AutoTrust,
@@ -22,11 +22,11 @@ import {
   parseTrustedDirs,
   parseWorktreesZ,
   riskyConfigKeys,
-} from '../shared/safety';
-import { errorField, errorMessage, errorText, isRecord } from '../shared/unknown';
-import { makeT, resolveLang, type Translate } from '../shared/i18n';
-import { statusBarState, summarize } from '../shared/summary';
-import { pickWorkspace, type WsPick } from '../shared/workspace';
+} from '../core/git/safety';
+import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
+import { makeT, resolveLang, type Translate } from '../core/i18n/i18n';
+import { statusBarState, summarize } from '../core/repo/summary';
+import { pickWorkspace, type WsPick } from '../core/repo/workspace';
 import type {
   AgentTarget,
   Branch,

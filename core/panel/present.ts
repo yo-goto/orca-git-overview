@@ -1,6 +1,6 @@
-import type { AgentTarget, RepoStatus } from '../protocol/protocol';
-import type { Key, Translate } from './i18n';
-import type { Summary } from './summary';
+import type { AgentTarget, RepoStatus } from '../../protocol/protocol';
+import type { Key, Translate } from '../i18n/i18n';
+import type { Summary } from '../repo/summary';
 
 export function openFailureKey(reason: string | undefined): Key {
   if (reason === 'preview-dir-unsafe') return 'reasonPreviewUnsafe';

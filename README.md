@@ -172,11 +172,11 @@ pnpm run lint               # Oxlint with type-aware rules
 pnpm run format             # Oxfmt (format:check only reports)
 ```
 
-`shared/fileicon-data.ts` is generated. To update the icons, run the generator on a checkout of
+`core/fileicon/data.ts` is generated. To update the icons, run the generator on a checkout of
 `plugins/material-icons` from [stablyai/orca-plugins](https://github.com/stablyai/orca-plugins), passing the commit:
 
 ```sh
-node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons shared/fileicon-data.ts <commit>
+node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons core/fileicon/data.ts <commit>
 ```
 
 It fails if an SVG contains scripts, event handlers or external references.
@@ -186,7 +186,7 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 
 ## Known limitations
 
-- Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout` or `fileIcons`.
+- Interface languages: English and Italian (`core/i18n/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout` or `fileIcons`.
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
 - The Explorer and Bookmarks tabs list at most 5000 files (a bookmark beyond that shows as not found), and colors only the first 2000 changed files (the Changes tab limit).
@@ -202,7 +202,7 @@ The diff renderer bundles Pierre Diffs and Highlights under Apache-2.0.
 [The diff bundle's third-party licenses](vendor/pierre-licenses/THIRD_PARTY.txt) contains the
 full license texts and notices for Pierre and its bundled dependencies.
 
-The file icons (`shared/fileicon-data.ts`) are copied from
+The file icons (`core/fileicon/data.ts`) are copied from
 [Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
 which takes them from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme).
 Both are MIT; their copyright and license text are in `THIRD_PARTY_NOTICES.txt`. Some icons are product logos,

@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 const ROOT = join(import.meta.dirname, '..');
-const DIRS = ['panel', 'panel/tabs', 'shared', 'editor'];
-const PALETTES = new Set(['shared/fileicon-data.ts', 'shared/graph.ts']);
+const DIRS = ['panel', 'panel/tabs', 'dom', 'editor', 'core', 'core/graph', 'core/fileicon'];
+const PALETTES = new Set(['core/fileicon/data.ts', 'core/graph/layout.ts']);
 const COLOR = /(?<![\w-])#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/g;
 
 const byName = (a: string | undefined, b: string | undefined): number => (a ?? '').localeCompare(b ?? '');
@@ -34,7 +34,7 @@ test('strayColors: colors are allowed only as the value of a custom property', (
   assert.deepEqual(strayColors("probe.style.background = 'var(--x)'; // not rgb()"), []);
 });
 
-test('tokens: panel, shared and editor code use color tokens, not literals', () => {
+test('tokens: panel, dom, editor and core code use color tokens, not literals', () => {
   const stray = sources().flatMap((f) => strayColors(readFileSync(join(ROOT, f), 'utf8')).map((s) => `${f}: ${s}`));
   assert.deepEqual(stray, []);
 });

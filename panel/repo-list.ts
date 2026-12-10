@@ -1,4 +1,4 @@
-import { type Key } from '../shared/i18n';
+import { type Key } from '../core/i18n/i18n';
 import {
   emptyReason,
   groupRepos,
@@ -9,9 +9,9 @@ import {
   repoTree,
   shownRepos,
   type RepoGroup,
-} from '../shared/repotree';
-import { repoCounts } from '../shared/present';
-import { dirtyCount } from '../shared/summary';
+} from '../core/repo/repotree';
+import { repoCounts } from '../core/panel/present';
+import { dirtyCount } from '../core/repo/summary';
 import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 import { call } from './rpc';
 import { noteError } from './actions';

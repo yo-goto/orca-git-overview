@@ -1,7 +1,7 @@
-import { bookmarkViews } from '../../shared/bookmarks';
-import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
-import { subtree, type TreeNode } from '../../shared/filetree';
-import { filterDirs, refineBookmarks } from '../../shared/listquery';
+import { bookmarkViews } from '../../core/repo/bookmarks';
+import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
+import { subtree, type TreeNode } from '../../core/repo/filetree';
+import { filterDirs, refineBookmarks } from '../../core/panel/listquery';
 import { type RepoStatus } from '../../protocol/protocol';
 import { changedFiles, t, S, render, type FileTree } from '../state';
 import { h, iconBtn, muted } from '../dom';

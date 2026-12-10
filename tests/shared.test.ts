@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseLayout, parseSplitMinWidth, parseUnified, resolveMode } from '../shared/diff';
-import { layoutGraph } from '../shared/graph';
+import { parseLayout, parseSplitMinWidth, parseUnified, resolveMode } from '../core/diff/diff';
+import { layoutGraph } from '../core/graph/layout';
 
 const c = (hash: string, ...parents: string[]) => ({ hash, parents });
 

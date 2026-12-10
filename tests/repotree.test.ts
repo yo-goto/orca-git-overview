@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
+import { groupRepos, leafName, repoTree, type RepoGroup } from '../core/repo/repotree';
 import type { RepoStatus } from '../protocol/protocol';
 
 const repo = (name: string, unstaged = 0): RepoStatus => ({

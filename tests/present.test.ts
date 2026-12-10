@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keepSelected } from '../shared/changes';
-import { makeT } from '../shared/i18n';
+import { keepSelected } from '../core/repo/changes';
+import { makeT } from '../core/i18n/i18n';
 import {
   agentChoice,
   bulkTip,
@@ -11,9 +11,9 @@ import {
   repoCounts,
   sourceText,
   summaryChips,
-} from '../shared/present';
-import { lastSegment, losesSelection } from '../shared/repotree';
-import type { Summary } from '../shared/summary';
+} from '../core/panel/present';
+import { lastSegment, losesSelection } from '../core/repo/repotree';
+import type { Summary } from '../core/repo/summary';
 import type { RepoStatus } from '../protocol/protocol';
 
 const summary = (over: Partial<Summary>): Summary => ({

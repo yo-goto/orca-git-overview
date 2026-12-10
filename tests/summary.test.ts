@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makeT } from '../shared/i18n';
-import { branchGroups, fetchReport, statusBarState, summarize } from '../shared/summary';
+import { makeT } from '../core/i18n/i18n';
+import { branchGroups, fetchReport, statusBarState, summarize } from '../core/repo/summary';
 import type { RepoStatus } from '../protocol/protocol';
 
 const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({

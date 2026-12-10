@@ -10,9 +10,9 @@ import {
   sameFile,
   stageRequest,
   stageable,
-} from '../../shared/changes';
-import { filterFiles } from '../../shared/listquery';
-import { bulkTip, openNote, openFailureKey } from '../../shared/present';
+} from '../../core/repo/changes';
+import { filterFiles } from '../../core/panel/listquery';
+import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
 import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';

@@ -1,6 +1,6 @@
 // Renderer affiancato/unificato, condiviso dall'editor .gitdiff e dal pannello.
-import { makeT } from '../shared/i18n';
-import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../shared/diff';
+import { makeT } from '../core/i18n/i18n';
+import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 
 const FOLD_MIN = 14;
 const FOLD_KEEP = 3;

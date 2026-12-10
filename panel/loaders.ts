@@ -1,9 +1,9 @@
 import { coalesce, latest } from './async';
-import { keepSelected } from '../shared/changes';
-import { CURRENT_BRANCH } from '../shared/graph';
-import { applyGraph, beginGraphLoad, emptyGraph } from '../shared/graphstate';
-import { failed, loaded, LOADING, reloading, type Remote } from '../shared/remote';
-import { afterScan, loadsFor, type Load } from '../shared/selection';
+import { keepSelected } from '../core/repo/changes';
+import { CURRENT_BRANCH } from '../core/graph/layout';
+import { applyGraph, beginGraphLoad, emptyGraph } from '../core/graph/state';
+import { failed, loaded, LOADING, reloading, type Remote } from '../core/remote';
+import { afterScan, loadsFor, type Load } from '../core/panel/selection';
 import { req } from './rpc';
 import { t, type GraphState, GRAPH_PAGE, S, msg, render } from './state';
 import { saveView } from './persist';

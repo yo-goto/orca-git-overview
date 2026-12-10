@@ -1,4 +1,4 @@
-import { themeOf } from '../shared/place';
+import { themeOf } from '../core/panel/place';
 import { S, activeRepos } from './state';
 import { type Child, h } from './dom';
 import { app } from './persist';

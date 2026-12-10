@@ -1,10 +1,13 @@
-import { GRAPH_COLOURS, UNCOMMITTED_COLOUR, type GraphLayout } from '../shared/graph';
+import { GRAPH_COLOURS, UNCOMMITTED_COLOUR, type GraphLayout } from '../core/graph/layout';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const colourOf = (i: number, committed: boolean): string =>
   (committed ? GRAPH_COLOURS[i % GRAPH_COLOURS.length] : undefined) ?? UNCOMMITTED_COLOUR;
 
-function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Readonly<Record<string, string>>): SVGElementTagNameMap[K] {
+function svgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Readonly<Record<string, string>>,
+): SVGElementTagNameMap[K] {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;

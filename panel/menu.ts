@@ -1,4 +1,4 @@
-import { menuPosition, pointMenuPosition } from '../shared/place';
+import { menuPosition, pointMenuPosition } from '../core/panel/place';
 import { type AgentTarget } from '../protocol/protocol';
 import { t } from './state';
 import { type Child, h } from './dom';

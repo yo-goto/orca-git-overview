@@ -10,7 +10,7 @@ import {
   opensFile,
   stageRequest,
   stageable,
-} from '../shared/changes';
+} from '../core/repo/changes';
 import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
 const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({

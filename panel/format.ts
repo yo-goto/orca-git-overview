@@ -1,4 +1,4 @@
-import { dateLocale } from '../shared/i18n';
+import { dateLocale } from '../core/i18n/i18n';
 import { lang } from './state';
 
 let dateFmt: { lang: string; f: Intl.DateTimeFormat } | null = null;

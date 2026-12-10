@@ -22,8 +22,8 @@ export function parsePayload(text: string): DiffPayload | null {
     return null;
   }
 }
-import { type Lang } from './i18n';
-import { isRecord } from './unknown';
+import { type Lang } from '../i18n/i18n';
+import { isRecord } from '../unknown';
 
 export type DiffMode = 'split' | 'unified';
 export type DiffLayout = 'auto' | DiffMode;

@@ -1,5 +1,5 @@
-import { splitMessage } from '../../shared/graph';
-import { closeCommit, selectCommitFile, type CommitDetail, type OpenCommit } from '../../shared/graphstate';
+import { splitMessage } from '../../core/graph/layout';
+import { closeCommit, selectCommitFile, type CommitDetail, type OpenCommit } from '../../core/graph/state';
 import { assertNever } from '../never';
 import { type FileEntry, type GraphCommit, type RepoStatus } from '../../protocol/protocol';
 import { t, type GraphState, S, render } from '../state';

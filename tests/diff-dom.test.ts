@@ -32,7 +32,7 @@ g.ResizeObserver = class {
   }
 };
 
-const { parsePayload } = await import('../shared/diff');
+const { parsePayload } = await import('../core/diff/diff');
 const { renderDiff } = await import('../dom/diff');
 const { renderWithPierre } = await import('../dom/pierre');
 

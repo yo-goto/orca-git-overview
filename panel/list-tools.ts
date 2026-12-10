@@ -1,5 +1,5 @@
-import { SORT_KEYS, type ListTab, type SortKey } from '../shared/listquery';
-import { type Key } from '../shared/i18n';
+import { SORT_KEYS, type ListTab, type SortKey } from '../core/panel/listquery';
+import { type Key } from '../core/i18n/i18n';
 import { t, S, render } from './state';
 import { type Child, h, muted } from './dom';
 import { setPref } from './persist';

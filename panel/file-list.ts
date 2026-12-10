@@ -1,6 +1,6 @@
-import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
-import { rowDir } from '../shared/present';
-import { type Remote } from '../shared/remote';
+import { allFiles, buildTree, childDirs, type TreeNode } from '../core/repo/filetree';
+import { rowDir } from '../core/panel/present';
+import { type Remote } from '../core/remote';
 import { assertNever } from './never';
 import { type FileEntry } from '../protocol/protocol';
 import { t, S, render, type FileTree } from './state';

@@ -1,4 +1,4 @@
-import { dragPane, stepPane } from '../shared/place';
+import { dragPane, stepPane } from '../core/panel/place';
 import { t, S } from './state';
 import { h } from './dom';
 import { setPref } from './persist';

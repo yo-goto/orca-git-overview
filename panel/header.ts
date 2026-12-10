@@ -1,7 +1,7 @@
 import { pool } from './async';
-import { lastSegment } from '../shared/repotree';
-import { sourceText, summaryChips } from '../shared/present';
-import { branchGroups, fetchReport, summarize } from '../shared/summary';
+import { lastSegment } from '../core/repo/repotree';
+import { sourceText, summaryChips } from '../core/panel/present';
+import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 import { type FetchResult, type RepoStatus } from '../protocol/protocol';
 import { req } from './rpc';
 import { t, S, msg, activeRepos, groupName, render } from './state';

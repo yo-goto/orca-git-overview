@@ -1,7 +1,7 @@
-import { parseBookmarks } from './bookmarks';
-import type { ChangesLayout } from './changes';
+import { parseBookmarks } from '../repo/bookmarks';
+import type { ChangesLayout } from '../repo/changes';
 import { parseSorts } from './listquery';
-import { isRecord } from './unknown';
+import { isRecord } from '../unknown';
 
 export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
 export type ListView = 'flat' | 'tree';

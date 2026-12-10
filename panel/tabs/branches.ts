@@ -1,4 +1,4 @@
-import { isShownBranch } from '../../shared/present';
+import { isShownBranch } from '../../core/panel/present';
 import { type Branch, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';

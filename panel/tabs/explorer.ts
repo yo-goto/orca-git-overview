@@ -1,6 +1,6 @@
-import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
-import { buildTree, type TreeNode } from '../../shared/filetree';
-import { filterDirs, filterFiles, sortFiles } from '../../shared/listquery';
+import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
+import { buildTree, type TreeNode } from '../../core/repo/filetree';
+import { filterDirs, filterFiles, sortFiles } from '../../core/panel/listquery';
 import { type RepoStatus } from '../../protocol/protocol';
 import { changedFiles, S, type FileTree } from '../state';
 import { h } from '../dom';

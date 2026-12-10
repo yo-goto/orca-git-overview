@@ -1,7 +1,7 @@
 import { renderGraphSvg } from '../../dom/graph-svg';
-import { CURRENT_BRANCH, graphRows, layoutGraph } from '../../shared/graph';
-import { beginCommit, endCommit } from '../../shared/graphstate';
-import { dirtyCount } from '../../shared/summary';
+import { CURRENT_BRANCH, graphRows, layoutGraph } from '../../core/graph/layout';
+import { beginCommit, endCommit } from '../../core/graph/state';
+import { dirtyCount } from '../../core/repo/summary';
 import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
 import { req } from '../rpc';
 import { t, GRAPH_PAGE, type GraphState, S, knownBranches, msg, render } from '../state';

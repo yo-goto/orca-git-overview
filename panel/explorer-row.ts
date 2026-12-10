@@ -1,5 +1,5 @@
-import { toggleRepoBookmark } from '../shared/bookmarks';
-import { agentRef, type ExplorerFile } from '../shared/explorer';
+import { toggleRepoBookmark } from '../core/repo/bookmarks';
+import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 import { type RepoStatus } from '../protocol/protocol';
 import { t, S, render } from './state';
 import { h, rowBtn } from './dom';

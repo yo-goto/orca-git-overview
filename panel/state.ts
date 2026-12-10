@@ -1,13 +1,13 @@
-import { type Bookmarks } from '../shared/bookmarks';
+import { type Bookmarks } from '../core/repo/bookmarks';
 import { latest } from './async';
-import { type ChangesLayout } from '../shared/changes';
-import { type GraphLayout } from '../shared/graph';
-import { type GraphData } from '../shared/graphstate';
-import { DEFAULT_SORTS, type ListTab } from '../shared/listquery';
-import { makeT, type Lang, type Translate } from '../shared/i18n';
-import { lastSegment } from '../shared/repotree';
-import { type Tab } from '../shared/prefs';
-import { LOADING, type Remote } from '../shared/remote';
+import { type ChangesLayout } from '../core/repo/changes';
+import { type GraphLayout } from '../core/graph/layout';
+import { type GraphData } from '../core/graph/state';
+import { DEFAULT_SORTS, type ListTab } from '../core/panel/listquery';
+import { makeT, type Lang, type Translate } from '../core/i18n/i18n';
+import { lastSegment } from '../core/repo/repotree';
+import { type Tab } from '../core/panel/prefs';
+import { LOADING, type Remote } from '../core/remote';
 import {
   type Branch,
   type ChangedFile,
@@ -16,7 +16,7 @@ import {
   type RepoStatus,
   type SkippedRepo,
 } from '../protocol/protocol';
-import { errorMessage } from '../shared/unknown';
+import { errorMessage } from '../core/unknown';
 
 // Lingua e traduttore: si impostano all'avvio dal setting `language`.
 export let lang: Lang = 'en';

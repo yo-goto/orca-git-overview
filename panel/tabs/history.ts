@@ -1,4 +1,4 @@
-import { historyShown } from '../../shared/changes';
+import { historyShown } from '../../core/repo/changes';
 import { type ChangedFile, type FileCommit, type RepoStatus } from '../../protocol/protocol';
 import { req } from '../rpc';
 import { t, S, msg, render } from '../state';

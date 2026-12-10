@@ -1,6 +1,6 @@
-import { agentChoice, openNote, openFailureKey } from '../shared/present';
+import { agentChoice, openNote, openFailureKey } from '../core/panel/present';
 import { type FileGroup, type RepoStatus } from '../protocol/protocol';
-import { type Key } from '../shared/i18n';
+import { type Key } from '../core/i18n/i18n';
 import { call } from './rpc';
 import { t, S, render } from './state';
 import { showAgentMenu } from './menu';
