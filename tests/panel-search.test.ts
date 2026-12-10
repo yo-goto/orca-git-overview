@@ -13,6 +13,8 @@ const tab = (label: string): Element | null => panel.document.querySelector(`but
 const search = (): HTMLInputElement | null => panel.document.querySelector('input[aria-label="Filter by path"]');
 const sortMenu = (): HTMLSelectElement | null => panel.document.querySelector('select[aria-label="Sort by"]');
 const body = (): Element | null | undefined => panel.document.querySelector('.tabs')?.nextElementSibling;
+const folders = (): string[] =>
+  [...(body()?.querySelectorAll('details.dir > summary .stitle') ?? [])].map((e) => e.textContent ?? '');
 const names = (): string[] => [...(body()?.querySelectorAll('.item .fname') ?? [])].map((e) => e.textContent ?? '');
 
 async function open(label: string): Promise<void> {
@@ -81,4 +83,13 @@ test('bookmarks: the query hides bookmarks with no matching file', async () => {
   assert.deepEqual(names(), ['session.ts']);
   await panel.type(search(), 'readme');
   assert.deepEqual(names(), ['README.md']);
+});
+
+test('explorer: shows empty folders, and keeps them when the query matches them', async () => {
+  await open('Explorer');
+  assert.deepEqual(folders(), ['assets', 'docs', 'src']);
+  await panel.type(search(), 'old');
+  assert.deepEqual(folders(), ['src/legacy/old']);
+  await panel.type(search(), 'auth');
+  assert.ok(!folders().includes('assets'));
 });

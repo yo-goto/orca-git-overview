@@ -9,7 +9,7 @@ before(async () => {
   panel = await mountPanel(Window, 'explorer', {
     'repo.tree': () => {
       if (fail) throw new Error('git ls-files failed');
-      return { paths: ['README.md'], total: 1 };
+      return { paths: ['README.md'], dirs: [], total: 1 };
     },
   });
 });
