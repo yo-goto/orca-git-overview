@@ -1,5 +1,6 @@
 import type { ChangedFile, FileGroup } from '../src/protocol';
 import type { Key } from './i18n';
+import { sortFiles, type SortKey } from './listquery';
 
 export type ChangesLayout = 'split' | 'vscode';
 
@@ -22,10 +23,13 @@ const SECTIONS: Record<ChangesLayout, Section[]> = {
 export function changeSections(
   files: ChangedFile[],
   layout: ChangesLayout,
+  sort: SortKey = 'path',
 ): { key: string; title: Key; items: ChangedFile[] }[] {
   return SECTIONS[layout].flatMap(({ key, title, groups }) => {
-    const items = files.filter((f) => groups.includes(f.group));
-    if (groups.length > 1) items.sort((a, b) => a.path.localeCompare(b.path));
+    const items = sortFiles(
+      files.filter((f) => groups.includes(f.group)),
+      sort,
+    );
     return items.length ? [{ key, title, items }] : [];
   });
 }

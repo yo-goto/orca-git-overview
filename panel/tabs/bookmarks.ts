@@ -1,6 +1,7 @@
 import { bookmarkViews } from '../../shared/bookmarks';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { subtree, type TreeNode } from '../../shared/filetree';
+import { refineBookmarks } from '../../shared/listquery';
 import { type RepoStatus } from '../../src/protocol';
 import { changedFiles, t, S, render, type FileTree } from '../state';
 import { h, iconBtn, muted } from '../dom';
@@ -9,12 +10,12 @@ import { dirSection } from '../section';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
+import { listTools, noMatch, searchScope } from '../list-tools';
 
 export function viewBookmarks(repo: RepoStatus): HTMLElement {
   const list = S.bookmarks[repo.path] ?? [];
-  const toggle = h(
-    'div',
-    { class: 'row end' },
+  const toggle = listTools(
+    'bookmarks',
     iconBtn(
       'filter',
       t('onlyDirty'),
@@ -32,11 +33,13 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
 function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
+  const query = S.query.bookmarks;
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
-    open: S.bookmarksChanged,
+    open: S.bookmarksChanged || !!query.trim(),
     title: codedDirTitle(name, codes.get(path.slice(0, -1))),
   });
-  const items = bookmarkViews(list, files, S.bookmarksChanged).map((b): Node => {
+  const views = refineBookmarks(bookmarkViews(list, files, S.bookmarksChanged), query, S.sort.bookmarks);
+  const items = views.map((b): Node => {
     if (b.missing)
       return h(
         'div',
@@ -56,11 +59,16 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
       `bm:${repo.path}:${b.path}`,
       codedDirTitle(name, b.code),
       () =>
-        h('div', { class: 'tree' }, ...treeNodes(node, `${repo.path}:bm`, (f) => [explorerRow(repo, f)], look, b.path)),
+        h(
+          'div',
+          { class: 'tree' },
+          ...treeNodes(node, searchScope('bookmarks', `${repo.path}:bm`), (f) => [explorerRow(repo, f)], look, b.path),
+        ),
       true,
       b.files.length,
       [bookmarkBtn(repo, b.path, 'sum-btn')],
     );
   });
-  return h('div', { class: 'stack' }, toggle, h('div', { class: 'list' }, ...items), treeCapped(tree));
+  const body = items.length || !query.trim() ? h('div', { class: 'list' }, ...items) : noMatch('bookmarks');
+  return h('div', { class: 'stack' }, toggle, body, treeCapped(tree));
 }

@@ -7,6 +7,7 @@ export interface MountedPanel extends FakeHost {
   requests: (name: string) => unknown[];
   click: (el: Element | null) => Promise<void>;
   type: (el: Element | null, text: string) => Promise<void>;
+  choose: (el: Element | null, value: string) => Promise<void>;
   pick: (repo: string) => Promise<void>;
   close: () => Promise<void>;
 }
@@ -60,6 +61,13 @@ export async function mountPanel(
       const input = el as HTMLTextAreaElement;
       input.value = text;
       input.dispatchEvent(new win.Event('input', { bubbles: true }) as unknown as Event);
+      await settle();
+    },
+    choose: async (el, value) => {
+      if (!el) throw new Error('choose: element not found');
+      const select = el as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new win.Event('change', { bubbles: true }) as unknown as Event);
       await settle();
     },
     pick: (repo) =>

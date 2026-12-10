@@ -36,6 +36,18 @@ test('changeSections: split keeps untracked files apart', () => {
   ]);
 });
 
+test('changeSections: sorts every section by the chosen key', () => {
+  const list = [file('z.md', 'unstaged'), file('a.ts', 'unstaged', 'D'), file('m.ts', 'untracked', '?')];
+  assert.deepEqual(
+    changeSections(list, 'split', 'status').map((s) => s.items.map((f) => f.path)),
+    [['a.ts', 'z.md'], ['m.ts']],
+  );
+  assert.deepEqual(
+    changeSections(list, 'vscode', 'ext').map((s) => s.items.map((f) => f.path)),
+    [['z.md', 'a.ts', 'm.ts']],
+  );
+});
+
 test('changeSections: empty sections are left out', () => {
   assert.deepEqual(changeSections([], 'split'), []);
 });

@@ -1,11 +1,13 @@
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { buildTree, type TreeNode } from '../../shared/filetree';
+import { filterFiles, sortFiles } from '../../shared/listquery';
 import { type RepoStatus } from '../../src/protocol';
 import { changedFiles, S, type FileTree } from '../state';
 import { h } from '../dom';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
+import { listTools, noMatch, searchScope } from '../list-tools';
 
 export function viewExplorer(repo: RepoStatus): HTMLElement {
   return remoteView(S.tree, (tree) => explorerList(repo, tree));
@@ -14,9 +16,11 @@ export function viewExplorer(repo: RepoStatus): HTMLElement {
 function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
+  const query = S.query.explorer;
+  const shown = sortFiles(filterFiles(files, query), S.sort.explorer);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     return {
-      open: false,
+      open: !!query.trim(),
       title: codedDirTitle(name, codes.get(path.slice(0, -1))),
       extra: [bookmarkBtn(repo, path, 'sum-btn')],
     };
@@ -24,11 +28,19 @@ function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
   return h(
     'div',
     { class: 'stack' },
-    h(
-      'div',
-      { class: 'list' },
-      ...treeNodes(buildTree(files), `${repo.path}:explorer`, (f) => [explorerRow(repo, f)], look),
-    ),
+    listTools('explorer'),
+    shown.length || !query.trim()
+      ? h(
+          'div',
+          { class: 'list' },
+          ...treeNodes(
+            buildTree(shown),
+            searchScope('explorer', `${repo.path}:explorer`),
+            (f) => [explorerRow(repo, f)],
+            look,
+          ),
+        )
+      : noMatch('explorer'),
     treeCapped(tree),
   );
 }
