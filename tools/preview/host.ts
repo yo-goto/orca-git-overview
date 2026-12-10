@@ -22,7 +22,7 @@ export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unkno
         calls.push({ name, input: structuredClone(input) });
         const handler = handlers[name];
         if (!handler) throw new Error(`preview: no fixture for ${name}`);
-        return structuredClone(handler(input));
+        return structuredClone(await handler(input));
       },
     },
     storage: {

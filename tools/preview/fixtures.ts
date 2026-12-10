@@ -4,12 +4,13 @@ type Requests = import('orca').PluginRequests;
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
+type AsyncHandlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> | Promise<Output<K>> };
 
 export interface Scenario {
   title: string;
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
-  handlers: Handlers;
+  handlers: AsyncHandlers;
 }
 
 const ROOT = '/Users/dev/work';
@@ -161,6 +162,8 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
   'agents.targets': () => ({ agents: [], chats: 0 }),
 });
 
+const pending = (): Promise<never> => new Promise(() => {});
+
 const selected = (name: string, tab: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
   tab,
   view: { selected: `${ROOT}/${name}`, scroll: 0, closed: [] },
@@ -175,7 +178,7 @@ const many: RepoStatus[] = Array.from({ length: 24 }, (_, i) =>
   }),
 );
 
-export const SCENARIOS: Record<string, Scenario> = {
+export const SCENARIOS = {
   changes: {
     title: 'Changes of a dirty repo',
     storage: selected('api', 'changes'),
@@ -206,6 +209,37 @@ export const SCENARIOS: Record<string, Scenario> = {
     settings: { fileIcons: 'material' },
     handlers: base(REPOS),
   },
+  bookmarks: {
+    title: 'Bookmarks',
+    storage: selected('api', 'bookmarks', {
+      bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  loading: {
+    title: 'Explorer still loading',
+    storage: selected('api', 'explorer'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.files': pending, 'repo.tree': pending },
+  },
+  failed: {
+    title: 'Explorer that failed to load',
+    storage: selected('api', 'explorer'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.tree': () => {
+        throw new Error('git ls-files exited with 128');
+      },
+    },
+  },
+  clean: {
+    title: 'Changes of a clean repo',
+    storage: selected('web', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+  },
   many: {
     title: 'Many repos, none selected',
     storage: {},
@@ -218,4 +252,4 @@ export const SCENARIOS: Record<string, Scenario> = {
     settings: {},
     handlers: base([], { blocked: 'no-trusted-dirs' }),
   },
-};
+} satisfies Record<string, Scenario>;
