@@ -165,6 +165,11 @@ declare module 'orca' {
       input: { path: string; message: string };
       output: { error?: string };
     };
+    /** Creates an empty file or a folder (and the folders in between): only on an explicit user action. */
+    'file.create': {
+      input: { path: string; file: string; kind: 'file' | 'dir' };
+      output: { error?: string };
+    };
     'repo.branches': { input: { path: string }; output: { branches: Branch[] } };
     /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
     'repo.switch': {

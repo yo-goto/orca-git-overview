@@ -8,6 +8,7 @@ import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/dif
 import { agentRef } from '../shared/explorer';
 import { emptyDirs } from '../shared/filetree';
 import { createLimiter, unquoteC } from '../shared/gitutil';
+import { newEntryPath } from '../shared/newentry';
 import {
   appendTrustedDir,
   type AutoTrust,
@@ -1001,6 +1002,27 @@ export default function activate(orca: OrcaWorkerApi): void {
       return { error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
+    return {};
+  });
+
+  orca.panels.handle('file.create', async ({ path, file, kind }) => {
+    await assertRepo(path);
+    const target = newEntryPath('', assertRel(file));
+    if (!target.ok) throw new Error('invalid path');
+    const parts = target.path.split('/');
+    const existing = async (n: number): Promise<number> =>
+      n > 0 && !(await lstat(join(path, ...parts.slice(0, n))).catch(() => null)) ? existing(n - 1) : n;
+    await assertInside(path, parts.slice(0, await existing(parts.length - 1)).join('/') || '.');
+    const full = join(path, target.path);
+    try {
+      await mkdir(dirname(full), { recursive: true });
+      if (kind === 'dir') await mkdir(full);
+      else await writeFile(full, '', { flag: 'wx' });
+    } catch (e) {
+      if (errorField(e, 'code') === 'EEXIST')
+        return { error: (await translator())('createExists', { path: target.path }) };
+      return { error: errorMessage(e) };
+    }
     return {};
   });
 

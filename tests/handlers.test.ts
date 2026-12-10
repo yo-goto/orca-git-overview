@@ -85,6 +85,8 @@ test('write requests refuse a repository the scan did not accept, and leave it u
   await assert.rejects(w.request('repo.commit', { path: other, message: 'x' }), refused);
   await assert.rejects(w.request('repo.switch', { path: other, branch: 'feature', remote: false }), refused);
   await assert.rejects(w.request('repo.fetch', { path: other }), refused);
+  await assert.rejects(w.request('file.create', { path: other, file: 'new.txt', kind: 'file' }), refused);
+  assert.equal(existsSync(join(other, 'new.txt')), false);
 
   assert.deepEqual(staged(other), []);
   assert.equal(git(other, 'branch', '--show-current'), 'main');
@@ -129,6 +131,52 @@ test('file.stage: refuses paths that leave the repository', async () => {
     /outside the repository/,
   );
   assert.deepEqual(staged(ws), []);
+});
+
+test('file.create: creates an empty file or a folder, with the folders in between', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'src/lib/new.ts', kind: 'file' }), {});
+  assert.equal(readFileSync(join(ws, 'src/lib/new.ts'), 'utf8'), '');
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs/notes', kind: 'dir' }), {});
+  const tree = await w.request('repo.tree', { path: ws });
+  assert.deepEqual([...tree.paths].sort(), ['a.txt', 'src/lib/new.ts']);
+  assert.deepEqual(tree.dirs, ['docs/']);
+});
+
+test('file.create: never overwrites what is already there', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  mkdirSync(join(ws, 'docs'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'a.txt', kind: 'file' }), {
+    error: 'a.txt already exists',
+  });
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'a\n');
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs', kind: 'dir' }), {
+    error: 'docs already exists',
+  });
+});
+
+test('file.create: refuses paths that leave the repository or enter .git', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  symlinkSync(root, join(ws, 'link'));
+  const w = await mount(ws);
+
+  await assert.rejects(w.request('file.create', { path: ws, file: '../out.txt', kind: 'file' }), /invalid path/);
+  await assert.rejects(w.request('file.create', { path: ws, file: '/tmp/out.txt', kind: 'file' }), /invalid path/);
+  await assert.rejects(w.request('file.create', { path: ws, file: '.git/hooks/x', kind: 'file' }), /invalid path/);
+  await assert.rejects(
+    w.request('file.create', { path: ws, file: 'link/sub/out.txt', kind: 'file' }),
+    /outside the repository/,
+  );
+  await assert.rejects(w.request('file.create', { path: ws, file: 'link/out', kind: 'dir' }), /outside the repository/);
+  assert.equal(existsSync(join(root, 'out.txt')), false);
+  assert.equal(existsSync(join(root, 'sub')), false);
+  assert.equal(existsSync(join(root, 'out')), false);
+  assert.equal(existsSync(join(ws, '.git/hooks/x')), false);
 });
 
 test('repo.tree: lists empty folders apart from the files, but not ignored ones', async () => {
