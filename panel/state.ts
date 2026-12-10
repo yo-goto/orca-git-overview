@@ -3,6 +3,7 @@ import { latest } from '../shared/async';
 import { type ChangesLayout } from '../shared/changes';
 import { type GraphLayout } from '../shared/graph';
 import { type GraphData } from '../shared/graphstate';
+import { DEFAULT_SORTS, type ListTab } from '../shared/listquery';
 import { makeT, type Lang, type Translate } from '../shared/i18n';
 import { lastSegment } from '../shared/repotree';
 import { type Tab } from '../shared/prefs';
@@ -72,6 +73,8 @@ export const S = {
   fileView: 'tree' as 'flat' | 'tree',
   bookmarks: {} as Bookmarks,
   bookmarksChanged: false,
+  sort: DEFAULT_SORTS,
+  query: { changes: '', explorer: '', bookmarks: '' } as Record<ListTab, string>,
   changesLayout: 'vscode' as ChangesLayout,
   clickOpens: false,
   fileIcons: false,

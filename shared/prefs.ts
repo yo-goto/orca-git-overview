@@ -1,5 +1,6 @@
 import { parseBookmarks } from './bookmarks';
 import type { ChangesLayout } from './changes';
+import { parseSorts } from './listquery';
 
 export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
 export type ListView = 'flat' | 'tree';
@@ -22,6 +23,7 @@ export function parsePrefs(raw: Record<string, unknown>) {
     graphRemotes: raw.graphRemotes !== false,
     bookmarks: parseBookmarks(raw.bookmarks),
     bookmarksChanged: raw.bookmarksChanged === true,
+    sort: parseSorts(raw.sort),
     paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
     selected: view?.selected || null,
     scroll: typeof view?.scroll === 'number' ? view.scroll : null,

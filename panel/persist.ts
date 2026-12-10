@@ -17,7 +17,7 @@ export function saveView(): void {
   }, 250);
 }
 
-type Pref = 'onlyDirty' | 'repoView' | 'tab' | 'bookmarksChanged' | 'graphRemotes' | 'fileView' | 'paneR';
+type Pref = 'onlyDirty' | 'repoView' | 'tab' | 'bookmarksChanged' | 'graphRemotes' | 'fileView' | 'paneR' | 'sort';
 
 export function setPref<K extends Pref>(key: K, value: (typeof S)[K]): void {
   S[key] = value;

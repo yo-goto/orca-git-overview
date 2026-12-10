@@ -39,6 +39,7 @@ void (async () => {
         'tab',
         'bookmarks',
         'bookmarksChanged',
+        'sort',
         'graphRemotes',
         'fileView',
         'paneR',

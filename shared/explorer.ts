@@ -5,7 +5,7 @@ export interface ExplorerFile {
   code: string | null;
 }
 
-const RANK: Record<string, number> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
+export const RANK: Record<string, number> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
 
 export const stronger = (a: string | null | undefined, b: string): string =>
   a && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b;
