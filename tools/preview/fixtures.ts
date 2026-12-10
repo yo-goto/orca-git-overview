@@ -11,6 +11,7 @@ export interface Scenario {
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
+  click?: string;
 }
 
 const ROOT = '/Users/dev/work';
@@ -233,6 +234,47 @@ export const SCENARIOS = {
         throw new Error('git ls-files exited with 128');
       },
     },
+  },
+  changesFailed: {
+    title: 'Changes that failed to load',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.files': () => {
+        throw new Error('git status exited with 128');
+      },
+    },
+  },
+  branchesFailed: {
+    title: 'Branches that failed to load',
+    storage: selected('api', 'branches'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.branches': () => {
+        throw new Error('git branch exited with 128');
+      },
+    },
+  },
+  commitLoading: {
+    title: 'Commit detail still loading',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: { ...base(REPOS), 'commit.detail': pending },
+    click: '.grow:not(.unc)',
+  },
+  commitFailed: {
+    title: 'Commit detail that failed to load',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'commit.detail': () => {
+        throw new Error('unknown revision c9');
+      },
+    },
+    click: '.grow:not(.unc)',
   },
   clean: {
     title: 'Changes of a clean repo',
