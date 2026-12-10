@@ -197,6 +197,17 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 - Hidden repositories are left out of the panel only: the status bar item still counts them.
 - Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
 
+## Acknowledgements
+
+- [orca-git-overview](https://github.com/gino8080/orca-git-overview) by
+  [gino8080](https://github.com/gino8080): Repo Deck started as a fork of this plugin and builds on its
+  design and code. Thank you.
+- [Orca](https://github.com/stablyai/orca): the app and plugin API this runs on.
+- [Pierre Diffs](https://github.com/pierrecomputer/pierre): renders the diffs.
+- [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) and
+  [its Orca port](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons): the
+  optional file icons.
+
 ## License
 
 Repo Deck is licensed under the [MIT License](LICENSE). Bundled third-party components
