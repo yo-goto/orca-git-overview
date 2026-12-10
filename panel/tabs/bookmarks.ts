@@ -10,6 +10,7 @@ import { dirSection } from '../section';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
+import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
 
 export function viewBookmarks(repo: RepoStatus): HTMLElement {
@@ -37,6 +38,8 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
     open: S.bookmarksChanged || !!query.trim(),
     title: codedDirTitle(name, codes.get(path.slice(0, -1))),
+    menu: entryMenu(repo, path),
+    extra: [addEntryBtn(repo, path)],
   });
   const views = refineBookmarks(bookmarkViews(list, files, S.bookmarksChanged, tree.dirs), query, S.sort.bookmarks);
   const items = views.map((b): Node => {
@@ -56,7 +59,7 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
     if (!b.dir && file) return explorerRow(repo, file, true);
     const node = subtree(b.files, b.path, filterDirs(tree.dirs, query));
     const name = b.path.slice(0, -1);
-    return dirSection(
+    const section = dirSection(
       `bm:${repo.path}:${b.path}`,
       codedDirTitle(name, b.code),
       () =>
@@ -67,8 +70,10 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
         ),
       true,
       b.files.length,
-      [bookmarkBtn(repo, b.path, 'sum-btn')],
+      [addEntryBtn(repo, b.path), bookmarkBtn(repo, b.path, 'sum-btn')],
     );
+    section.addEventListener('contextmenu', entryMenu(repo, b.path));
+    return section;
   });
   const body = items.length || !query.trim() ? h('div', { class: 'list' }, ...items) : noMatch('bookmarks');
   return h('div', { class: 'stack' }, toggle, body, treeCapped(tree));

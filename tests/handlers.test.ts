@@ -86,10 +86,13 @@ test('write requests refuse a repository the scan did not accept, and leave it u
   await assert.rejects(w.request('repo.switch', { path: other, branch: 'feature', remote: false }), refused);
   await assert.rejects(w.request('repo.fetch', { path: other }), refused);
   await assert.rejects(w.request('file.discard', { path: other, files: ['a.txt'], group: 'unstaged' }), refused);
+  await assert.rejects(w.request('file.create', { path: other, file: 'new.txt', kind: 'file' }), refused);
+  await assert.rejects(w.request('file.trash', { path: other, file: 'a.txt' }), refused);
+  assert.equal(existsSync(join(other, 'a.txt')), true);
+  assert.equal(existsSync(join(other, 'new.txt')), false);
 
   assert.deepEqual(staged(other), []);
   assert.equal(git(other, 'branch', '--show-current'), 'main');
-  assert.equal(readFileSync(join(other, 'a.txt'), 'utf8'), 'changed\n');
 
   write(ws, 'b.txt', 'b\n');
   assert.deepEqual(await w.request('file.stage', { path: ws, files: ['b.txt'], op: 'stage' }), {});
@@ -131,6 +134,120 @@ test('file.stage: refuses paths that leave the repository', async () => {
     /outside the repository/,
   );
   assert.deepEqual(staged(ws), []);
+});
+
+test('file.create: creates an empty file or a folder, with the folders in between', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'src/lib/new.ts', kind: 'file' }), {});
+  assert.equal(readFileSync(join(ws, 'src/lib/new.ts'), 'utf8'), '');
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs/notes', kind: 'dir' }), {});
+  const tree = await w.request('repo.tree', { path: ws });
+  assert.deepEqual([...tree.paths].sort(), ['a.txt', 'src/lib/new.ts']);
+  assert.deepEqual(tree.dirs, ['docs/']);
+});
+
+test('file.create: never overwrites what is already there', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  mkdirSync(join(ws, 'docs'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'a.txt', kind: 'file' }), {
+    error: 'a.txt already exists',
+  });
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'a\n');
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs', kind: 'dir' }), {
+    error: 'docs already exists',
+  });
+});
+
+test('file.create: refuses paths that leave the repository or enter .git', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  symlinkSync(root, join(ws, 'link'));
+  const w = await mount(ws);
+
+  await assert.rejects(w.request('file.create', { path: ws, file: '../out.txt', kind: 'file' }), /invalid path/);
+  await assert.rejects(w.request('file.create', { path: ws, file: '/tmp/out.txt', kind: 'file' }), /invalid path/);
+  await assert.rejects(w.request('file.create', { path: ws, file: '.git/hooks/x', kind: 'file' }), /invalid path/);
+  await assert.rejects(
+    w.request('file.create', { path: ws, file: 'link/sub/out.txt', kind: 'file' }),
+    /outside the repository/,
+  );
+  await assert.rejects(w.request('file.create', { path: ws, file: 'link/out', kind: 'dir' }), /outside the repository/);
+  assert.equal(existsSync(join(root, 'out.txt')), false);
+  assert.equal(existsSync(join(root, 'sub')), false);
+  assert.equal(existsSync(join(root, 'out')), false);
+  assert.equal(existsSync(join(ws, '.git/hooks/x')), false);
+});
+
+const trashed: string[] = [];
+const trashLike = async (path: string): Promise<void> => {
+  trashed.push(path);
+  rmSync(path, { recursive: true });
+};
+worker.system.trash = trashLike;
+
+test('file.trash: moves a file or a folder to the Trash', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  mkdirSync(join(ws, 'docs/sub'), { recursive: true });
+  write(ws, 'docs/sub/n.md', 'n\n');
+  const w = await mount(ws);
+  trashed.length = 0;
+
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'a.txt' }), {});
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'docs' }), {});
+  assert.deepEqual(trashed, [join(ws, 'a.txt'), join(ws, 'docs')]);
+  assert.equal(existsSync(join(ws, 'docs')), false);
+});
+
+test('file.trash: a symlink goes to the Trash itself, never what it points to', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  write(root, 'secret.txt', 's\n');
+  symlinkSync(join(root, 'secret.txt'), join(ws, 'link'));
+  const w = await mount(ws);
+  trashed.length = 0;
+
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'link' }), {});
+  assert.deepEqual(trashed, [join(ws, 'link')]);
+  assert.equal(readFileSync(join(root, 'secret.txt'), 'utf8'), 's\n');
+});
+
+test('file.trash: refuses paths that leave the repository or enter .git', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  write(root, 'secret.txt', 's\n');
+  symlinkSync(root, join(ws, 'link'));
+  const w = await mount(ws);
+  trashed.length = 0;
+
+  await assert.rejects(w.request('file.trash', { path: ws, file: '../secret.txt' }), /invalid path/);
+  await assert.rejects(w.request('file.trash', { path: ws, file: '.git' }), /invalid path/);
+  await assert.rejects(w.request('file.trash', { path: ws, file: '.git/config' }), /invalid path/);
+  await assert.rejects(w.request('file.trash', { path: ws, file: 'link/secret.txt' }), /outside the repository/);
+  assert.deepEqual(trashed, []);
+  assert.equal(existsSync(join(root, 'secret.txt')), true);
+});
+
+test('file.trash: says when the file is gone or there is no Trash', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'gone.txt' }), {
+    error: 'gone.txt no longer exists',
+  });
+  worker.system.trash = () =>
+    Promise.reject(Object.assign(new Error('spawn /usr/bin/trash ENOENT'), { code: 'ENOENT' }));
+  try {
+    assert.deepEqual(await w.request('file.trash', { path: ws, file: 'a.txt' }), {
+      error: 'Moving to the Trash is not available on this system',
+    });
+  } finally {
+    worker.system.trash = trashLike;
+  }
+  assert.equal(existsSync(join(ws, 'a.txt')), true);
 });
 
 test('file.discard: restores the working tree from the index, keeping the staged change', async () => {
@@ -320,6 +437,24 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
 
   rmSync(origin, { recursive: true, force: true });
   assert.ok((await w.request('repo.fetch', { path: ws })).error);
+});
+
+test('repo.graph: the current branch lists only the history of HEAD, also when detached', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'switch', '-q', '-c', 'side');
+  write(ws, 'a.txt', 'side\n');
+  git(ws, 'commit', '-q', '-am', 'side');
+  git(ws, 'switch', '-q', 'main');
+  write(ws, 'a.txt', 'main\n');
+  git(ws, 'commit', '-q', '-am', 'main');
+  const w = await mount(ws);
+  const subjects = async () =>
+    (await w.request('repo.graph', { path: ws, limit: 50, remotes: false, branch: 'HEAD' })).commits.map(
+      (c) => c.subject,
+    );
+  assert.deepEqual(await subjects(), ['main', 'init']);
+  git(ws, 'switch', '-q', '--detach', 'side');
+  assert.deepEqual(await subjects(), ['side', 'init']);
 });
 
 test('trust.add: appends a folder once, and refuses the home folder', async () => {

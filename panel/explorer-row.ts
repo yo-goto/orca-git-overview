@@ -5,6 +5,7 @@ import { t, S, render } from './state';
 import { h, rowBtn } from './dom';
 import { stCls, rowIcon, statusCode } from './file-icons';
 import { openFile, revealFile, sendToAgent } from './actions';
+import { entryMenu } from './entry-menu';
 
 function setBookmark(repo: RepoStatus, path: string): void {
   S.bookmarks = toggleRepoBookmark(S.bookmarks, repo.path, path);
@@ -27,6 +28,7 @@ export function explorerRow(repo: RepoStatus, f: ExplorerFile, withDir = false):
       class: 'item',
       draggable: 'true',
       onclick: () => void openFile(repo, f),
+      oncontextmenu: entryMenu(repo, f.path),
       ondragstart: (e: DragEvent) => {
         if (!e.dataTransfer) return;
         e.dataTransfer.setData('text/plain', agentRef(S.workspacePath, `${repo.path}/${f.path}`));

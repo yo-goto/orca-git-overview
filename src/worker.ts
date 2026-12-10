@@ -8,6 +8,7 @@ import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/dif
 import { agentRef } from '../shared/explorer';
 import { emptyDirs } from '../shared/filetree';
 import { createLimiter, unquoteC } from '../shared/gitutil';
+import { newEntryPath } from '../shared/newentry';
 import {
   appendTrustedDir,
   type AutoTrust,
@@ -41,6 +42,12 @@ import type {
 } from './protocol';
 
 const run = promisify(execFile);
+
+export const system = {
+  trash: async (path: string): Promise<void> => {
+    await run('/usr/bin/trash', [path], { timeout: 60_000 });
+  },
+};
 const STATUS_BAR_POLL_MS = 120_000;
 
 const GIT_ENV = {
@@ -1021,6 +1028,44 @@ export default function activate(orca: OrcaWorkerApi): void {
       return { error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
+    return {};
+  });
+
+  orca.panels.handle('file.create', async ({ path, file, kind }) => {
+    await assertRepo(path);
+    const target = newEntryPath('', assertRel(file));
+    if (!target.ok) throw new Error('invalid path');
+    const parts = target.path.split('/');
+    const existing = async (n: number): Promise<number> =>
+      n > 0 && !(await lstat(join(path, ...parts.slice(0, n))).catch(() => null)) ? existing(n - 1) : n;
+    await assertInside(path, parts.slice(0, await existing(parts.length - 1)).join('/') || '.');
+    const full = join(path, target.path);
+    try {
+      await mkdir(dirname(full), { recursive: true });
+      if (kind === 'dir') await mkdir(full);
+      else await writeFile(full, '', { flag: 'wx' });
+    } catch (e) {
+      if (errorField(e, 'code') === 'EEXIST')
+        return { error: (await translator())('createExists', { path: target.path }) };
+      return { error: errorMessage(e) };
+    }
+    return {};
+  });
+
+  orca.panels.handle('file.trash', async ({ path, file }) => {
+    await assertRepo(path);
+    const target = newEntryPath('', assertRel(file));
+    if (!target.ok) throw new Error('invalid path');
+    const parent = dirname(target.path);
+    await assertInside(path, parent);
+    const full = join(await realpath(join(path, parent)), basename(target.path));
+    const t = await translator();
+    if (!(await lstat(full).catch(() => null))) return { error: t('trashMissing', { path: target.path }) };
+    try {
+      await system.trash(full);
+    } catch (e) {
+      return { error: errorField(e, 'code') === 'ENOENT' ? t('trashUnavailable') : errorMessage(e) };
+    }
     return {};
   });
 

@@ -14,6 +14,7 @@ export interface DirLook {
   count?: number;
   extra?: Child[];
   head?: Node | null;
+  menu?: (e: MouseEvent) => void;
 }
 
 const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
@@ -33,17 +34,17 @@ export function treeNodes<T extends { path: string }>(
   const out: Node[] = [];
   for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
-    const { open, title, count, extra, head } = look(cur, name, path);
-    out.push(
-      dirSection(
-        `t:${scope}:${path}`,
-        title,
-        () => h('div', { class: 'tree' }, head, ...treeNodes(cur, scope, row, look, path)),
-        open,
-        count,
-        extra,
-      ),
+    const { open, title, count, extra, head, menu } = look(cur, name, path);
+    const d = dirSection(
+      `t:${scope}:${path}`,
+      title,
+      () => h('div', { class: 'tree' }, head, ...treeNodes(cur, scope, row, look, path)),
+      open,
+      count,
+      extra,
     );
+    if (menu) d.addEventListener('contextmenu', menu);
+    out.push(d);
   }
   out.push(...node.files.flatMap((f) => row(f, true)));
   return out;
