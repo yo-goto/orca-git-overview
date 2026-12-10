@@ -1,7 +1,8 @@
 import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetree';
 import { rowDir } from '../shared/present';
+import { assertNever, type Remote } from '../shared/remote';
 import { type FileEntry } from '../src/protocol';
-import { t, S, render } from './state';
+import { t, S, render, type FileTree } from './state';
 import { type Child, h, muted, viewToggle } from './dom';
 import { setPref } from './persist';
 import { dirSection } from './section';
@@ -107,5 +108,18 @@ export function fileViewToggle(): HTMLElement {
   return h('span', { class: 'row' }, ...viewToggle(S.fileView, [t('tipFlat'), t('tipTree')], setFileView));
 }
 
-export const treeCapped = (tree: { paths: string[]; total: number }): Child =>
+export function remoteView<T>(r: Remote<T>, ready: (value: T) => HTMLElement): HTMLElement {
+  switch (r.type) {
+    case 'loading':
+      return muted(t('loading'));
+    case 'failed':
+      return h('div', { class: 'note err' }, r.message);
+    case 'ready':
+      return ready(r.value);
+    default:
+      return assertNever(r);
+  }
+}
+
+export const treeCapped = (tree: FileTree): Child =>
   tree.total > tree.paths.length && muted(t('treeCapped', { n: tree.paths.length, total: tree.total }));

@@ -1,6 +1,7 @@
 import { coalesce, latest } from '../shared/async';
 import { keepSelected } from '../shared/changes';
 import { applyGraph, beginGraphLoad, emptyGraph } from '../shared/graphstate';
+import { failed, loaded, LOADING, reloading } from '../shared/remote';
 import { afterScan, loadsFor, type Load } from '../shared/selection';
 import { req } from './rpc';
 import { t, type GraphState, GRAPH_PAGE, S, msg, render } from './state';
@@ -39,7 +40,7 @@ export function resetDetail(path: string | null): void {
   S.target = null;
   S.switchNote = null;
   S.graph = null;
-  S.tree = null;
+  S.tree = LOADING;
   S.hist = null;
 }
 
@@ -75,11 +76,15 @@ const treeTicket = latest();
 
 async function loadTree(path: string): Promise<void> {
   const current = treeTicket();
+  S.tree = reloading(S.tree);
+  render();
   try {
     const a = await req('repo.tree', { path });
-    if (S.selected === path && current()) S.tree = a;
+    if (S.selected === path && current()) S.tree = loaded(a);
   } catch (e) {
-    S.failure = msg(e);
+    if (S.selected !== path || !current()) return;
+    if (S.tree.type === 'ready') S.failure = msg(e);
+    S.tree = failed(S.tree, t('treeErr', { msg: msg(e) }));
   }
   render();
 }

@@ -1,13 +1,13 @@
-import { bookmarksPlaceholder, bookmarkViews } from '../../shared/bookmarks';
+import { bookmarkViews } from '../../shared/bookmarks';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { subtree, type TreeNode } from '../../shared/filetree';
 import { type RepoStatus } from '../../src/protocol';
-import { t, S, render } from '../state';
+import { t, S, render, type FileTree } from '../state';
 import { h, iconBtn, muted } from '../dom';
 import { setPref } from '../persist';
 import { dirSection } from '../section';
 import { codedDirTitle } from '../file-icons';
-import { type DirLook, treeNodes, treeCapped } from '../file-list';
+import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
 
 export function viewBookmarks(repo: RepoStatus): HTMLElement {
@@ -25,9 +25,12 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
       S.bookmarksChanged,
     ),
   );
-  const placeholder = bookmarksPlaceholder(list.length, !!S.tree);
-  if (placeholder || !S.tree) return muted(t(placeholder ?? 'loading'));
-  const files = explorerFiles(S.tree.paths, S.files);
+  if (list.length === 0) return muted(t('noBookmarks'));
+  return remoteView(S.tree, (tree) => bookmarkList(repo, list, toggle, tree));
+}
+
+function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
+  const files = explorerFiles(tree.paths, S.files);
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
     open: S.bookmarksChanged,
@@ -59,5 +62,5 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
       [bookmarkBtn(repo, b.path, 'sum-btn')],
     );
   });
-  return h('div', { class: 'stack' }, toggle, h('div', { class: 'list' }, ...items), treeCapped(S.tree));
+  return h('div', { class: 'stack' }, toggle, h('div', { class: 'list' }, ...items), treeCapped(tree));
 }

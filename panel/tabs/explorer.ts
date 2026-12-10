@@ -1,15 +1,18 @@
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { buildTree, type TreeNode } from '../../shared/filetree';
 import { type RepoStatus } from '../../src/protocol';
-import { t, S } from '../state';
-import { h, muted } from '../dom';
+import { S, type FileTree } from '../state';
+import { h } from '../dom';
 import { codedDirTitle } from '../file-icons';
-import { type DirLook, treeNodes, treeCapped } from '../file-list';
+import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
 
 export function viewExplorer(repo: RepoStatus): HTMLElement {
-  if (!S.tree) return muted(t('loading'));
-  const files = explorerFiles(S.tree.paths, S.files);
+  return remoteView(S.tree, (tree) => explorerList(repo, tree));
+}
+
+function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
+  const files = explorerFiles(tree.paths, S.files);
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     return {
@@ -26,6 +29,6 @@ export function viewExplorer(repo: RepoStatus): HTMLElement {
       { class: 'list' },
       ...treeNodes(buildTree(files), `${repo.path}:explorer`, (f) => [explorerRow(repo, f)], look),
     ),
-    treeCapped(S.tree),
+    treeCapped(tree),
   );
 }
