@@ -29,7 +29,8 @@ import {
   type RepoGroup,
 } from '../shared/repotree';
 import { dragPane, menuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
-import { parsePrefs, parseViewSettings, usesTree, type Tab } from '../shared/prefs';
+import { parsePrefs, parseViewSettings, type Tab } from '../shared/prefs';
+import { afterScan, loadsFor, type Load } from '../shared/selection';
 import {
   agentChoice,
   bulkTip,
@@ -240,8 +241,8 @@ const refresh = coalesce(() => refreshOnce());
 async function refreshOnce(): Promise<void> {
   try {
     const a = await req('repos.list');
-    // Gruppo diverso (cambio workspace): note e fetch del gruppo precedente non valgono più.
-    if (S.root && S.root !== a.root) S.note = '';
+    const next = afterScan(S, a);
+    S.note = next.note;
     S.repos = a.repos;
     S.root = a.root;
     S.source = a.source;
@@ -250,12 +251,8 @@ async function refreshOnce(): Promise<void> {
     S.skipped = a.skipped;
     S.tookMs = a.tookMs;
     S.failure = null;
-    if (S.selected && !S.repos.some((r) => r.path === S.selected)) resetDetail(null);
-    else if (S.selected) {
-      void loadFiles(S.selected);
-      if (S.tab === 'graph' && S.graph) void loadGraph(S.selected, S.graph.limit);
-      if (usesTree(S.tab)) void loadTree(S.selected);
-    }
+    if (next.selectionGone) resetDetail(null);
+    else if (S.selected) runLoads(S.selected, loadsFor('rescan', S.tab, !!S.graph), S.graph?.limit);
   } catch (e) {
     S.failure = msg(e);
   }
@@ -273,6 +270,14 @@ function resetDetail(path: string | null): void {
   S.graph = null;
   S.tree = null;
   S.hist = null;
+}
+
+function runLoads(path: string, loads: Load[], graphLimit?: number): void {
+  for (const load of loads) {
+    if (load === 'files') void loadFiles(path);
+    else if (load === 'graph') void loadGraph(path, graphLimit);
+    else void loadTree(path);
+  }
 }
 
 const filesTicket = latest();
@@ -325,9 +330,7 @@ async function select(path: string): Promise<void> {
   resetDetail(path);
   saveView();
   render();
-  void loadFiles(path);
-  if (S.tab === 'graph') void loadGraph(path);
-  if (usesTree(S.tab)) void loadTree(path);
+  runLoads(path, loadsFor('select', S.tab, false));
   try {
     const b = await req('repo.branches', { path });
     if (S.selected === path) S.branches = b.branches;
@@ -1613,8 +1616,7 @@ function viewDetail(): HTMLElement {
             onclick: () => {
               S.tab = id;
               void orca.storage.set('tab', id);
-              if (id === 'graph' && !S.graph) void loadGraph(repo.path);
-              if (usesTree(S.tab)) void loadTree(repo.path);
+              runLoads(repo.path, loadsFor('tab', id, !!S.graph));
               render();
             },
           },
