@@ -167,3 +167,37 @@ test('bookmarks: a bookmarked folder can be deleted', async () => {
   await press('Move to Trash');
   assert.deepEqual(panel.requests('file.trash'), [{ path: API, file: 'src/auth' }]);
 });
+
+const addBtn = (el: Element): HTMLElement =>
+  el.querySelector(':scope > summary button[aria-label="Add a file or folder"]')!;
+
+test('explorer: the add button of a folder makes a file, or a folder when the name ends with /', async () => {
+  await tab('Explorer');
+  await panel.click(addBtn(folder('docs')));
+  assert.equal(panel.document.activeElement, input());
+  assert.equal((folder('docs') as HTMLDetailsElement).open, false, 'the button does not open the folder');
+  await enter('guide.md');
+  await panel.click(addBtn(folder('docs')));
+  await enter('notes/');
+  assert.deepEqual(panel.requests('file.create'), [
+    { path: API, file: 'docs/guide.md', kind: 'file' },
+    { path: API, file: 'docs/notes', kind: 'dir' },
+  ]);
+  assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'docs/guide.md' }]);
+});
+
+test('explorer: New File with a trailing slash makes a folder', async () => {
+  await tab('Explorer');
+  await rightClick(row('README.md'));
+  await choose('New File…');
+  await enter('assets/');
+  assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'assets', kind: 'dir' }]);
+  assert.deepEqual(panel.requests('file.open'), []);
+});
+
+test('bookmarks: a bookmarked folder has the add button too', async () => {
+  await tab('Bookmarks');
+  await panel.click(addBtn(folder('src/auth')));
+  await enter('keys/');
+  assert.deepEqual(panel.requests('file.create'), [{ path: API, file: 'src/auth/keys', kind: 'dir' }]);
+});

@@ -7,7 +7,7 @@ import { h } from '../dom';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
-import { entryMenu } from '../entry-menu';
+import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
 
 export function viewExplorer(repo: RepoStatus): HTMLElement {
@@ -24,7 +24,7 @@ function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
     return {
       open: !!query.trim(),
       title: codedDirTitle(name, codes.get(path.slice(0, -1))),
-      extra: [bookmarkBtn(repo, path, 'sum-btn')],
+      extra: [addEntryBtn(repo, path), bookmarkBtn(repo, path, 'sum-btn')],
       menu: entryMenu(repo, path),
     };
   };

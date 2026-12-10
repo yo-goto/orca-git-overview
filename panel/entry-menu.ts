@@ -1,8 +1,8 @@
 import { type Key } from '../shared/i18n';
-import { newEntryPath, targetDir, type NameProblem, type NewKind } from '../shared/newentry';
+import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } from '../shared/newentry';
 import { type RepoStatus } from '../src/protocol';
 import { t, msg } from './state';
-import { h } from './dom';
+import { h, rowBtn } from './dom';
 import { openPopup, type Popup } from './menu';
 import { req } from './rpc';
 import { refresh } from './loaders';
@@ -37,11 +37,11 @@ async function send(popup: Popup, err: HTMLElement, request: () => Promise<{ err
   return true;
 }
 
-function askName(repo: RepoStatus, dir: string, where: string, kind: NewKind, popup: Popup): void {
-  const label = t(kind === 'file' ? 'newFileIn' : 'newFolderIn', { dir: where });
+function askName(repo: RepoStatus, dir: string, label: string, chosen: NewKind, popup: Popup): void {
   const input = h('input', {
     class: 'menu-input',
     'aria-label': label,
+    placeholder: chosen === 'file' ? t('newEntryHint') : '',
     onkeydown: (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();
@@ -51,6 +51,7 @@ function askName(repo: RepoStatus, dir: string, where: string, kind: NewKind, po
         return;
       }
       const file = target.path;
+      const kind = entryKind(input.value, chosen);
       void send(popup, err, () => req('file.create', { path: repo.path, file, kind })).then(async (ok) => {
         if (ok && kind === 'file') await openFile(repo, { path: file });
       });
@@ -84,7 +85,9 @@ export function entryMenu(repo: RepoStatus, path: string): (e: MouseEvent) => vo
     const where = dir || `${repo.name}/`;
     const back = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
     const create = (kind: NewKind): HTMLElement =>
-      menuButton(t(kind === 'file' ? 'newFile' : 'newFolder'), () => askName(repo, dir, where, kind, popup));
+      menuButton(t(kind === 'file' ? 'newFile' : 'newFolder'), () =>
+        askName(repo, dir, t(kind === 'file' ? 'newFileIn' : 'newFolderIn', { dir: where }), kind, popup),
+      );
     const popup = openPopup({ x: e.clientX, y: e.clientY, back }, where, [
       h('div', { class: 'menu-head' }, where),
       create('file'),
@@ -97,4 +100,15 @@ export function entryMenu(repo: RepoStatus, path: string): (e: MouseEvent) => vo
         : []),
     ]);
   };
+}
+
+export function addEntryBtn(repo: RepoStatus, dir: string): HTMLElement {
+  const label = t('newEntryIn', { dir });
+  const b: HTMLElement = rowBtn(
+    'plus',
+    t('tipAddEntry'),
+    () => askName(repo, dir, label, 'file', openPopup({ anchor: b }, label, [])),
+    'sum-btn',
+  );
+  return b;
 }

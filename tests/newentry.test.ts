@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newEntryPath, targetDir } from '../shared/newentry';
+import { entryKind, newEntryPath, targetDir } from '../shared/newentry';
 
 test('targetDir: a folder is its own target, a file targets its folder, the root is empty', () => {
   assert.equal(targetDir('src/lib/'), 'src/lib/');
@@ -31,4 +31,11 @@ test('newEntryPath: nothing is created inside a .git folder', () => {
   assert.deepEqual(newEntryPath('', '.git/hooks/x'), { ok: false, problem: 'git' });
   assert.deepEqual(newEntryPath('sub/', '.GIT'), { ok: false, problem: 'git' });
   assert.deepEqual(newEntryPath('.git/', 'x'), { ok: false, problem: 'git' });
+});
+
+test('entryKind: a trailing slash makes a folder, otherwise the chosen kind', () => {
+  assert.equal(entryKind('notes/', 'file'), 'dir');
+  assert.equal(entryKind(' notes/ ', 'file'), 'dir');
+  assert.equal(entryKind('a/b.md', 'file'), 'file');
+  assert.equal(entryKind('notes', 'dir'), 'dir');
 });

@@ -9,6 +9,8 @@ export type NewPath =
 export const targetDir = (path: string): string =>
   path.endsWith('/') ? path : path.slice(0, path.lastIndexOf('/') + 1);
 
+export const entryKind = (name: string, chosen: NewKind): NewKind => (name.trim().endsWith('/') ? 'dir' : chosen);
+
 export function newEntryPath(dir: string, name: string): NewPath {
   const trimmed = name.trim();
   if (!trimmed) return { ok: false, problem: 'empty' };
