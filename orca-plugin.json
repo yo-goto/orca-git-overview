@@ -1,11 +1,11 @@
 {
   "manifestVersion": 2,
-  "id": "git-overview",
-  "name": "Multi-Repo Git Overview",
+  "id": "repo-deck",
+  "name": "Repo Deck",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Multi-Repo Git Overview: every repository of a folder in one panel, with pending changes, ahead/behind and branch mismatches"
+    "alt": "Repo Deck: every repository of a folder in one panel, with pending changes, ahead/behind and branch mismatches"
   },
   "screenshots": [
     {
@@ -28,7 +28,7 @@
     "panels": [
       {
         "id": "overview",
-        "title": "Git Overview",
+        "title": "Repo Deck",
         "icon": "layers",
         "entry": "panel/main.ts"
       }
@@ -142,7 +142,7 @@
     "statusBarItems": [
       {
         "id": "summary",
-        "text": "Git Overview",
+        "text": "Repo Deck",
         "icon": "layers"
       }
     ]

@@ -1,6 +1,8 @@
-# Git Overview
+# Repo Deck
 
-> Hardened fork of [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview).
+Every repo in your workspace, on one deck.
+
+> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview) as a hardened fork.
 > Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
 > folder of a single-repository workspace is no longer scanned, and repositories whose own config can
 > run commands are skipped.
@@ -149,7 +151,7 @@ The plugin runs as a `trusted-worker`: its worker has your user's access and exe
 the native diff, the `orca` CLI). Every request is validated: repositories must be ones the last scan found
 and accepted, file paths must be relative without `..`, commit hashes must be hexadecimal, and untracked files
 cannot be read through symlinks that leave the repository. Temporary diff files are written to
-`.orca-overview/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.orca-overview/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
+`.repo-deck/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.repo-deck/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
 
 **Trust model.** Background reads run `git` every 120 seconds even with the panel closed, so the plugin checks each repository before running anything else in it:
 
@@ -195,7 +197,7 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 
 ## License
 
-Git Overview is licensed under the [MIT License](LICENSE). Bundled third-party components
+Repo Deck is licensed under the [MIT License](LICENSE). Bundled third-party components
 retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.txt) for details.
 
 The diff renderer bundles Pierre Diffs and Highlights under Apache-2.0.

@@ -5,7 +5,7 @@
 const en = {
   // worker -> motivi del rifiuto di un'apertura
   reasonNoWorkspace: 'No Orca workspace registered for {path}',
-  reasonPreviewUnsafe: '.orca-overview is a symlink or not a folder: preview refused',
+  reasonPreviewUnsafe: '.repo-deck is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
   sourceSetting: 'rootDir setting',
   noTrustedDirs: 'Nothing is scanned until you set Trusted folders in the plugin settings.',
@@ -77,7 +77,7 @@ const en = {
   sbBehind: '{n} behind',
   sbConflicts: '{n} in conflict',
   sbErrors: '{n} unreadable',
-  sbTip: 'Git Overview: state of the repos in the active workspace folder',
+  sbTip: 'Repo Deck: state of the repos in the active workspace folder',
   tipRootDir: 'Scanned folder: {root} ({source})',
   switchRunning: 'Switching...',
   switchedTo: 'Now on {name}',
@@ -172,7 +172,7 @@ export type Lang = 'en' | 'it';
 
 const it: Record<Key, string> = {
   reasonNoWorkspace: 'Nessun workspace Orca registrato per {path}',
-  reasonPreviewUnsafe: '.orca-overview è un link o non è una cartella: anteprima rifiutata',
+  reasonPreviewUnsafe: '.repo-deck è un link o non è una cartella: anteprima rifiutata',
   sourceWorkspace: 'workspace attivo: {name}',
   sourceSetting: 'setting rootDir',
   noTrustedDirs: 'Nessuna scansione finché non imposti le Cartelle fidate nei setting del plugin.',
@@ -241,7 +241,7 @@ const it: Record<Key, string> = {
   sbBehind: '{n} indietro',
   sbConflicts: '{n} in conflitto',
   sbErrors: '{n} illeggibili',
-  sbTip: 'Git Overview: stato dei repo nella cartella del workspace attivo',
+  sbTip: 'Repo Deck: stato dei repo nella cartella del workspace attivo',
   tipRootDir: 'Cartella scansionata: {root} ({source})',
   switchRunning: 'Switch in corso...',
   switchedTo: 'Ora su {name}',

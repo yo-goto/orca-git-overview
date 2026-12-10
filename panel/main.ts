@@ -1,4 +1,4 @@
-// Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
+// Pannello HTML (DOM) di Repo Deck: repo, modifiche con diff affiancato, branch, storico.
 import { bookmarkViews, toggleRepoBookmark, type Bookmarks } from '../shared/bookmarks';
 import { coalesce, latest, pool } from '../shared/async';
 import {

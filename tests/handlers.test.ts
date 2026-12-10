@@ -26,7 +26,7 @@ Object.assign(process.env, {
 mock.timers.enable({ apis: ['setInterval'] });
 const worker = await import('../src/worker');
 
-const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-handlers-')));
+const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-handlers-')));
 after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -277,10 +277,10 @@ test('file.diff.open: writes a preview that git ignores and opens it', async () 
 
   const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
   assert.deepEqual(res, { opened: true });
-  const preview = JSON.parse(readFileSync(join(ws, '.orca-overview', 'a.txt.gitdiff'), 'utf8'));
+  const preview = JSON.parse(readFileSync(join(ws, '.repo-deck', 'a.txt.gitdiff'), 'utf8'));
   assert.match(preview.diff, /^\+changed$/m);
   assert.equal(git(ws, 'status', '--porcelain'), 'M a.txt');
-  assert.deepEqual(w.host.callsOf('editor.open'), [{ workspaceId: 'w1', path: '.orca-overview/a.txt.gitdiff' }]);
+  assert.deepEqual(w.host.callsOf('editor.open'), [{ workspaceId: 'w1', path: '.repo-deck/a.txt.gitdiff' }]);
   assert.deepEqual(w.refusals, []);
 });
 
@@ -289,7 +289,7 @@ test('file.diff.open: never writes through a symlinked preview folder', async ()
   const ws = repo(join(root, 'ws'));
   const target = join(root, 'target');
   mkdirSync(target);
-  symlinkSync(target, join(ws, '.orca-overview'));
+  symlinkSync(target, join(ws, '.repo-deck'));
   write(ws, 'a.txt', 'changed\n');
   const w = await mount(ws);
 
