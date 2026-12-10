@@ -157,6 +157,7 @@ const en = {
   // grafo
   tipBranchSel: 'Branch to show',
   allBranches: 'All branches',
+  currentBranch: 'Current ({name})',
   remotesLabel: 'Remotes',
   uncommitted: 'Uncommitted changes',
   tipOpenChanges: 'Open the Changes tab',
@@ -326,6 +327,7 @@ const it: Record<Key, string> = {
   remotesHint: 'I remoti sono quelli già noti in locale: usa Fetch per aggiornarli.',
   tipBranchSel: 'Branch da mostrare',
   allBranches: 'Tutti i branch',
+  currentBranch: 'Corrente ({name})',
   remotesLabel: 'Remoti',
   uncommitted: 'Modifiche non committate',
   tipOpenChanges: 'Apri il tab Modifiche',

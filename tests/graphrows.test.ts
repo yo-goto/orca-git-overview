@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { graphRows, splitMessage } from '../shared/graph';
+import { CURRENT_BRANCH, graphRows, splitMessage } from '../shared/graph';
 
 const commits = [
   { hash: 'b', parents: ['a'] },
@@ -13,6 +13,12 @@ test('graphRows: uncommitted changes sit on top of HEAD', () => {
   assert.equal(g.rows.length, 3);
   assert.deepEqual(g.rows[0]!.parents, ['b']);
   assert.equal(g.rows[0]!.uncommitted, true);
+});
+
+test('graphRows: the current branch keeps the uncommitted row on top of HEAD', () => {
+  const g = graphRows(commits, 'b', { branch: CURRENT_BRANCH, dirty: true });
+  assert.equal(g.uncommitted, true);
+  assert.deepEqual(g.rows[0]!.parents, ['b']);
 });
 
 test('graphRows: no uncommitted row when clean, filtered to a branch, or without HEAD', () => {

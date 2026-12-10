@@ -232,12 +232,14 @@ export function renderGraphSvg(layout: GraphLayout): SVGSVGElement {
 
 export const UNCOMMITTED = 'UNCOMMITTED';
 
+export const CURRENT_BRANCH = 'HEAD';
+
 export function graphRows(
   commits: { hash: string; parents: string[] }[],
   head: string | null,
   { branch, dirty }: { branch: string; dirty: boolean },
 ): { rows: { hash: string; parents: string[]; uncommitted?: boolean }[]; uncommitted: boolean; key: string } {
-  const parent = dirty && !branch ? head : null;
+  const parent = dirty && (!branch || branch === CURRENT_BRANCH) ? head : null;
   const uncommitted = parent !== null;
   const rows: { hash: string; parents: string[]; uncommitted?: boolean }[] = commits.map((c) => ({
     hash: c.hash,

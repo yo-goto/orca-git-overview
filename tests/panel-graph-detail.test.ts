@@ -36,3 +36,29 @@ test('graph: closing a commit that is still loading clears the loading text', as
   await close();
   assert.doesNotMatch(text(), /Loading commit/);
 });
+
+test('graph: the current branch option names the checked out branch and loads only its history', async () => {
+  await panel.pick('api');
+  panel.calls.length = 0;
+  const select = panel.document.querySelector('select[title="Branch to show"]');
+  const option = [...(select?.querySelectorAll('option') ?? [])].find((o) => /Current/.test(o.textContent ?? ''));
+  assert.equal(option?.textContent, 'Current (feat/auth-refresh)');
+  await panel.choose(select, option!.value);
+  assert.deepEqual(
+    panel.requests('repo.graph').map((r) => (r as { branch?: string }).branch),
+    ['HEAD'],
+  );
+  assert.ok(panel.document.querySelector('.grow.unc'));
+});
+
+test('graph: opening a repository shows the current branch by default', async () => {
+  await panel.pick('web');
+  panel.calls.length = 0;
+  await panel.pick('api');
+  assert.deepEqual(
+    panel.requests('repo.graph').map((r) => (r as { branch?: string }).branch),
+    ['HEAD'],
+  );
+  const select = panel.document.querySelector<HTMLSelectElement>('select[title="Branch to show"]');
+  assert.equal(select?.selectedOptions[0]?.textContent, 'Current (feat/auth-refresh)');
+});

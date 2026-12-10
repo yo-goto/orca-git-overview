@@ -229,6 +229,24 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
   assert.ok((await w.request('repo.fetch', { path: ws })).error);
 });
 
+test('repo.graph: the current branch lists only the history of HEAD, also when detached', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'switch', '-q', '-c', 'side');
+  write(ws, 'a.txt', 'side\n');
+  git(ws, 'commit', '-q', '-am', 'side');
+  git(ws, 'switch', '-q', 'main');
+  write(ws, 'a.txt', 'main\n');
+  git(ws, 'commit', '-q', '-am', 'main');
+  const w = await mount(ws);
+  const subjects = async () =>
+    (await w.request('repo.graph', { path: ws, limit: 50, remotes: false, branch: 'HEAD' })).commits.map(
+      (c) => c.subject,
+    );
+  assert.deepEqual(await subjects(), ['main', 'init']);
+  git(ws, 'switch', '-q', '--detach', 'side');
+  assert.deepEqual(await subjects(), ['side', 'init']);
+});
+
 test('trust.add: appends a folder once, and refuses the home folder', async () => {
   const root = folder();
   const w = await mount(root, { trustedDirs: '' });
