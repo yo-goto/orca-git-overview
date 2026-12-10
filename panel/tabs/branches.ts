@@ -2,11 +2,11 @@ import { isShownBranch } from '../../shared/present';
 import { type Branch, type RepoStatus } from '../../src/protocol';
 import { call } from '../rpc';
 import { t, S, render } from '../state';
-import { h, btn } from '../dom';
+import { h, btn, muted } from '../dom';
 import { section } from '../section';
 import { refresh, select } from '../loaders';
 
-export async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
+async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
   S.switchNote = { ok: true, message: t('switchRunning') };
   render();
   const r = await call('Switch', 'repo.switch', {
@@ -25,7 +25,7 @@ export async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
   render();
 }
 
-export function branchItem(b: Branch): HTMLElement {
+function branchItem(b: Branch): HTMLElement {
   const tg = S.target;
   const cur = isShownBranch(b, tg);
   return h(
@@ -73,6 +73,6 @@ export function viewBranches(repo: RepoStatus): HTMLElement {
       false,
       remote.length,
     ),
-    h('div', { class: 'muted' }, t('remotesHint')),
+    muted(t('remotesHint')),
   );
 }

@@ -1,9 +1,10 @@
 import { type Tab } from '../shared/prefs';
 import { loadsFor } from '../shared/selection';
 import { t, S, selectedRepo, render } from './state';
-import { h, ICONS, svgIcon, iconBtn } from './dom';
+import { h, ICONS, svgIcon, iconBtn, muted } from './dom';
+import { setPref } from './persist';
 import { runLoads } from './loaders';
-import { openRepo } from './repo-list';
+import { openRepo } from './actions';
 import { viewChanges } from './tabs/changes';
 import { viewBranches } from './tabs/branches';
 import { viewGraph } from './tabs/graph';
@@ -12,7 +13,7 @@ import { viewBookmarks } from './tabs/bookmarks';
 
 export function viewDetail(): HTMLElement {
   const repo = selectedRepo();
-  if (!repo) return h('div', { class: 'muted' }, t('pickRepo'));
+  if (!repo) return muted(t('pickRepo'));
   const tabs: [Tab, string, keyof typeof ICONS][] = [
     ['explorer', t('tabExplorer'), 'folder'],
     ['bookmarks', t('tabBookmarks'), 'star'],
@@ -40,8 +41,7 @@ export function viewDetail(): HTMLElement {
             title: label,
             'aria-label': label,
             onclick: () => {
-              S.tab = id;
-              void orca.storage.set('tab', id);
+              setPref('tab', id);
               runLoads(repo.path, loadsFor('tab', id, !!S.graph));
               render();
             },

@@ -1,10 +1,10 @@
 import { S, msg, render } from './state';
 
-export type Requests = import('orca').PluginRequests;
+type Requests = import('orca').PluginRequests;
 
 export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 
-export type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
+type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 
 export const req = <K extends keyof Requests>(
   name: K,

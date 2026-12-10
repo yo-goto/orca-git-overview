@@ -3,10 +3,11 @@ import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/expl
 import { subtree, type TreeNode } from '../../shared/filetree';
 import { type RepoStatus } from '../../src/protocol';
 import { t, S, render } from '../state';
-import { h, iconBtn } from '../dom';
+import { h, iconBtn, muted } from '../dom';
+import { setPref } from '../persist';
 import { dirSection } from '../section';
-import { stCls, dirTitle } from '../file-icons';
-import { type DirLook, treeNodes } from '../file-list';
+import { codedDirTitle } from '../file-icons';
+import { type DirLook, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
 
 export function viewBookmarks(repo: RepoStatus): HTMLElement {
@@ -18,21 +19,20 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
       'filter',
       t('onlyDirty'),
       () => {
-        S.bookmarksChanged = !S.bookmarksChanged;
-        void orca.storage.set('bookmarksChanged', S.bookmarksChanged);
+        setPref('bookmarksChanged', !S.bookmarksChanged);
         render();
       },
       S.bookmarksChanged,
     ),
   );
   const placeholder = bookmarksPlaceholder(list.length, !!S.tree);
-  if (placeholder || !S.tree) return h('div', { class: 'muted' }, t(placeholder ?? 'loading'));
+  if (placeholder || !S.tree) return muted(t(placeholder ?? 'loading'));
   const files = explorerFiles(S.tree.paths, S.files);
   const codes = folderCodes(files);
-  const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
-    const code = codes.get(path.slice(0, -1));
-    return { open: S.bookmarksChanged, title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name) };
-  };
+  const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
+    open: S.bookmarksChanged,
+    title: codedDirTitle(name, codes.get(path.slice(0, -1))),
+  });
   const items = bookmarkViews(list, files, S.bookmarksChanged).map((b): Node => {
     if (b.missing)
       return h(
@@ -51,7 +51,7 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
     const name = b.path.slice(0, -1);
     return dirSection(
       `bm:${repo.path}:${b.path}`,
-      dirTitle(name, b.code ? h('span', { class: stCls(b.code) }, name) : name),
+      codedDirTitle(name, b.code),
       () =>
         h('div', { class: 'tree' }, ...treeNodes(node, `${repo.path}:bm`, (f) => [explorerRow(repo, f)], look, b.path)),
       true,
@@ -59,12 +59,5 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
       [bookmarkBtn(repo, b.path, 'sum-btn')],
     );
   });
-  return h(
-    'div',
-    { class: 'stack' },
-    toggle,
-    h('div', { class: 'list' }, ...items),
-    S.tree.total > S.tree.paths.length &&
-      h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
-  );
+  return h('div', { class: 'stack' }, toggle, h('div', { class: 'list' }, ...items), treeCapped(S.tree));
 }

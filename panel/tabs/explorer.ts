@@ -2,20 +2,19 @@ import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/expl
 import { buildTree, type TreeNode } from '../../shared/filetree';
 import { type RepoStatus } from '../../src/protocol';
 import { t, S } from '../state';
-import { h } from '../dom';
-import { stCls, dirTitle } from '../file-icons';
-import { type DirLook, treeNodes } from '../file-list';
+import { h, muted } from '../dom';
+import { codedDirTitle } from '../file-icons';
+import { type DirLook, treeNodes, treeCapped } from '../file-list';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
 
 export function viewExplorer(repo: RepoStatus): HTMLElement {
-  if (!S.tree) return h('div', { class: 'muted' }, t('loading'));
+  if (!S.tree) return muted(t('loading'));
   const files = explorerFiles(S.tree.paths, S.files);
   const codes = folderCodes(files);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
-    const code = codes.get(path.slice(0, -1));
     return {
       open: false,
-      title: dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name),
+      title: codedDirTitle(name, codes.get(path.slice(0, -1))),
       extra: [bookmarkBtn(repo, path, 'sum-btn')],
     };
   };
@@ -27,7 +26,6 @@ export function viewExplorer(repo: RepoStatus): HTMLElement {
       { class: 'list' },
       ...treeNodes(buildTree(files), `${repo.path}:explorer`, (f) => [explorerRow(repo, f)], look),
     ),
-    S.tree.total > S.tree.paths.length &&
-      h('div', { class: 'muted' }, t('treeCapped', { n: S.tree.paths.length, total: S.tree.total })),
+    treeCapped(S.tree),
   );
 }

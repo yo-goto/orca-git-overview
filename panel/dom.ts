@@ -1,7 +1,7 @@
 // ---- DOM helper
 export type Child = Node | string | null | false | undefined;
 
-export const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
+const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -57,9 +57,12 @@ export const ICONS = {
   star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
 
+const lineIcon = (name: keyof typeof ICONS): string =>
+  `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+
 export function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
   const el = h('span', { class: cls });
-  el.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+  el.innerHTML = lineIcon(name);
   return el;
 }
 
@@ -71,7 +74,7 @@ export function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => 
     'aria-label': title,
     onclick,
   });
-  b.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+  b.innerHTML = lineIcon(name);
   return b;
 }
 
@@ -95,3 +98,22 @@ export function rowBtn(
 // ---- viste
 export const pill = (label: string, cls: string, title: string): HTMLElement =>
   h('span', { class: `pill ${cls}`, title }, label);
+
+export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'muted' }, ...children);
+
+export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement =>
+  h(
+    'label',
+    { class: 'row' },
+    h('input', { type: 'checkbox', checked, onchange: (e: Event) => onChange((e.target as HTMLInputElement).checked) }),
+    label,
+  );
+
+export const viewToggle = (
+  current: 'flat' | 'tree',
+  [flat, tree]: [string, string],
+  pick: (view: 'flat' | 'tree') => void,
+): [HTMLElement, HTMLElement] => [
+  iconBtn('list', flat, () => pick('flat'), current === 'flat'),
+  iconBtn('tree', tree, () => pick('tree'), current === 'tree'),
+];

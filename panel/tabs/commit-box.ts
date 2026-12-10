@@ -1,0 +1,59 @@
+import { canCommit, isCommitShortcut } from '../../shared/present';
+import { type RepoStatus } from '../../src/protocol';
+import { call } from '../rpc';
+import { t, S, render } from '../state';
+import { h } from '../dom';
+import { noteError } from '../actions';
+import { refresh } from '../loaders';
+
+async function doCommit(repo: RepoStatus): Promise<void> {
+  const message = S.commitMsg.get(repo.path) ?? '';
+  if (!message.trim()) {
+    S.note = t('commitEmpty');
+    render();
+    return;
+  }
+  S.committing = true;
+  render();
+  const r = await call(t('lblCommit'), 'repo.commit', { path: repo.path, message }, 130_000);
+  S.committing = false;
+  if (r?.error) noteError('lblCommit', r.error);
+  else if (r) S.commitMsg.delete(repo.path);
+  await refresh();
+}
+
+export function viewCommitBox(repo: RepoStatus): HTMLElement {
+  const nothing = repo.staged === 0;
+  const box = h('textarea', {
+    id: 'commit-msg',
+    class: 'commit-msg',
+    rows: 2,
+    placeholder: t('commitPlaceholder'),
+    disabled: S.committing,
+    oninput: (e: Event) => S.commitMsg.set(repo.path, (e.target as HTMLTextAreaElement).value),
+    onkeydown: (e: KeyboardEvent) => {
+      if (!isCommitShortcut(e)) return;
+      e.preventDefault();
+      if (canCommit(repo.staged, S.committing)) void doCommit(repo);
+    },
+  });
+  box.value = S.commitMsg.get(repo.path) ?? '';
+  const prev = document.getElementById('commit-msg');
+  if (prev?.style.height) S.commitHeight = prev.style.height;
+  box.style.height = S.commitHeight;
+  return h(
+    'div',
+    { class: 'stack commit-box' },
+    box,
+    h(
+      'button',
+      {
+        class: 'btn primary',
+        disabled: !canCommit(repo.staged, S.committing),
+        title: nothing ? t('tipCommitNothing') : undefined,
+        onclick: () => void doCommit(repo),
+      },
+      S.committing ? t('commitRunning') : t('lblCommit'),
+    ),
+  );
+}

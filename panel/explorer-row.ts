@@ -4,9 +4,9 @@ import { type RepoStatus } from '../src/protocol';
 import { t, S, render } from './state';
 import { h, rowBtn } from './dom';
 import { stCls, rowIcon, statusCode } from './file-icons';
-import { openFile, revealFile, sendToAgent } from './file-actions';
+import { openFile, revealFile, sendToAgent } from './actions';
 
-export function setBookmark(repo: RepoStatus, path: string): void {
+function setBookmark(repo: RepoStatus, path: string): void {
   S.bookmarks = toggleRepoBookmark(S.bookmarks, repo.path, path);
   void orca.storage.set('bookmarks', S.bookmarks);
   render();

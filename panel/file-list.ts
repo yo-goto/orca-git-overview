@@ -2,7 +2,8 @@ import { allFiles, buildTree, childDirs, type TreeNode } from '../shared/filetre
 import { rowDir } from '../shared/present';
 import { type FileEntry } from '../src/protocol';
 import { t, S, render } from './state';
-import { type Child, h, iconBtn } from './dom';
+import { type Child, h, muted, viewToggle } from './dom';
+import { setPref } from './persist';
 import { dirSection } from './section';
 import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
 
@@ -13,7 +14,7 @@ export interface DirLook {
   extra?: Child[];
 }
 
-export const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
+const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
   open: true,
   title: name,
   count: allFiles(n).length,
@@ -47,7 +48,7 @@ export function treeNodes<T extends { path: string }>(
 }
 
 /** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), lettera di stato a destra. */
-export function fileRow(
+function fileRow(
   f: FileEntry,
   tree: boolean,
   selected: boolean,
@@ -97,17 +98,14 @@ export function fileList<T extends FileEntry>(
   );
 }
 
-export function setFileView(v: 'flat' | 'tree'): void {
-  S.fileView = v;
-  void orca.storage.set('fileView', v);
+function setFileView(v: 'flat' | 'tree'): void {
+  setPref('fileView', v);
   render();
 }
 
 export function fileViewToggle(): HTMLElement {
-  return h(
-    'span',
-    { class: 'row' },
-    iconBtn('list', t('tipFlat'), () => setFileView('flat'), S.fileView === 'flat'),
-    iconBtn('tree', t('tipTree'), () => setFileView('tree'), S.fileView === 'tree'),
-  );
+  return h('span', { class: 'row' }, ...viewToggle(S.fileView, [t('tipFlat'), t('tipTree')], setFileView));
 }
+
+export const treeCapped = (tree: { paths: string[]; total: number }): Child =>
+  tree.total > tree.paths.length && muted(t('treeCapped', { n: tree.paths.length, total: tree.total }));

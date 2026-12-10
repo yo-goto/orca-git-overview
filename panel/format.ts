@@ -1,7 +1,7 @@
 import { dateLocale } from '../shared/i18n';
 import { lang } from './state';
 
-export let dateFmt: { lang: string; f: Intl.DateTimeFormat } | null = null;
+let dateFmt: { lang: string; f: Intl.DateTimeFormat } | null = null;
 
 export const fmtDate = (ms: number): string => {
   // Un solo formatter per lingua: costruirlo a ogni riga costa centinaia di ms su 5000 commit.

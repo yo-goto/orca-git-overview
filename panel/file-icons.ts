@@ -2,19 +2,17 @@ import { fileIconName, folderIconName } from '../shared/fileicon';
 import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
 import { type Key } from '../shared/i18n';
 import { t, S } from './state';
-import { type Child, h, ICONS } from './dom';
+import { type Child, h, svgIcon } from './dom';
 
 export const stCls = (code: string): string => `st-${code === '?' ? 'q' : code}`;
 
-export function fileIcon(cls: string): HTMLElement {
-  const icon = h('span', { class: `ficon ${cls}` });
-  icon.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.file}"/></svg>`;
-  return icon;
+function fileIcon(cls: string): HTMLElement {
+  return svgIcon('file', `ficon ${cls}`);
 }
 
-export const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LIGHT : DARK);
+const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LIGHT : DARK);
 
-export const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
+const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
   h('img', { class: cls, src: `data:image/svg+xml,${encodeURIComponent(SVG[name])}`, alt: '' });
 
 export const rowIcon = (path: string, cls: string): HTMLElement =>
@@ -30,7 +28,7 @@ export function dirTitle(name: string, title: Child): Child {
 export const statusCode = (code: string): HTMLElement =>
   h('span', { class: `code ${stCls(code)}`, title: STATUS_KEY[code] ? t(STATUS_KEY[code]) : code }, code);
 
-export const STATUS_KEY: Record<string, Key> = {
+const STATUS_KEY: Record<string, Key> = {
   M: 'stM',
   A: 'stA',
   D: 'stD',
@@ -40,3 +38,6 @@ export const STATUS_KEY: Record<string, Key> = {
   U: 'stU',
   '?': 'stQ',
 };
+
+export const codedDirTitle = (name: string, code: string | null | undefined): Child =>
+  dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name);

@@ -10,13 +10,14 @@ import {
   shownRepos,
   type RepoGroup,
 } from '../shared/repotree';
-import { openNote, repoCounts } from '../shared/present';
+import { repoCounts } from '../shared/present';
 import { dirtyCount } from '../shared/summary';
 import { type RepoStatus, type SkippedRepo } from '../src/protocol';
 import { call } from './rpc';
+import { noteError } from './actions';
 import { t, S, render } from './state';
 import { h, rowBtn, pill } from './dom';
-import { saveView } from './persist';
+import { saveView, setPref } from './persist';
 import { dirSection } from './section';
 import { refresh, resetDetail, select } from './loaders';
 
@@ -29,9 +30,9 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
 };
 
 /** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
-export const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
+const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
-export function setHidden(paths: string[], hide: boolean): void {
+function setHidden(paths: string[], hide: boolean): void {
   for (const p of paths) {
     if (hide) S.hidden.add(p);
     else S.hidden.delete(p);
@@ -44,10 +45,10 @@ export function setHidden(paths: string[], hide: boolean): void {
   render();
 }
 
-export const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
+const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
   rowBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden), 'hide-btn');
 
-export function repoRow(r: RepoStatus, tree = false): HTMLElement {
+function repoRow(r: RepoStatus, tree = false): HTMLElement {
   const state = repoState(r);
   const hidden = S.hidden.has(r.path);
   const arrows =
@@ -87,7 +88,7 @@ export function repoRow(r: RepoStatus, tree = false): HTMLElement {
   );
 }
 
-export function repoGroupNodes(g: RepoGroup): Node[] {
+function repoGroupNodes(g: RepoGroup): Node[] {
   const out: Node[] = [];
   for (const sub of g.groups) {
     const all = groupRepos(sub);
@@ -123,22 +124,13 @@ export function viewRepos(): HTMLElement {
 }
 
 export function setRepoView(v: 'flat' | 'tree'): void {
-  S.repoView = v;
-  void orca.storage.set('repoView', v);
+  setPref('repoView', v);
   render();
 }
 
-export async function openRepo(repo: RepoStatus): Promise<void> {
-  const r = await call(t('lblOpenWorkspace'), 'repo.open', { path: repo.path });
-  if (r) {
-    S.note = openNote(r.opened, 'reasonNoWorkspace', repo.path, t);
-    render();
-  }
-}
-
-export async function trustDir(path: string): Promise<void> {
+async function trustDir(path: string): Promise<void> {
   const r = await call(t('lblTrust'), 'trust.add', { path });
-  if (r?.error) S.note = `${t('lblTrust')}: ${r.error}`;
+  if (r?.error) noteError('lblTrust', r.error);
   await refresh();
 }
 

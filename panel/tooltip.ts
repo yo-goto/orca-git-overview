@@ -4,7 +4,7 @@ import { h } from './dom';
 // Tooltip proprio: il `title` nativo non compare nel pannello di Orca. Delega su qualunque [title].
 export const tip = h('div', { class: 'tip' });
 
-export let tipTimer: number | undefined;
+let tipTimer: number | undefined;
 
 export function hideTip(): void {
   clearTimeout(tipTimer);

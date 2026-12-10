@@ -1,5 +1,6 @@
 import { agentChoice, openNote, openFailureKey } from '../shared/present';
 import { type FileGroup, type RepoStatus } from '../src/protocol';
+import { type Key } from '../shared/i18n';
 import { call } from './rpc';
 import { t, S, render } from './state';
 import { showAgentMenu } from './menu';
@@ -21,26 +22,25 @@ export async function previewDiff(
   }
 }
 
-export async function openFile(repo: RepoStatus, f: { path: string }): Promise<void> {
-  const r = await call(t('lblOpenFile'), 'file.open', {
-    repoPath: repo.path,
-    file: f.path,
-  });
+async function reportOpen(pending: Promise<{ opened: boolean } | null>, repoPath: string): Promise<void> {
+  const r = await pending;
   if (r) {
-    S.note = openNote(r.opened, 'reasonNoWorkspace', repo.path, t);
+    S.note = openNote(r.opened, 'reasonNoWorkspace', repoPath, t);
     render();
   }
 }
 
-export async function revealFile(repo: RepoStatus, f: { path: string }): Promise<void> {
-  const r = await call(t('lblReveal'), 'file.reveal', {
-    repoPath: repo.path,
-    file: f.path,
-  });
-  if (r) {
-    S.note = openNote(r.opened, 'reasonNoWorkspace', repo.path, t);
-    render();
-  }
+export const openFile = (repo: RepoStatus, f: { path: string }): Promise<void> =>
+  reportOpen(call(t('lblOpenFile'), 'file.open', { repoPath: repo.path, file: f.path }), repo.path);
+
+export const revealFile = (repo: RepoStatus, f: { path: string }): Promise<void> =>
+  reportOpen(call(t('lblReveal'), 'file.reveal', { repoPath: repo.path, file: f.path }), repo.path);
+
+export const openRepo = (repo: RepoStatus): Promise<void> =>
+  reportOpen(call(t('lblOpenWorkspace'), 'repo.open', { path: repo.path }), repo.path);
+
+export function noteError(label: Key, error: string): void {
+  S.note = `${t(label)}: ${error}`;
 }
 
 export async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor: HTMLElement): Promise<void> {
@@ -53,7 +53,7 @@ export async function sendToAgent(repo: RepoStatus, f: { path: string }, anchor:
   render();
 }
 
-export async function sendPath(repo: RepoStatus, f: { path: string }, terminalId: string): Promise<void> {
+async function sendPath(repo: RepoStatus, f: { path: string }, terminalId: string): Promise<void> {
   const r = await call(t('lblSendToAgent'), 'file.sendToAgent', { repoPath: repo.path, file: f.path, terminalId });
   if (r) {
     S.note = r.accepted ? '' : t('agentRejected');

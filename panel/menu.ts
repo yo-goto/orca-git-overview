@@ -3,7 +3,7 @@ import { type AgentTarget } from '../src/protocol';
 import { t } from './state';
 import { h } from './dom';
 
-export let closeMenu: (() => void) | null = null;
+let closeMenu: (() => void) | null = null;
 
 export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: AgentTarget) => void): void {
   closeMenu?.();

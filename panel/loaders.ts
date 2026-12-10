@@ -9,7 +9,7 @@ import { saveView } from './persist';
 // ---- azioni
 export const refresh = coalesce(() => refreshOnce());
 
-export async function refreshOnce(): Promise<void> {
+async function refreshOnce(): Promise<void> {
   try {
     const a = await req('repos.list');
     const next = afterScan(S, a);
@@ -51,9 +51,9 @@ export function runLoads(path: string, loads: Load[], graphLimit?: number): void
   }
 }
 
-export const filesTicket = latest();
+const filesTicket = latest();
 
-export async function loadFiles(path: string): Promise<void> {
+async function loadFiles(path: string): Promise<void> {
   const current = filesTicket();
   S.filesLoading = true;
   render();
@@ -71,9 +71,9 @@ export async function loadFiles(path: string): Promise<void> {
   render();
 }
 
-export const treeTicket = latest();
+const treeTicket = latest();
 
-export async function loadTree(path: string): Promise<void> {
+async function loadTree(path: string): Promise<void> {
   const current = treeTicket();
   try {
     const a = await req('repo.tree', { path });
