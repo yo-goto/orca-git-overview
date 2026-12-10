@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dragPane, menuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
+import { dragPane, menuPosition, pointMenuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
 
 const view = { width: 300, height: 400 };
 const size = { width: 120, height: 60 };
@@ -24,6 +24,12 @@ test('dragPane: keeps both panes at least the minimum height', () => {
 test('menuPosition: below the anchor, or above it when there is no room, inside the view', () => {
   assert.deepEqual(menuPosition(topLeft, size, view), { left: 4, top: 27 });
   assert.deepEqual(menuPosition(bottomRight, size, view), { left: 160, top: 318 });
+});
+
+test('pointMenuPosition: right of and below the pointer, flipped where there is no room, inside the view', () => {
+  assert.deepEqual(pointMenuPosition({ x: 10, y: 20 }, size, view), { left: 10, top: 20 });
+  assert.deepEqual(pointMenuPosition({ x: 250, y: 380 }, size, view), { left: 130, top: 320 });
+  assert.deepEqual(pointMenuPosition({ x: 100, y: 30 }, { width: 400, height: 500 }, view), { left: 4, top: 4 });
 });
 
 test('tipPosition: below the anchor, or above it when there is no room, inside the view', () => {

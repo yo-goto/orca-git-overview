@@ -1,12 +1,23 @@
-import { menuPosition } from '../shared/place';
+import { menuPosition, pointMenuPosition } from '../shared/place';
 import { type AgentTarget } from '../src/protocol';
 import { t } from './state';
-import { h } from './dom';
+import { type Child, h } from './dom';
 
 let closeMenu: (() => void) | null = null;
 
-export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: AgentTarget) => void): void {
+export interface Popup {
+  menu: HTMLElement;
+  close: () => void;
+}
+
+// oxfmt-ignore
+export type Place =
+  | { anchor: HTMLElement }
+  | { x: number; y: number; back: HTMLElement | null };
+
+export function openPopup(place: Place, label: string, children: Child[]): Popup {
   closeMenu?.();
+  const back = 'anchor' in place ? place.anchor : place.back;
   const close = (): void => {
     menu.remove();
     document.removeEventListener('pointerdown', outside, true);
@@ -18,14 +29,31 @@ export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: 
     if (!(e.target instanceof Node) || !menu.contains(e.target)) close();
   };
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || e.isComposing) return;
     e.stopPropagation();
     close();
-    anchor.focus();
+    back?.focus();
   };
-  const menu = h(
-    'div',
-    { class: 'menu', role: 'menu', 'aria-label': t('pickAgent') },
+  const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': label }, ...children);
+  document.body.append(menu);
+  const size = { width: menu.offsetWidth, height: menu.offsetHeight };
+  const view = { width: innerWidth, height: innerHeight };
+  const at =
+    'anchor' in place
+      ? menuPosition(place.anchor.getBoundingClientRect(), size, view)
+      : pointMenuPosition(place, size, view);
+  menu.style.left = `${at.left}px`;
+  menu.style.top = `${at.top}px`;
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('blur', close);
+  closeMenu = close;
+  menu.querySelector('button')?.focus();
+  return { menu, close };
+}
+
+export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: AgentTarget) => void): void {
+  const { close } = openPopup({ anchor }, t('pickAgent'), [
     h('div', { class: 'menu-head' }, t('pickAgent')),
     ...agents.map((a) =>
       h(
@@ -42,16 +70,5 @@ export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: 
         a.title && a.agent && h('span', { class: 'desc' }, a.agent),
       ),
     ),
-  );
-  document.body.append(menu);
-  const r = anchor.getBoundingClientRect();
-  const { offsetWidth: w, offsetHeight: hgt } = menu;
-  const at = menuPosition(r, { width: w, height: hgt }, { width: innerWidth, height: innerHeight });
-  menu.style.left = `${at.left}px`;
-  menu.style.top = `${at.top}px`;
-  document.addEventListener('pointerdown', outside, true);
-  document.addEventListener('keydown', onKey, true);
-  window.addEventListener('blur', close);
-  closeMenu = close;
-  menu.querySelector('button')?.focus();
+  ]);
 }
