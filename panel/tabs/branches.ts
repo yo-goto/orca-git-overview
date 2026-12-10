@@ -4,6 +4,7 @@ import { call } from '../rpc';
 import { t, S, render } from '../state';
 import { h, btn, muted } from '../dom';
 import { section } from '../section';
+import { remoteView } from '../file-list';
 import { refresh, select } from '../loaders';
 
 async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
@@ -43,8 +44,12 @@ function branchItem(b: Branch): HTMLElement {
 }
 
 export function viewBranches(repo: RepoStatus): HTMLElement {
-  const local = S.branches.filter((b) => !b.remote);
-  const remote = S.branches.filter((b) => b.remote);
+  return remoteView(S.branches, (branches) => branchList(repo, branches));
+}
+
+function branchList(repo: RepoStatus, branches: Branch[]): HTMLElement {
+  const local = branches.filter((b) => !b.remote);
+  const remote = branches.filter((b) => b.remote);
   const tg = S.target;
   return h(
     'div',

@@ -3,7 +3,7 @@ import { beginCommit, endCommit } from '../../shared/graphstate';
 import { dirtyCount } from '../../shared/summary';
 import { type GraphCommit, type RepoStatus } from '../../src/protocol';
 import { req } from '../rpc';
-import { t, GRAPH_PAGE, S, msg, render } from '../state';
+import { t, GRAPH_PAGE, S, knownBranches, msg, render } from '../state';
 import { type Child, h, btn, muted, checkbox } from '../dom';
 import { setPref } from '../persist';
 import { fmtDate } from '../format';
@@ -36,7 +36,7 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
     root.append(muted(t('loading')));
     return root;
   }
-  const locals = S.branches.filter((b) => !b.remote);
+  const locals = knownBranches().filter((b) => !b.remote);
   root.append(
     h(
       'div',

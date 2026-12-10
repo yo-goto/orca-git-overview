@@ -35,7 +35,7 @@ export function resetDetail(path: string | null): void {
   S.selected = path;
   S.files = LOADING;
   S.selFile = null;
-  S.branches = [];
+  S.branches = LOADING;
   S.target = null;
   S.switchNote = null;
   S.graph = null;
@@ -70,7 +70,7 @@ async function loadFiles(path: string): Promise<void> {
   render();
 }
 
-function failedLoad<T>(r: Remote<T>, key: 'filesErr' | 'treeErr', e: unknown): Remote<T> {
+function failedLoad<T>(r: Remote<T>, key: 'filesErr' | 'treeErr' | 'branchesErr', e: unknown): Remote<T> {
   if (r.type === 'ready') S.failure = msg(e);
   return failed(r, t(key, { msg: msg(e) }));
 }
@@ -98,9 +98,9 @@ export async function select(path: string): Promise<void> {
   runLoads(path, loadsFor('select', S.tab, false));
   try {
     const b = await req('repo.branches', { path });
-    if (S.selected === path) S.branches = b.branches;
+    if (S.selected === path) S.branches = loaded(b.branches);
   } catch (e) {
-    S.failure = msg(e);
+    if (S.selected === path) S.branches = failedLoad(S.branches, 'branchesErr', e);
   }
   render();
 }
