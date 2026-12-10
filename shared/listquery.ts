@@ -31,6 +31,9 @@ export function matchesQuery(path: string, query: string): boolean {
 export const filterFiles = <T extends { path: string }>(files: T[], query: string): T[] =>
   terms(query).length ? files.filter((f) => matchesQuery(f.path, query)) : files;
 
+export const filterDirs = (dirs: string[], query: string): string[] =>
+  terms(query).length ? dirs.filter((d) => matchesQuery(d, query)) : dirs;
+
 const baseName = (path: string): string => {
   const p = path.endsWith('/') ? path.slice(0, -1) : path;
   return p.slice(p.lastIndexOf('/') + 1);

@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../shared/diff';
 import { agentRef } from '../shared/explorer';
+import { emptyDirs } from '../shared/filetree';
 import { createLimiter, unquoteC } from '../shared/gitutil';
 import {
   appendTrustedDir,
@@ -777,18 +778,12 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('repo.tree', async ({ path }) => {
     await assertRepo(path);
-    const out = await git(path, [
-      '-c',
-      'core.quotepath=false',
-      'ls-files',
-      '-z',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '--deduplicate',
-    ]);
-    const paths = out.split('\0').filter(Boolean);
-    return { paths: paths.slice(0, MAX_TREE), total: paths.length };
+    const list = async (args: string[]): Promise<string[]> =>
+      (await git(path, ['-c', 'core.quotepath=false', 'ls-files', '-z', ...args])).split('\0').filter(Boolean);
+    const paths = await list(['--cached', '--others', '--exclude-standard', '--deduplicate']);
+    const untracked = await list(['--others', '--exclude-standard', '--directory']);
+    const dirs = emptyDirs(untracked, paths);
+    return { paths: paths.slice(0, MAX_TREE), dirs: dirs.slice(0, MAX_TREE), total: paths.length };
   });
 
   /** Workspace Orca del repo, portato in primo piano (editor.open da solo apre il tab in background). */

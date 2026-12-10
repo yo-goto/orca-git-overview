@@ -109,7 +109,7 @@ declare module 'orca' {
     };
     'repo.tree': {
       input: { path: string };
-      output: { paths: string[]; total: number };
+      output: { paths: string[]; dirs: string[]; total: number };
     };
     'file.open': {
       input: { repoPath: string; file: string };

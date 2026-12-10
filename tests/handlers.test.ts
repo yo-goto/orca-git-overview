@@ -131,6 +131,20 @@ test('file.stage: refuses paths that leave the repository', async () => {
   assert.deepEqual(staged(ws), []);
 });
 
+test('repo.tree: lists empty folders apart from the files, but not ignored ones', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, '.gitignore', 'build/\n');
+  for (const d of ['empty', 'nest/deep/er', 'build/out', 'src/fresh', 'withfile'])
+    mkdirSync(join(ws, d), { recursive: true });
+  write(ws, 'src/fresh/new.ts', 'x\n');
+  write(ws, 'withfile/a.md', 'a\n');
+  const w = await mount(ws);
+
+  const tree = (await w.request('repo.tree', { path: ws })) as { paths: string[]; dirs: string[]; total: number };
+  assert.deepEqual(new Set(tree.paths), new Set(['.gitignore', 'a.txt', 'src/fresh/new.ts', 'withfile/a.md']));
+  assert.deepEqual(tree.dirs.sort(), ['empty/', 'nest/']);
+});
+
 test('repo.commit: commits only what is staged, keeping a message that looks like an option', async () => {
   const ws = repo(join(folder(), 'ws'));
   write(ws, 'a.txt', 'changed\n');

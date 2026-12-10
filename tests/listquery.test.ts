@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type BookmarkView } from '../shared/bookmarks';
-import { DEFAULT_SORTS, filterFiles, matchesQuery, parseSorts, refineBookmarks, sortFiles } from '../shared/listquery';
+import {
+  DEFAULT_SORTS,
+  filterDirs,
+  filterFiles,
+  matchesQuery,
+  parseSorts,
+  refineBookmarks,
+  sortFiles,
+} from '../shared/listquery';
 
 const file = (path: string, code: string | null = null) => ({ path, code });
 const paths = (list: { path: string }[]): string[] => list.map((f) => f.path);
@@ -21,6 +29,11 @@ test('filterFiles: a blank query keeps every file', () => {
   const files = [file('a.ts'), file('b.md')];
   assert.equal(filterFiles(files, '  '), files);
   assert.deepEqual(paths(filterFiles(files, '.md')), ['b.md']);
+});
+
+test('filterDirs: keeps the folders whose path matches', () => {
+  assert.deepEqual(filterDirs(['assets/', 'src/old/'], 'OLD'), ['src/old/']);
+  assert.deepEqual(filterDirs(['assets/'], ' '), ['assets/']);
 });
 
 const files = [

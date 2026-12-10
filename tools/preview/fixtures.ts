@@ -155,7 +155,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
     const files = path.endsWith('/api') ? FILES : path.endsWith('/infra') ? CONFLICT_FILES : [];
     return { files, total: files.length };
   },
-  'repo.tree': () => ({ paths: TREE, total: TREE.length }),
+  'repo.tree': () => ({ paths: TREE, dirs: ['assets/', 'src/legacy/old/'], total: TREE.length }),
   'repo.branches': () => ({ branches: BRANCHES }),
   'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
   'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),

@@ -60,3 +60,10 @@ test('toggleRepoBookmark: changes only that repository and drops it with its las
   assert.deepEqual(toggleRepoBookmark({}, '/r', 'a.md'), { '/r': ['a.md'] });
   assert.deepEqual(all, { '/r': ['a.md'], '/s': ['b.md'] });
 });
+
+test('bookmarkViews: a bookmarked empty folder is not missing', () => {
+  assert.deepEqual(bookmarkViews(['empty/', 'gone/'], [file('a.md')], false, ['empty/', 'gone2/']), [
+    { path: 'empty/', dir: true, missing: false, code: null, files: [] },
+    { path: 'gone/', dir: true, missing: true, code: null, files: [] },
+  ]);
+});

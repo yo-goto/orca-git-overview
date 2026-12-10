@@ -41,6 +41,7 @@ export const GRAPH_PAGE = 300;
 
 export interface FileTree {
   paths: string[];
+  dirs: string[];
   total: number;
 }
 

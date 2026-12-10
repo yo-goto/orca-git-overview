@@ -1,6 +1,6 @@
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { buildTree, type TreeNode } from '../../shared/filetree';
-import { filterFiles, sortFiles } from '../../shared/listquery';
+import { filterDirs, filterFiles, sortFiles } from '../../shared/listquery';
 import { type RepoStatus } from '../../src/protocol';
 import { changedFiles, S, type FileTree } from '../state';
 import { h } from '../dom';
@@ -18,6 +18,7 @@ function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
   const codes = folderCodes(files);
   const query = S.query.explorer;
   const shown = sortFiles(filterFiles(files, query), S.sort.explorer);
+  const dirs = filterDirs(tree.dirs, query);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     return {
       open: !!query.trim(),
@@ -29,12 +30,12 @@ function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
     'div',
     { class: 'stack' },
     listTools('explorer'),
-    shown.length || !query.trim()
+    shown.length || dirs.length || !query.trim()
       ? h(
           'div',
           { class: 'list' },
           ...treeNodes(
-            buildTree(shown),
+            buildTree(shown, dirs),
             searchScope('explorer', `${repo.path}:explorer`),
             (f) => [explorerRow(repo, f)],
             look,

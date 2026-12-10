@@ -1,7 +1,7 @@
 import { bookmarkViews } from '../../shared/bookmarks';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
 import { subtree, type TreeNode } from '../../shared/filetree';
-import { refineBookmarks } from '../../shared/listquery';
+import { filterDirs, refineBookmarks } from '../../shared/listquery';
 import { type RepoStatus } from '../../src/protocol';
 import { changedFiles, t, S, render, type FileTree } from '../state';
 import { h, iconBtn, muted } from '../dom';
@@ -38,7 +38,7 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
     open: S.bookmarksChanged || !!query.trim(),
     title: codedDirTitle(name, codes.get(path.slice(0, -1))),
   });
-  const views = refineBookmarks(bookmarkViews(list, files, S.bookmarksChanged), query, S.sort.bookmarks);
+  const views = refineBookmarks(bookmarkViews(list, files, S.bookmarksChanged, tree.dirs), query, S.sort.bookmarks);
   const items = views.map((b): Node => {
     if (b.missing)
       return h(
@@ -54,7 +54,7 @@ function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tre
       );
     const [file] = b.files;
     if (!b.dir && file) return explorerRow(repo, file, true);
-    const node = subtree(b.files, b.path);
+    const node = subtree(b.files, b.path, filterDirs(tree.dirs, query));
     const name = b.path.slice(0, -1);
     return dirSection(
       `bm:${repo.path}:${b.path}`,

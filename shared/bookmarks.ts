@@ -25,7 +25,12 @@ export function parseBookmarks(v: unknown): Bookmarks {
   return out;
 }
 
-export function bookmarkViews(list: string[], files: ExplorerFile[], onlyChanged: boolean): BookmarkView[] {
+export function bookmarkViews(
+  list: string[],
+  files: ExplorerFile[],
+  onlyChanged: boolean,
+  dirs: string[] = [],
+): BookmarkView[] {
   const out: BookmarkView[] = [];
   for (const path of list) {
     const dir = path.endsWith('/');
@@ -33,7 +38,8 @@ export function bookmarkViews(list: string[], files: ExplorerFile[], onlyChanged
     const code = all.reduce<string | null>((c, f) => (f.code ? stronger(c, f.code) : c), null);
     const shown = onlyChanged ? all.filter((f) => f.code) : all;
     if (onlyChanged && !dir && all.length && !shown.length) continue;
-    out.push({ path, dir, missing: all.length === 0, code, files: shown });
+    const missing = all.length === 0 && !(dir && dirs.some((d) => d.startsWith(path)));
+    out.push({ path, dir, missing, code, files: shown });
   }
   return out;
 }
