@@ -2,14 +2,16 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { ChangedFile, FileCommit, FileEntry } from '../protocol/protocol';
+import type { Branch, ChangedFile, FileCommit, FileEntry, GraphCommit, GraphRef } from '../protocol/protocol';
 
 import {
   capDiff,
   gitErrorLine,
   MAX_DIFF,
+  parseBranches,
   parseFileLog,
   parseFiles,
+  parseGraphLog,
   parseNameStatus,
   parseStatus,
 } from '../core/git/parse';
@@ -142,6 +144,89 @@ test('parseStatus: counts and branch match the entries', () => {
   );
 });
 
+// `git for-each-ref --format=%(refname)%09%(refname:short)%09%(upstream:short)%09%(upstream:track)%09%(committerdate:unix)%09%(HEAD)%09%(symref)`
+// oxfmt-ignore
+type RefEntry =
+  | { readonly kind: 'local'; readonly name: string; readonly upstream: string | undefined; readonly track: string; readonly at: number | undefined; readonly current: boolean }
+  | { readonly kind: 'remote'; readonly remote: string; readonly name: string; readonly at: number | undefined }
+  | { readonly kind: 'remoteHead'; readonly remote: string };
+
+const remoteName = fc.constantFrom('origin', 'upstream', 'fork');
+const refEntry: fc.Arbitrary<RefEntry> = fc.oneof(
+  fc.record({
+    kind: fc.constant('local' as const),
+    name: branchName,
+    upstream: fc.option(
+      branchName.map((b) => `origin/${b}`),
+      { nil: undefined },
+    ),
+    track: fc.constantFrom('', '[ahead 1]', '[behind 2]', '[ahead 1, behind 2]', '[gone]'),
+    at: fc.option(unixTime, { nil: undefined }),
+    current: fc.boolean(),
+  }),
+  fc.record({
+    kind: fc.constant('remote' as const),
+    remote: remoteName,
+    // git shortens refs/remotes/origin/x/HEAD to `origin/x`, which this model does not follow
+    name: branchName.filter((b) => !b.endsWith('/HEAD')),
+    at: fc.option(unixTime, { nil: undefined }),
+  }),
+  fc.record({ kind: fc.constant('remoteHead' as const), remote: remoteName }),
+);
+
+const refLine = (e: RefEntry): string => {
+  const at = (t: number | undefined) => (t === undefined ? '' : String(t));
+  switch (e.kind) {
+    case 'local':
+      return [`refs/heads/${e.name}`, e.name, e.upstream ?? '', e.track, at(e.at), e.current ? '*' : ' ', ''].join(
+        '\t',
+      );
+    case 'remote':
+      return [`refs/remotes/${e.remote}/${e.name}`, `${e.remote}/${e.name}`, '', '', at(e.at), ' ', ''].join('\t');
+    case 'remoteHead':
+      return [
+        `refs/remotes/${e.remote}/HEAD`,
+        e.remote,
+        '',
+        '',
+        '1700000000',
+        ' ',
+        `refs/remotes/${e.remote}/main`,
+      ].join('\t');
+  }
+};
+
+test('parseBranches: every branch comes back, the symbolic HEAD of a remote does not', () => {
+  fc.assert(
+    fc.property(fc.array(refEntry, { maxLength: 8 }), (entries) => {
+      const out = entries.map(refLine).join('\n') + '\n';
+      const ms = (t: number | undefined) => (t === undefined ? undefined : t * 1000);
+      const want = entries.flatMap((e): readonly Branch[] => {
+        switch (e.kind) {
+          case 'local':
+            return [
+              { name: e.name, remote: false, current: e.current, upstream: e.upstream, track: e.track, at: ms(e.at) },
+            ];
+          case 'remote':
+            return [
+              {
+                name: `${e.remote}/${e.name}`,
+                remote: true,
+                current: false,
+                upstream: undefined,
+                track: '',
+                at: ms(e.at),
+              },
+            ];
+          case 'remoteHead':
+            return [];
+        }
+      });
+      assert.deepEqual(parseBranches(out), want);
+    }),
+  );
+});
+
 const commitHead = fc.record({ hash: hex(7), author, ct: unixTime, subject }, { noNullPrototype: true });
 
 test('parseFileLog: reads back each commit and the path the file had in it', () => {
@@ -159,6 +244,87 @@ test('parseFileLog: reads back each commit and the path the file had in it', () 
         path: p,
       }));
       assert.deepEqual(parseFileLog(out), want);
+    }),
+  );
+});
+
+// `%D`: "HEAD -> main, tag: v1, origin/main", or "HEAD, ..." when detached
+// oxfmt-ignore
+type Decoration =
+  | { readonly kind: 'head'; readonly name: string; readonly current: boolean }
+  | { readonly kind: 'remote'; readonly remote: string; readonly name: string }
+  | { readonly kind: 'remoteHead'; readonly remote: string }
+  | { readonly kind: 'tag'; readonly name: string }
+  | { readonly kind: 'detached' };
+
+const REMOTES = ['origin', 'upstream'];
+const localBranch = branchName.filter((b) => REMOTES.every((r) => !b.startsWith(`${r}/`)));
+const decoration: fc.Arbitrary<Decoration> = fc.oneof(
+  fc.record({ kind: fc.constant('head' as const), name: localBranch, current: fc.boolean() }),
+  fc.record({ kind: fc.constant('remote' as const), remote: fc.constantFrom(...REMOTES), name: branchName }),
+  fc.record({ kind: fc.constant('remoteHead' as const), remote: fc.constantFrom(...REMOTES) }),
+  fc.record({ kind: fc.constant('tag' as const), name: branchName }),
+  fc.constant({ kind: 'detached' as const }),
+);
+
+const decorationText = (d: Decoration): string => {
+  switch (d.kind) {
+    case 'head':
+      return d.current ? `HEAD -> ${d.name}` : d.name;
+    case 'remote':
+      return `${d.remote}/${d.name}`;
+    case 'remoteHead':
+      return `${d.remote}/HEAD`;
+    case 'tag':
+      return `tag: ${d.name}`;
+    case 'detached':
+      return 'HEAD';
+  }
+};
+
+const graphRef = (d: Decoration): readonly GraphRef[] => {
+  switch (d.kind) {
+    case 'head':
+      return [{ name: d.name, kind: 'head', ...(d.current ? { current: true } : {}) }];
+    case 'remote':
+      return [{ name: `${d.remote}/${d.name}`, kind: 'remote' }];
+    case 'tag':
+      return [{ name: d.name, kind: 'tag' }];
+    case 'remoteHead':
+    case 'detached':
+      return [];
+  }
+};
+
+const graphEntry = fc.record(
+  {
+    head: commitHead,
+    hash: hex(40),
+    parents: fc.array(hex(40), { maxLength: 3 }),
+    refs: fc.array(decoration, { maxLength: 4 }),
+  },
+  { noNullPrototype: true },
+);
+
+test('parseGraphLog: reads back hash, parents, author, time, references and subject', () => {
+  fc.assert(
+    fc.property(fc.array(graphEntry, { maxLength: 5 }), (entries) => {
+      // `git log --format=%x01%H%x09%P%x09%an%x09%ct%x09%D%x09%s`
+      const out = entries
+        .map(
+          (e) =>
+            `\x01${e.hash}\t${e.parents.join(' ')}\t${e.head.author}\t${e.head.ct}\t${e.refs.map(decorationText).join(', ')}\t${e.head.subject}\n`,
+        )
+        .join('');
+      const want: readonly GraphCommit[] = entries.map((e) => ({
+        hash: e.hash,
+        author: e.head.author,
+        at: e.head.ct * 1000,
+        subject: e.head.subject,
+        parents: e.parents,
+        refs: e.refs.flatMap(graphRef),
+      }));
+      assert.deepEqual(parseGraphLog(out, REMOTES), want);
     }),
   );
 });

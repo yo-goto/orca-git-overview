@@ -96,8 +96,8 @@ export const parseBranches = (out: string): readonly Branch[] => {
     .split('\n')
     .filter(Boolean)
     .flatMap((line) => {
-      const [ref = '', name = '', upstream, track, ct, head] = line.split('\t');
-      if (ref.endsWith('/HEAD')) return [];
+      const [ref = '', name = '', upstream, track, ct, head, symref] = line.split('\t');
+      if (nonEmpty(symref) !== undefined) return [];
       return [
         {
           name,
@@ -131,7 +131,7 @@ const ref = (raw: string, remotes: readonly string[]): readonly GraphRef[] => {
   const current = raw.startsWith('HEAD -> ');
   const name = current ? raw.slice(8) : raw;
   if (name.startsWith('tag: ')) return [{ name: name.slice(5), kind: 'tag' }];
-  if (name.endsWith('/HEAD')) return [];
+  if (remotes.some((r) => name === `${r}/HEAD`)) return [];
   if (remotes.some((r) => name.startsWith(`${r}/`))) return [{ name, kind: 'remote' }];
   return [{ name, kind: 'head', ...(current ? { current } : {}) }];
 };
