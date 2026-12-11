@@ -4,13 +4,13 @@ import { isRecord } from '../unknown';
 
 import { parseSorts, type Sorts } from './listquery';
 
-export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
+const TABS = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'] as const;
+export type Tab = (typeof TABS)[number];
 export type ListView = 'flat' | 'tree';
 
 export const PANE_MIN = 0.1;
 export const PANE_MAX = 0.9;
 
-const TABS: readonly Tab[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
 const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
 
 export type StoredPrefs = {
