@@ -219,12 +219,14 @@ const listWorkspaces = async (orca: OrcaWorkerApi): Promise<Ws[]> =>
     branch: w.branch ?? undefined,
   }));
 
+type TerminalRef = { readonly id: string };
+
 /**
  * Folders of the active workspace's terminals, to tell same-named workspaces apart: the ids of
  * `readContext` are the same as in `orca terminal list`, which associates them with a `worktreePath`.
  * Empty list if the CLI is missing or fails (falls back to the declared ambiguity).
  */
-const terminalPaths = async (terminals: { id: string }[]): Promise<string[]> => {
+const terminalPaths = async (terminals: TerminalRef[]): Promise<string[]> => {
   if (terminals.length === 0) return [];
   const bin = await orcaBin();
   if (bin === undefined) return [];

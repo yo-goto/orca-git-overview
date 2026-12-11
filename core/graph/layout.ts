@@ -13,6 +13,8 @@ export type GraphInput = {
   readonly parents: readonly string[];
 };
 
+export type GraphRow = GraphInput & { readonly uncommitted?: boolean };
+
 export type GraphGrid = {
   readonly x: number;
   readonly y: number;
@@ -153,7 +155,7 @@ const flushIncoming = (
 
 const scanRow = (
   { lanes, maxLane, rows }: Scan,
-  c: GraphInput & { readonly uncommitted?: boolean },
+  c: GraphRow,
   row: number,
   headHash: string | undefined,
   grid: GraphGrid,
@@ -198,7 +200,7 @@ const scanRow = (
  * (the "uncommitted changes" row, at the top) is drawn dashed and in gray.
  */
 export const layoutGraph = (
-  commits: readonly (GraphInput & { readonly uncommitted?: boolean })[],
+  commits: readonly GraphRow[],
   headHash: string | undefined,
   grid: GraphGrid = DEFAULT_GRID,
 ): GraphLayout => {
@@ -256,12 +258,14 @@ export const UNCOMMITTED = 'UNCOMMITTED';
 
 export const CURRENT_BRANCH = 'HEAD';
 
+type BranchState = { readonly branch: string; readonly dirty: boolean };
+
 export const graphRows = (
   commits: readonly GraphInput[],
   head: string | undefined,
-  { branch, dirty }: { readonly branch: string; readonly dirty: boolean },
+  { branch, dirty }: BranchState,
 ): {
-  readonly rows: readonly (GraphInput & { readonly uncommitted?: boolean })[];
+  readonly rows: readonly GraphRow[];
   readonly uncommitted: boolean;
   readonly key: string;
 } => {

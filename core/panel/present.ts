@@ -49,13 +49,12 @@ export const bulkTip = (unstage: boolean, scope: 'folder' | 'all'): Key => {
   return unstage ? 'tipUnstageFolder' : 'tipStageFolder';
 };
 
+type AgentTargets = { readonly agents: readonly AgentTarget[]; readonly chats: number };
+
 export const agentChoice = ({
   agents,
   chats,
-}: {
-  readonly agents: readonly AgentTarget[];
-  readonly chats: number;
-}):
+}: AgentTargets):
   | { readonly kind: 'send'; readonly terminalId: string }
   | { readonly kind: 'menu' }
   | { readonly kind: 'note'; readonly key: Key } => {
@@ -65,11 +64,9 @@ export const agentChoice = ({
   return { kind: 'note', key: chats > 0 ? 'chatsOnly' : 'noAgents' };
 };
 
-export const isCommitShortcut = (e: {
-  readonly key: string;
-  readonly metaKey: boolean;
-  readonly ctrlKey: boolean;
-}): boolean => e.key === 'Enter' && (e.metaKey || e.ctrlKey);
+type ShortcutKey = { readonly key: string; readonly metaKey: boolean; readonly ctrlKey: boolean };
+
+export const isCommitShortcut = (e: ShortcutKey): boolean => e.key === 'Enter' && (e.metaKey || e.ctrlKey);
 
 export const canCommit = (staged: number, committing: boolean): boolean => staged > 0 && !committing;
 

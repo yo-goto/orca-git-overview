@@ -55,11 +55,12 @@ export const beginCommit = <G extends GraphData>(g: G, hash: string): G => ({
   commit: { hash, detail: LOADING, fileSel: undefined },
 });
 
-export const endCommit = <G extends GraphData>(
-  g: G,
-  hash: string,
-  result: { readonly detail: CommitDetail } | { readonly error: string },
-): G => {
+// oxfmt-ignore
+type CommitResult =
+  | { readonly detail: CommitDetail }
+  | { readonly error: string };
+
+export const endCommit = <G extends GraphData>(g: G, hash: string, result: CommitResult): G => {
   if (g.commit?.hash !== hash) return g;
   const detail = 'error' in result ? failed(g.commit.detail, result.error) : loaded(result.detail);
   return { ...g, commit: { ...g.commit, detail } };

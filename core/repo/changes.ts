@@ -88,8 +88,7 @@ export const sameFile = (sel: Selection | undefined, f: Selection): boolean =>
 export const keepSelected = <S extends Selection>(sel: S | undefined, files: readonly ChangedFile[]): S | undefined =>
   files.some((f) => sameFile(sel, f)) ? sel : undefined;
 
-export const historyShown = (
-  hist: { readonly file: string } | undefined,
-  sel: Selection | undefined,
-  f: Selection,
-): boolean => hist?.file === f.path && sameFile(sel, f);
+type HistoryFile = { readonly file: string };
+
+export const historyShown = (hist: HistoryFile | undefined, sel: Selection | undefined, f: Selection): boolean =>
+  hist?.file === f.path && sameFile(sel, f);

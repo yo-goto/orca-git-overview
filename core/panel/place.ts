@@ -3,6 +3,7 @@ import { PANE_MAX, PANE_MIN } from './prefs';
 type Rect = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 type Size = { readonly width: number; readonly height: number };
 type Point = { readonly left: number; readonly top: number };
+type Coords = { readonly x: number; readonly y: number };
 
 const clamp = (n: number, min: number, max: number): number => Math.max(min, Math.min(n, max));
 
@@ -23,7 +24,7 @@ export const menuPosition = (anchor: Rect, menu: Size, view: Size): Point => {
   };
 };
 
-export const pointMenuPosition = (at: { readonly x: number; readonly y: number }, menu: Size, view: Size): Point => {
+export const pointMenuPosition = (at: Coords, menu: Size, view: Size): Point => {
   const flip = (p: number, len: number, max: number): number => Math.max(4, p + len + 4 > max ? p - len : p);
   return { left: flip(at.x, menu.width, view.width), top: flip(at.y, menu.height, view.height) };
 };
