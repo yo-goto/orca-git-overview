@@ -9,7 +9,6 @@ import {
   bulkTip,
   canCommit,
   isCommitShortcut,
-  openFailureKey,
   repoCounts,
   sourceText,
   summaryChips,
@@ -52,13 +51,10 @@ test('repoCounts: one mark per kind of change, conflicts first', () => {
   );
 });
 
-test('sourceText and openFailureKey: name the workspace and the reason', () => {
+test('sourceText: names the workspace', () => {
   assert.match(sourceText('workspace:demo', t), /demo/);
   assert.equal(sourceText('ambiguous', t), t('sourceAmbiguous'));
   assert.equal(sourceText('setting', t), t('sourceSetting'));
-  assert.equal(openFailureKey('no-workspace'), 'reasonNoWorkspace');
-  assert.equal(openFailureKey('preview-dir-unsafe'), 'reasonPreviewUnsafe');
-  assert.equal(openFailureKey(undefined), 'diffNotOpened');
 });
 
 test('bulkTip: names the action and its reach', () => {

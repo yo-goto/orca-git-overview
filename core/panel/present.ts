@@ -1,12 +1,15 @@
-import type { AgentTarget, RepoStatus } from '../../protocol/protocol';
+import type { AgentTarget, OpenFailure, OpenOutcome, RepoStatus } from '../../protocol/protocol';
 
 import type { Key, Translate } from '../i18n/i18n';
 import type { Summary } from '../repo/summary';
 
-export const openFailureKey = (reason: string | undefined): Key => {
-  if (reason === 'preview-dir-unsafe') return 'reasonPreviewUnsafe';
-  return reason === 'no-workspace' ? 'reasonNoWorkspace' : 'diffNotOpened';
+const OPEN_FAILURE_KEY: Readonly<Record<OpenFailure, Key>> = {
+  'no-workspace': 'reasonNoWorkspace',
+  'preview-dir-unsafe': 'reasonPreviewUnsafe',
 };
+
+export const diffOpenNote = (outcome: OpenOutcome, path: string, t: Translate): string =>
+  outcome.opened ? '' : t(OPEN_FAILURE_KEY[outcome.reason], { path });
 
 export const openNote = (opened: boolean, failure: Key, path: string, t: Translate): string =>
   opened ? '' : t(failure, { path });

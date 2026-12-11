@@ -5,7 +5,7 @@ import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep 
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 
-import type { AgentTarget, FileGroup, OpenFailure, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
+import type { AgentTarget, FileGroup, OpenOutcome, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
 
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
 import {
@@ -717,7 +717,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     path: string,
     m: WsMatch,
     payload: Omit<DiffPayload, 'layout' | 'splitMinWidth'>,
-  ): Promise<{ opened: boolean; reason?: OpenFailure }> => {
+  ): Promise<OpenOutcome> => {
     const gitDir = (await git(path, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
     // Outside `.git`: Orca's watcher ignores that folder, so a tab that is already open
     // would not see the rewrites. The folder is excluded from git via `.git/info/exclude`.
@@ -758,11 +758,11 @@ const activate = (orca: OrcaWorkerApi): void => {
     return { opened: true };
   };
 
-  orca.panels.handle('file.diff.open', async ({ path, file, group, engine, hash, origFile }) => {
+  orca.panels.handle('file.diff.open', async ({ path, file, group, engine, hash, origFile }): Promise<OpenOutcome> => {
     await assertRepo(path);
     assertRel(file);
     const ws = await findWorkspace(path);
-    if (!ws) return { opened: false, reason: 'no-workspace' as const };
+    if (!ws) return { opened: false, reason: 'no-workspace' };
     if (hash !== undefined && hash !== '') {
       const { diff, truncated } = await cappedDiff(path, commitDiffArgs(hash, file, origFile));
       return showPreview(path, ws, { title: hash.slice(0, 10), file, diff, truncated });

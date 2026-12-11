@@ -1,7 +1,7 @@
 import { type FileGroup, type RepoStatus } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
-import { agentChoice, openNote, openFailureKey } from '../core/panel/present';
+import { agentChoice, diffOpenNote, openNote } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
@@ -19,7 +19,7 @@ export const previewDiff = async (
     ...input,
   });
   if (r && !r.opened) {
-    dispatch({ type: 'note', note: openNote(false, openFailureKey(r.reason), repo.path, t) });
+    dispatch({ type: 'note', note: diffOpenNote(r, repo.path, t) });
     render();
   }
 };

@@ -32,6 +32,11 @@ export type FetchResult = {
 /** Why opening in the workspace failed (the panel turns it into text). */
 export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
 
+// oxfmt-ignore
+export type OpenOutcome =
+  | { readonly opened: true }
+  | { readonly opened: false; readonly reason: OpenFailure };
+
 export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
 
 export type SkippedRepo = {

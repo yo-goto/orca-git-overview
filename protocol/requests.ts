@@ -1,7 +1,7 @@
 import type {
   RepoStatus,
   AgentTarget,
-  OpenFailure,
+  OpenOutcome,
   SkippedRepo,
   FileGroup,
   FileEntry,
@@ -69,7 +69,7 @@ declare module 'orca' {
         hash?: string;
         origFile?: string;
       };
-      output: { opened: boolean; reason?: OpenFailure };
+      output: OpenOutcome;
     };
     /** Appends a folder to the trustedDirs setting: only on an explicit user action. */
     'trust.add': {

@@ -1,7 +1,7 @@
 import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
 
 import { filterFiles } from '../../core/panel/listquery';
-import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
+import { bulkTip, diffOpenNote } from '../../core/panel/present';
 import {
   changeSections,
   discardable,
@@ -43,7 +43,7 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    dispatch({ type: 'note', note: openNote(r.opened, openFailureKey(r.reason), repo.path, t) });
+    dispatch({ type: 'note', note: diffOpenNote(r, repo.path, t) });
     render();
   }
 };
