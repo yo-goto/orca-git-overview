@@ -19,15 +19,15 @@ export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
   const list = S.bookmarks[repo.path] ?? [];
   const toggle = listTools(
     'bookmarks',
-    iconBtn(
-      'filter',
-      t('onlyDirty'),
-      () => {
+    iconBtn({
+      icon: 'filter',
+      title: t('onlyDirty'),
+      onclick: () => {
         setPref('bookmarksChanged', !S.bookmarksChanged);
         render();
       },
-      S.bookmarksChanged,
-    ),
+      active: S.bookmarksChanged,
+    }),
   );
   if (list.length === 0) return muted(t('noBookmarks'));
   return remoteView(S.tree, (tree) => bookmarkList(repo, list, toggle, tree));

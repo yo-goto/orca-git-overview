@@ -34,9 +34,13 @@ export const viewCommitDetail = (repo: RepoStatus, G: GraphView, open: OpenCommi
       'div',
       { class: 'row between' },
       h('b', {}, c.hash.slice(0, 10)),
-      iconBtn('close', t('tipCloseDetail'), () => {
-        dispatch({ type: 'commitClose' });
-        render();
+      iconBtn({
+        icon: 'close',
+        title: t('tipCloseDetail'),
+        onclick: () => {
+          dispatch({ type: 'commitClose' });
+          render();
+        },
       }),
     ),
     muted(`${c.author} · ${fmtDate(c.at)}`),

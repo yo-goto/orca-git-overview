@@ -83,7 +83,12 @@ const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void):
     'div',
     { class: 'confirm stack-confirm' },
     h('div', { class: 'confirm-text' }, ...text),
-    h('div', { class: 'row end' }, btn(t('lblDiscard'), onDiscard, 'danger'), btn(t('cancel'), onCancel)),
+    h(
+      'div',
+      { class: 'row end' },
+      btn({ label: t('lblDiscard'), onclick: onDiscard, cls: 'danger' }),
+      btn({ label: t('cancel'), onclick: onCancel }),
+    ),
   );
 
 const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined => {
@@ -99,7 +104,10 @@ const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined 
 const bulkDiscardBtn = (key: string, open: string, files: readonly ChangedFile[], dir: string | undefined): Child => {
   if (!files.some(discardable)) return false;
   const tip = dir === undefined ? 'tipDiscardAll' : 'tipDiscardFolder';
-  return rowBtn('undo', t(tip), () => askDiscardDir(key, open), 'sum-btn', S.discardDir === key);
+  return rowBtn(
+    { icon: 'undo', title: t(tip), onclick: () => askDiscardDir(key, open), active: S.discardDir === key },
+    'sum-btn',
+  );
 };
 
 const viewDiscardDir = (
@@ -123,7 +131,10 @@ const bulkStageBtn = (repo: RepoStatus, files: readonly ChangedFile[], scope: 'f
   if (list.length === 0) return false;
   const unstage = list[0]?.group === 'staged';
   const tip = bulkTip(unstage, scope);
-  return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
+  return rowBtn(
+    { icon: unstage ? 'minus' : 'plus', title: t(tip), onclick: () => void stageFiles(repo, list) },
+    'sum-btn',
+  );
 };
 
 const clickChanged = (repo: RepoStatus, f: ChangedFile): void => {
@@ -134,16 +145,24 @@ const clickChanged = (repo: RepoStatus, f: ChangedFile): void => {
 const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   const histOpen = historyShown(S.hist, S.selFile, f);
   return [
-    rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
+    rowBtn({ icon: 'split', title: t('tipNativeDiff'), onclick: () => void openDiff(repo, f, 'native') }, 'act-btn'),
     opensFile(f, S.clickOpens)
-      ? rowBtn('diff', t('tipShowDiff'), () => showDiff(repo, f), 'act-btn')
-      : rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
-    hasHistory(f) && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
-    discardable(f) && rowBtn('undo', t('tipDiscard'), () => askDiscard(f), 'act-btn', sameFile(S.discard, f)),
+      ? rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => showDiff(repo, f) }, 'act-btn')
+      : rowBtn({ icon: 'file', title: t('tipOpenFile'), onclick: () => void openFile(repo, f) }, 'act-btn'),
+    hasHistory(f) &&
+      rowBtn(
+        { icon: 'history', title: t('tipHistory'), onclick: () => toggleHistory(repo, f), active: histOpen },
+        'act-btn',
+      ),
+    discardable(f) &&
+      rowBtn(
+        { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), active: sameFile(S.discard, f) },
+        'act-btn',
+      ),
     f.group !== 'conflict' &&
       (f.group === 'staged'
-        ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
-        : rowBtn('plus', t('tipStage'), () => void stageFiles(repo, [f]), 'act-btn')),
+        ? rowBtn({ icon: 'minus', title: t('tipUnstage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')
+        : rowBtn({ icon: 'plus', title: t('tipStage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')),
   ];
 };
 

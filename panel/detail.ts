@@ -29,7 +29,7 @@ export const viewDetail = (): HTMLElement => {
       'div',
       { class: 'row between' },
       h('b', {}, repo.name),
-      iconBtn('external', t('tipOpenWorkspace'), () => void openRepo(repo)),
+      iconBtn({ icon: 'external', title: t('tipOpenWorkspace'), onclick: () => void openRepo(repo) }),
     ),
     h(
       'div',

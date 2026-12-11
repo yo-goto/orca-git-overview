@@ -146,7 +146,9 @@ export const viewGraph = (repo: RepoStatus): HTMLElement => {
   );
   root.append(list);
   if (G.hasMore)
-    root.append(btn(t('loadMore', { n: GRAPH_PAGE }), () => void loadGraph(repo.path, G.limit + GRAPH_PAGE)));
+    root.append(
+      btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, G.limit + GRAPH_PAGE) }),
+    );
   if (G.commit) {
     const detail = h(
       'div',

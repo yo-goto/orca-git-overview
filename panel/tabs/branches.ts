@@ -65,10 +65,13 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
         h(
           'span',
           { class: 'row' },
-          btn('Switch', () => void doSwitch(repo, tg), 'primary'),
-          btn(t('cancel'), () => {
-            dispatch({ type: 'target', branch: undefined });
-            render();
+          btn({ label: 'Switch', onclick: () => void doSwitch(repo, tg), cls: 'primary' }),
+          btn({
+            label: t('cancel'),
+            onclick: () => {
+              dispatch({ type: 'target', branch: undefined });
+              render();
+            },
           }),
         ),
       ),

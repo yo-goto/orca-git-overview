@@ -42,7 +42,7 @@ const setHidden = (paths: readonly string[], hide: boolean): void => {
 };
 
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
-  rowBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden), 'hide-btn');
+  rowBtn({ icon: hidden ? 'eye' : 'eyeOff', title, onclick: () => setHidden(paths, !hidden) }, 'hide-btn');
 
 const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   const state = repoState(r);

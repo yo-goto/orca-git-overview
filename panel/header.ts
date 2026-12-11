@@ -75,8 +75,12 @@ export const viewHeader = (hiddenN: number): Child[] => {
       h(
         'span',
         { class: 'row' },
-        iconBtn('refresh', t('tipRefresh'), () => void refresh()),
-        iconBtn('download', t('tipFetch', { group: groupName(), n: activeRepos().length }), () => void fetchAll()),
+        iconBtn({ icon: 'refresh', title: t('tipRefresh'), onclick: () => void refresh() }),
+        iconBtn({
+          icon: 'download',
+          title: t('tipFetch', { group: groupName(), n: activeRepos().length }),
+          onclick: () => void fetchAll(),
+        }),
       ),
     ),
     h(
