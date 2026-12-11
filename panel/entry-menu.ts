@@ -49,10 +49,10 @@ const askName = (repo: RepoStatus, dir: string, label: string, chosen: NewKind, 
       e.preventDefault();
       const target = newEntryPath(dir, input.value);
       if (!target.ok) {
-        err.textContent = t(PROBLEM[target.problem]);
+        err.textContent = t(PROBLEM[target.error]);
         return;
       }
-      const file = target.path;
+      const file = target.value;
       const kind = entryKind(input.value, chosen);
       void send(popup, err, () => req('file.create', { path: repo.path, file, kind })).then(async (ok) => {
         if (ok && kind === 'file') await openFile(repo, { path: file });

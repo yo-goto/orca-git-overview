@@ -9,9 +9,9 @@ test('stageArgs: returns the arguments or the reason, without throwing', () => {
     ok: true,
     value: ['--literal-pathspecs', 'add', '--', 'a b.txt'],
   });
-  assert.deepEqual(stageArgs('stage', ['../x'], isAbsolute), { ok: false, error: 'invalid path' });
-  assert.deepEqual(stageArgs('stage', [], isAbsolute), { ok: false, error: 'invalid path' });
-  assert.deepEqual(stageArgs('rm', ['a'], isAbsolute), { ok: false, error: 'invalid operation' });
+  assert.deepEqual(stageArgs('stage', ['../x'], isAbsolute), { ok: false, error: 'invalid-path' });
+  assert.deepEqual(stageArgs('stage', [], isAbsolute), { ok: false, error: 'invalid-path' });
+  assert.deepEqual(stageArgs('rm', ['a'], isAbsolute), { ok: false, error: 'invalid-operation' });
   assert.deepEqual(
     stageArgs(
       'stage',
@@ -23,8 +23,8 @@ test('stageArgs: returns the arguments or the reason, without throwing', () => {
 });
 
 test('discardArgs: an unknown group is reported before the paths', () => {
-  assert.deepEqual(discardArgs('staged', ['/abs'], isAbsolute), { ok: false, error: 'invalid operation' });
-  assert.deepEqual(discardArgs('untracked', ['/abs'], isAbsolute), { ok: false, error: 'invalid path' });
+  assert.deepEqual(discardArgs('staged', ['/abs'], isAbsolute), { ok: false, error: 'invalid-operation' });
+  assert.deepEqual(discardArgs('untracked', ['/abs'], isAbsolute), { ok: false, error: 'invalid-path' });
 });
 
 test('isRelPath: uses the given notion of an absolute path', () => {

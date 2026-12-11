@@ -18,7 +18,7 @@ import {
   isRelPath,
   stageArgs as coreStageArgs,
   MAX_FILES,
-  type Checked,
+  type ArgsError,
 } from '../core/git/args';
 import {
   capDiff,
@@ -49,6 +49,7 @@ import { emptyDirs } from '../core/repo/filetree';
 import { newEntryPath } from '../core/repo/newentry';
 import { statusBarState, summarize } from '../core/repo/summary';
 import { pickWorkspace, type WsPick } from '../core/repo/workspace';
+import { type Result } from '../core/result';
 import { nonEmpty } from '../core/text';
 import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
 
@@ -118,9 +119,14 @@ const git = async (
   }
 };
 
-const unwrap = <T>(checked: Checked<T>): T => {
-  if (!checked.ok) throw new Error(checked.error);
-  return checked.value;
+const ARGS_ERROR_MESSAGE: Readonly<Record<ArgsError, string>> = {
+  'invalid-path': 'invalid path',
+  'invalid-operation': 'invalid operation',
+};
+
+const unwrap = <T>(result: Result<T, ArgsError>): T => {
+  if (!result.ok) throw new Error(ARGS_ERROR_MESSAGE[result.error]);
+  return result.value;
 };
 
 export const assertHash = (hash: string): string => {
@@ -817,17 +823,17 @@ const activate = (orca: OrcaWorkerApi): void => {
     await assertRepo(path);
     const target = newEntryPath('', assertRel(file));
     if (!target.ok) throw new Error('invalid path');
-    const parts = target.path.split('/');
+    const parts = target.value.split('/');
     const existing = async (n: number): Promise<number> =>
       n > 0 && !(await lstat(join(path, ...parts.slice(0, n))).catch(() => undefined)) ? existing(n - 1) : n;
     await assertInside(path, parts.slice(0, await existing(parts.length - 1)).join('/') || '.');
-    const full = join(path, target.path);
+    const full = join(path, target.value);
     try {
       await mkdir(dirname(full), { recursive: true });
       if (kind === 'dir') await mkdir(full);
       else await writeFile(full, '', { flag: 'wx' });
     } catch (e) {
-      if (errorField(e, 'code') === 'EEXIST') return { error: t('createExists', { path: target.path }) };
+      if (errorField(e, 'code') === 'EEXIST') return { error: t('createExists', { path: target.value }) };
       return { error: errorMessage(e) };
     }
     return {};
@@ -837,10 +843,10 @@ const activate = (orca: OrcaWorkerApi): void => {
     await assertRepo(path);
     const target = newEntryPath('', assertRel(file));
     if (!target.ok) throw new Error('invalid path');
-    const parent = dirname(target.path);
+    const parent = dirname(target.value);
     await assertInside(path, parent);
-    const full = join(await realpath(join(path, parent)), basename(target.path));
-    if (!(await lstat(full).catch(() => undefined))) return { error: t('trashMissing', { path: target.path }) };
+    const full = join(await realpath(join(path, parent)), basename(target.value));
+    if (!(await lstat(full).catch(() => undefined))) return { error: t('trashMissing', { path: target.value }) };
     try {
       await system.trash(full);
     } catch (e) {
