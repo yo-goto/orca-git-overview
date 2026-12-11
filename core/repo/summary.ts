@@ -1,9 +1,12 @@
 // Summary of a group of repos: used by the panel (bar at the top) and the worker (status bar).
-import type { FetchResult, RepoStatus } from '../../protocol/protocol';
+import type { FetchResult, ReadableRepo, RepoStatus } from '../../protocol/protocol';
 
 import type { Translate } from '../i18n/i18n';
 
-export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;
+export const isReadable = (r: RepoStatus): r is ReadableRepo => r.error === undefined;
+
+export const dirtyCount = (r: RepoStatus): number =>
+  isReadable(r) ? r.staged + r.unstaged + r.untracked + r.conflicts : 0;
 
 export type Summary = {
   readonly total: number;
@@ -27,11 +30,11 @@ export type BranchGroup = {
   readonly repos: readonly string[];
 };
 
-const groupKey = (r: RepoStatus): string => (r.detached ? '\0detached' : r.branch);
+const groupKey = (r: ReadableRepo): string => (r.detached ? '\0detached' : r.branch);
 
 /** Readable repos grouped by branch (a detached HEAD in a group of its own), the largest first. */
 export const branchGroups = (repos: readonly RepoStatus[]): readonly BranchGroup[] => {
-  const readable = repos.filter((r) => r.error === undefined);
+  const readable = repos.filter(isReadable);
   const groups = [...new Set(readable.map(groupKey))].flatMap((key) => {
     const members = readable.filter((r) => groupKey(r) === key);
     const [first] = members;
@@ -42,17 +45,17 @@ export const branchGroups = (repos: readonly RepoStatus[]): readonly BranchGroup
 
 /** Multi-line text with the outcome of the fetch of each repo: a heading + one line per repo. */
 export const fetchReport = (results: readonly FetchResult[], tookMs: number, t: Translate): string => {
-  const failed = results.filter((r) => r.error !== undefined);
+  const failed = results.filter((r) => !r.outcome.ok);
   const head = failed.length
     ? t('fetchFailed', { n: failed.length, total: results.length })
     : t('fetchOk', { total: results.length, ms: tookMs });
-  const lines = results.map((r) => (r.error !== undefined ? `✗ ${r.name}: ${r.error}` : `✓ ${r.name}`));
+  const lines = results.map((r) => (r.outcome.ok ? `✓ ${r.name}` : `✗ ${r.name}: ${r.outcome.error}`));
   return [head, ...lines].join('\n');
 };
 
 export const summarize = (repos: readonly RepoStatus[]): Summary => {
-  const readable = repos.filter((r) => r.error === undefined);
-  const count = (pred: (r: RepoStatus) => boolean): number => readable.filter(pred).length;
+  const readable = repos.filter(isReadable);
+  const count = (pred: (r: ReadableRepo) => boolean): number => readable.filter(pred).length;
   return {
     total: repos.length,
     dirty: count((r) => dirtyCount(r) > 0),

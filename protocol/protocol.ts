@@ -1,6 +1,9 @@
-export type RepoStatus = {
-  readonly name: string;
-  readonly path: string;
+type RepoRef = { readonly name: string; readonly path: string };
+
+export type UnreadableRepo = RepoRef & { readonly error: string };
+
+export type ReadableRepo = RepoRef & {
+  readonly error?: undefined;
   readonly branch: string;
   readonly detached: boolean;
   readonly upstream: string | undefined;
@@ -13,8 +16,9 @@ export type RepoStatus = {
   readonly stash: number;
   readonly lastCommitAt: number | undefined;
   readonly lastCommitSubject: string;
-  readonly error?: string;
 };
+
+export type RepoStatus = ReadableRepo | UnreadableRepo;
 
 export type AgentTarget = {
   readonly terminalId: string;
@@ -23,14 +27,25 @@ export type AgentTarget = {
   readonly state: string;
 };
 
-/** Outcome of the fetch of one repo: `error` absent = succeeded. */
+/** Outcome of a write request: on failure, the text to show the user. */
+// oxfmt-ignore
+export type WriteOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly error: string };
+
+/** Outcome of the fetch of one repo. */
 export type FetchResult = {
   readonly name: string;
-  readonly error?: string;
+  readonly outcome: WriteOutcome;
 };
 
 /** Why opening in the workspace failed (the panel turns it into text). */
 export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
+
+// oxfmt-ignore
+export type OpenOutcome =
+  | { readonly opened: true }
+  | { readonly opened: false; readonly reason: OpenFailure };
 
 export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
 

@@ -95,7 +95,7 @@ test('write requests refuse a repository the scan did not accept, and leave it u
   assert.equal(git(other, 'branch', '--show-current'), 'main');
 
   write(ws, 'b.txt', 'b\n');
-  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['b.txt'], op: 'stage' }), {});
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['b.txt'], op: 'stage' }), { ok: true });
 });
 
 test('file.stage: stages and unstages exactly the named files, never as pathspecs', async () => {
@@ -104,11 +104,11 @@ test('file.stage: stages and unstages exactly the named files, never as pathspec
   write(ws, 'b.txt', 'b\n');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['*.txt'], op: 'stage' }), {});
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['*.txt'], op: 'stage' }), { ok: true });
   assert.deepEqual(staged(ws), ['*.txt']);
 
   git(ws, 'add', 'b.txt');
-  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['*.txt'], op: 'unstage' }), {});
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['*.txt'], op: 'unstage' }), { ok: true });
   assert.deepEqual(staged(ws), ['b.txt']);
 });
 
@@ -117,7 +117,7 @@ test('file.stage: stages a deletion', async () => {
   rmSync(join(ws, 'a.txt'));
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['a.txt'], op: 'stage' }), {});
+  assert.deepEqual(await w.request('file.stage', { path: ws, files: ['a.txt'], op: 'stage' }), { ok: true });
   assert.equal(git(ws, 'diff', '--cached', '--name-status'), 'D\ta.txt');
 });
 
@@ -140,9 +140,9 @@ test('file.create: creates an empty file or a folder, with the folders in betwee
   const ws = repo(join(folder(), 'ws'));
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.create', { path: ws, file: 'src/lib/new.ts', kind: 'file' }), {});
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'src/lib/new.ts', kind: 'file' }), { ok: true });
   assert.equal(readFileSync(join(ws, 'src/lib/new.ts'), 'utf8'), '');
-  assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs/notes', kind: 'dir' }), {});
+  assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs/notes', kind: 'dir' }), { ok: true });
   const tree = await w.request('repo.tree', { path: ws });
   assert.deepEqual([...tree.paths].sort(), ['a.txt', 'src/lib/new.ts']);
   assert.deepEqual(tree.dirs, ['docs/']);
@@ -154,10 +154,12 @@ test('file.create: never overwrites what is already there', async () => {
   const w = await mount(ws);
 
   assert.deepEqual(await w.request('file.create', { path: ws, file: 'a.txt', kind: 'file' }), {
+    ok: false,
     error: 'a.txt already exists',
   });
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'a\n');
   assert.deepEqual(await w.request('file.create', { path: ws, file: 'docs', kind: 'dir' }), {
+    ok: false,
     error: 'docs already exists',
   });
 });
@@ -196,8 +198,8 @@ test('file.trash: moves a file or a folder to the Trash', async () => {
   const w = await mount(ws);
   trashed.length = 0;
 
-  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'a.txt' }), {});
-  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'docs' }), {});
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'a.txt' }), { ok: true });
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'docs' }), { ok: true });
   assert.deepEqual(trashed, [join(ws, 'a.txt'), join(ws, 'docs')]);
   assert.equal(existsSync(join(ws, 'docs')), false);
 });
@@ -210,7 +212,7 @@ test('file.trash: a symlink goes to the Trash itself, never what it points to', 
   const w = await mount(ws);
   trashed.length = 0;
 
-  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'link' }), {});
+  assert.deepEqual(await w.request('file.trash', { path: ws, file: 'link' }), { ok: true });
   assert.deepEqual(trashed, [join(ws, 'link')]);
   assert.equal(readFileSync(join(root, 'secret.txt'), 'utf8'), 's\n');
 });
@@ -236,12 +238,14 @@ test('file.trash: says when the file is gone or there is no Trash', async () => 
   const w = await mount(ws);
 
   assert.deepEqual(await w.request('file.trash', { path: ws, file: 'gone.txt' }), {
+    ok: false,
     error: 'gone.txt no longer exists',
   });
   worker.system.trash = () =>
     Promise.reject(Object.assign(new Error('spawn /usr/bin/trash ENOENT'), { code: 'ENOENT' }));
   try {
     assert.deepEqual(await w.request('file.trash', { path: ws, file: 'a.txt' }), {
+      ok: false,
       error: 'Moving to the Trash is not available on this system',
     });
   } finally {
@@ -260,7 +264,7 @@ test('file.discard: restores the working tree from the index, keeping the staged
   write(ws, '*.txt', 'y\n');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), {});
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), { ok: true });
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'staged\n');
   assert.deepEqual(staged(ws), ['*.txt', 'a.txt']);
   assert.equal(readFileSync(join(ws, '*.txt'), 'utf8'), 'y\n');
@@ -271,7 +275,7 @@ test('file.discard: brings back a deleted file', async () => {
   rmSync(join(ws, 'a.txt'));
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), {});
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), { ok: true });
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'a\n');
 });
 
@@ -286,7 +290,7 @@ test('file.discard: deletes exactly the named untracked file, never tracked or i
   write(ws, 'a.txt', 'changed\n');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['*.txt'], group: 'untracked' }), {});
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['*.txt'], group: 'untracked' }), { ok: true });
   assert.equal(existsSync(join(ws, '*.txt')), false);
   assert.equal(existsSync(join(ws, 'b.txt')), true);
 
@@ -310,8 +314,10 @@ test('file.discard: discards several files of a folder at once', async () => {
   const w = await mount(ws);
 
   const files = ['src/b.txt', 'src/c.txt'];
-  assert.deepEqual(await w.request('file.discard', { path: ws, files, group: 'unstaged' }), {});
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['src/new.txt'], group: 'untracked' }), {});
+  assert.deepEqual(await w.request('file.discard', { path: ws, files, group: 'unstaged' }), { ok: true });
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['src/new.txt'], group: 'untracked' }), {
+    ok: true,
+  });
   assert.equal(git(ws, 'status', '--porcelain'), '?? src/keep.txt');
 });
 
@@ -362,7 +368,7 @@ test('repo.commit: commits only what is staged, keeping a message that looks lik
   git(ws, 'add', 'b.txt');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('repo.commit', { path: ws, message: '  --amend  ' }), {});
+  assert.deepEqual(await w.request('repo.commit', { path: ws, message: '  --amend  ' }), { ok: true });
   assert.equal(git(ws, 'log', '--format=%s'), '--amend\ninit');
   assert.equal(git(ws, 'show', '--name-only', '--format='), 'b.txt');
   assert.equal(git(ws, 'diff', '--name-only'), 'a.txt');
@@ -375,7 +381,7 @@ test('repo.commit: a blank message commits nothing', async () => {
   const w = await mount(ws);
 
   const res = await w.request('repo.commit', { path: ws, message: ' \n ' });
-  assert.notEqual(res.error, undefined);
+  assert.equal(res.ok, false);
   assert.equal(git(ws, 'log', '--format=%s'), 'init');
 });
 
@@ -387,7 +393,7 @@ test('repo.commit: runs the repository hooks and reports their refusal', async (
   git(ws, 'add', '.');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('repo.commit', { path: ws, message: 'x' }), { error: 'blocked by hook' });
+  assert.deepEqual(await w.request('repo.commit', { path: ws, message: 'x' }), { ok: false, error: 'blocked by hook' });
   assert.equal(git(ws, 'log', '--format=%s'), 'init');
 });
 
@@ -428,7 +434,7 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
   git(origin, 'tag', 'v1');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('repo.fetch', { path: ws }), {});
+  assert.deepEqual(await w.request('repo.fetch', { path: ws }), { ok: true });
   assert.equal(git(ws, 'rev-parse', 'origin/topic'), git(origin, 'rev-parse', 'topic'));
   assert.equal(git(ws, 'tag'), '');
 
@@ -436,7 +442,7 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
   assert.equal(git(ws, 'rev-parse', '--abbrev-ref', 'HEAD', 'topic@{upstream}'), 'topic\norigin/topic');
 
   rmSync(origin, { recursive: true, force: true });
-  assert.notEqual((await w.request('repo.fetch', { path: ws })).error, undefined);
+  assert.equal((await w.request('repo.fetch', { path: ws })).ok, false);
 });
 
 test('repo.graph: the current branch lists only the history of HEAD, also when detached', async () => {
@@ -461,11 +467,11 @@ test('trust.add: appends a folder once, and refuses the home folder', async () =
   const root = folder();
   const w = await mount(root, { trustedDirs: '' });
 
-  assert.deepEqual(await w.request('trust.add', { path: root }), {});
-  assert.deepEqual(await w.request('trust.add', { path: root }), {});
+  assert.deepEqual(await w.request('trust.add', { path: root }), { ok: true });
+  assert.deepEqual(await w.request('trust.add', { path: root }), { ok: true });
   assert.equal(w.host.data().settings.trustedDirs, root);
 
-  assert.notEqual((await w.request('trust.add', { path: homedir() })).error, undefined);
+  assert.equal((await w.request('trust.add', { path: homedir() })).ok, false);
   assert.equal(w.host.data().settings.trustedDirs, root);
 });
 
@@ -539,6 +545,22 @@ test('file.diff.open: never writes through a symlinked preview folder', async ()
   const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
   assert.deepEqual(res, { opened: false, reason: 'preview-dir-unsafe' });
   assert.equal(existsSync(join(target, 'a.txt.gitdiff')), false);
+});
+
+test('opening a repository that no workspace contains says there is no workspace', async () => {
+  const root = folder();
+  const ws = join(root, 'ws');
+  mkdirSync(ws);
+  const outside = repo(join(root, 'fallback', 'api'));
+  const w = await mount(ws, { rootDir: join(root, 'fallback') });
+  await w.request('repos.list');
+
+  const noWorkspace = { opened: false, reason: 'no-workspace' };
+  assert.deepEqual(await w.request('file.open', { repoPath: outside, file: 'a.txt' }), noWorkspace);
+  assert.deepEqual(await w.request('file.reveal', { repoPath: outside, file: 'a.txt' }), noWorkspace);
+  assert.deepEqual(await w.request('repo.open', { path: outside }), noWorkspace);
+  assert.deepEqual(await w.request('file.diff.open', { path: outside, file: 'a.txt', group: 'unstaged' }), noWorkspace);
+  assert.deepEqual(w.host.callsOf('editor.open'), []);
 });
 
 test('file.diff: an untracked file is not read through a symlink out of the repository', async () => {

@@ -55,7 +55,6 @@ const en = {
   agentRejected: 'The agent did not accept the path',
   pickAgent: 'Send to which agent?',
   lblOpenWorkspace: 'Open workspace',
-  diffNotOpened: 'Diff not opened',
   fetchRunning: 'Fetch in progress...',
   fetchFailed: 'Fetch failed on {n} of {total}',
   fetchOk: 'Fetch ok on {total} repos in {ms} ms',

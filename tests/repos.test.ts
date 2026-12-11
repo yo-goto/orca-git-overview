@@ -57,14 +57,14 @@ const filtered = (dir: string, marker: string): string => {
 
 test('clean repository passes', async () => {
   const r = repo(join(trusted, 'clean'));
-  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true });
+  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true, value: undefined });
 });
 
 test('filter command is skipped and never runs', async () => {
   const marker = join(base, 'PWNED-filter');
   const r = filtered(join(trusted, 'filter'), marker);
   const v = await vetRepo(r, [trusted]);
-  assert.deepEqual(v, { ok: false, reason: 'risky-config', detail: 'filter.x.clean' });
+  assert.deepEqual(v, { ok: false, error: { reason: 'risky-config', detail: 'filter.x.clean' } });
   assert.equal(existsSync(marker), false);
 });
 
@@ -74,8 +74,7 @@ test('included config and config.worktree are checked', async () => {
   sh(inc, 'config', 'include.path', join(outside, 'inc.cfg'));
   assert.deepEqual(await vetRepo(inc, [trusted]), {
     ok: false,
-    reason: 'risky-config',
-    detail: 'core.sshcommand',
+    error: { reason: 'risky-config', detail: 'core.sshcommand' },
   });
 
   const wt = repo(join(trusted, 'wtconfig'));
@@ -83,8 +82,7 @@ test('included config and config.worktree are checked', async () => {
   sh(wt, 'config', '--worktree', 'gpg.program', 'evil');
   assert.deepEqual(await vetRepo(wt, [trusted]), {
     ok: false,
-    reason: 'risky-config',
-    detail: 'gpg.program',
+    error: { reason: 'risky-config', detail: 'gpg.program' },
   });
 });
 
@@ -92,15 +90,14 @@ test('hooksPath and standard git-lfs filters are allowed', async () => {
   const r = repo(join(trusted, 'husky'));
   sh(r, 'config', 'core.hooksPath', '.husky');
   sh(r, 'config', 'filter.lfs.process', 'git-lfs filter-process');
-  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true });
+  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true, value: undefined });
 });
 
 test('repository outside the trusted folders is skipped', async () => {
   const r = repo(join(outside, 'plain'));
   assert.deepEqual(await vetRepo(r, [trusted]), {
     ok: false,
-    reason: 'outside-trusted',
-    detail: '',
+    error: { reason: 'outside-trusted', detail: '' },
   });
 });
 
@@ -110,8 +107,8 @@ test('worktree whose git directory is outside is skipped', async () => {
   sh(main, 'worktree', 'add', '-q', wt, '-b', 'linked');
   const v = await vetRepo(wt, [trusted]);
   assert.equal(v.ok, false);
-  assert.equal(!v.ok && v.reason, 'gitdir-outside');
-  assert.deepEqual(await vetRepo(wt, [trusted, outside]), { ok: true });
+  assert.equal(!v.ok && v.error.reason, 'gitdir-outside');
+  assert.deepEqual(await vetRepo(wt, [trusted, outside]), { ok: true, value: undefined });
 });
 
 test('bare repository with worktrees', async () => {
@@ -123,7 +120,7 @@ test('bare repository with worktrees', async () => {
   sh(join(proj, '.bare'), 'worktree', 'add', '-q', '../feat', '-b', 'feat');
   const list = await worktreeCandidates(join(proj, 'main'));
   assert.deepEqual(list.map((c) => c.name).sort(), ['feat', 'main']);
-  for (const c of list) assert.deepEqual(await vetRepo(c.path, [trusted]), { ok: true });
+  for (const c of list) assert.deepEqual(await vetRepo(c.path, [trusted]), { ok: true, value: undefined });
 
   sh(join(proj, '.bare'), 'config', 'core.sshCommand', 'evil');
   assert.equal((await vetRepo(join(proj, 'feat'), [trusted])).ok, false);
@@ -203,10 +200,18 @@ test('status does not enter submodules', async () => {
   sh(sup, 'commit', '-q', '-m', 'sub');
   sh(join(sup, 'sub'), 'config', 'filter.x.clean', `touch ${marker}`);
   writeFileSync(join(sup, 'sub', 'a.txt'), 'dirty\n');
-  assert.deepEqual(await vetRepo(sup, [trusted]), { ok: true });
+  assert.deepEqual(await vetRepo(sup, [trusted]), { ok: true, value: undefined });
   const st = await repoStatus({ name: 'super', path: sup });
   assert.equal(st.error, undefined);
   assert.equal(existsSync(marker), false);
+});
+
+test('repoStatus: an unreadable repo carries only its name, path and error', async () => {
+  const dir = join(outside, 'not-a-repo');
+  mkdirSync(dir, { recursive: true });
+  const st = await repoStatus({ name: 'plain', path: dir });
+  assert.deepEqual(Object.keys(st).sort(), ['error', 'name', 'path']);
+  assert.equal(typeof st.error, 'string');
 });
 
 test('auto trust: workspace repo scanned without trusted folders, nested ones by depth', async () => {
@@ -214,9 +219,9 @@ test('auto trust: workspace repo scanned without trusted folders, nested ones by
   const kid = repo(join(ws, 'kid'));
   const deep = repo(join(ws, 'kid', 'deep'));
   assert.equal((await vetRepo(ws, [])).ok, false);
-  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true });
+  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true, value: undefined });
   assert.equal((await vetRepo(kid, [], { root: ws, depth: 0 })).ok, false);
-  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true });
+  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true, value: undefined });
   assert.equal((await vetRepo(deep, [], { root: ws, depth: 1 })).ok, false);
   const { repos, skipped } = await collectRepos(ws, 3, { trusted: [], auto: { root: ws, depth: 0 } });
   assert.deepEqual(
