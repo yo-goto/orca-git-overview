@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../shared/bookmarks';
-import type { ExplorerFile } from '../shared/explorer';
+import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../core/repo/bookmarks';
+import type { ExplorerFile } from '../core/repo/explorer';
 
 const file = (path: string, code: string | null = null): ExplorerFile => ({ path, code });
 
@@ -59,4 +59,11 @@ test('toggleRepoBookmark: changes only that repository and drops it with its las
   assert.deepEqual(toggleRepoBookmark(all, '/r', 'a.md'), { '/s': ['b.md'] });
   assert.deepEqual(toggleRepoBookmark({}, '/r', 'a.md'), { '/r': ['a.md'] });
   assert.deepEqual(all, { '/r': ['a.md'], '/s': ['b.md'] });
+});
+
+test('bookmarkViews: a bookmarked empty folder is not missing', () => {
+  assert.deepEqual(bookmarkViews(['empty/', 'gone/'], [file('a.md')], false, ['empty/', 'gone2/']), [
+    { path: 'empty/', dir: true, missing: false, code: null, files: [] },
+    { path: 'gone/', dir: true, missing: true, code: null, files: [] },
+  ]);
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { emptyReason, repoState, shownRepos } from '../shared/repotree';
-import type { RepoStatus } from '../src/protocol';
+import { emptyReason, repoState, shownRepos } from '../core/repo/repotree';
+import type { RepoStatus } from '../protocol/protocol';
 
 const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
   name,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coalesce, latest, pool } from '../shared/async';
+import { coalesce, latest, pool } from '../panel/async';
 
 const gate = () => {
   let open!: () => void;
@@ -11,14 +11,14 @@ const gate = () => {
 test('coalesce: calls made while running merge into one more run', async () => {
   const gates = [gate(), gate()];
   let runs = 0;
-  const go = coalesce(() => gates[runs++].wait);
+  const go = coalesce(() => gates[runs++]!.wait);
 
   const first = go();
   void go();
   void go();
   assert.equal(runs, 1);
-  gates[0].open();
-  gates[1].open();
+  gates[0]!.open();
+  gates[1]!.open();
   await first;
   assert.equal(runs, 2);
 });

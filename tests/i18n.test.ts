@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DICTIONARIES, makeT, resolveLang, type Key } from '../shared/i18n';
+import { DICTIONARIES, makeT, resolveLang, type Key } from '../core/i18n/i18n';
 
-const placeholders = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const placeholders = (s: string): string[] =>
+  [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort((a, b) => a.localeCompare(b));
 
 test('en e it hanno le stesse chiavi e gli stessi segnaposto', () => {
   const keys = Object.keys(DICTIONARIES.en) as Key[];

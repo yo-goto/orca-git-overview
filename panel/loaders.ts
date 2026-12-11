@@ -1,0 +1,96 @@
+import { coalesce } from './async';
+import { CURRENT_BRANCH } from '../core/graph/layout';
+import { loadsFor, type Load } from '../core/panel/selection';
+import { req } from './rpc';
+import { t, GRAPH_PAGE, S, dispatch, msg, render } from './state';
+import { saveView } from './persist';
+
+// ---- azioni
+export const refresh = coalesce(() => refreshOnce());
+
+async function refreshOnce(): Promise<void> {
+  try {
+    const scan = await req('repos.list');
+    dispatch({ type: 'scanned', scan });
+    if (S.selected) runLoads(S.selected, loadsFor('rescan', S.tab, !!S.graph), S.graph?.limit);
+  } catch (e) {
+    dispatch({ type: 'scanFailed', failure: msg(e) });
+  }
+  render();
+}
+
+export function resetDetail(path: string | null): void {
+  dispatch({ type: 'select', path });
+}
+
+export function runLoads(path: string, loads: readonly Load[], graphLimit?: number): void {
+  for (const load of loads) {
+    if (load === 'files') void loadFiles(path);
+    else if (load === 'graph') void loadGraph(path, graphLimit);
+    else void loadTree(path);
+  }
+}
+
+async function loadFiles(path: string): Promise<void> {
+  dispatch({ type: 'filesLoading' });
+  const load = S.filesLoad;
+  render();
+  try {
+    const value = await req('repo.files', { path });
+    dispatch({ type: 'filesLoaded', path, load, value });
+  } catch (e) {
+    dispatch({ type: 'filesFailed', path, load, failure: msg(e), message: t('filesErr', { msg: msg(e) }) });
+  }
+  render();
+}
+
+async function loadTree(path: string): Promise<void> {
+  dispatch({ type: 'treeLoading' });
+  const load = S.treeLoad;
+  render();
+  try {
+    const value = await req('repo.tree', { path });
+    dispatch({ type: 'treeLoaded', path, load, value });
+  } catch (e) {
+    dispatch({ type: 'treeFailed', path, load, failure: msg(e), message: t('treeErr', { msg: msg(e) }) });
+  }
+  render();
+}
+
+export async function select(path: string): Promise<void> {
+  resetDetail(path);
+  saveView();
+  render();
+  runLoads(path, loadsFor('select', S.tab, false));
+  try {
+    const b = await req('repo.branches', { path });
+    dispatch({ type: 'branchesLoaded', path, branches: b.branches });
+  } catch (e) {
+    dispatch({ type: 'branchesFailed', path, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
+  }
+  render();
+}
+
+/** Carica (o ricarica) il grafo; `limit` commit dalla cima. Mantiene la selezione se il commit c'è ancora. */
+export async function loadGraph(
+  path: string,
+  limit = GRAPH_PAGE,
+  branch = S.graph?.branch ?? CURRENT_BRANCH,
+): Promise<void> {
+  dispatch({ type: 'graphLoading', limit, branch });
+  const load = S.graph?.load ?? 0;
+  render();
+  try {
+    const page = await req('repo.graph', {
+      path,
+      limit,
+      remotes: S.graphRemotes,
+      ...(branch ? { branch } : {}),
+    });
+    if (S.graph?.load !== load) return;
+    dispatch({ type: 'graphLoaded', load, page });
+  } catch (e) {
+    dispatch({ type: 'graphFailed', load, note: t('graphErr', { msg: msg(e) }) });
+  }
+  render();
+}

@@ -1,0 +1,79 @@
+import { historyShown } from '../../core/repo/changes';
+import { type ChangedFile, type FileCommit, type RepoStatus } from '../../protocol/protocol';
+import { req } from '../rpc';
+import { t, S, dispatch, msg, render } from '../state';
+import { h, iconBtn, muted } from '../dom';
+import { fmtDate } from '../format';
+import { previewDiff } from '../actions';
+
+async function loadHistory(repoPath: string, file: string): Promise<void> {
+  dispatch({ type: 'historyOpen', file, note: t('loadingHistory') });
+  render();
+  try {
+    const a = await req('file.log', { path: repoPath, file });
+    if (S.hist?.file !== file) return;
+    const note = a.commits.length ? '' : t('noFileCommits');
+    dispatch({ type: 'historyLoaded', file, commits: a.commits, truncated: a.truncated, note });
+  } catch (e) {
+    dispatch({ type: 'historyFailed', file, note: t('historyErr', { msg: msg(e) }) });
+  }
+  render();
+}
+
+function showCommitDiff(repo: RepoStatus, c: FileCommit): void {
+  dispatch({ type: 'historyCommit', hash: c.hash });
+  void previewDiff(repo, { file: c.path, group: 'unstaged', hash: c.hash });
+}
+
+export function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
+  if (historyShown(S.hist, S.selFile, f)) {
+    dispatch({ type: 'historyClose' });
+    render();
+    return;
+  }
+  dispatch({ type: 'selectFile', file: { path: f.path, group: f.group } });
+  void loadHistory(repo.path, f.path);
+}
+
+export function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
+  const H = S.hist;
+  if (!H || !historyShown(H, S.selFile, f)) return null;
+  const box = h('div', { class: 'diffbox inline-hist' });
+  box.append(
+    h(
+      'div',
+      { class: 'row between' },
+      h('b', { class: 'trunc' }, t('historyOf', { file: f.path })),
+      iconBtn('close', t('tipCloseHistory'), () => {
+        dispatch({ type: 'historyClose' });
+        render();
+      }),
+    ),
+  );
+  if (H.note) box.append(muted(H.note));
+  if (H.commits.length) {
+    box.append(
+      h(
+        'div',
+        { class: 'list histlist' },
+        ...H.commits.map((c) =>
+          h(
+            'div',
+            {
+              class: 'item' + (c.hash === H.sel ? ' cur' : ''),
+              onclick: () => showCommitDiff(repo, c),
+            },
+            h('div', { class: 'title' }, c.subject),
+            h(
+              'div',
+              { class: 'desc' },
+              `${c.hash} · ${c.author} · ${fmtDate(c.at)}` + (c.path !== f.path ? ` · ${c.path}` : ''),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (H.truncated) box.append(muted(t('first200')));
+  }
+  return box;
+}

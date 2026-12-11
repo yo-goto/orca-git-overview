@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
-import type { RepoStatus } from '../src/protocol';
+import { groupRepos, leafName, repoTree, type RepoGroup } from '../core/repo/repotree';
+import type { RepoStatus } from '../protocol/protocol';
 
 const repo = (name: string, unstaged = 0): RepoStatus => ({
   name,
@@ -54,14 +54,14 @@ test('repoTree: groups by folder and merges single-child chains', () => {
       },
     ],
   });
-  assert.equal(tree.groups[1].groups[0].path, 'sub/z');
-  assert.equal(tree.groups[0].path, 'deep/only');
+  assert.equal(tree.groups[1]!.groups[0]!.path, 'sub/z');
+  assert.equal(tree.groups[0]!.path, 'deep/only');
 });
 
 test('groupRepos and leafName', () => {
   const tree = repoTree([repo('a/b/c'), repo('a/d'), repo('e')]);
   assert.deepEqual(
-    groupRepos(tree.groups[0])
+    groupRepos(tree.groups[0]!)
       .map((r) => r.name)
       .sort(),
     ['a/b/c', 'a/d'],

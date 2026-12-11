@@ -1,0 +1,426 @@
+import type {
+  Branch,
+  ChangedFile,
+  FileCommit,
+  FileEntry,
+  FileGroup,
+  GraphCommit,
+  RepoStatus,
+  SkippedRepo,
+} from '../../protocol/protocol';
+import {
+  applyGraph,
+  beginCommit,
+  beginGraphLoad,
+  closeCommit,
+  emptyGraph,
+  endCommit,
+  selectCommitFile,
+  type CommitDetail,
+  type GraphData,
+} from '../graph/state';
+import { failed, loaded, LOADING, reloading, type Remote } from '../remote';
+import { toggleRepoBookmark, type Bookmarks } from '../repo/bookmarks';
+import { keepSelected, sameFile, type ChangesLayout } from '../repo/changes';
+import { losesSelection } from '../repo/repotree';
+import { DEFAULT_SORTS, type ListTab, type Sorts } from './listquery';
+import { type ListView, type Tab } from './prefs';
+import { afterScan } from './selection';
+
+export const GRAPH_PAGE = 300;
+
+export interface FileTree {
+  readonly paths: readonly string[];
+  readonly dirs: readonly string[];
+  readonly total: number;
+}
+
+export interface FileSelection {
+  readonly path: string;
+  readonly group: FileGroup;
+}
+
+export interface History {
+  readonly file: string;
+  readonly commits: readonly FileCommit[];
+  readonly truncated: boolean;
+  readonly sel: string | null;
+  readonly note: string;
+}
+
+/** `session` changes when the graph of a selection starts; `load` with every load, to drop stale answers. */
+export interface GraphView extends GraphData {
+  readonly session: number;
+  readonly load: number;
+}
+
+export interface Scan {
+  readonly root: string;
+  readonly source: string;
+  readonly workspacePath: string;
+  readonly blocked: string;
+  readonly repos: readonly RepoStatus[];
+  readonly skipped: readonly SkippedRepo[];
+  readonly tookMs: number;
+}
+
+export interface PanelState {
+  readonly repos: readonly RepoStatus[];
+  readonly root: string;
+  readonly source: string;
+  readonly workspacePath: string;
+  readonly blocked: string;
+  readonly skipped: readonly SkippedRepo[];
+  readonly tookMs: number;
+  readonly failure: string | null;
+  readonly note: string;
+  /** Repos with a fetch running (spinner on the row). */
+  readonly fetching: ReadonlySet<string>;
+  readonly onlyDirty: boolean;
+  readonly hidden: ReadonlySet<string>;
+  readonly showHidden: boolean;
+  readonly repoView: ListView;
+  readonly tab: Tab;
+  readonly selected: string | null;
+  readonly files: Remote<{ readonly files: readonly ChangedFile[]; readonly total: number }>;
+  readonly selFile: FileSelection | null;
+  readonly discard: FileSelection | null;
+  readonly discardDir: string | null;
+  readonly branches: Remote<readonly Branch[]>;
+  readonly target: Branch | null;
+  readonly switchNote: { readonly ok: boolean; readonly message: string } | null;
+  readonly graph: GraphView | null;
+  readonly graphRemotes: boolean;
+  readonly tree: Remote<FileTree>;
+  readonly fileView: ListView;
+  readonly bookmarks: Bookmarks;
+  readonly bookmarksChanged: boolean;
+  readonly sort: Sorts;
+  readonly query: Readonly<Record<ListTab, string>>;
+  readonly changesLayout: ChangesLayout;
+  readonly clickOpens: boolean;
+  readonly fileIcons: boolean;
+  readonly commitMsg: ReadonlyMap<string, string>;
+  readonly commitHeight: string;
+  readonly committing: boolean;
+  readonly hist: History | null;
+  /** Share of the graph height taken by the commit list (the detail takes the rest). */
+  readonly paneR: number;
+  readonly restoreScroll: number | null;
+  /** `<details>` sections the user toggled away from their default. */
+  readonly closed: ReadonlySet<string>;
+  /** Numbers of the latest file and tree loads, and the last number handed out. */
+  readonly filesLoad: number;
+  readonly treeLoad: number;
+  readonly lastId: number;
+}
+
+export const initialState: PanelState = {
+  repos: [],
+  root: '',
+  source: '',
+  workspacePath: '',
+  blocked: '',
+  skipped: [],
+  tookMs: 0,
+  failure: null,
+  note: '',
+  fetching: new Set(),
+  onlyDirty: false,
+  hidden: new Set(),
+  showHidden: false,
+  repoView: 'tree',
+  tab: 'changes',
+  selected: null,
+  files: LOADING,
+  selFile: null,
+  discard: null,
+  discardDir: null,
+  branches: LOADING,
+  target: null,
+  switchNote: null,
+  graph: null,
+  graphRemotes: true,
+  tree: LOADING,
+  fileView: 'tree',
+  bookmarks: {},
+  bookmarksChanged: false,
+  sort: DEFAULT_SORTS,
+  query: { changes: '', explorer: '', bookmarks: '' },
+  changesLayout: 'vscode',
+  clickOpens: false,
+  fileIcons: false,
+  commitMsg: new Map(),
+  commitHeight: '',
+  committing: false,
+  hist: null,
+  paneR: 0.55,
+  restoreScroll: null,
+  closed: new Set(),
+  filesLoad: 0,
+  treeLoad: 0,
+  lastId: 0,
+};
+
+export type Pref =
+  | 'onlyDirty'
+  | 'repoView'
+  | 'tab'
+  | 'bookmarksChanged'
+  | 'graphRemotes'
+  | 'fileView'
+  | 'paneR'
+  | 'sort';
+
+export type Prefs = Partial<Pick<PanelState, Pref>>;
+
+type Startup = Pick<
+  PanelState,
+  | 'onlyDirty'
+  | 'hidden'
+  | 'repoView'
+  | 'fileView'
+  | 'tab'
+  | 'graphRemotes'
+  | 'bookmarks'
+  | 'bookmarksChanged'
+  | 'sort'
+  | 'paneR'
+  | 'closed'
+  | 'changesLayout'
+  | 'clickOpens'
+  | 'fileIcons'
+>;
+
+// oxfmt-ignore
+export type Msg =
+  | { readonly type: 'start'; readonly values: Startup }
+  | { readonly type: 'pref'; readonly values: Prefs }
+  | { readonly type: 'scanned'; readonly scan: Scan }
+  | { readonly type: 'scanFailed'; readonly failure: string }
+  | { readonly type: 'select'; readonly path: string | null }
+  | { readonly type: 'filesLoading' }
+  | { readonly type: 'filesLoaded'; readonly path: string; readonly load: number; readonly value: { readonly files: readonly ChangedFile[]; readonly total: number } }
+  | { readonly type: 'filesFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
+  | { readonly type: 'treeLoading' }
+  | { readonly type: 'treeLoaded'; readonly path: string; readonly load: number; readonly value: FileTree }
+  | { readonly type: 'treeFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
+  | { readonly type: 'branchesLoaded'; readonly path: string; readonly branches: readonly Branch[] }
+  | { readonly type: 'branchesFailed'; readonly path: string; readonly failure: string; readonly message: string }
+  | { readonly type: 'graphLoading'; readonly limit: number; readonly branch: string }
+  | { readonly type: 'graphLoaded'; readonly load: number; readonly page: { readonly commits: readonly GraphCommit[]; readonly head: string | null; readonly hasMore: boolean } }
+  | { readonly type: 'graphFailed'; readonly load: number; readonly note: string }
+  | { readonly type: 'commitOpen'; readonly hash: string }
+  | { readonly type: 'commitLoaded'; readonly session: number; readonly hash: string; readonly detail: CommitDetail }
+  | { readonly type: 'commitFailed'; readonly session: number; readonly hash: string; readonly error: string }
+  | { readonly type: 'commitClose' }
+  | { readonly type: 'commitFile'; readonly hash: string; readonly file: FileEntry }
+  | { readonly type: 'note'; readonly note: string }
+  | { readonly type: 'noteExpired'; readonly note: string }
+  | { readonly type: 'fetchStart'; readonly note: string }
+  | { readonly type: 'fetchRepo'; readonly path: string; readonly running: boolean }
+  | { readonly type: 'fetchDone'; readonly note: string }
+  | { readonly type: 'showHidden'; readonly on: boolean }
+  | { readonly type: 'hide'; readonly paths: readonly string[]; readonly hide: boolean }
+  | { readonly type: 'section'; readonly key: string; readonly closed: boolean }
+  | { readonly type: 'pane'; readonly ratio: number }
+  | { readonly type: 'restoreScroll'; readonly scroll: number | null }
+  | { readonly type: 'bookmark'; readonly repo: string; readonly path: string }
+  | { readonly type: 'historyOpen'; readonly file: string; readonly note: string }
+  | { readonly type: 'historyLoaded'; readonly file: string; readonly commits: readonly FileCommit[]; readonly truncated: boolean; readonly note: string }
+  | { readonly type: 'historyFailed'; readonly file: string; readonly note: string }
+  | { readonly type: 'historyCommit'; readonly hash: string }
+  | { readonly type: 'historyClose' }
+  | { readonly type: 'selectFile'; readonly file: FileSelection }
+  | { readonly type: 'showDiff'; readonly file: FileSelection }
+  | { readonly type: 'committing'; readonly on: boolean }
+  | { readonly type: 'committed'; readonly repo: string }
+  | { readonly type: 'commitMessage'; readonly repo: string; readonly text: string }
+  | { readonly type: 'commitHeight'; readonly height: string }
+  | { readonly type: 'switchNote'; readonly note: { readonly ok: boolean; readonly message: string } | null }
+  | { readonly type: 'target'; readonly branch: Branch | null }
+  | { readonly type: 'discardAsk'; readonly file: FileSelection }
+  | { readonly type: 'discardAskDir'; readonly key: string; readonly section: string }
+  | { readonly type: 'discardClear' }
+  | { readonly type: 'query'; readonly tab: ListTab; readonly text: string };
+
+const withItem = (set: ReadonlySet<string>, item: string, on: boolean): ReadonlySet<string> =>
+  on ? new Set([...set, item]) : new Set([...set].filter((x) => x !== item));
+
+/** Detail of a newly selected repo (or none): everything loads again. */
+const resetDetail = (s: PanelState, path: string | null): PanelState => ({
+  ...s,
+  selected: path,
+  files: LOADING,
+  selFile: null,
+  discard: null,
+  discardDir: null,
+  branches: LOADING,
+  target: null,
+  switchNote: null,
+  graph: null,
+  tree: LOADING,
+  hist: null,
+});
+
+/** A failed load keeps what was on screen and reports the error at the top; a first load shows the error in place. */
+const failedLoad = <T>(
+  s: PanelState,
+  r: Remote<T>,
+  failure: string,
+  message: string,
+): readonly [string | null, Remote<T>] => [r.type === 'ready' ? failure : s.failure, failed(r, message)];
+
+const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelState =>
+  s.graph ? { ...s, graph: change(s.graph) } : s;
+
+const withHist = (s: PanelState, file: string, change: (h: History) => History): PanelState =>
+  s.hist?.file === file ? { ...s, hist: change(s.hist) } : s;
+
+function graphLoading(s: PanelState, limit: number, branch: string): PanelState {
+  const load = s.lastId + 1;
+  const session = s.graph ? s.graph.session : load;
+  const base: GraphView = s.graph ?? { ...emptyGraph(limit, branch), session, load };
+  return { ...s, lastId: load, graph: { ...beginGraphLoad(base, limit, branch), load } };
+}
+
+export function update(s: PanelState, msg: Msg): PanelState {
+  switch (msg.type) {
+    case 'start':
+      return { ...s, ...msg.values };
+    case 'pref':
+      return { ...s, ...msg.values };
+    case 'scanned': {
+      const next = afterScan(s, msg.scan);
+      const scanned = { ...s, ...msg.scan, note: next.note, failure: null };
+      return next.selectionGone ? resetDetail(scanned, null) : scanned;
+    }
+    case 'scanFailed':
+      return { ...s, failure: msg.failure };
+    case 'select':
+      return resetDetail(s, msg.path);
+    case 'filesLoading':
+      return { ...s, files: reloading(s.files), filesLoad: s.lastId + 1, lastId: s.lastId + 1 };
+    case 'filesLoaded':
+      if (s.selected !== msg.path || s.filesLoad !== msg.load) return s;
+      return {
+        ...s,
+        files: loaded(msg.value),
+        selFile: keepSelected(s.selFile, msg.value.files),
+        discard: keepSelected(s.discard, msg.value.files),
+      };
+    case 'filesFailed': {
+      if (s.selected !== msg.path || s.filesLoad !== msg.load) return s;
+      const [failure, files] = failedLoad(s, s.files, msg.failure, msg.message);
+      return { ...s, failure, files };
+    }
+    case 'treeLoading':
+      return { ...s, tree: reloading(s.tree), treeLoad: s.lastId + 1, lastId: s.lastId + 1 };
+    case 'treeLoaded':
+      return s.selected === msg.path && s.treeLoad === msg.load ? { ...s, tree: loaded(msg.value) } : s;
+    case 'treeFailed': {
+      if (s.selected !== msg.path || s.treeLoad !== msg.load) return s;
+      const [failure, tree] = failedLoad(s, s.tree, msg.failure, msg.message);
+      return { ...s, failure, tree };
+    }
+    case 'branchesLoaded':
+      return s.selected === msg.path ? { ...s, branches: loaded(msg.branches) } : s;
+    case 'branchesFailed': {
+      if (s.selected !== msg.path) return s;
+      const [failure, branches] = failedLoad(s, s.branches, msg.failure, msg.message);
+      return { ...s, failure, branches };
+    }
+    case 'graphLoading':
+      return graphLoading(s, msg.limit, msg.branch);
+    case 'graphLoaded':
+      return s.graph?.load === msg.load ? withGraph(s, (g) => ({ ...applyGraph(g, msg.page), loading: false })) : s;
+    case 'graphFailed':
+      return s.graph?.load === msg.load ? withGraph(s, (g) => ({ ...g, note: msg.note, loading: false })) : s;
+    case 'commitOpen':
+      return withGraph(s, (g) => beginCommit(g, msg.hash));
+    case 'commitLoaded':
+      return s.graph?.session === msg.session ? withGraph(s, (g) => endCommit(g, msg.hash, { detail: msg.detail })) : s;
+    case 'commitFailed':
+      return s.graph?.session === msg.session ? withGraph(s, (g) => endCommit(g, msg.hash, { error: msg.error })) : s;
+    case 'commitClose':
+      return withGraph(s, closeCommit);
+    case 'commitFile':
+      return withGraph(s, (g) => selectCommitFile(g, msg.hash, msg.file));
+    case 'note':
+      return { ...s, note: msg.note };
+    case 'noteExpired':
+      return s.note === msg.note ? { ...s, note: '' } : s;
+    case 'fetchStart':
+      return { ...s, note: msg.note, fetching: new Set() };
+    case 'fetchRepo':
+      return { ...s, fetching: withItem(s.fetching, msg.path, msg.running) };
+    case 'fetchDone':
+      return { ...s, note: msg.note, fetching: new Set() };
+    case 'showHidden':
+      return { ...s, showHidden: msg.on };
+    case 'hide': {
+      const hidden = msg.paths.reduce((set, p) => withItem(set, p, msg.hide), s.hidden);
+      const next = { ...s, hidden };
+      return losesSelection(s.selected, hidden, s.showHidden) ? resetDetail(next, null) : next;
+    }
+    case 'section':
+      return { ...s, closed: withItem(s.closed, msg.key, msg.closed) };
+    case 'pane':
+      return { ...s, paneR: msg.ratio };
+    case 'restoreScroll':
+      return { ...s, restoreScroll: msg.scroll };
+    case 'bookmark':
+      return { ...s, bookmarks: toggleRepoBookmark(s.bookmarks, msg.repo, msg.path) };
+    case 'historyOpen':
+      return { ...s, hist: { file: msg.file, commits: [], truncated: false, sel: null, note: msg.note } };
+    case 'historyLoaded':
+      return withHist(s, msg.file, (h) => ({ ...h, commits: msg.commits, truncated: msg.truncated, note: msg.note }));
+    case 'historyFailed':
+      return withHist(s, msg.file, (h) => ({ ...h, note: msg.note }));
+    case 'historyCommit':
+      return s.hist ? { ...s, hist: { ...s.hist, sel: msg.hash } } : s;
+    case 'historyClose':
+      return { ...s, hist: null };
+    case 'selectFile':
+      return { ...s, selFile: msg.file };
+    case 'showDiff':
+      return { ...s, selFile: msg.file, hist: s.hist?.file === msg.file.path ? s.hist : null };
+    case 'committing':
+      return { ...s, committing: msg.on };
+    case 'committed':
+      return { ...s, commitMsg: new Map([...s.commitMsg].filter(([repo]) => repo !== msg.repo)) };
+    case 'commitMessage':
+      return { ...s, commitMsg: new Map([...s.commitMsg, [msg.repo, msg.text]]) };
+    case 'commitHeight':
+      return { ...s, commitHeight: msg.height };
+    case 'switchNote':
+      return { ...s, switchNote: msg.note };
+    case 'target':
+      return { ...s, target: msg.branch };
+    case 'discardAsk':
+      return { ...s, discard: sameFile(s.discard, msg.file) ? null : msg.file, discardDir: null };
+    case 'discardAskDir': {
+      const discardDir = s.discardDir === msg.key ? null : msg.key;
+      return {
+        ...s,
+        discardDir,
+        discard: null,
+        closed: discardDir ? withItem(s.closed, msg.section, false) : s.closed,
+      };
+    }
+    case 'discardClear':
+      return { ...s, discard: null, discardDir: null };
+    case 'query':
+      return { ...s, query: { ...s.query, [msg.tab]: msg.text } };
+  }
+}
+
+export const changedFiles = (s: PanelState): readonly ChangedFile[] =>
+  s.files.type === 'ready' ? s.files.value.files : [];
+
+export const knownBranches = (s: PanelState): readonly Branch[] =>
+  s.branches.type === 'ready' ? s.branches.value : [];
+
+export const activeRepos = (s: PanelState): readonly RepoStatus[] => s.repos.filter((r) => !s.hidden.has(r.path));
+
+export const selectedRepo = (s: PanelState): RepoStatus | null => s.repos.find((r) => r.path === s.selected) ?? null;
