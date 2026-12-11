@@ -1,5 +1,6 @@
 import { type Tab } from '../core/panel/prefs';
 import { loadsFor } from '../core/panel/selection';
+import { isReadable } from '../core/repo/summary';
 
 import { openRepo } from './actions';
 import { h, svgIcon, iconBtn, muted, type ICONS } from './dom';
@@ -11,6 +12,9 @@ import { viewBranches } from './tabs/branches';
 import { viewChanges } from './tabs/changes';
 import { viewExplorer } from './tabs/explorer';
 import { viewGraph } from './tabs/graph';
+
+const unreadable = (error: string): HTMLElement =>
+  h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: error.split('\n')[0] ?? '' }));
 
 export const viewDetail = (): HTMLElement => {
   const repo = selectedRepo();
@@ -53,11 +57,15 @@ export const viewDetail = (): HTMLElement => {
       ),
     ),
     S.tab === 'changes'
-      ? viewChanges(repo)
+      ? isReadable(repo)
+        ? viewChanges(repo)
+        : unreadable(repo.error)
       : S.tab === 'branches'
         ? viewBranches(repo)
         : S.tab === 'graph'
-          ? viewGraph(repo)
+          ? isReadable(repo)
+            ? viewGraph(repo)
+            : unreadable(repo.error)
           : S.tab === 'bookmarks'
             ? viewBookmarks(repo)
             : viewExplorer(repo),

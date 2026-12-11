@@ -10,6 +10,7 @@ const ROOT = '/Users/dev/work';
 const API = `${ROOT}/api`;
 const scan = SCENARIOS.changes.handlers['repos.list']!();
 let agents: { terminalId: string; title: string; agent: string }[] = [];
+let fetchFailsFor: string | undefined;
 
 let panel: MountedPanel;
 before(async () => {
@@ -20,10 +21,13 @@ before(async () => {
     'file.reveal': () => ({ opened: true }),
     'file.sendToAgent': () => ({ accepted: true }),
     'file.diff.open': () => ({ opened: true }),
-    'file.stage': () => ({}),
+    'file.stage': () => ({ ok: true }),
     'repo.open': () => ({ opened: true }),
-    'repo.fetch': () => ({}),
-    'trust.add': () => ({}),
+    'repo.fetch': (input) =>
+      fetchFailsFor !== undefined && (input as { path: string }).path.endsWith(fetchFailsFor)
+        ? { ok: false, error: 'no remote' }
+        : { ok: true },
+    'trust.add': () => ({ ok: true }),
   });
 });
 beforeEach(() => {
@@ -189,4 +193,35 @@ test('panel: fetch all fetches each visible repo once, then rescans', async () =
   const paths = (panel.requests('repo.fetch') as { path: string }[]).map((i) => i.path);
   assert.deepEqual(paths.sort(), scan.repos.map((r) => r.path).sort());
   assert.equal(panel.requests('repos.list').length, 1);
+});
+
+const NOTE_EXPIRY_MS = 8_000;
+
+const fetchAllCountingNoteTimers = async (): Promise<number> => {
+  const real = globalThis.setTimeout;
+  let scheduled = 0;
+  globalThis.setTimeout = ((fn: () => void, ms?: number, ...args: unknown[]) => {
+    if (ms !== NOTE_EXPIRY_MS) return real(fn, ms, ...args);
+    scheduled++;
+    return real(() => undefined, 0);
+  }) as typeof setTimeout;
+  try {
+    await panel.click($('.ico-btn[aria-label^="Fetch"]'));
+  } finally {
+    globalThis.setTimeout = real;
+  }
+  return scheduled;
+};
+
+test('panel: the fetch note goes away by itself only when every repo succeeded', async () => {
+  assert.equal(await fetchAllCountingNoteTimers(), 1);
+
+  fetchFailsFor = '/api';
+  try {
+    assert.equal(await fetchAllCountingNoteTimers(), 0);
+    assert.match(text(), /Fetch failed on 1 of/);
+    assert.match(text(), /api: no remote/);
+  } finally {
+    fetchFailsFor = undefined;
+  }
 });

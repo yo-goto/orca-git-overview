@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { ReadableRepo } from '../protocol/protocol';
 
 import { emptyReason, repoState, shownRepos } from '../core/repo/repotree';
 
-const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
+const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,
   path: `/w/${name}`,
   branch: 'main',
@@ -52,7 +52,7 @@ test('emptyReason: the trust block wins over everything else', () => {
 });
 
 test('repoState: errors, then conflicts, then changes, then being behind', () => {
-  assert.equal(repoState(repo('a', { error: 'x', conflicts: 1 })), 'err');
+  assert.equal(repoState({ name: 'a', path: '/w/a', error: 'x' }), 'err');
   assert.equal(repoState(repo('a', { conflicts: 1, unstaged: 1 })), 'danger');
   assert.equal(repoState(repo('a', { untracked: 1, behind: 1 })), 'warn');
   assert.equal(repoState(repo('a', { behind: 1 })), 'info');

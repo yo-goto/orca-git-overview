@@ -1,4 +1,4 @@
-import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
+import { type GraphCommit, type ReadableRepo } from '../../protocol/protocol';
 
 import { CURRENT_BRANCH, graphRows, layoutGraph, type GraphLayout } from '../../core/graph/layout';
 import { dirtyCount } from '../../core/repo/summary';
@@ -38,7 +38,7 @@ const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => 
   render();
 };
 
-export const viewGraph = (repo: RepoStatus): HTMLElement => {
+export const viewGraph = (repo: ReadableRepo): HTMLElement => {
   const G = S.graph;
   const root = h('div', { class: 'stack gfill' });
   if (!G) {

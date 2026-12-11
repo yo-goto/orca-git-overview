@@ -1,4 +1,4 @@
-import { type RepoStatus } from '../../protocol/protocol';
+import { type ReadableRepo } from '../../protocol/protocol';
 
 import { canCommit, isCommitShortcut } from '../../core/panel/present';
 
@@ -8,7 +8,7 @@ import { refresh } from '../loaders';
 import { call } from '../rpc';
 import { t, S, dispatch, render } from '../state';
 
-const doCommit = async (repo: RepoStatus): Promise<void> => {
+const doCommit = async (repo: ReadableRepo): Promise<void> => {
   const message = S.commitMsg.get(repo.path) ?? '';
   if (!message.trim()) {
     dispatch({ type: 'note', note: t('commitEmpty') });
@@ -19,12 +19,12 @@ const doCommit = async (repo: RepoStatus): Promise<void> => {
   render();
   const r = await call('repo.commit', { path: repo.path, message }, { label: t('lblCommit'), timeoutMs: 130_000 });
   dispatch({ type: 'committing', on: false });
-  if (r?.error !== undefined) noteError('lblCommit', r.error);
+  if (r && !r.ok) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
 };
 
-export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
+export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
   const nothing = repo.staged === 0;
   const box = h('textarea', {
     id: 'commit-msg',

@@ -1,4 +1,4 @@
-import { type RepoStatus } from '../protocol/protocol';
+import { type RepoStatus, type WriteOutcome } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
 import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } from '../core/repo/newentry';
@@ -23,12 +23,10 @@ const asDialog = (popup: Popup, label: string, ...children: HTMLElement[]): HTML
   return err;
 };
 
-type RequestResult = { readonly error?: string };
-
-const send = async (popup: Popup, err: HTMLElement, request: () => Promise<RequestResult>): Promise<boolean> => {
+const send = async (popup: Popup, err: HTMLElement, request: () => Promise<WriteOutcome>): Promise<boolean> => {
   try {
     const r = await request();
-    if (r.error !== undefined) {
+    if (!r.ok) {
       err.textContent = r.error;
       return false;
     }
@@ -53,10 +51,10 @@ const askName = ({ repo, dir, label, chosen }: NewEntry, popup: Popup): void => 
       e.preventDefault();
       const target = newEntryPath(dir, input.value);
       if (!target.ok) {
-        err.textContent = t(PROBLEM[target.problem]);
+        err.textContent = t(PROBLEM[target.error]);
         return;
       }
-      const file = target.path;
+      const file = target.value;
       const kind = entryKind(input.value, chosen);
       void send(popup, err, () => req('file.create', { path: repo.path, file, kind })).then(async (ok) => {
         if (ok && kind === 'file') await openFile(repo, { path: file });

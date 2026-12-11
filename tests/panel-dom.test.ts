@@ -9,7 +9,10 @@ const API = `${ROOT}/api`;
 
 let panel: MountedPanel;
 before(async () => {
-  panel = await mountPanel(Window, 'changes', { 'file.stage': () => ({}), 'repo.commit': () => ({}) });
+  panel = await mountPanel(Window, 'changes', {
+    'file.stage': () => ({ ok: true }),
+    'repo.commit': () => ({ ok: true }),
+  });
 });
 beforeEach(() => {
   panel.calls.length = 0;

@@ -1,4 +1,4 @@
-import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
+import { type ReadableRepo, type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
 import { repoCounts } from '../core/panel/present';
@@ -31,7 +31,7 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
 };
 
 /** The repo's change counters as pills (S = staged, M = modified, ? = untracked, ! = conflicts). */
-const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
+const repoPills = (r: ReadableRepo): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
 const setHidden = (paths: readonly string[], hide: boolean): void => {
   const before = S.selected;
@@ -132,7 +132,7 @@ export const setRepoView = (v: 'flat' | 'tree'): void => {
 
 const trustDir = async (path: string): Promise<void> => {
   const r = await call('trust.add', { path }, { label: t('lblTrust') });
-  if (r?.error !== undefined) noteError('lblTrust', r.error);
+  if (r && !r.ok) noteError('lblTrust', r.error);
   await refresh();
 };
 

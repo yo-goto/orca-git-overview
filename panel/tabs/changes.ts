@@ -1,7 +1,7 @@
-import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
+import { type ChangedFile, type ReadableRepo, type RepoStatus } from '../../protocol/protocol';
 
 import { filterFiles } from '../../core/panel/listquery';
-import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
+import { bulkTip, openOutcomeNote } from '../../core/panel/present';
 import {
   changeSections,
   discardable,
@@ -47,10 +47,7 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     { label: t('lblDiff') },
   );
   if (r) {
-    dispatch({
-      type: 'note',
-      note: openNote({ opened: r.opened, failure: openFailureKey(r.reason), path: repo.path }, t),
-    });
+    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
     render();
   }
 };
@@ -58,7 +55,7 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
 const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> => {
   const { op, files } = stageRequest(list);
   const r = await call('file.stage', { path: repo.path, files, op }, { label: t('lblStage') });
-  if (r?.error !== undefined) noteError('lblStage', r.error);
+  if (r && !r.ok) noteError('lblStage', r.error);
   await refresh();
 };
 
@@ -76,8 +73,8 @@ const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Pr
   dispatch({ type: 'discardClear' });
   for (const { group, files: list } of discardRequests(files)) {
     const r = await call('file.discard', { path: repo.path, files: list, group }, { label: t('lblDiscard') });
-    if (r?.error !== undefined) noteError('lblDiscard', r.error);
-    if (r === undefined || r.error !== undefined) break;
+    if (r && !r.ok) noteError('lblDiscard', r.error);
+    if (r === undefined || !r.ok) break;
   }
   await refresh();
 };
@@ -171,7 +168,7 @@ const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   ];
 };
 
-export const viewChanges = (repo: RepoStatus): HTMLElement => {
+export const viewChanges = (repo: ReadableRepo): HTMLElement => {
   return h(
     'div',
     { class: 'stack' },
