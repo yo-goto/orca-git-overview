@@ -879,7 +879,7 @@ const activate = (orca: OrcaWorkerApi): void => {
   orca.panels.handle('repo.branches', async ({ path }) => {
     await assertRepo(path);
     const fmt =
-      '%(refname)%09%(refname:short)%09%(upstream:short)%09%(upstream:track)%09%(committerdate:unix)%09%(HEAD)';
+      '%(refname)%09%(refname:short)%09%(upstream:short)%09%(upstream:track)%09%(committerdate:unix)%09%(HEAD)%09%(symref)';
     const out = await git(path, [
       'for-each-ref',
       `--format=${fmt}`,

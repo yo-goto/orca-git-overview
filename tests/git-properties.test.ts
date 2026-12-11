@@ -16,6 +16,8 @@ import {
   type ConfigEntry,
 } from '../core/git/safety';
 
+import { quoteC } from './git-quote';
+
 const text = (maxLength: number) => fc.string({ unit: 'binary', maxLength });
 const without = (chars: readonly string[]) => (s: string) => chars.every((c) => !s.includes(c));
 
@@ -305,34 +307,6 @@ test('riskyConfigKeys: a command-running key in local config is always reported'
     }),
   );
 });
-
-const C_ESCAPE: Readonly<Record<number, string>> = {
-  7: 'a',
-  8: 'b',
-  9: 't',
-  10: 'n',
-  11: 'v',
-  12: 'f',
-  13: 'r',
-  34: '"',
-  92: '\\',
-};
-
-// git's quote_c_style: escapes `"` `\` and control bytes; other bytes >= 0x80 only with core.quotepath=true
-const quoteC = (s: string, quotePath: boolean) => {
-  const body = Array.from(s)
-    .map((ch) => {
-      const bytes = [...new TextEncoder().encode(ch)];
-      const first = bytes[0] ?? 0;
-      const escape = C_ESCAPE[first];
-      if (escape !== undefined) return '\\' + escape;
-      if (first < 0x20 || first === 0x7f || (quotePath && first >= 0x80))
-        return bytes.map((b) => '\\' + b.toString(8).padStart(3, '0')).join('');
-      return ch;
-    })
-    .join('');
-  return `"${body}"`;
-};
 
 test('unquoteC: undoes git quoting, and leaves unquoted paths alone', () => {
   fc.assert(
