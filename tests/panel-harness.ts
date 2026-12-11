@@ -2,7 +2,7 @@ import type { Window } from 'happy-dom';
 import { SCENARIOS } from '../tools/preview/fixtures';
 import { fakeOrca, type FakeHost } from '../tools/preview/host';
 
-export interface MountedPanel extends FakeHost {
+export type MountedPanel = FakeHost & {
   document: Document;
   requests: (name: string) => unknown[];
   click: (el: Element | null) => Promise<void>;
@@ -10,7 +10,7 @@ export interface MountedPanel extends FakeHost {
   choose: (el: Element | null, value: string) => Promise<void>;
   pick: (repo: string) => Promise<void>;
   close: () => Promise<void>;
-}
+};
 
 let mounted = false;
 

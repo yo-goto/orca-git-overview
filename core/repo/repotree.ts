@@ -2,22 +2,22 @@ import type { RepoStatus } from '../../protocol/protocol';
 import { groupBy } from '../group';
 import { dirtyCount } from './summary';
 
-export interface RepoGroup {
+export type RepoGroup = {
   readonly name: string;
   readonly path: string;
   readonly groups: readonly RepoGroup[];
   readonly repos: readonly RepoStatus[];
-}
+};
 
 export const byDirtyThenName = (a: RepoStatus, b: RepoStatus): number =>
   dirtyCount(b) - dirtyCount(a) || a.name.localeCompare(b.name);
 
 export const leafName = (r: RepoStatus): string => r.name.split(/[\\/]/).filter(Boolean).pop() ?? r.name;
 
-interface Placed {
+type Placed = {
   readonly parts: readonly string[];
   readonly repo: RepoStatus;
-}
+};
 
 function place(name: string, path: string, entries: readonly Placed[]): RepoGroup {
   const groups = groupBy(

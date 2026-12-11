@@ -1,12 +1,12 @@
 import { only } from '../unknown';
 
 /** Workspace come lo elenca `workspace.list` (solo i campi usati per riconoscere quello attivo). */
-export interface WsInfo {
+export type WsInfo = {
   readonly id?: string;
   readonly name: string;
   readonly path: string;
   readonly branch: string | null;
-}
+};
 
 // oxfmt-ignore
 export type WsPick<T extends WsInfo> =

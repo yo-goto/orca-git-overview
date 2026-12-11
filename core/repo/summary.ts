@@ -4,7 +4,7 @@ import type { Translate } from '../i18n/i18n';
 
 export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;
 
-export interface Summary {
+export type Summary = {
   readonly total: number;
   /** Repo con almeno una modifica locale. */
   readonly dirty: number;
@@ -18,13 +18,13 @@ export interface Summary {
   readonly errors: number;
   /** Branch distinti fra i repo leggibili (HEAD staccato conta come uno a parte): >1 = gruppo non allineato. */
   readonly branches: number;
-}
+};
 
-export interface BranchGroup {
+export type BranchGroup = {
   readonly branch: string;
   readonly detached: boolean;
   readonly repos: readonly string[];
-}
+};
 
 const groupKey = (r: RepoStatus): string => (r.detached ? '\0detached' : r.branch);
 

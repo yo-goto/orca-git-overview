@@ -8,17 +8,17 @@
 //     (o si agganciano a quella in cui il genitore è già atteso).
 // Ogni collegamento tra una riga e la successiva diventa un segmento (retto o curvo).
 
-export interface GraphInput {
+export type GraphInput = {
   readonly hash: string;
   readonly parents: readonly string[];
-}
+};
 
-export interface GraphGrid {
+export type GraphGrid = {
   readonly x: number;
   readonly y: number;
   readonly offsetX: number;
   readonly offsetY: number;
-}
+};
 
 export const DEFAULT_GRID: GraphGrid = { x: 16, y: 24, offsetX: 12, offsetY: 12 };
 export const GRAPH_COLOURS: readonly string[] = [
@@ -37,76 +37,76 @@ export const GRAPH_COLOURS: readonly string[] = [
 ];
 export const UNCOMMITTED_COLOUR = '#808080';
 
-export interface GraphPath {
+export type GraphPath = {
   readonly d: string;
   readonly colour: number;
   readonly committed: boolean;
-}
+};
 
-export interface GraphNode {
+export type GraphNode = {
   readonly row: number;
   readonly cx: number;
   readonly cy: number;
   readonly colour: number;
   readonly committed: boolean;
   readonly current: boolean;
-}
+};
 
-export interface GraphLayout {
+export type GraphLayout = {
   readonly paths: readonly GraphPath[];
   readonly nodes: readonly GraphNode[];
   readonly width: number;
   readonly height: number;
-}
+};
 
 /** Collegamento in arrivo su una corsia, partito da `from` (indice di corsia) nella riga precedente. */
-interface Incoming {
+type Incoming = {
   readonly from: number;
   readonly committed: boolean;
-}
+};
 
-interface Lane {
+type Lane = {
   /** Hash del commit che questa corsia aspetta. */
   readonly hash: string;
   readonly colour: number;
   /** Collegamento principale + eventuali altri agganciati (genitore già atteso in questa corsia). */
   readonly incoming: readonly Incoming[];
-}
+};
 
 type Lanes = readonly (Lane | null)[];
 
-interface Segment {
+type Segment = {
   readonly x1: number;
   readonly x2: number;
   /** Riga di partenza; l'arrivo è sempre la riga successiva. */
   readonly row: number;
   readonly colour: number;
   readonly committed: boolean;
-}
+};
 
-interface Row {
+type Row = {
   readonly segments: readonly Segment[];
   readonly node: GraphNode;
-}
+};
 
-interface Scan {
+type Scan = {
   readonly lanes: Lanes;
   readonly maxLane: number;
   readonly rows: readonly Row[];
-}
+};
 
-interface Run {
+type Run = {
   readonly x: number;
   readonly y1: number;
   readonly y2: number;
   readonly colour: number;
   readonly committed: boolean;
-}
+};
 
-interface Trace {
+type Trace = {
   readonly runs: ReadonlyMap<string, Run>;
   readonly paths: readonly GraphPath[];
-}
+};
 
 const setAt = <T>(list: readonly T[], i: number, value: T): readonly T[] => [
   ...list.slice(0, i),

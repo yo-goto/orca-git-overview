@@ -1,18 +1,18 @@
 import type { FileEntry, GraphCommit } from '../../protocol/protocol';
 import { failed, loaded, LOADING, type Remote } from '../remote';
 
-export interface CommitDetail {
+export type CommitDetail = {
   readonly body: string;
   readonly files: readonly FileEntry[];
-}
+};
 
-export interface OpenCommit {
+export type OpenCommit = {
   readonly hash: string;
   readonly detail: Remote<CommitDetail>;
   readonly fileSel: FileEntry | null;
-}
+};
 
-export interface GraphData {
+export type GraphData = {
   readonly commits: readonly GraphCommit[];
   readonly head: string | null;
   readonly hasMore: boolean;
@@ -21,7 +21,7 @@ export interface GraphData {
   readonly branch: string;
   readonly commit: OpenCommit | null;
   readonly note: string;
-}
+};
 
 export const emptyGraph = (limit: number, branch: string): GraphData => ({
   commits: [],

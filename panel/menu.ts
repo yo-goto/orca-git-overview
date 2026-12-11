@@ -6,10 +6,10 @@ import { type Child, h } from './dom';
 
 let closeMenu: (() => void) | null = null;
 
-export interface Popup {
+export type Popup = {
   menu: HTMLElement;
   close: () => void;
-}
+};
 
 // oxfmt-ignore
 export type Place =

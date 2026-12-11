@@ -5,9 +5,9 @@ export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: in
 
 type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 
-interface Bridge {
+type Bridge = {
   request: <T>(name: string, input?: unknown, opts?: { timeoutMs?: number }) => Promise<T>;
-}
+};
 
 export const req = <K extends keyof Requests>(
   name: K,

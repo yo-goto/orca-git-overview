@@ -9,14 +9,14 @@ import { setPref } from './persist';
 import { dirSection } from './section';
 import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
 
-export interface DirLook {
+export type DirLook = {
   open: boolean;
   title: Child;
   count?: number;
   extra?: Child[];
   head?: Node | null;
   menu?: (e: MouseEvent) => void;
-}
+};
 
 const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
   open: true,

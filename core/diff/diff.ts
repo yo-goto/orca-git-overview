@@ -1,5 +1,5 @@
 // Parser unified-diff, condiviso dall'editor .gitdiff e dal pannello.
-export interface DiffPayload {
+export type DiffPayload = {
   readonly title: string;
   readonly file: string;
   readonly diff: string;
@@ -9,7 +9,7 @@ export interface DiffPayload {
   readonly lang?: Lang;
   readonly layout?: DiffLayout;
   readonly splitMinWidth?: number;
-}
+};
 
 const isPayload = (v: unknown): v is DiffPayload =>
   isRecord(v) && typeof v.title === 'string' && typeof v.file === 'string' && typeof v.diff === 'string';
@@ -41,31 +41,31 @@ export const resolveMode = (layout: DiffLayout, width: number, splitMinWidth = S
   layout === 'auto' ? (width >= splitMinWidth ? 'split' : 'unified') : layout;
 
 type Kind = 'ctx' | 'del' | 'add' | 'mod';
-export interface Row {
+export type Row = {
   readonly kind: Kind;
   readonly oldNo: number | null;
   readonly oldText: string;
   readonly newNo: number | null;
   readonly newText: string;
-}
+};
 
-export interface ParsedDiff {
+export type ParsedDiff = {
   readonly rows: readonly Row[];
   readonly binary: boolean;
   readonly added: number;
   readonly deleted: number;
-}
+};
 
-interface Line {
+type Line = {
   readonly mark: string;
   readonly text: string;
-}
+};
 
-interface Block {
+type Block = {
   readonly ctx: string | null;
   readonly dels: readonly string[];
   readonly adds: readonly string[];
-}
+};
 
 const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 

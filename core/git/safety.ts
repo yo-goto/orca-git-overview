@@ -17,10 +17,10 @@ export function parseTrustedDirs(raw: unknown, delimiter: string, home: string):
     .filter((p) => p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p));
 }
 
-export interface AutoTrust {
+export type AutoTrust = {
   readonly root: string;
   readonly depth: number;
-}
+};
 
 export function parseAutoTrust(raw: unknown): number | null {
   if (raw === 'off') return null;
@@ -45,11 +45,11 @@ export function appendTrustedDir(raw: string, dir: string, delimiter: string): s
   return [...parts, dir].join('\n');
 }
 
-export interface ConfigEntry {
+export type ConfigEntry = {
   readonly scope: string;
   readonly key: string;
   readonly value: string | null;
-}
+};
 
 export function parseConfigZ(out: string): readonly ConfigEntry[] {
   const tok = out.split('\0');
@@ -93,16 +93,16 @@ export function riskyConfigKeys(entries: readonly ConfigEntry[]): readonly strin
   return [...new Set(entries.filter(risky).map((e) => e.key))].sort();
 }
 
-export interface WorktreeEntry {
+export type WorktreeEntry = {
   readonly path: string;
   readonly bare: boolean;
   readonly prunable: boolean;
-}
+};
 
-interface WorktreeScan {
+type WorktreeScan = {
   readonly done: readonly WorktreeEntry[];
   readonly cur: WorktreeEntry | null;
-}
+};
 
 function scanWorktree({ done, cur }: WorktreeScan, t: string): WorktreeScan {
   if (t.startsWith('worktree '))

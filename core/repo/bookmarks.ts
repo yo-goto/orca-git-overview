@@ -2,13 +2,13 @@ import { stronger, type ExplorerFile } from './explorer';
 
 export type Bookmarks = Readonly<Record<string, readonly string[]>>;
 
-export interface BookmarkView {
+export type BookmarkView = {
   readonly path: string;
   readonly dir: boolean;
   readonly missing: boolean;
   readonly code: string | null;
   readonly files: readonly ExplorerFile[];
-}
+};
 
 export function toggleBookmark(list: readonly string[], path: string): readonly string[] {
   return list.includes(path) ? list.filter((p) => p !== path) : [...list, path].sort((a, b) => a.localeCompare(b));

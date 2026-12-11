@@ -1,15 +1,15 @@
 import { groupBy } from '../group';
 
-export interface TreeNode<T> {
+export type TreeNode<T> = {
   readonly name: string;
   readonly dirs: ReadonlyMap<string, TreeNode<T>>;
   readonly files: readonly T[];
-}
+};
 
-interface Entry<T> {
+type Entry<T> = {
   readonly parts: readonly string[];
   readonly file: T | null;
-}
+};
 
 function grow<T>(name: string, entries: readonly Entry<T>[]): TreeNode<T> {
   const groups = groupBy(

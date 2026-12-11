@@ -1,9 +1,9 @@
 import type { ChangedFile } from '../../protocol/protocol';
 
-export interface ExplorerFile {
+export type ExplorerFile = {
   readonly path: string;
   readonly code: string | null;
-}
+};
 
 export const RANK: Readonly<Record<string, number>> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
 

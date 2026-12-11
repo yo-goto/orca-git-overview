@@ -1,4 +1,4 @@
-export interface IconTheme {
+export type IconTheme = {
   readonly file: string;
   readonly folder: string;
   readonly folderOpen: string;
@@ -6,7 +6,7 @@ export interface IconTheme {
   readonly fileExtensions: Readonly<Record<string, string>>;
   readonly folderNames: Readonly<Record<string, string>>;
   readonly folderNamesExpanded: Readonly<Record<string, string>>;
-}
+};
 
 const lookup = (map: Readonly<Record<string, string>>, key: string): string | undefined =>
   Object.hasOwn(map, key) ? map[key] : undefined;

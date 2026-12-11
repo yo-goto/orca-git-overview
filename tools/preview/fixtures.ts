@@ -5,13 +5,13 @@ type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } 
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
 type AsyncHandlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> | Promise<Output<K>> };
 
-export interface Scenario {
+export type Scenario = {
   title: string;
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
   click?: string;
-}
+};
 
 const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);

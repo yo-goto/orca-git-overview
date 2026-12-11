@@ -29,32 +29,32 @@ import { afterScan } from './selection';
 
 export const GRAPH_PAGE = 300;
 
-export interface FileTree {
+export type FileTree = {
   readonly paths: readonly string[];
   readonly dirs: readonly string[];
   readonly total: number;
-}
+};
 
-export interface FileSelection {
+export type FileSelection = {
   readonly path: string;
   readonly group: FileGroup;
-}
+};
 
-export interface History {
+export type History = {
   readonly file: string;
   readonly commits: readonly FileCommit[];
   readonly truncated: boolean;
   readonly sel: string | null;
   readonly note: string;
-}
+};
 
 /** `session` changes when the graph of a selection starts; `load` with every load, to drop stale answers. */
-export interface GraphView extends GraphData {
+export type GraphView = GraphData & {
   readonly session: number;
   readonly load: number;
-}
+};
 
-export interface Scan {
+export type Scan = {
   readonly root: string;
   readonly source: string;
   readonly workspacePath: string;
@@ -62,9 +62,9 @@ export interface Scan {
   readonly repos: readonly RepoStatus[];
   readonly skipped: readonly SkippedRepo[];
   readonly tookMs: number;
-}
+};
 
-export interface PanelState {
+export type PanelState = {
   readonly repos: readonly RepoStatus[];
   readonly root: string;
   readonly source: string;
@@ -113,7 +113,7 @@ export interface PanelState {
   readonly filesLoad: number;
   readonly treeLoad: number;
   readonly lastId: number;
-}
+};
 
 export const initialState: PanelState = {
   repos: [],

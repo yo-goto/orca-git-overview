@@ -1,15 +1,15 @@
 import type { Scenario } from './fixtures';
 
-export interface Call {
+export type Call = {
   name: string;
   input: unknown;
-}
+};
 
-export interface FakeHost {
+export type FakeHost = {
   orca: unknown;
   calls: Call[];
   storage: Map<string, unknown>;
-}
+};
 
 export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost {
   const calls: Call[] = [];
