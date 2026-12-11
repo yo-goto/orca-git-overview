@@ -286,6 +286,14 @@ test('riskyConfigKeys: only local and worktree scopes count, and more entries ne
   );
 });
 
+test('riskyConfigKeys: a command-running key in local config is always reported', () => {
+  fc.assert(
+    fc.property(riskyKey, fc.constantFrom('local', 'worktree'), text(12), (key, scope, value) => {
+      assert.ok(riskyConfigKeys([{ scope, key, value }]).includes(key));
+    }),
+  );
+});
+
 const C_ESCAPE: Readonly<Record<number, string>> = {
   7: 'a',
   8: 'b',
