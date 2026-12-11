@@ -5,7 +5,7 @@ import { layoutGraph } from '../core/graph/layout';
 
 const c = (hash: string, ...parents: string[]) => ({ hash, parents });
 
-test('layoutGraph: storia lineare = una sola corsia', () => {
+test('layoutGraph: linear history = a single lane', () => {
   const l = layoutGraph([c('c', 'b'), c('b', 'a'), c('a')], 'c');
   assert.deepEqual(
     l.nodes.map((n) => n.cx),
@@ -15,7 +15,7 @@ test('layoutGraph: storia lineare = una sola corsia', () => {
   assert.equal(l.height, 72);
 });
 
-test('layoutGraph: merge a diamante usa due corsie e si richiude', () => {
+test('layoutGraph: a diamond merge uses two lanes and closes again', () => {
   const l = layoutGraph([c('m', 'a', 'b'), c('a', 'r'), c('b', 'r'), c('r')], 'm');
   assert.deepEqual(
     l.nodes.map((n) => (n.cx - 12) / 16),
@@ -27,18 +27,18 @@ test('layoutGraph: merge a diamante usa due corsie e si richiude', () => {
   );
 });
 
-test('layoutGraph: la riga "non committata" è tratteggiata', () => {
+test('layoutGraph: the "uncommitted" row is dashed', () => {
   const l = layoutGraph([{ hash: 'U', parents: ['h'], uncommitted: true }, c('h')], 'h');
   assert.equal(l.nodes[0]!.committed, false);
   assert.ok(l.paths.some((p) => !p.committed));
 });
 
-test('layoutGraph: genitore fuori pagina non rompe il layout', () => {
+test('layoutGraph: a parent beyond the page does not break the layout', () => {
   const l = layoutGraph([c('b', 'missing'), c('a', 'missing')], null);
   assert.equal(l.nodes.length, 2);
 });
 
-test('parseUnified: righe, contatori e binari', () => {
+test('parseUnified: rows, counters and binaries', () => {
   const diff = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@', ' uno', '-due', '+DUE', ' tre'].join(
     '\n',
   );
