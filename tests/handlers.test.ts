@@ -541,6 +541,22 @@ test('file.diff.open: never writes through a symlinked preview folder', async ()
   assert.equal(existsSync(join(target, 'a.txt.gitdiff')), false);
 });
 
+test('opening a repository that no workspace contains says there is no workspace', async () => {
+  const root = folder();
+  const ws = join(root, 'ws');
+  mkdirSync(ws);
+  const outside = repo(join(root, 'fallback', 'api'));
+  const w = await mount(ws, { rootDir: join(root, 'fallback') });
+  await w.request('repos.list');
+
+  const noWorkspace = { opened: false, reason: 'no-workspace' };
+  assert.deepEqual(await w.request('file.open', { repoPath: outside, file: 'a.txt' }), noWorkspace);
+  assert.deepEqual(await w.request('file.reveal', { repoPath: outside, file: 'a.txt' }), noWorkspace);
+  assert.deepEqual(await w.request('repo.open', { path: outside }), noWorkspace);
+  assert.deepEqual(await w.request('file.diff.open', { path: outside, file: 'a.txt', group: 'unstaged' }), noWorkspace);
+  assert.deepEqual(w.host.callsOf('editor.open'), []);
+});
+
 test('file.diff: an untracked file is not read through a symlink out of the repository', async () => {
   const root = folder();
   const ws = repo(join(root, 'ws'));

@@ -1,7 +1,7 @@
-import { type FileGroup, type RepoStatus } from '../protocol/protocol';
+import { type FileGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
-import { agentChoice, diffOpenNote, openNote } from '../core/panel/present';
+import { agentChoice, openOutcomeNote } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
@@ -19,15 +19,15 @@ export const previewDiff = async (
     ...input,
   });
   if (r && !r.opened) {
-    dispatch({ type: 'note', note: diffOpenNote(r, repo.path, t) });
+    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
     render();
   }
 };
 
-const reportOpen = async (pending: Promise<{ opened: boolean } | undefined>, repoPath: string): Promise<void> => {
+const reportOpen = async (pending: Promise<OpenOutcome | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
-    dispatch({ type: 'note', note: openNote(r.opened, 'reasonNoWorkspace', repoPath, t) });
+    dispatch({ type: 'note', note: openOutcomeNote(r, repoPath, t) });
     render();
   }
 };

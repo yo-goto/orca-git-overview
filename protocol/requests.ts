@@ -34,11 +34,11 @@ declare module 'orca' {
     };
     'file.open': {
       input: { repoPath: string; file: string };
-      output: { opened: boolean };
+      output: OpenOutcome;
     };
     'file.reveal': {
       input: { repoPath: string; file: string };
-      output: { opened: boolean };
+      output: OpenOutcome;
     };
     'agents.targets': {
       output: { agents: readonly AgentTarget[]; chats: number };
@@ -123,6 +123,6 @@ declare module 'orca' {
       input: { path: string; hash: string; file: string; origFile?: string };
       output: { diff: string; truncated: boolean };
     };
-    'repo.open': { input: { path: string }; output: { opened: boolean } };
+    'repo.open': { input: { path: string }; output: OpenOutcome };
   }
 }

@@ -2,24 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { t } from '../core/i18n/i18n';
-import { diffOpenNote, isShownBranch, openNote, rowDir } from '../core/panel/present';
+import { isShownBranch, openOutcomeNote, rowDir } from '../core/panel/present';
 import { historyShown } from '../core/repo/changes';
 
-test('diffOpenNote: empty when it opened, otherwise the text of the reason with the path', () => {
-  assert.equal(diffOpenNote({ opened: true }, '/w/a', t), '');
+test('openOutcomeNote: empty when it opened, otherwise the text of the reason with the path', () => {
+  assert.equal(openOutcomeNote({ opened: true }, '/w/a', t), '');
   assert.equal(
-    diffOpenNote({ opened: false, reason: 'no-workspace' }, '/w/a', t),
+    openOutcomeNote({ opened: false, reason: 'no-workspace' }, '/w/a', t),
     'No Orca workspace registered for /w/a',
   );
   assert.equal(
-    diffOpenNote({ opened: false, reason: 'preview-dir-unsafe' }, '/w/a', t),
+    openOutcomeNote({ opened: false, reason: 'preview-dir-unsafe' }, '/w/a', t),
     '.repo-deck is a symlink or not a folder: preview refused',
   );
-});
-
-test('openNote: empty when it opened, otherwise the reason with the path', () => {
-  assert.equal(openNote(true, 'reasonNoWorkspace', '/w/a', t), '');
-  assert.equal(openNote(false, 'reasonNoWorkspace', '/w/a', t), 'No Orca workspace registered for /w/a');
 });
 
 test('historyShown: only for the selected entry of the file whose history is open', () => {

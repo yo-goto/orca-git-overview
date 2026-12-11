@@ -8,11 +8,8 @@ const OPEN_FAILURE_KEY: Readonly<Record<OpenFailure, Key>> = {
   'preview-dir-unsafe': 'reasonPreviewUnsafe',
 };
 
-export const diffOpenNote = (outcome: OpenOutcome, path: string, t: Translate): string =>
+export const openOutcomeNote = (outcome: OpenOutcome, path: string, t: Translate): string =>
   outcome.opened ? '' : t(OPEN_FAILURE_KEY[outcome.reason], { path });
-
-export const openNote = (opened: boolean, failure: Key, path: string, t: Translate): string =>
-  opened ? '' : t(failure, { path });
 
 export const sourceText = (source: string, t: Translate): string => {
   if (source.startsWith('workspace:')) return t('sourceWorkspace', { name: source.slice(10) });

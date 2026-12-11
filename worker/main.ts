@@ -624,11 +624,11 @@ const activate = (orca: OrcaWorkerApi): void => {
   /** `editor.open` wants paths relative to the workspace: prepends the repo's subfolder. */
   const inWorkspace = (m: WsMatch, file: string): string => (m.rel ? `${m.rel}/${file}` : file);
 
-  orca.panels.handle('file.open', async ({ repoPath, file }) => {
+  orca.panels.handle('file.open', async ({ repoPath, file }): Promise<OpenOutcome> => {
     await assertRepo(repoPath);
     assertRel(file);
     const m = await showWorkspace(repoPath);
-    if (!m) return { opened: false };
+    if (!m) return { opened: false, reason: 'no-workspace' };
     await orca.host.call('editor.open', {
       workspaceId: m.ws.id,
       path: inWorkspace(m, file),
@@ -636,11 +636,11 @@ const activate = (orca: OrcaWorkerApi): void => {
     return { opened: true };
   });
 
-  orca.panels.handle('file.reveal', async ({ repoPath, file }) => {
+  orca.panels.handle('file.reveal', async ({ repoPath, file }): Promise<OpenOutcome> => {
     await assertRepo(repoPath);
     assertRel(file);
     const m = await showWorkspace(repoPath);
-    if (!m) return { opened: false };
+    if (!m) return { opened: false, reason: 'no-workspace' };
     if (orca.host.has('commands.run')) {
       await orca.host.call('commands.run', { action: 'sidebar.explorer.toggle' });
     }
@@ -978,9 +978,9 @@ const activate = (orca: OrcaWorkerApi): void => {
     return cappedDiff(path, commitDiffArgs(hash, file, origFile));
   });
 
-  orca.panels.handle('repo.open', async ({ path }) => {
+  orca.panels.handle('repo.open', async ({ path }): Promise<OpenOutcome> => {
     await assertRepo(path);
-    return { opened: (await showWorkspace(path)) !== undefined };
+    return (await showWorkspace(path)) ? { opened: true } : { opened: false, reason: 'no-workspace' };
   });
 };
 
