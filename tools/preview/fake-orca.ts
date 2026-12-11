@@ -59,7 +59,7 @@ root.style.setProperty('--orca-font-mono', 'ui-monospace, Menlo, monospace');
 Object.assign(globalThis, { orca: fakeOrca(scenario).orca });
 
 const target = scenario.click;
-if (target) {
+if (target !== undefined) {
   const press = (): void => {
     const el = document.querySelector<HTMLElement>(target);
     if (el) el.click();

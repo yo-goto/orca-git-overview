@@ -1,17 +1,17 @@
 import type { Scenario } from './fixtures';
 
-export interface Call {
+export type Call = {
   name: string;
   input: unknown;
-}
+};
 
-export interface FakeHost {
+export type FakeHost = {
   orca: unknown;
   calls: Call[];
   storage: Map<string, unknown>;
-}
+};
 
-export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost {
+export const fakeOrca = (scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost => {
   const calls: Call[] = [];
   const storage = new Map<string, unknown>(Object.entries(structuredClone(scenario.storage)));
   const settings: Record<string, unknown> = { refreshSeconds: 0, ...scenario.settings };
@@ -26,13 +26,13 @@ export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unkno
       },
     },
     storage: {
-      get: async (key: string): Promise<unknown> => structuredClone(storage.get(key) ?? null),
+      get: async (key: string): Promise<unknown> => structuredClone(storage.get(key)),
       set: async (key: string, value: unknown): Promise<void> => {
         storage.set(key, structuredClone(value));
       },
     },
-    settings: { get: async (key: string): Promise<unknown> => settings[key] ?? null },
+    settings: { get: async (key: string): Promise<unknown> => settings[key] },
     on: () => ({ dispose: () => {} }),
   };
   return { orca, calls, storage };
-}
+};

@@ -10,18 +10,18 @@ export const SORT_KEYS: readonly SortKey[] = ['path', 'name', 'ext', 'status'];
 
 export const DEFAULT_SORTS: Sorts = { changes: 'path', explorer: 'path', bookmarks: 'path' };
 
-export function parseSorts(v: unknown): Sorts {
+export const parseSorts = (v: unknown): Sorts => {
   const raw = isRecord(v) && !Array.isArray(v) ? v : {};
   const pick = (tab: ListTab): SortKey => SORT_KEYS.find((k) => k === raw[tab]) ?? DEFAULT_SORTS[tab];
   return { changes: pick('changes'), explorer: pick('explorer'), bookmarks: pick('bookmarks') };
-}
+};
 
 const terms = (query: string): readonly string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
 
-export function matchesQuery(path: string, query: string): boolean {
+export const matchesQuery = (path: string, query: string): boolean => {
   const p = path.toLowerCase();
   return terms(query).every((w) => p.includes(w));
-}
+};
 
 export const filterFiles = <T extends { readonly path: string }>(files: readonly T[], query: string): readonly T[] =>
   terms(query).length ? files.filter((f) => matchesQuery(f.path, query)) : files;
@@ -41,9 +41,9 @@ const extOf = (path: string): string => {
   return i > 0 ? name.slice(i + 1).toLowerCase() : '';
 };
 
-const rankOf = (code: string | null | undefined): number => (code ? (RANK[code] ?? 0) : -1);
+const rankOf = (code: string | undefined): number => (code !== undefined ? (RANK[code] ?? 0) : -1);
 
-type Sortable = { readonly path: string; readonly code?: string | null };
+type Sortable = { readonly path: string; readonly code?: string | undefined };
 
 const byPath = (a: Sortable, b: Sortable): number => a.path.localeCompare(b.path);
 const byName = (a: Sortable, b: Sortable): number => baseName(a.path).localeCompare(baseName(b.path));
@@ -58,7 +58,11 @@ const COMPARE: Readonly<Record<SortKey, (a: Sortable, b: Sortable) => number>> =
 export const sortFiles = <T extends Sortable>(files: readonly T[], key: SortKey): readonly T[] =>
   [...files].sort(COMPARE[key]);
 
-export function refineBookmarks(views: readonly BookmarkView[], query: string, key: SortKey): readonly BookmarkView[] {
+export const refineBookmarks = (
+  views: readonly BookmarkView[],
+  query: string,
+  key: SortKey,
+): readonly BookmarkView[] => {
   const searching = terms(query).length > 0;
   const refined = views.flatMap((b) => {
     const files = sortFiles(filterFiles(b.files, query), key);
@@ -66,4 +70,4 @@ export function refineBookmarks(views: readonly BookmarkView[], query: string, k
     return [{ ...b, files }];
   });
   return sortFiles(refined, key);
-}
+};

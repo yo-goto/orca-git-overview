@@ -17,7 +17,7 @@ const file = (path: string, group: FileGroup, code = 'M', origPath?: string): Ch
   path,
   group,
   code,
-  ...(origPath ? { origPath } : {}),
+  ...(origPath !== undefined ? { origPath } : {}),
 });
 
 const files = [
@@ -122,7 +122,7 @@ test('discardDirPrompt: counts the files and warns only when untracked ones woul
     { key: 'confirmDiscardDir', vars: { n: 2, dir: 'd/' } },
     { key: 'confirmDeleteDir', vars: { n: 1 } },
   ]);
-  assert.deepEqual(discardDirPrompt([file('a', 'unstaged'), file('b', 'unstaged')], null), [
+  assert.deepEqual(discardDirPrompt([file('a', 'unstaged'), file('b', 'unstaged')], undefined), [
     { key: 'confirmDiscardAll', vars: { n: 2 } },
   ]);
 });

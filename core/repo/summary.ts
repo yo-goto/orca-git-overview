@@ -4,7 +4,7 @@ import type { Translate } from '../i18n/i18n';
 
 export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;
 
-export interface Summary {
+export type Summary = {
   readonly total: number;
   /** Repos with at least one local change. */
   readonly dirty: number;
@@ -18,39 +18,39 @@ export interface Summary {
   readonly errors: number;
   /** Distinct branches among the readable repos (a detached HEAD counts as its own): >1 = group out of line. */
   readonly branches: number;
-}
+};
 
-export interface BranchGroup {
+export type BranchGroup = {
   readonly branch: string;
   readonly detached: boolean;
   readonly repos: readonly string[];
-}
+};
 
 const groupKey = (r: RepoStatus): string => (r.detached ? '\0detached' : r.branch);
 
 /** Readable repos grouped by branch (a detached HEAD in a group of its own), the largest first. */
-export function branchGroups(repos: readonly RepoStatus[]): readonly BranchGroup[] {
-  const readable = repos.filter((r) => !r.error);
+export const branchGroups = (repos: readonly RepoStatus[]): readonly BranchGroup[] => {
+  const readable = repos.filter((r) => r.error === undefined);
   const groups = [...new Set(readable.map(groupKey))].flatMap((key) => {
     const members = readable.filter((r) => groupKey(r) === key);
     const [first] = members;
     return first ? [{ branch: first.branch, detached: first.detached, repos: members.map((r) => r.name) }] : [];
   });
   return [...groups].sort((a, b) => b.repos.length - a.repos.length || a.branch.localeCompare(b.branch));
-}
+};
 
 /** Multi-line text with the outcome of the fetch of each repo: a heading + one line per repo. */
-export function fetchReport(results: readonly FetchResult[], tookMs: number, t: Translate): string {
-  const failed = results.filter((r) => r.error);
+export const fetchReport = (results: readonly FetchResult[], tookMs: number, t: Translate): string => {
+  const failed = results.filter((r) => r.error !== undefined);
   const head = failed.length
     ? t('fetchFailed', { n: failed.length, total: results.length })
     : t('fetchOk', { total: results.length, ms: tookMs });
-  const lines = results.map((r) => (r.error ? `✗ ${r.name}: ${r.error}` : `✓ ${r.name}`));
+  const lines = results.map((r) => (r.error !== undefined ? `✗ ${r.name}: ${r.error}` : `✓ ${r.name}`));
   return [head, ...lines].join('\n');
-}
+};
 
-export function summarize(repos: readonly RepoStatus[]): Summary {
-  const readable = repos.filter((r) => !r.error);
+export const summarize = (repos: readonly RepoStatus[]): Summary => {
+  const readable = repos.filter((r) => r.error === undefined);
   const count = (pred: (r: RepoStatus) => boolean): number => readable.filter(pred).length;
   return {
     total: repos.length,
@@ -61,12 +61,12 @@ export function summarize(repos: readonly RepoStatus[]): Summary {
     errors: repos.length - readable.length,
     branches: branchGroups(repos).length,
   };
-}
+};
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger';
 
 /** Status bar entry: short text (max 64 characters for Orca) and tone. */
-export function statusBarState(s: Summary, t: Translate): { readonly text: string; readonly tone: Tone } {
+export const statusBarState = (s: Summary, t: Translate): { readonly text: string; readonly tone: Tone } => {
   if (s.total === 0) return { text: t('sbNone'), tone: 'neutral' };
   const parts = [
     s.errors ? t('sbErrors', { n: s.errors }) : '',
@@ -83,4 +83,4 @@ export function statusBarState(s: Summary, t: Translate): { readonly text: strin
     text: parts.join(' · ').slice(0, 64),
     tone: s.errors || s.conflicts ? 'danger' : 'warning',
   };
-}
+};

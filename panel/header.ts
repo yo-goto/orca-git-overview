@@ -17,7 +17,7 @@ const NOTE_OK_MS = 8_000;
 
 const FETCH_TIMEOUT_MS = 130_000;
 
-async function fetchAll(): Promise<void> {
+const fetchAll = async (): Promise<void> => {
   if (S.fetching.size) return;
   const repos = activeRepos();
   const t0 = Date.now();
@@ -42,7 +42,7 @@ async function fetchAll(): Promise<void> {
     const report = fetchReport(results, Date.now() - t0, t);
     dispatch({ type: 'fetchDone', note: report });
     // Everything ok: it goes away by itself; with errors it stays until clicked.
-    if (!results.some((x) => x.error)) {
+    if (!results.some((x) => x.error !== undefined)) {
       setTimeout(() => {
         dispatch({ type: 'noteExpired', note: report });
         render();
@@ -52,9 +52,9 @@ async function fetchAll(): Promise<void> {
     dispatch({ type: 'fetchDone', note: `Fetch: ${msg(e)}` });
   }
   await refresh();
-}
+};
 
-export function viewHeader(hiddenN: number): Child[] {
+export const viewHeader = (hiddenN: number): Child[] => {
   return [
     S.root &&
       h(
@@ -103,7 +103,7 @@ export function viewHeader(hiddenN: number): Child[] {
         ...viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
       ),
     ),
-    S.failure && h('div', { class: 'note err' }, S.failure),
+    S.failure !== undefined && h('div', { class: 'note err' }, S.failure),
     S.skipped.length > 0 &&
       h(
         'div',
@@ -143,10 +143,10 @@ export function viewHeader(hiddenN: number): Child[] {
         S.note,
       ),
   ];
-}
+};
 
 /** Summary bar of the group: how many repos, how many to look at. */
-function viewSummary(): HTMLElement {
+const viewSummary = (): HTMLElement => {
   const repos = activeRepos();
   const s = summarize(repos);
   const chips = summaryChips(s).map((c) =>
@@ -171,4 +171,4 @@ function viewSummary(): HTMLElement {
     },
     ...chips,
   );
-}
+};

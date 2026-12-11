@@ -4,17 +4,17 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const colourOf = (i: number, committed: boolean): string =>
   (committed ? GRAPH_COLOURS[i % GRAPH_COLOURS.length] : undefined) ?? UNCOMMITTED_COLOUR;
 
-function svgEl<K extends keyof SVGElementTagNameMap>(
+const svgEl = <K extends keyof SVGElementTagNameMap>(
   tag: K,
   attrs: Readonly<Record<string, string>>,
-): SVGElementTagNameMap[K] {
+): SVGElementTagNameMap[K] => {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;
-}
+};
 
 /** Draws the layout into a new <svg>. The fill of the "current" nodes is the page's background. */
-export function renderGraphSvg(layout: GraphLayout): SVGSVGElement {
+export const renderGraphSvg = (layout: GraphLayout): SVGSVGElement => {
   const svg = svgEl('svg', { width: String(layout.width), height: String(layout.height) });
   for (const p of layout.paths) {
     // Halo in the background color under the line: separates strokes that cross.
@@ -41,4 +41,4 @@ export function renderGraphSvg(layout: GraphLayout): SVGSVGElement {
     );
   }
   return svg;
-}
+};

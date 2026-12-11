@@ -6,12 +6,12 @@ import { setPref } from './persist';
 
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
-function setQuery(tab: ListTab, e: Event): void {
+const setQuery = (tab: ListTab, e: Event): void => {
   if (e.target instanceof HTMLInputElement) dispatch({ type: 'query', tab, text: e.target.value });
-  if (!('isComposing' in e && e.isComposing)) render();
-}
+  if (!('isComposing' in e && e.isComposing === true)) render();
+};
 
-function sortSelect(tab: ListTab): HTMLElement {
+const sortSelect = (tab: ListTab): HTMLElement => {
   const select: HTMLSelectElement = h(
     'select',
     {
@@ -28,9 +28,9 @@ function sortSelect(tab: ListTab): HTMLElement {
     ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
   );
   return h('span', { class: 'select' }, select);
-}
+};
 
-export function listTools(tab: ListTab, ...extra: Child[]): HTMLElement {
+export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
   return h(
     'div',
     { class: 'row list-tools' },
@@ -53,7 +53,7 @@ export function listTools(tab: ListTab, ...extra: Child[]): HTMLElement {
     sortSelect(tab),
     ...extra,
   );
-}
+};
 
 export const noMatch = (tab: ListTab): HTMLElement => muted(t('noMatch', { q: S.query[tab].trim() }));
 

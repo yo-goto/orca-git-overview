@@ -6,22 +6,22 @@ import { stCls, rowIcon, statusCode } from './file-icons';
 import { openFile, revealFile, sendToAgent } from './actions';
 import { entryMenu } from './entry-menu';
 
-function setBookmark(repo: RepoStatus, path: string): void {
+const setBookmark = (repo: RepoStatus, path: string): void => {
   dispatch({ type: 'bookmark', repo: repo.path, path });
   void orca.storage.set(
     'bookmarks',
     Object.fromEntries(Object.entries(S.bookmarks).map(([repo, list]) => [repo, [...list]])),
   );
   render();
-}
+};
 
-export function bookmarkBtn(repo: RepoStatus, path: string, cls: string): HTMLElement {
+export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLElement => {
   const on = S.bookmarks[repo.path]?.includes(path) ?? false;
   return rowBtn('star', t(on ? 'tipUnbookmark' : 'tipBookmark'), () => setBookmark(repo, path), on ? 'bm-on' : cls);
-}
+};
 
-export function explorerRow(repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement {
-  const cls = f.code ? stCls(f.code) : '';
+export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement => {
+  const cls = f.code !== undefined ? stCls(f.code) : '';
   const i = f.path.lastIndexOf('/');
   const send: HTMLElement = rowBtn('send', t('tipSendToAgent'), () => void sendToAgent(repo, f, send), 'act-btn');
   return h(
@@ -45,8 +45,8 @@ export function explorerRow(repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
-      f.code && statusCode(f.code),
+      f.code !== undefined && statusCode(f.code),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );
-}
+};

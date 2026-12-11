@@ -1,5 +1,5 @@
 /** Limits concurrent async jobs; the others wait their turn in order of arrival. */
-export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promise<T> {
+export const createLimiter = (max: number): (<T>(job: () => Promise<T>) => Promise<T>) => {
   let busy = 0;
   const waiters: Array<() => void> = [];
   return async function limited<T>(job: () => Promise<T>): Promise<T> {
@@ -14,4 +14,4 @@ export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promis
       else busy--;
     }
   };
-}
+};

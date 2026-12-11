@@ -6,7 +6,7 @@ import { h } from '../dom';
 import { noteError } from '../actions';
 import { refresh } from '../loaders';
 
-async function doCommit(repo: RepoStatus): Promise<void> {
+const doCommit = async (repo: RepoStatus): Promise<void> => {
   const message = S.commitMsg.get(repo.path) ?? '';
   if (!message.trim()) {
     dispatch({ type: 'note', note: t('commitEmpty') });
@@ -17,12 +17,12 @@ async function doCommit(repo: RepoStatus): Promise<void> {
   render();
   const r = await call(t('lblCommit'), 'repo.commit', { path: repo.path, message }, 130_000);
   dispatch({ type: 'committing', on: false });
-  if (r?.error) noteError('lblCommit', r.error);
+  if (r?.error !== undefined) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
-}
+};
 
-export function viewCommitBox(repo: RepoStatus): HTMLElement {
+export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
   const nothing = repo.staged === 0;
   const box = h('textarea', {
     id: 'commit-msg',
@@ -42,7 +42,7 @@ export function viewCommitBox(repo: RepoStatus): HTMLElement {
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
   const prev = document.getElementById('commit-msg');
-  if (prev?.style.height) dispatch({ type: 'commitHeight', height: prev.style.height });
+  if (prev !== null && prev.style.height !== '') dispatch({ type: 'commitHeight', height: prev.style.height });
   box.style.height = S.commitHeight;
   return h(
     'div',
@@ -59,4 +59,4 @@ export function viewCommitBox(repo: RepoStatus): HTMLElement {
       S.committing ? t('commitRunning') : t('lblCommit'),
     ),
   );
-}
+};

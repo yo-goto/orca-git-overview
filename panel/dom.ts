@@ -1,15 +1,15 @@
 // ---- DOM helpers
-export type Child = Node | string | null | false | undefined;
+export type Child = Node | string | false | undefined;
 
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 
 const isListener = (v: unknown): v is EventListener => typeof v === 'function';
 
-export function h<K extends keyof HTMLElementTagNameMap>(
+export const h = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Record<string, unknown> = {},
   ...children: Child[]
-): HTMLElementTagNameMap[K] {
+): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') el.className = String(v);
@@ -29,11 +29,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
       el.click();
     });
   }
-  for (const c of children) if (c) el.append(c);
+  for (const c of children) if (c !== false && c !== undefined && c !== '') el.append(c);
   return el;
-}
+};
 
-export const btn = (label: string, onclick: () => void, cls = '', title?: string) =>
+export const btn = (label: string, onclick: () => void, cls = '', title?: string): HTMLButtonElement =>
   h('button', { class: 'btn ' + cls, onclick, title }, label);
 
 // Icons (Lucide-style strokes, ISC): one <path> per icon, trusted constants.
@@ -64,14 +64,14 @@ export const ICONS = {
 const lineIcon = (name: keyof typeof ICONS): string =>
   `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
 
-export function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
+export const svgIcon = (name: keyof typeof ICONS, cls: string): HTMLElement => {
   const el = h('span', { class: cls });
   el.innerHTML = lineIcon(name);
   return el;
-}
+};
 
 /** Icon-only button: the text lives in the tooltip (`title`) and in `aria-label`. */
-export function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
+export const iconBtn = (name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement => {
   const b = h('button', {
     class: 'btn ico-btn' + (active ? ' primary' : ''),
     title,
@@ -80,15 +80,15 @@ export function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => 
   });
   b.innerHTML = lineIcon(name);
   return b;
-}
+};
 
-export function rowBtn(
+export const rowBtn = (
   name: keyof typeof ICONS,
   title: string,
   onclick: () => void,
   cls: string,
   active = false,
-): HTMLElement {
+): HTMLElement => {
   const b = iconBtn(name, title, onclick, active);
   b.classList.add('row-btn', cls);
   b.addEventListener('click', (e) => {
@@ -97,7 +97,7 @@ export function rowBtn(
   });
   b.addEventListener('keydown', (e) => e.stopPropagation());
   return b;
-}
+};
 
 // ---- views
 export const pill = (label: string, cls: string, title: string): HTMLElement =>

@@ -8,7 +8,7 @@ const repo = (path: string): RepoStatus => ({
   path,
   branch: 'main',
   detached: false,
-  upstream: null,
+  upstream: undefined,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -16,7 +16,7 @@ const repo = (path: string): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: null,
+  lastCommitAt: undefined,
   lastCommitSubject: '',
 });
 const scan = (...paths: string[]) => ({
@@ -73,7 +73,7 @@ test('update: a failed reload keeps the files and reports the error at the top',
     failure: 'boom',
     message: 'Files: boom',
   });
-  assert.equal(first.failure, null);
+  assert.equal(first.failure, undefined);
   assert.deepEqual(first.files, { type: 'failed', message: 'Files: boom' });
 });
 
@@ -90,18 +90,18 @@ test('update: graph answers of an older load or another selection are dropped', 
   assert.notEqual(other.graph?.session, opened.graph?.session);
   const detail = { body: 'b', files: [] };
   const late = update(other, { type: 'commitLoaded', session: opened.graph!.session, hash: 'h', detail });
-  assert.equal(late.graph?.commit, null);
+  assert.equal(late.graph?.commit, undefined);
 });
 
 test('update: a scan that drops the selected repo clears the detail', () => {
   const s = run(initialState, { type: 'scanned', scan: scan('/w/a', '/w/b') }, { type: 'select', path: '/w/b' });
   assert.equal(update(s, { type: 'scanned', scan: scan('/w/a', '/w/b') }).selected, '/w/b');
-  assert.equal(update(s, { type: 'scanned', scan: scan('/w/a') }).selected, null);
+  assert.equal(update(s, { type: 'scanned', scan: scan('/w/a') }).selected, undefined);
 });
 
 test('update: hiding the selected repo clears the detail unless hidden repos are shown', () => {
   const s = run(initialState, { type: 'scanned', scan: scan('/w/a') }, { type: 'select', path: '/w/a' });
-  assert.equal(update(s, { type: 'hide', paths: ['/w/a'], hide: true }).selected, null);
+  assert.equal(update(s, { type: 'hide', paths: ['/w/a'], hide: true }).selected, undefined);
   const shown = update(s, { type: 'showHidden', on: true });
   assert.equal(update(shown, { type: 'hide', paths: ['/w/a'], hide: true }).selected, '/w/a');
   assert.deepEqual([...update(s, { type: 'hide', paths: ['/w/a'], hide: true }).hidden], ['/w/a']);
@@ -114,10 +114,10 @@ test('update: asking to discard a folder opens its section and cancels a file di
     { type: 'discardAsk', file: { path: 'a', group: 'unstaged' } },
     { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' },
   );
-  assert.equal(s.discard, null);
+  assert.equal(s.discard, undefined);
   assert.equal(s.discardDir, 'd:src');
   assert.equal(s.closed.has('g:unstaged'), false);
-  assert.equal(update(s, { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' }).discardDir, null);
+  assert.equal(update(s, { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' }).discardDir, undefined);
 });
 
 test('update: an ok fetch note expires only while it is still shown', () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../core/repo/bookmarks';
 import type { ExplorerFile } from '../core/repo/explorer';
 
-const file = (path: string, code: string | null = null): ExplorerFile => ({ path, code });
+const file = (path: string, code?: string): ExplorerFile => ({ path, code });
 
 test('toggleBookmark: adds a missing path and keeps the list sorted', () => {
   assert.deepEqual(toggleBookmark(['src/', 'docs/b.md'], 'docs/'), ['docs/', 'docs/b.md', 'src/']);
@@ -34,8 +34,8 @@ test('bookmarkViews: a file bookmark shows that file with its code', () => {
 
 test('bookmarkViews: a bookmark whose path is gone is marked missing', () => {
   assert.deepEqual(bookmarkViews(['gone/', 'gone.md'], [file('a.md')], false), [
-    { path: 'gone/', dir: true, missing: true, code: null, files: [] },
-    { path: 'gone.md', dir: false, missing: true, code: null, files: [] },
+    { path: 'gone/', dir: true, missing: true, code: undefined, files: [] },
+    { path: 'gone.md', dir: false, missing: true, code: undefined, files: [] },
   ]);
 });
 
@@ -43,13 +43,13 @@ test('bookmarkViews: only changed keeps changed files, clean folders stay with n
   const files = [file('docs/a.md'), file('docs/b.md', 'M'), file('src/c.ts'), file('d.md')];
   assert.deepEqual(bookmarkViews(['d.md', 'docs/', 'src/'], files, true), [
     { path: 'docs/', dir: true, missing: false, code: 'M', files: [file('docs/b.md', 'M')] },
-    { path: 'src/', dir: true, missing: false, code: null, files: [] },
+    { path: 'src/', dir: true, missing: false, code: undefined, files: [] },
   ]);
 });
 
 test('bookmarkViews: only changed still shows a missing bookmark so it can be removed', () => {
   assert.deepEqual(bookmarkViews(['gone.md'], [], true), [
-    { path: 'gone.md', dir: false, missing: true, code: null, files: [] },
+    { path: 'gone.md', dir: false, missing: true, code: undefined, files: [] },
   ]);
 });
 
@@ -63,7 +63,7 @@ test('toggleRepoBookmark: changes only that repository and drops it with its las
 
 test('bookmarkViews: a bookmarked empty folder is not missing', () => {
   assert.deepEqual(bookmarkViews(['empty/', 'gone/'], [file('a.md')], false, ['empty/', 'gone2/']), [
-    { path: 'empty/', dir: true, missing: false, code: null, files: [] },
-    { path: 'gone/', dir: true, missing: true, code: null, files: [] },
+    { path: 'empty/', dir: true, missing: false, code: undefined, files: [] },
+    { path: 'gone/', dir: true, missing: true, code: undefined, files: [] },
   ]);
 });

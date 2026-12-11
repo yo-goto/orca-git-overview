@@ -14,8 +14,11 @@ const CONTROLS = 'button, [role="button"], [tabindex], a[href], input:not([type=
 const accessibleName = (el: Element): string =>
   (
     el.getAttribute('aria-label') ??
-    (el.getAttribute('aria-labelledby') &&
-      panel.document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent) ??
+    (el.getAttribute('aria-labelledby') === null
+      ? undefined
+      : el.getAttribute('aria-labelledby') === ''
+        ? ''
+        : panel.document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent) ??
     (el.matches('input, select, textarea') ? (el.closest('label')?.textContent ?? '') : el.textContent) ??
     ''
   ).trim() || (el.getAttribute('placeholder') ?? el.getAttribute('title') ?? '').trim();

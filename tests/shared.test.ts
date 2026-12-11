@@ -34,7 +34,7 @@ test('layoutGraph: the "uncommitted" row is dashed', () => {
 });
 
 test('layoutGraph: a parent beyond the page does not break the layout', () => {
-  const l = layoutGraph([c('b', 'missing'), c('a', 'missing')], null);
+  const l = layoutGraph([c('b', 'missing'), c('a', 'missing')], undefined);
   assert.equal(l.nodes.length, 2);
 });
 

@@ -40,7 +40,7 @@ const DIFF = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@', ' o
   '\n',
 );
 
-function mountRoot(width: number): HTMLElement {
+const mountRoot = (width: number): HTMLElement => {
   const root = document.createElement('div');
   let w = width;
   Object.defineProperty(root, 'clientWidth', {
@@ -51,12 +51,12 @@ function mountRoot(width: number): HTMLElement {
   });
   document.body.append(root);
   return root;
-}
+};
 
-function resize(root: HTMLElement, width: number): void {
+const resize = (root: HTMLElement, width: number): void => {
   (root as unknown as { clientWidth: number }).clientWidth = width;
   for (const o of observers) if (o.targets.has(root)) o.cb();
-}
+};
 
 const settle = () => new Promise((r) => setTimeout(r, 100));
 const pressed = (root: HTMLElement) =>
@@ -146,5 +146,6 @@ test('renderWithPierre: a button choice overrides auto and survives resizes and 
 test('parsePayload: rejects text that is not a diff payload', () => {
   const payload = { title: 'staged', file: 'a.ts', diff: '' };
   assert.deepEqual(parsePayload(JSON.stringify(payload)), payload);
-  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}']) assert.equal(parsePayload(text), null);
+  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}'])
+    assert.equal(parsePayload(text), undefined);
 });

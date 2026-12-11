@@ -1,12 +1,12 @@
 import { only } from '../unknown';
 
 /** Workspace as `workspace.list` lists it (only the fields used to recognize the active one). */
-export interface WsInfo {
+export type WsInfo = {
   readonly id?: string;
   readonly name: string;
   readonly path: string;
-  readonly branch: string | null;
-}
+  readonly branch: string | undefined;
+};
 
 // oxfmt-ignore
 export type WsPick<T extends WsInfo> =
@@ -23,21 +23,22 @@ const inside = (child: string, parent: string): boolean =>
  * (`terminalPaths`) are used to pick one; if that is not enough, the ambiguity is reported
  * instead of picking one at random.
  */
-export function byWorkspaceId<T extends WsInfo>(list: readonly T[], id: string): T | null {
+export const byWorkspaceId = <T extends WsInfo>(list: readonly T[], id: string): T | undefined => {
   const exact = only(list.filter((w) => w.id === id));
   if (exact) return exact;
   const sep = id.indexOf('::');
-  if (sep < 0) return null;
+  if (sep < 0) return undefined;
   const path = id.slice(sep + 2);
   return only(list.filter((w) => w.path === path));
-}
+};
 
-export function pickWorkspace<T extends WsInfo>(
+export const pickWorkspace = <T extends WsInfo>(
   list: readonly T[],
-  ctx: { readonly displayName: string; readonly branch: string | null; readonly workspaceId?: string },
+  ctx: { readonly displayName: string; readonly branch: string | undefined; readonly workspaceId?: string },
   terminalPaths: readonly string[],
-): WsPick<T> {
-  const byId = ctx.workspaceId ? byWorkspaceId(list, ctx.workspaceId) : null;
+): WsPick<T> => {
+  const byId =
+    ctx.workspaceId !== undefined && ctx.workspaceId !== '' ? byWorkspaceId(list, ctx.workspaceId) : undefined;
   if (byId) return { kind: 'found', ws: byId };
   const same = list.filter((w) => w.name === ctx.displayName && (w.branch ?? '') === (ctx.branch ?? ''));
   if (same.length === 0) return { kind: 'none' };
@@ -53,4 +54,4 @@ export function pickWorkspace<T extends WsInfo>(
     if (best) return { kind: 'found', ws: best };
   }
   return { kind: 'ambiguous', names: same.map((w) => w.path) };
-}
+};

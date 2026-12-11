@@ -5,24 +5,24 @@ import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
 const change = (path: string, code: string, group: FileGroup, origPath?: string): ChangedFile => ({
   path,
-  ...(origPath ? { origPath } : {}),
+  ...(origPath !== undefined ? { origPath } : {}),
   code,
   group,
 });
 
 test('explorerFiles: clean files have no code and are sorted by path', () => {
   assert.deepEqual(explorerFiles(['src/b.ts', 'B.md', 'a.md', 'src/a.ts'], []), [
-    { path: 'a.md', code: null },
-    { path: 'B.md', code: null },
-    { path: 'src/a.ts', code: null },
-    { path: 'src/b.ts', code: null },
+    { path: 'a.md', code: undefined },
+    { path: 'B.md', code: undefined },
+    { path: 'src/a.ts', code: undefined },
+    { path: 'src/b.ts', code: undefined },
   ]);
 });
 
 test('explorerFiles: deleted files are left out', () => {
   assert.deepEqual(
     explorerFiles(['keep.ts', 'gone.ts'], [change('gone.ts', 'D', 'unstaged'), change('old.ts', 'D', 'staged')]),
-    [{ path: 'keep.ts', code: null }],
+    [{ path: 'keep.ts', code: undefined }],
   );
 });
 
@@ -40,7 +40,7 @@ test('explorerFiles: a file removed from the index but kept on disk shows as unt
 });
 
 test('explorerFiles: changes outside the listing do not add files', () => {
-  assert.deepEqual(explorerFiles(['a.ts'], [change('b.ts', 'M', 'unstaged')]), [{ path: 'a.ts', code: null }]);
+  assert.deepEqual(explorerFiles(['a.ts'], [change('b.ts', 'M', 'unstaged')]), [{ path: 'a.ts', code: undefined }]);
 });
 
 test('explorerFiles: a staged new file modified again stays A', () => {
@@ -52,7 +52,7 @@ test('explorerFiles: a staged new file modified again stays A', () => {
 test('explorerFiles: untracked files are marked ?', () => {
   assert.deepEqual(explorerFiles(['new.ts', 'old.ts'], [change('new.ts', '?', 'untracked')]), [
     { path: 'new.ts', code: '?' },
-    { path: 'old.ts', code: null },
+    { path: 'old.ts', code: undefined },
   ]);
 });
 

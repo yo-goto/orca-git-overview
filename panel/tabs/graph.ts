@@ -16,9 +16,9 @@ const GRAPH_MAX_WIDTH = 120;
 const GRAPH_ROW = 24;
 
 /** SVG already built for the layout: reused until the layout changes. */
-let drawn: { readonly key: string; readonly layout: GraphLayout; readonly svg: SVGSVGElement } | null = null;
+let drawn: { readonly key: string; readonly layout: GraphLayout; readonly svg: SVGSVGElement } | undefined;
 
-async function selectCommit(repoPath: string, c: GraphCommit): Promise<void> {
+const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => {
   const session = S.graph?.session;
   if (session === undefined) return;
   dispatch({ type: 'commitOpen', hash: c.hash });
@@ -30,9 +30,9 @@ async function selectCommit(repoPath: string, c: GraphCommit): Promise<void> {
     dispatch({ type: 'commitFailed', session, hash: c.hash, error: t('commitErr', { msg: msg(e) }) });
   }
   render();
-}
+};
 
-export function viewGraph(repo: RepoStatus): HTMLElement {
+export const viewGraph = (repo: RepoStatus): HTMLElement => {
   const G = S.graph;
   const root = h('div', { class: 'stack gfill' });
   if (!G) {
@@ -152,4 +152,4 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
     root.append(splitter(list, detail), detail);
   }
   return root;
-}
+};

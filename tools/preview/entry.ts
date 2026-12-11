@@ -21,7 +21,7 @@ const dump = (): string => {
     for (const prop of [...cs].sort()) styles[prop] = cs.getPropertyValue(prop);
     out[path(el)] = styles;
   }
-  return JSON.stringify(out, null, 1);
+  return JSON.stringify(out, undefined, 1);
 };
 
 if (new URLSearchParams(location.search).has('dump')) setTimeout(() => parent.postMessage(dump(), '*'), 1500);

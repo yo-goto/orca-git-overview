@@ -9,14 +9,14 @@ import { setPref } from './persist';
 import { dirSection } from './section';
 import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
 
-export interface DirLook {
+export type DirLook = {
   open: boolean;
   title: Child;
   count?: number;
   extra?: Child[];
-  head?: Node | null;
+  head?: Node | undefined;
   menu?: (e: MouseEvent) => void;
-}
+};
 
 const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
   open: true,
@@ -25,13 +25,13 @@ const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
 });
 
 /** Collapsible folders (chains of single-child folders merged: `src/a/b`), then the files. */
-export function treeNodes<T extends { path: string }>(
+export const treeNodes = <T extends { path: string }>(
   node: TreeNode<T>,
   scope: string,
   row: (f: T, tree: boolean) => Node[],
   look: (n: TreeNode<T>, name: string, path: string) => DirLook = plainDir,
   prefix = '',
-): Node[] {
+): Node[] => {
   const out: Node[] = [];
   for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
@@ -49,16 +49,16 @@ export function treeNodes<T extends { path: string }>(
   }
   out.push(...node.files.flatMap((f) => row(f, true)));
   return out;
-}
+};
 
 /** A file row: icon colored by state, name, folder (flat list only), state letter on the right. */
-function fileRow(
+const fileRow = (
   f: FileEntry,
   tree: boolean,
   selected: boolean,
   onclick: () => void,
   actions: Child[] = [],
-): HTMLElement {
+): HTMLElement => {
   const i = f.path.lastIndexOf('/');
   const desc = rowDir(f.path, tree, f.origPath);
   return h(
@@ -74,19 +74,19 @@ function fileRow(
     ),
     desc && h('div', { class: 'desc' }, desc),
   );
-}
+};
 
 /** File list, flat or as a tree, according to `S.fileView`. */
-export function fileList<T extends FileEntry>(
+export const fileList = <T extends FileEntry>(
   files: readonly T[],
   scope: string,
   isSelected: (f: T) => boolean,
   onSelect: (f: T) => void,
   actions?: (f: T) => Child[],
-  below?: (f: T) => Node | null,
+  below?: (f: T) => Node | undefined,
   dirActions?: (files: readonly T[], path: string) => Child[],
-  dirBelow?: (files: readonly T[], path: string) => Node | null,
-): HTMLElement {
+  dirBelow?: (files: readonly T[], path: string) => Node | undefined,
+): HTMLElement => {
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
     const b = below?.(f);
@@ -109,18 +109,18 @@ export function fileList<T extends FileEntry>(
     { class: 'list' },
     ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row, look) : files.flatMap((f) => row(f, false))),
   );
-}
+};
 
-function setFileView(v: 'flat' | 'tree'): void {
+const setFileView = (v: 'flat' | 'tree'): void => {
   setPref('fileView', v);
   render();
-}
+};
 
-export function fileViewToggle(): HTMLElement {
+export const fileViewToggle = (): HTMLElement => {
   return h('span', { class: 'row' }, ...viewToggle(S.fileView, [t('tipFlat'), t('tipTree')], setFileView));
-}
+};
 
-export function remoteView<T, R extends Node | Node[]>(r: Remote<T>, ready: (value: T) => R): R | HTMLElement {
+export const remoteView = <T, R extends Node | Node[]>(r: Remote<T>, ready: (value: T) => R): R | HTMLElement => {
   switch (r.type) {
     case 'loading':
       return muted(t('loading'));
@@ -131,7 +131,7 @@ export function remoteView<T, R extends Node | Node[]>(r: Remote<T>, ready: (val
     default:
       return assertNever(r);
   }
-}
+};
 
 export const treeCapped = (tree: FileTree): Child =>
   tree.total > tree.paths.length && muted(t('treeCapped', { n: tree.paths.length, total: tree.total }));

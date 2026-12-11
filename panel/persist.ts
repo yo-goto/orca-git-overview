@@ -7,19 +7,19 @@ export const app = h('div', { id: 'app' });
 /** Saves the selected repo, scroll and closed sections: the panel is recreated when Orca switches tab. */
 let saveTimer: number | undefined;
 
-export function saveView(): void {
+export const saveView = (): void => {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     void orca.storage.set('view', {
-      selected: S.selected,
+      ...(S.selected === undefined ? {} : { selected: S.selected }),
       scroll: app.scrollTop,
       closed: [...S.closed],
     });
   }, 250);
-}
+};
 
-export function setPref<K extends Pref>(key: K, value: (typeof S)[K]): void {
+export const setPref = <K extends Pref>(key: K, value: (typeof S)[K]): void => {
   const values: Prefs = { [key]: value };
   dispatch({ type: 'pref', values });
   void orca.storage.set(key, value);
-}
+};

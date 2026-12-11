@@ -1,4 +1,4 @@
-export function coalesce(run: () => Promise<void>): () => Promise<void> {
+export const coalesce = (run: () => Promise<void>): (() => Promise<void>) => {
   let running = false;
   let again = false;
   const go = async (): Promise<void> => {
@@ -18,20 +18,20 @@ export function coalesce(run: () => Promise<void>): () => Promise<void> {
     }
   };
   return go;
-}
+};
 
-export function latest(): () => () => boolean {
+export const latest = (): (() => () => boolean) => {
   let last = 0;
   return () => {
     const mine = ++last;
     return () => mine === last;
   };
-}
+};
 
-export async function pool<T>(items: readonly T[], size: number, run: (item: T) => Promise<void>): Promise<void> {
+export const pool = async <T>(items: readonly T[], size: number, run: (item: T) => Promise<void>): Promise<void> => {
   const queue = [...items];
   const worker = async (): Promise<void> => {
     for (let item = queue.shift(); item !== undefined; item = queue.shift()) await run(item);
   };
   await Promise.all(Array.from({ length: size }, worker));
-}
+};

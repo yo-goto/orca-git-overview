@@ -1,21 +1,22 @@
 import { menuPosition, pointMenuPosition } from '../core/panel/place';
 import { type AgentTarget } from '../protocol/protocol';
+import { nonEmpty } from '../core/text';
 import { t } from './state';
 import { type Child, h } from './dom';
 
-let closeMenu: (() => void) | null = null;
+let closeMenu: (() => void) | undefined;
 
-export interface Popup {
+export type Popup = {
   menu: HTMLElement;
   close: () => void;
-}
+};
 
 // oxfmt-ignore
 export type Place =
   | { anchor: HTMLElement }
-  | { x: number; y: number; back: HTMLElement | null };
+  | { x: number; y: number; back: HTMLElement | undefined };
 
-export function openPopup(place: Place, label: string, children: Child[]): Popup {
+export const openPopup = (place: Place, label: string, children: Child[]): Popup => {
   closeMenu?.();
   const back = 'anchor' in place ? place.anchor : place.back;
   const close = (): void => {
@@ -23,7 +24,7 @@ export function openPopup(place: Place, label: string, children: Child[]): Popup
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('blur', close);
-    closeMenu = null;
+    closeMenu = undefined;
   };
   const outside = (e: Event): void => {
     if (!(e.target instanceof Node) || !menu.contains(e.target)) close();
@@ -50,13 +51,13 @@ export function openPopup(place: Place, label: string, children: Child[]): Popup
   closeMenu = close;
   menu.querySelector('button')?.focus();
   return { menu, close };
-}
+};
 
-export function showAgentMenu(
+export const showAgentMenu = (
   anchor: HTMLElement,
   agents: readonly AgentTarget[],
   pick: (a: AgentTarget) => void,
-): void {
+): void => {
   const { close } = openPopup({ anchor }, t('pickAgent'), [
     h('div', { class: 'menu-head' }, t('pickAgent')),
     ...agents.map((a) =>
@@ -70,9 +71,13 @@ export function showAgentMenu(
             pick(a);
           },
         },
-        h('span', { class: 'menu-label' }, a.title || a.agent || a.terminalId),
-        a.title && a.agent && h('span', { class: 'desc' }, a.agent),
+        h('span', { class: 'menu-label' }, nonEmpty(a.title) ?? nonEmpty(a.agent) ?? a.terminalId),
+        a.title !== undefined &&
+          a.title !== '' &&
+          a.agent !== undefined &&
+          a.agent !== '' &&
+          h('span', { class: 'desc' }, a.agent),
       ),
     ),
   ]);
-}
+};

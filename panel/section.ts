@@ -3,14 +3,14 @@ import { type Child, h } from './dom';
 import { saveView } from './persist';
 
 /** Collapsible section; `S.closed` remembers the user's choices from one render to the next. */
-export function section(
+export const section = (
   key: string,
   title: Child,
   content: Node | (() => Node),
   openByDefault = true,
   count?: number,
   extra: Child[] = [],
-): HTMLElement {
+): HTMLElement => {
   const toggled = S.closed.has(key);
   const d = h(
     'details',
@@ -33,10 +33,10 @@ export function section(
     saveView();
   });
   return d;
-}
+};
 
-export function dirSection(...args: Parameters<typeof section>): HTMLElement {
+export const dirSection = (...args: Parameters<typeof section>): HTMLElement => {
   const d = section(...args);
   d.classList.add('dir');
   return d;
-}
+};

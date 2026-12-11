@@ -14,12 +14,12 @@ const C_ESCAPES: Readonly<Record<string, number>> = {
  * Removes the C-style quoting that git applies to paths with `"`, `\`, tab, newline or
  * control characters (even with `core.quotepath=false`). Unquoted paths are left as they are.
  */
-export function unquoteC(s: string): string {
+export const unquoteC = (s: string): string => {
   if (s.length < 2 || !s.startsWith('"') || !s.endsWith('"')) return s;
   const enc = new TextEncoder();
   const bytes = [...s.slice(1, -1).matchAll(/\\([0-7]{1,3})|\\(.)|([^\\]+)/gs)].flatMap(
     ([, oct, ch, text]): readonly number[] => {
-      if (oct) return [parseInt(oct, 8) & 0xff];
+      if (oct !== undefined) return [parseInt(oct, 8) & 0xff];
       const escape = ch === undefined ? undefined : C_ESCAPES[ch];
       if (escape !== undefined) return [escape];
       if (ch !== undefined) return [...enc.encode(ch)];
@@ -27,4 +27,4 @@ export function unquoteC(s: string): string {
     },
   );
   return new TextDecoder().decode(new Uint8Array(bytes));
-}
+};

@@ -17,6 +17,6 @@ test('errorText: only string fields of an object', () => {
 
 test('only: the single element of a list of one', () => {
   assert.equal(only(['a']), 'a');
-  assert.equal(only([]), null);
-  assert.equal(only(['a', 'b']), null);
+  assert.equal(only([]), undefined);
+  assert.equal(only(['a', 'b']), undefined);
 });
