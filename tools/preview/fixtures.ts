@@ -1,4 +1,4 @@
-import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../src/protocol';
+import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../protocol/protocol';
 
 type Requests = import('orca').PluginRequests;
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;

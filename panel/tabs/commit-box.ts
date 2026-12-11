@@ -1,7 +1,7 @@
-import { canCommit, isCommitShortcut } from '../../shared/present';
-import { type RepoStatus } from '../../src/protocol';
+import { canCommit, isCommitShortcut } from '../../core/panel/present';
+import { type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
-import { t, S, render } from '../state';
+import { t, S, dispatch, render } from '../state';
 import { h } from '../dom';
 import { noteError } from '../actions';
 import { refresh } from '../loaders';
@@ -9,16 +9,16 @@ import { refresh } from '../loaders';
 async function doCommit(repo: RepoStatus): Promise<void> {
   const message = S.commitMsg.get(repo.path) ?? '';
   if (!message.trim()) {
-    S.note = t('commitEmpty');
+    dispatch({ type: 'note', note: t('commitEmpty') });
     render();
     return;
   }
-  S.committing = true;
+  dispatch({ type: 'committing', on: true });
   render();
   const r = await call(t('lblCommit'), 'repo.commit', { path: repo.path, message }, 130_000);
-  S.committing = false;
+  dispatch({ type: 'committing', on: false });
   if (r?.error) noteError('lblCommit', r.error);
-  else if (r) S.commitMsg.delete(repo.path);
+  else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
 }
 
@@ -31,7 +31,8 @@ export function viewCommitBox(repo: RepoStatus): HTMLElement {
     placeholder: t('commitPlaceholder'),
     disabled: S.committing,
     oninput: (e: Event) => {
-      if (e.target instanceof HTMLTextAreaElement) S.commitMsg.set(repo.path, e.target.value);
+      if (e.target instanceof HTMLTextAreaElement)
+        dispatch({ type: 'commitMessage', repo: repo.path, text: e.target.value });
     },
     onkeydown: (e: KeyboardEvent) => {
       if (!isCommitShortcut(e)) return;
@@ -41,7 +42,7 @@ export function viewCommitBox(repo: RepoStatus): HTMLElement {
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
   const prev = document.getElementById('commit-msg');
-  if (prev?.style.height) S.commitHeight = prev.style.height;
+  if (prev?.style.height) dispatch({ type: 'commitHeight', height: prev.style.height });
   box.style.height = S.commitHeight;
   return h(
     'div',

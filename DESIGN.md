@@ -15,7 +15,7 @@ Git Overview のパネル（`panel/`）と diff エディタ（`editor/`）の�
 - 面と線は Orca の `--orca-background`・`--orca-foreground` から `color-mix` で作る（`--surface`、`--line`、`--hover`、`--sel`、`--dim`）。テーマに合わせて自動で変わる
 - アクセント（`--accent`）は Orca の `--orca-primary` に任せる。既定のテーマでは白黒で、Orca 自身の UI と同じ見え方になる。独自の青などに固定しない
 - 角丸は `--radius`（6px）を使い、Orca の `--orca-radius`（既定 10px）は使わない。詰めた行や小さいボタンには丸すぎるため
-- データを読む画面は、読み込み中・失敗・空を区別して見せる。状態は `shared/remote.ts` の `Remote<T>` で持ち、`remoteView` で描く
+- データを読む画面は、読み込み中・失敗・空を区別して見せる。状態は `core/remote.ts` の `Remote<T>` で持ち、`remoteView` で描く
   - 再読み込みの間は前の内容を出し続ける（ちらつかせない）
   - 最初の読み込みの失敗はタブの中に、再読み込みの失敗はヘッダーに出す
 - 操作の結果はその場で見せる。失敗したら理由を文で出し、黙って何もしない状態にしない
@@ -38,7 +38,7 @@ Git Overview のパネル（`panel/`）と diff エディタ（`editor/`）の�
 
 ## 例外
 
-- グラフの線の配色（`shared/graph.ts`）とファイルアイコンの配色（`shared/fileicon-data.ts`）は、色そのものがデータなのでトークンにしない
+- グラフの線の配色（`core/graph/layout.ts`）とファイルアイコンの配色（`core/fileicon/data.ts`）は、色そのものがデータなのでトークンにしない
 
 ## 確認のしかた
 

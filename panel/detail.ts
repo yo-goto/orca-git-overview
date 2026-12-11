@@ -1,5 +1,5 @@
-import { type Tab } from '../shared/prefs';
-import { loadsFor } from '../shared/selection';
+import { type Tab } from '../core/panel/prefs';
+import { loadsFor } from '../core/panel/selection';
 import { t, S, selectedRepo, render } from './state';
 import { h, ICONS, svgIcon, iconBtn, muted } from './dom';
 import { setPref } from './persist';

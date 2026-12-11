@@ -1,7 +1,7 @@
 // Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { resolveLang } from '../shared/i18n';
-import { parsePrefs, parseViewSettings } from '../shared/prefs';
-import { setLang, S, activeRepos, render, setRenderer } from './state';
+import { resolveLang } from '../core/i18n/i18n';
+import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
+import { setLang, S, dispatch, activeRepos, render, setRenderer } from './state';
 import { h } from './dom';
 import { app, saveView } from './persist';
 import { tip } from './tooltip';
@@ -49,11 +49,14 @@ void (async () => {
   );
   const settings = await read((k) => orca.settings.get(k), ['language', 'changesLayout', 'changesClick', 'fileIcons']);
   setLang(resolveLang(settings.language, navigator.language));
-  Object.assign(S, prefs, parseViewSettings(settings), { hidden: new Set(hidden), closed: new Set(closed) });
+  dispatch({
+    type: 'start',
+    values: { ...prefs, ...parseViewSettings(settings), hidden: new Set(hidden), closed: new Set(closed) },
+  });
   render();
   await refresh();
   if (selected && activeRepos().some((r) => r.path === selected)) {
-    S.restoreScroll = scroll;
+    dispatch({ type: 'restoreScroll', scroll });
     await select(selected);
   }
   app.addEventListener('scroll', saveView);

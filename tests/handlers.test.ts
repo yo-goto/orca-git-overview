@@ -24,7 +24,7 @@ Object.assign(process.env, {
   GIT_COMMITTER_EMAIL: 't@example.invalid',
 });
 mock.timers.enable({ apis: ['setInterval'] });
-const worker = await import('../src/worker');
+const worker = await import('../worker/main');
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-handlers-')));
 after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));

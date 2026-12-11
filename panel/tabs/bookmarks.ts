@@ -1,8 +1,8 @@
-import { bookmarkViews } from '../../shared/bookmarks';
-import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
-import { subtree, type TreeNode } from '../../shared/filetree';
-import { filterDirs, refineBookmarks } from '../../shared/listquery';
-import { type RepoStatus } from '../../src/protocol';
+import { bookmarkViews } from '../../core/repo/bookmarks';
+import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
+import { subtree, type TreeNode } from '../../core/repo/filetree';
+import { filterDirs, refineBookmarks } from '../../core/panel/listquery';
+import { type RepoStatus } from '../../protocol/protocol';
 import { changedFiles, t, S, render, type FileTree } from '../state';
 import { h, iconBtn, muted } from '../dom';
 import { setPref } from '../persist';
@@ -31,7 +31,7 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
   return remoteView(S.tree, (tree) => bookmarkList(repo, list, toggle, tree));
 }
 
-function bookmarkList(repo: RepoStatus, list: string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
+function bookmarkList(repo: RepoStatus, list: readonly string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
   const query = S.query.bookmarks;

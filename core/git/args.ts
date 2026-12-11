@@ -1,0 +1,88 @@
+import type { FileGroup } from '../../protocol/protocol';
+
+// oxfmt-ignore
+export type Checked<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: string };
+
+const ok = <T>(value: T): Checked<T> => ({ ok: true, value });
+const fail = <T>(error: string): Checked<T> => ({ ok: false, error });
+
+export const MAX_FILES = 2000;
+
+const HASH_RE = /^[0-9a-f]{4,64}$/i;
+
+export const isHash = (hash: unknown): hash is string => typeof hash === 'string' && HASH_RE.test(hash);
+
+/** Percorso relativo al repo: niente assoluti, NUL o segmenti `..`. `isAbsolute` è quello della piattaforma. */
+export const isRelPath = (file: unknown, isAbsolute: (p: string) => boolean): file is string =>
+  typeof file === 'string' &&
+  file !== '' &&
+  !file.includes('\0') &&
+  !isAbsolute(file) &&
+  !file.split(/[\\/]/).includes('..');
+
+const relPaths = (files: unknown, isAbsolute: (p: string) => boolean): Checked<readonly string[]> =>
+  Array.isArray(files) && files.length > 0 && files.length <= MAX_FILES && files.every((f) => isRelPath(f, isAbsolute))
+    ? ok(files.filter((f): f is string => typeof f === 'string'))
+    : fail('invalid path');
+
+export function stageArgs(op: unknown, files: unknown, isAbsolute: (p: string) => boolean): Checked<readonly string[]> {
+  const list = relPaths(files, isAbsolute);
+  if (!list.ok) return list;
+  const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : null;
+  return cmd ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : fail('invalid operation');
+}
+
+export function discardArgs(
+  group: unknown,
+  files: unknown,
+  isAbsolute: (p: string) => boolean,
+): Checked<readonly string[]> {
+  const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
+  if (!cmd) return fail('invalid operation');
+  const list = relPaths(files, isAbsolute);
+  return list.ok ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : list;
+}
+
+export function clampLimit(limit: unknown, max = 5000): number {
+  const n = Number(limit);
+  return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : 300;
+}
+
+export function clampDepth(value: unknown): number {
+  const n = value == null || value === '' ? NaN : Number(value);
+  return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
+}
+
+/** Argomenti git per il diff di un file con contesto completo, secondo il gruppo. `file` già controllato. */
+export function diffArgs(file: string, group: FileGroup): readonly string[] {
+  switch (group) {
+    case 'staged':
+      return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '--cached', '-U1000000', '--', file];
+    case 'untracked':
+    case 'conflict':
+      return ['diff', '--no-ext-diff', '--no-textconv', '--no-index', '-U1000000', '--', '/dev/null', file];
+    case 'unstaged':
+      return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '-U1000000', '--', file];
+  }
+}
+
+/** Argomenti git per il diff di un file dentro un commit (merge: rispetto al primo genitore). Valori già controllati. */
+export function commitDiffArgs(hash: string, file: string, origFile?: string): readonly string[] {
+  const paths = origFile && origFile !== file ? [origFile, file] : [file];
+  return [
+    'show',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--ignore-submodules=all',
+    '-m',
+    '--first-parent',
+    '--format=',
+    '-M',
+    '-U1000000',
+    hash,
+    '--',
+    ...paths,
+  ];
+}

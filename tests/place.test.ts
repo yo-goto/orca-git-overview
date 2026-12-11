@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dragPane, menuPosition, pointMenuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
+import { dragPane, menuPosition, pointMenuPosition, stepPane, themeOf, tipPosition } from '../core/panel/place';
 
 const view = { width: 300, height: 400 };
 const size = { width: 120, height: 60 };

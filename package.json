@@ -10,8 +10,8 @@
     "validate": "orca plugin validate .",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:functional": "eslint --no-error-on-unmatched-pattern --report-unused-disable-directives --max-warnings 0 core",
-    "format": "oxfmt src shared panel editor tests tools",
-    "format:check": "oxfmt --check src shared panel editor tests tools"
+    "format": "oxfmt core protocol worker panel editor dom tests tools",
+    "format:check": "oxfmt --check core protocol worker panel editor dom tests tools"
   },
   "devDependencies": {
     "@pierre/diffs": "1.7.2",

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CURRENT_BRANCH, graphRows, splitMessage } from '../shared/graph';
+import { CURRENT_BRANCH, graphRows, splitMessage } from '../core/graph/layout';
 
 const commits = [
   { hash: 'b', parents: ['a'] },

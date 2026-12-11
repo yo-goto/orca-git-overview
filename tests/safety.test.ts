@@ -10,7 +10,7 @@ import {
   parseTrustedDirs,
   parseWorktreesZ,
   riskyConfigKeys,
-} from '../shared/safety';
+} from '../core/git/safety';
 
 test('isInside: same folder and children only', () => {
   assert.equal(isInside('/a/b', '/a/b'), true);

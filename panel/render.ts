@@ -1,5 +1,5 @@
-import { themeOf } from '../shared/place';
-import { S, activeRepos } from './state';
+import { themeOf } from '../core/panel/place';
+import { S, dispatch, activeRepos } from './state';
 import { type Child, h } from './dom';
 import { app } from './persist';
 import { hideTip } from './tooltip';
@@ -28,7 +28,7 @@ export function draw(): void {
   const scroll = app.scrollTop;
   applyColorScheme();
   const hiddenN = S.repos.length - activeRepos().length;
-  if (hiddenN === 0) S.showHidden = false;
+  if (hiddenN === 0 && S.showHidden) dispatch({ type: 'showHidden', on: false });
   const parts: Child[] = [...viewHeader(hiddenN), viewRepos(), h('hr'), viewDetail()];
   const focused = document.activeElement;
   const keep =
@@ -45,6 +45,6 @@ export function draw(): void {
   // Ripristino dello scroll salvato: il contenuto cresce man mano che arrivano i file, quindi si riapplica finché non ha finito.
   if (S.restoreScroll !== null) {
     app.scrollTop = S.restoreScroll;
-    if (S.files.type !== 'loading') S.restoreScroll = null;
+    if (S.files.type !== 'loading') dispatch({ type: 'restoreScroll', scroll: null });
   }
 }

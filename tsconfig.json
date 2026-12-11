@@ -16,5 +16,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["core", "src", "panel", "editor", "shared", "tests", "tools/preview", ".orca/types/**/index.d.ts"]
+  "include": ["core", "protocol", "worker", "panel", "editor", "dom", "tests", "tools/preview", ".orca/types/**/index.d.ts"]
 }

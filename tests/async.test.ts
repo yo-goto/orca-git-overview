@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coalesce, latest, pool } from '../shared/async';
+import { coalesce, latest, pool } from '../panel/async';
 
 const gate = () => {
   let open!: () => void;

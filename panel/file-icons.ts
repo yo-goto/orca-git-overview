@@ -1,6 +1,6 @@
-import { fileIconName, folderIconName } from '../shared/fileicon';
-import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
-import { type Key } from '../shared/i18n';
+import { fileIconName, folderIconName } from '../core/fileicon/fileicon';
+import { DARK, LIGHT, SVG } from '../core/fileicon/data';
+import { type Key } from '../core/i18n/i18n';
 import { t, S } from './state';
 import { type Child, h, svgIcon } from './dom';
 

@@ -10,12 +10,12 @@ import {
   sameFile,
   stageRequest,
   stageable,
-} from '../../shared/changes';
-import { filterFiles } from '../../shared/listquery';
-import { bulkTip, openNote, openFailureKey } from '../../shared/present';
-import { type ChangedFile, type RepoStatus } from '../../src/protocol';
+} from '../../core/repo/changes';
+import { filterFiles } from '../../core/panel/listquery';
+import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
+import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
 import { call } from '../rpc';
-import { t, S, render } from '../state';
+import { t, S, dispatch, render } from '../state';
 import { type Child, btn, h, rowBtn, muted } from '../dom';
 import { section } from '../section';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
@@ -28,8 +28,7 @@ import { toggleHistory, viewHistory } from './history';
 const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
 function showDiff(repo: RepoStatus, f: ChangedFile): void {
-  S.selFile = { path: f.path, group: f.group };
-  if (S.hist?.file !== f.path) S.hist = null;
+  dispatch({ type: 'showDiff', file: { path: f.path, group: f.group } });
   void previewDiff(repo, { file: f.path, group: f.group });
 }
 
@@ -41,12 +40,12 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    S.note = openNote(r.opened, openFailureKey(r.reason), repo.path, t);
+    dispatch({ type: 'note', note: openNote(r.opened, openFailureKey(r.reason), repo.path, t) });
     render();
   }
 }
 
-async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> {
+async function stageFiles(repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> {
   const { op, files } = stageRequest(list);
   const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
   if (r?.error) noteError('lblStage', r.error);
@@ -54,21 +53,17 @@ async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> 
 }
 
 function askDiscard(f: ChangedFile): void {
-  S.discard = sameFile(S.discard, f) ? null : { path: f.path, group: f.group };
-  S.discardDir = null;
+  dispatch({ type: 'discardAsk', file: { path: f.path, group: f.group } });
   render();
 }
 
 function askDiscardDir(key: string, sectionKey: string): void {
-  S.discardDir = S.discardDir === key ? null : key;
-  S.discard = null;
-  if (S.discardDir) S.closed.delete(sectionKey);
+  dispatch({ type: 'discardAskDir', key, section: sectionKey });
   render();
 }
 
-async function discardFiles(repo: RepoStatus, files: ChangedFile[]): Promise<void> {
-  S.discard = null;
-  S.discardDir = null;
+async function discardFiles(repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> {
+  dispatch({ type: 'discardClear' });
   for (const { group, files: list } of discardRequests(files)) {
     const r = await call(t('lblDiscard'), 'file.discard', { path: repo.path, files: list, group });
     if (r?.error) noteError('lblDiscard', r.error);
@@ -95,7 +90,7 @@ function viewDiscard(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
 }
 
 /** Discard for a folder (`dir`) or a whole section (`dir` null); `open` is the `S.closed` key of what holds the confirm. */
-function bulkDiscardBtn(key: string, open: string, files: ChangedFile[], dir: string | null): Child {
+function bulkDiscardBtn(key: string, open: string, files: readonly ChangedFile[], dir: string | null): Child {
   if (!files.some(discardable)) return false;
   const tip = dir === null ? 'tipDiscardAll' : 'tipDiscardFolder';
   return rowBtn('undo', t(tip), () => askDiscardDir(key, open), 'sum-btn', S.discardDir === key);
@@ -105,7 +100,7 @@ function viewDiscardDir(
   repo: RepoStatus,
   key: string,
   open: string,
-  files: ChangedFile[],
+  files: readonly ChangedFile[],
   dir: string | null,
 ): HTMLElement | null {
   const list = files.filter(discardable);
@@ -117,7 +112,7 @@ function viewDiscardDir(
   );
 }
 
-function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
+function bulkStageBtn(repo: RepoStatus, files: readonly ChangedFile[], scope: 'folder' | 'all'): Child {
   const list = stageable(files);
   if (list.length === 0) return false;
   const unstage = list[0]?.group === 'staged';
@@ -155,7 +150,7 @@ export function viewChanges(repo: RepoStatus): HTMLElement {
   );
 }
 
-function changesList(repo: RepoStatus, files: ChangedFile[], total: number): Node[] {
+function changesList(repo: RepoStatus, files: readonly ChangedFile[], total: number): Node[] {
   if (files.length === 0) return [muted(t('noChanges'))];
   const nodes: Node[] = [
     h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),

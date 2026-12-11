@@ -1,9 +1,9 @@
-import { CURRENT_BRANCH, graphRows, layoutGraph, renderGraphSvg } from '../../shared/graph';
-import { beginCommit, endCommit } from '../../shared/graphstate';
-import { dirtyCount } from '../../shared/summary';
-import { type GraphCommit, type RepoStatus } from '../../src/protocol';
+import { renderGraphSvg } from '../../dom/graph-svg';
+import { CURRENT_BRANCH, graphRows, layoutGraph, type GraphLayout } from '../../core/graph/layout';
+import { dirtyCount } from '../../core/repo/summary';
+import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
 import { req } from '../rpc';
-import { t, GRAPH_PAGE, S, knownBranches, msg, render } from '../state';
+import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg, render } from '../state';
 import { type Child, h, btn, muted, checkbox } from '../dom';
 import { setPref } from '../persist';
 import { fmtDate } from '../format';
@@ -15,16 +15,19 @@ const GRAPH_MAX_WIDTH = 120;
 
 const GRAPH_ROW = 24;
 
+/** SVG già costruito per il layout: si riusa finché il layout non cambia. */
+let drawn: { readonly key: string; readonly layout: GraphLayout; readonly svg: SVGSVGElement } | null = null;
+
 async function selectCommit(repoPath: string, c: GraphCommit): Promise<void> {
-  const G = S.graph;
-  if (!G) return;
-  beginCommit(G, c.hash);
+  const session = S.graph?.session;
+  if (session === undefined) return;
+  dispatch({ type: 'commitOpen', hash: c.hash });
   render();
   try {
-    const a = await req('commit.detail', { path: repoPath, hash: c.hash });
-    if (S.graph === G) endCommit(G, c.hash, { detail: a });
+    const detail = await req('commit.detail', { path: repoPath, hash: c.hash });
+    dispatch({ type: 'commitLoaded', session, hash: c.hash, detail });
   } catch (e) {
-    if (S.graph === G) endCommit(G, c.hash, { error: t('commitErr', { msg: msg(e) }) });
+    dispatch({ type: 'commitFailed', session, hash: c.hash, error: t('commitErr', { msg: msg(e) }) });
   }
   render();
 }
@@ -80,18 +83,14 @@ export function viewGraph(repo: RepoStatus): HTMLElement {
     uncommitted: dirty,
     key,
   } = graphRows(G.commits, G.head, { branch: G.branch, dirty: dirtyCount(repo) > 0 });
-  if (G.layoutKey !== key || !G.layout) {
-    G.layout = layoutGraph(rows, G.head);
-    G.layoutKey = key;
-    G.svg = renderGraphSvg(G.layout);
+  if (drawn?.key !== key) {
+    const layout = layoutGraph(rows, G.head);
+    drawn = { key, layout, svg: renderGraphSvg(layout) };
   }
-  const gw = Math.min(G.layout.width, GRAPH_MAX_WIDTH);
+  const { layout, svg } = drawn;
+  const gw = Math.min(layout.width, GRAPH_MAX_WIDTH);
 
-  const svgBox = h(
-    'div',
-    { class: 'gsvg', style: `width:${gw}px;height:${G.layout.height}px` },
-    G.svg ?? renderGraphSvg(G.layout),
-  );
+  const svgBox = h('div', { class: 'gsvg', style: `width:${gw}px;height:${layout.height}px` }, svg);
   const line = (children: Child[], cls: string, onclick: () => void, title: string) =>
     h(
       'div',

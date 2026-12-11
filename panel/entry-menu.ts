@@ -1,6 +1,6 @@
-import { type Key } from '../shared/i18n';
-import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } from '../shared/newentry';
-import { type RepoStatus } from '../src/protocol';
+import { type Key } from '../core/i18n/i18n';
+import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } from '../core/repo/newentry';
+import { type RepoStatus } from '../protocol/protocol';
 import { t, msg } from './state';
 import { h, rowBtn } from './dom';
 import { openPopup, type Popup } from './menu';

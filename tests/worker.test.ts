@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { clampLimit } from '../core/git/args';
 import {
-  assertHash,
-  assertRel,
   capDiff,
-  clampLimit,
-  discardArgs,
   gitErrorLine,
   parseBranches,
   parseFileLog,
@@ -14,8 +11,8 @@ import {
   parseNameStatus,
   parseRefs,
   parseStatus,
-  stageArgs,
-} from '../src/worker';
+} from '../core/git/parse';
+import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/main';
 
 test('parseStatus: branch, upstream, ahead/behind e conteggi', () => {
   const out = [

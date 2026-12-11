@@ -1,5 +1,5 @@
-import { menuPosition, pointMenuPosition } from '../shared/place';
-import { type AgentTarget } from '../src/protocol';
+import { menuPosition, pointMenuPosition } from '../core/panel/place';
+import { type AgentTarget } from '../protocol/protocol';
 import { t } from './state';
 import { type Child, h } from './dom';
 
@@ -52,7 +52,11 @@ export function openPopup(place: Place, label: string, children: Child[]): Popup
   return { menu, close };
 }
 
-export function showAgentMenu(anchor: HTMLElement, agents: AgentTarget[], pick: (a: AgentTarget) => void): void {
+export function showAgentMenu(
+  anchor: HTMLElement,
+  agents: readonly AgentTarget[],
+  pick: (a: AgentTarget) => void,
+): void {
   const { close } = openPopup({ anchor }, t('pickAgent'), [
     h('div', { class: 'menu-head' }, t('pickAgent')),
     ...agents.map((a) =>

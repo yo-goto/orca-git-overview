@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createLimiter, unquoteC } from '../shared/gitutil';
-import { parseFiles, parseNameStatus } from '../src/worker';
+import { unquoteC } from '../core/git/quote';
+import { createLimiter } from '../worker/limiter';
+import { parseFiles, parseNameStatus } from '../core/git/parse';
 
 test('unquoteC lascia stare i percorsi non quotati', () => {
   assert.equal(unquoteC('src/a.ts'), 'src/a.ts');
