@@ -25,7 +25,10 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
     ...input,
   });
   if (r && !r.opened) {
-    dispatch({ type: 'note', note: openNote(false, openFailureKey(r.reason), repo.path, t) });
+    dispatch({
+      type: 'note',
+      note: openNote({ opened: false, failure: openFailureKey(r.reason), path: repo.path }, t),
+    });
     render();
   }
 };
@@ -33,7 +36,7 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
 const reportOpen = async (pending: Promise<OpenResult | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
-    dispatch({ type: 'note', note: openNote(r.opened, 'reasonNoWorkspace', repoPath, t) });
+    dispatch({ type: 'note', note: openNote({ opened: r.opened, failure: 'reasonNoWorkspace', path: repoPath }, t) });
     render();
   }
 };

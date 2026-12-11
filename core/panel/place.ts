@@ -12,7 +12,9 @@ export const stepPane = (ratio: number, key: string): number | undefined => {
   return clamp(ratio + (key === 'ArrowUp' ? -0.05 : 0.05), PANE_MIN, PANE_MAX);
 };
 
-export const dragPane = (start: number, moved: number, total: number, minPx: number): number | undefined => {
+type PaneDrag = { readonly start: number; readonly moved: number; readonly total: number; readonly minPx: number };
+
+export const dragPane = ({ start, moved, total, minPx }: PaneDrag): number | undefined => {
   return total <= 2 * minPx ? undefined : clamp(start + moved, minPx, total - minPx) / total;
 };
 

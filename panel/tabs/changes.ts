@@ -43,7 +43,10 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     engine,
   });
   if (r) {
-    dispatch({ type: 'note', note: openNote(r.opened, openFailureKey(r.reason), repo.path, t) });
+    dispatch({
+      type: 'note',
+      note: openNote({ opened: r.opened, failure: openFailureKey(r.reason), path: repo.path }, t),
+    });
     render();
   }
 };

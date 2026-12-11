@@ -16,10 +16,10 @@ test('stepPane: arrows move the split within its limits, other keys do nothing',
 });
 
 test('dragPane: keeps both panes at least the minimum height', () => {
-  assert.equal(dragPane(200, 100, 400, 80), 0.75);
-  assert.equal(dragPane(200, -500, 400, 80), 0.2);
-  assert.equal(dragPane(200, 500, 400, 80), 0.8);
-  assert.equal(dragPane(80, 0, 160, 80), undefined);
+  assert.equal(dragPane({ start: 200, moved: 100, total: 400, minPx: 80 }), 0.75);
+  assert.equal(dragPane({ start: 200, moved: -500, total: 400, minPx: 80 }), 0.2);
+  assert.equal(dragPane({ start: 200, moved: 500, total: 400, minPx: 80 }), 0.8);
+  assert.equal(dragPane({ start: 80, moved: 0, total: 160, minPx: 80 }), undefined);
 });
 
 test('menuPosition: below the anchor, or above it when there is no room, inside the view', () => {

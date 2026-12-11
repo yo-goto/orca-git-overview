@@ -43,7 +43,11 @@ const bookmarkList = (repo: RepoStatus, list: readonly string[], toggle: HTMLEle
     menu: entryMenu(repo, path),
     extra: [addEntryBtn(repo, path)],
   });
-  const views = refineBookmarks(bookmarkViews(list, files, S.bookmarksChanged, tree.dirs), query, S.sort.bookmarks);
+  const views = refineBookmarks(
+    bookmarkViews(list, { files, dirs: tree.dirs }, S.bookmarksChanged),
+    query,
+    S.sort.bookmarks,
+  );
   const items = views.map((b): Node => {
     if (b.missing)
       return h(

@@ -126,12 +126,13 @@ const freeLane = (lanes: Lanes): number => {
   return i >= 0 ? i : lanes.length;
 };
 
-/** Segments from row `row - 1` to row `row`; `target` = hash of the commit of the row (null = past the end). */
+type RowNode = { readonly hash: string | undefined; readonly lane: number };
+
+/** Segments from row `row - 1` to row `row`; `node.hash` = hash of the commit of the row (undefined = past the end). */
 const flushIncoming = (
   lanes: Lanes,
   row: number,
-  target: string | undefined,
-  nodeLane: number,
+  { hash: target, lane: nodeLane }: RowNode,
 ): { readonly lanes: Lanes; readonly segments: readonly Segment[] } => {
   const to = (lane: Lane, x: number): number => (lane.hash === target ? nodeLane : x);
   return {
@@ -153,47 +154,49 @@ const flushIncoming = (
   };
 };
 
-const scanRow = (
-  { lanes, maxLane, rows }: Scan,
-  c: GraphRow,
-  row: number,
-  headHash: string | undefined,
-  grid: GraphGrid,
-): Scan => {
-  // 1. lane of the commit
-  const found = lanes.findIndex((l) => l?.hash === c.hash);
-  const lane = found < 0 ? freeLane(lanes) : found;
-  // 2. incoming segments (the lanes that were waiting for this commit converge here)
-  const waiting = found < 0 ? undefined : lanes[lane];
-  const colour = waiting ? waiting.colour : freeColour(lanes);
-  const flushed = flushIncoming(lanes, row, c.hash, lane);
-  const committed = c.uncommitted !== true;
-  const node = {
-    row,
-    cx: lane * grid.x + grid.offsetX,
-    cy: row * grid.y + grid.offsetY,
-    colour,
-    committed,
-    current: c.uncommitted === true || c.hash === headHash,
-  };
-  // 3. parents
-  const after = c.parents.reduce<{ readonly lanes: Lanes; readonly maxLane: number }>(
-    (acc, p, i) => {
-      const at = acc.lanes.findIndex((l) => l?.hash === p);
-      const existing = at < 0 ? undefined : acc.lanes[at];
-      if (existing)
-        return {
-          lanes: setAt(acc.lanes, at, { ...existing, incoming: [...existing.incoming, { from: lane, committed }] }),
-          maxLane: acc.maxLane,
+type ScanContext = { readonly headHash: string | undefined; readonly grid: GraphGrid };
+
+const scanRow =
+  ({ headHash, grid }: ScanContext) =>
+  ({ lanes, maxLane, rows }: Scan, c: GraphRow, row: number): Scan => {
+    // 1. lane of the commit
+    const found = lanes.findIndex((l) => l?.hash === c.hash);
+    const lane = found < 0 ? freeLane(lanes) : found;
+    // 2. incoming segments (the lanes that were waiting for this commit converge here)
+    const waiting = found < 0 ? undefined : lanes[lane];
+    const colour = waiting ? waiting.colour : freeColour(lanes);
+    const flushed = flushIncoming(lanes, row, { hash: c.hash, lane });
+    const committed = c.uncommitted !== true;
+    const node = {
+      row,
+      cx: lane * grid.x + grid.offsetX,
+      cy: row * grid.y + grid.offsetY,
+      colour,
+      committed,
+      current: c.uncommitted === true || c.hash === headHash,
+    };
+    // 3. parents
+    const after = c.parents.reduce<{ readonly lanes: Lanes; readonly maxLane: number }>(
+      (acc, p, i) => {
+        const at = acc.lanes.findIndex((l) => l?.hash === p);
+        const existing = at < 0 ? undefined : acc.lanes[at];
+        if (existing)
+          return {
+            lanes: setAt(acc.lanes, at, { ...existing, incoming: [...existing.incoming, { from: lane, committed }] }),
+            maxLane: acc.maxLane,
+          };
+        const target = i === 0 ? lane : freeLane(acc.lanes);
+        const next = {
+          hash: p,
+          colour: i === 0 ? colour : freeColour(acc.lanes),
+          incoming: [{ from: lane, committed }],
         };
-      const target = i === 0 ? lane : freeLane(acc.lanes);
-      const next = { hash: p, colour: i === 0 ? colour : freeColour(acc.lanes), incoming: [{ from: lane, committed }] };
-      return { lanes: setAt(acc.lanes, target, next), maxLane: Math.max(acc.maxLane, target) };
-    },
-    { lanes: setAt(flushed.lanes, lane, undefined), maxLane: Math.max(maxLane, lane) },
-  );
-  return { ...after, rows: [...rows, { segments: flushed.segments, node }] };
-};
+        return { lanes: setAt(acc.lanes, target, next), maxLane: Math.max(acc.maxLane, target) };
+      },
+      { lanes: setAt(flushed.lanes, lane, undefined), maxLane: Math.max(maxLane, lane) },
+    );
+    return { ...after, rows: [...rows, { segments: flushed.segments, node }] };
+  };
 
 /**
  * Computes lanes, paths and nodes. `commits` in topological order; an element with `uncommitted`
@@ -204,7 +207,7 @@ export const layoutGraph = (
   headHash: string | undefined,
   grid: GraphGrid = DEFAULT_GRID,
 ): GraphLayout => {
-  const scan = commits.reduce<Scan>((acc, c, row) => scanRow(acc, c, row, headHash, grid), {
+  const scan = commits.reduce<Scan>(scanRow({ headHash, grid }), {
     lanes: [],
     maxLane: 0,
     rows: [],
@@ -212,7 +215,7 @@ export const layoutGraph = (
   // Lanes still open continue to the bottom edge (history beyond the loaded page).
   const segments = [
     ...scan.rows.flatMap((r) => r.segments),
-    ...flushIncoming(scan.lanes, commits.length, undefined, 0).segments,
+    ...flushIncoming(scan.lanes, commits.length, { hash: undefined, lane: 0 }).segments,
   ];
 
   // Consecutive straight segments on the same lane and color: a single stroke.
