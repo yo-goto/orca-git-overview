@@ -9,21 +9,21 @@ import { fmtDate } from '../format';
 import { fileList, fileViewToggle } from '../file-list';
 import { previewDiff } from '../actions';
 
-function showGraphFile(repo: RepoStatus, open: OpenCommit, f: FileEntry): void {
+const showGraphFile = (repo: RepoStatus, open: OpenCommit, f: FileEntry): void => {
   dispatch({ type: 'commitFile', hash: open.hash, file: f });
   void previewDiff(repo, {
     file: f.path,
     group: 'unstaged',
     hash: open.hash,
-    ...(f.origPath ? { origFile: f.origPath } : {}),
+    ...(f.origPath !== undefined ? { origFile: f.origPath } : {}),
   });
-}
+};
 
-export function refChip(r: GraphCommit['refs'][number]): HTMLElement {
-  return h('span', { class: `ref ${r.kind}` + (r.current ? ' cur' : ''), title: r.name }, r.name);
-}
+export const refChip = (r: GraphCommit['refs'][number]): HTMLElement => {
+  return h('span', { class: `ref ${r.kind}` + (r.current === true ? ' cur' : ''), title: r.name }, r.name);
+};
 
-export function viewCommitDetail(repo: RepoStatus, G: GraphView, open: OpenCommit): HTMLElement {
+export const viewCommitDetail = (repo: RepoStatus, G: GraphView, open: OpenCommit): HTMLElement => {
   const c = G.commits.find((x) => x.hash === open.hash);
   const box = h('div', { class: 'diffbox' });
   if (!c) return box;
@@ -55,9 +55,9 @@ export function viewCommitDetail(repo: RepoStatus, G: GraphView, open: OpenCommi
       assertNever(detail);
   }
   return box;
-}
+};
 
-function commitBody(repo: RepoStatus, open: OpenCommit, detail: CommitDetail): Node[] {
+const commitBody = (repo: RepoStatus, open: OpenCommit, detail: CommitDetail): Node[] => {
   // Messaggio compresso: la prima riga è l'intestazione, il resto si apre a richiesta.
   const { subject, rest } = splitMessage(detail.body);
   return [
@@ -72,4 +72,4 @@ function commitBody(repo: RepoStatus, open: OpenCommit, detail: CommitDetail): N
       (f) => showGraphFile(repo, open, f),
     ),
   ];
-}
+};

@@ -6,30 +6,30 @@ let current: FileDiff | undefined;
 let observer: ResizeObserver | undefined;
 let chosen: DiffMode | undefined;
 
-function isDark(): boolean {
+const isDark = (): boolean => {
   const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
   if (!rgb) return matchMedia('(prefers-color-scheme: dark)').matches;
   const [r = 0, g = 0, b = 0] = rgb.map(Number);
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
-}
+};
 
-export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
+export const renderWithPierre = (root: HTMLElement, p: DiffPayload): void => {
   current?.cleanUp();
   current = undefined;
   observer?.disconnect();
   const pick = (): DiffMode => chosen ?? resolveMode(p.layout ?? 'split', root.clientWidth, p.splitMinWidth);
   let mode = pick();
   let apply = (next: DiffMode): void => renderDiff(root, p, next, choose);
-  function update(): void {
+  const update = (): void => {
     const next = pick();
     if (next === mode) return;
     mode = next;
     apply(next);
-  }
-  function choose(next: DiffMode): void {
+  };
+  const choose = (next: DiffMode): void => {
     chosen = next;
     update();
-  }
+  };
   observer = new ResizeObserver(update);
   observer.observe(root);
   apply(mode);
@@ -40,7 +40,7 @@ export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
   table.remove();
   const contents = (side: 'old' | 'new') =>
     rows
-      .filter((r) => r[`${side}No`] !== null)
+      .filter((r) => r[`${side}No`] !== undefined)
       .map((r) => r[`${side}Text`] + '\n')
       .join('');
   const host = document.createElement('div');
@@ -78,4 +78,4 @@ export function renderWithPierre(root: HTMLElement, p: DiffPayload): void {
     newFile: { ...newFile, lang: 'text' },
     containerWrapper: host,
   });
-}
+};

@@ -27,36 +27,41 @@ const relPaths = (files: unknown, isAbsolute: (p: string) => boolean): Checked<r
     ? ok(files.filter((f): f is string => typeof f === 'string'))
     : fail('invalid path');
 
-export function stageArgs(op: unknown, files: unknown, isAbsolute: (p: string) => boolean): Checked<readonly string[]> {
+export const stageArgs = (
+  op: unknown,
+  files: unknown,
+  isAbsolute: (p: string) => boolean,
+): Checked<readonly string[]> => {
   const list = relPaths(files, isAbsolute);
   if (!list.ok) return list;
-  const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : null;
+  const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : undefined;
   return cmd ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : fail('invalid operation');
-}
+};
 
-export function discardArgs(
+export const discardArgs = (
   group: unknown,
   files: unknown,
   isAbsolute: (p: string) => boolean,
-): Checked<readonly string[]> {
-  const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
+): Checked<readonly string[]> => {
+  const cmd =
+    group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : undefined;
   if (!cmd) return fail('invalid operation');
   const list = relPaths(files, isAbsolute);
   return list.ok ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : list;
-}
+};
 
-export function clampLimit(limit: unknown, max = 5000): number {
+export const clampLimit = (limit: unknown, max = 5000): number => {
   const n = Number(limit);
   return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : 300;
-}
+};
 
-export function clampDepth(value: unknown): number {
-  const n = value == null || value === '' ? NaN : Number(value);
+export const clampDepth = (value: unknown): number => {
+  const n = value === null || value === undefined || value === '' ? NaN : Number(value);
   return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
-}
+};
 
 /** Argomenti git per il diff di un file con contesto completo, secondo il gruppo. `file` già controllato. */
-export function diffArgs(file: string, group: FileGroup): readonly string[] {
+export const diffArgs = (file: string, group: FileGroup): readonly string[] => {
   switch (group) {
     case 'staged':
       return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '--cached', '-U1000000', '--', file];
@@ -66,11 +71,11 @@ export function diffArgs(file: string, group: FileGroup): readonly string[] {
     case 'unstaged':
       return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '-U1000000', '--', file];
   }
-}
+};
 
 /** Argomenti git per il diff di un file dentro un commit (merge: rispetto al primo genitore). Valori già controllati. */
-export function commitDiffArgs(hash: string, file: string, origFile?: string): readonly string[] {
-  const paths = origFile && origFile !== file ? [origFile, file] : [file];
+export const commitDiffArgs = (hash: string, file: string, origFile?: string): readonly string[] => {
+  const paths = origFile !== undefined && origFile !== '' && origFile !== file ? [origFile, file] : [file];
   return [
     'show',
     '--no-ext-diff',
@@ -85,4 +90,4 @@ export function commitDiffArgs(hash: string, file: string, origFile?: string): r
     '--',
     ...paths,
   ];
-}
+};

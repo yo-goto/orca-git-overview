@@ -55,7 +55,7 @@ void (async () => {
   });
   render();
   await refresh();
-  if (selected && activeRepos().some((r) => r.path === selected)) {
+  if (selected !== undefined && activeRepos().some((r) => r.path === selected)) {
     dispatch({ type: 'restoreScroll', scroll });
     await select(selected);
   }

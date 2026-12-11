@@ -6,7 +6,7 @@ import { h, iconBtn, muted } from '../dom';
 import { fmtDate } from '../format';
 import { previewDiff } from '../actions';
 
-async function loadHistory(repoPath: string, file: string): Promise<void> {
+const loadHistory = async (repoPath: string, file: string): Promise<void> => {
   dispatch({ type: 'historyOpen', file, note: t('loadingHistory') });
   render();
   try {
@@ -18,14 +18,14 @@ async function loadHistory(repoPath: string, file: string): Promise<void> {
     dispatch({ type: 'historyFailed', file, note: t('historyErr', { msg: msg(e) }) });
   }
   render();
-}
+};
 
-function showCommitDiff(repo: RepoStatus, c: FileCommit): void {
+const showCommitDiff = (repo: RepoStatus, c: FileCommit): void => {
   dispatch({ type: 'historyCommit', hash: c.hash });
   void previewDiff(repo, { file: c.path, group: 'unstaged', hash: c.hash });
-}
+};
 
-export function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
+export const toggleHistory = (repo: RepoStatus, f: ChangedFile): void => {
   if (historyShown(S.hist, S.selFile, f)) {
     dispatch({ type: 'historyClose' });
     render();
@@ -33,11 +33,11 @@ export function toggleHistory(repo: RepoStatus, f: ChangedFile): void {
   }
   dispatch({ type: 'selectFile', file: { path: f.path, group: f.group } });
   void loadHistory(repo.path, f.path);
-}
+};
 
-export function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
+export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined => {
   const H = S.hist;
-  if (!H || !historyShown(H, S.selFile, f)) return null;
+  if (!H || !historyShown(H, S.selFile, f)) return undefined;
   const box = h('div', { class: 'diffbox inline-hist' });
   box.append(
     h(
@@ -76,4 +76,4 @@ export function viewHistory(repo: RepoStatus, f: ChangedFile): HTMLElement | nul
     if (H.truncated) box.append(muted(t('first200')));
   }
   return box;
-}
+};

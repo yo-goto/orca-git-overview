@@ -8,30 +8,31 @@ import { saveView } from './persist';
 // ---- azioni
 export const refresh = coalesce(() => refreshOnce());
 
-async function refreshOnce(): Promise<void> {
+const refreshOnce = async (): Promise<void> => {
   try {
     const scan = await req('repos.list');
     dispatch({ type: 'scanned', scan });
-    if (S.selected) runLoads(S.selected, loadsFor('rescan', S.tab, !!S.graph), S.graph?.limit);
+    if (S.selected !== undefined)
+      runLoads(S.selected, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
   } catch (e) {
     dispatch({ type: 'scanFailed', failure: msg(e) });
   }
   render();
-}
+};
 
-export function resetDetail(path: string | null): void {
+export const resetDetail = (path: string | undefined): void => {
   dispatch({ type: 'select', path });
-}
+};
 
-export function runLoads(path: string, loads: readonly Load[], graphLimit?: number): void {
+export const runLoads = (path: string, loads: readonly Load[], graphLimit?: number): void => {
   for (const load of loads) {
     if (load === 'files') void loadFiles(path);
     else if (load === 'graph') void loadGraph(path, graphLimit);
     else void loadTree(path);
   }
-}
+};
 
-async function loadFiles(path: string): Promise<void> {
+const loadFiles = async (path: string): Promise<void> => {
   dispatch({ type: 'filesLoading' });
   const load = S.filesLoad;
   render();
@@ -42,9 +43,9 @@ async function loadFiles(path: string): Promise<void> {
     dispatch({ type: 'filesFailed', path, load, failure: msg(e), message: t('filesErr', { msg: msg(e) }) });
   }
   render();
-}
+};
 
-async function loadTree(path: string): Promise<void> {
+const loadTree = async (path: string): Promise<void> => {
   dispatch({ type: 'treeLoading' });
   const load = S.treeLoad;
   render();
@@ -55,9 +56,9 @@ async function loadTree(path: string): Promise<void> {
     dispatch({ type: 'treeFailed', path, load, failure: msg(e), message: t('treeErr', { msg: msg(e) }) });
   }
   render();
-}
+};
 
-export async function select(path: string): Promise<void> {
+export const select = async (path: string): Promise<void> => {
   resetDetail(path);
   saveView();
   render();
@@ -69,14 +70,14 @@ export async function select(path: string): Promise<void> {
     dispatch({ type: 'branchesFailed', path, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
   }
   render();
-}
+};
 
 /** Carica (o ricarica) il grafo; `limit` commit dalla cima. Mantiene la selezione se il commit c'è ancora. */
-export async function loadGraph(
+export const loadGraph = async (
   path: string,
   limit = GRAPH_PAGE,
   branch = S.graph?.branch ?? CURRENT_BRANCH,
-): Promise<void> {
+): Promise<void> => {
   dispatch({ type: 'graphLoading', limit, branch });
   const load = S.graph?.load ?? 0;
   render();
@@ -93,4 +94,4 @@ export async function loadGraph(
     dispatch({ type: 'graphFailed', load, note: t('graphErr', { msg: msg(e) }) });
   }
   render();
-}
+};

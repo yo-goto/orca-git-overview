@@ -163,7 +163,7 @@ test('stageArgs: literal pathspecs, validated paths, known operation', () => {
   assert.throws(() => stageArgs('stage', []));
   assert.throws(() => stageArgs('stage', ['../x']));
   assert.throws(() => stageArgs('unstage', ['/etc/passwd']));
-  assert.throws(() => stageArgs('drop' as 'stage', ['a']));
+  assert.throws(() => stageArgs('drop', ['a']));
 });
 
 test('discardArgs: literal pathspecs, validated paths, only unstaged or untracked', () => {

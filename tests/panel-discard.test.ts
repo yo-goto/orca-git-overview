@@ -34,7 +34,7 @@ const confirmRow = () => panel.document.querySelector('.confirm');
 const prompt = () => confirmRow()?.querySelector('.confirm-text')?.textContent ?? null;
 const confirmBtn = (label: string) =>
   [...(confirmRow()?.querySelectorAll('button') ?? [])].find((b) => b.textContent === label) ?? null;
-const text = () => panel.document.querySelector('#app')!.textContent!;
+const text = () => panel.document.querySelector('#app')!.textContent;
 const folderDiscard = (section: string, name: string): Element | null => {
   const sec = $$('details:not(.dir)').find(
     (d) => d.querySelector(':scope > summary > .stitle')?.textContent === section,

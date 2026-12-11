@@ -10,11 +10,11 @@ import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
 
-export function viewExplorer(repo: RepoStatus): HTMLElement {
+export const viewExplorer = (repo: RepoStatus): HTMLElement => {
   return remoteView(S.tree, (tree) => explorerList(repo, tree));
-}
+};
 
-function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
+const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
   const query = S.query.explorer;
@@ -46,4 +46,4 @@ function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
       : noMatch('explorer'),
     treeCapped(tree),
   );
-}
+};

@@ -43,7 +43,7 @@ test('graph: the current branch option names the checked out branch and loads on
   const select = panel.document.querySelector('select[title="Branch to show"]');
   const option = [...(select?.querySelectorAll('option') ?? [])].find((o) => /Current/.test(o.textContent ?? ''));
   assert.equal(option?.textContent, 'Current (feat/auth-refresh)');
-  await panel.choose(select, option!.value);
+  await panel.choose(select, option.value);
   assert.deepEqual(
     panel.requests('repo.graph').map((r) => (r as { branch?: string }).branch),
     ['HEAD'],

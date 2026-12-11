@@ -406,14 +406,14 @@ const it: Readonly<Record<Key, string>> = {
 export const DICTIONARIES: Readonly<Record<Lang, Readonly<Record<Key, string>>>> = { en, it };
 
 /** `setting` = valore di `language` (auto|en|it); `locale` = lingua del sistema (es. `it-IT`). */
-export function resolveLang(setting: unknown, locale: string): Lang {
+export const resolveLang = (setting: unknown, locale: string): Lang => {
   if (setting === 'en' || setting === 'it') return setting;
   return locale.toLowerCase().startsWith('it') ? 'it' : 'en';
-}
+};
 
 export type Translate = (key: Key, vars?: Readonly<Record<string, string | number>>) => string;
 
-export function makeT(lang: Lang): Translate {
+export const makeT = (lang: Lang): Translate => {
   const dict = DICTIONARIES[lang];
   const isKey = (k: string): k is Key => k in dict;
   return (key, vars) => {
@@ -422,7 +422,7 @@ export function makeT(lang: Lang): Translate {
     const text = (vars?.n ?? vars?.total) === 1 && isKey(one) ? dict[one] : dict[key];
     return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''));
   };
-}
+};
 
 /** Lingua nel formato di `toLocaleString`. */
 export const dateLocale = (lang: Lang): string => (lang === 'it' ? 'it-IT' : 'en-GB');

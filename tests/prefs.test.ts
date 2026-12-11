@@ -14,8 +14,8 @@ const defaults = {
   bookmarksChanged: false,
   sort: DEFAULT_SORTS,
   paneR: 0.55,
-  selected: null,
-  scroll: null,
+  selected: undefined,
+  scroll: undefined,
   closed: [],
 };
 
@@ -74,5 +74,5 @@ test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
 
 test('parsePrefs: ignores stored view values of the wrong type', () => {
   const p = parsePrefs({ tab: 'nope', view: { selected: 5, scroll: '3', closed: ['a', 1, null] } });
-  assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', null, null, ['a']]);
+  assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', undefined, undefined, ['a']]);
 });

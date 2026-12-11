@@ -31,18 +31,18 @@ after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-function write(dir: string, file: string, text: string): void {
+const write = (dir: string, file: string, text: string): void => {
   writeFileSync(join(dir, file), text);
-}
+};
 
-function repo(dir: string): string {
+const repo = (dir: string): string => {
   mkdirSync(dir, { recursive: true });
   git(dir, 'init', '-q', '-b', 'main');
   write(dir, 'a.txt', 'a\n');
   git(dir, 'add', '.');
   git(dir, 'commit', '-q', '-m', 'init');
   return dir;
-}
+};
 
 let seq = 0;
 const folder = (): string => {
@@ -51,7 +51,7 @@ const folder = (): string => {
   return dir;
 };
 
-async function mount(ws: string, settings: Record<string, string> = {}) {
+const mount = async (ws: string, settings: Record<string, string> = {}) => {
   const host = mockHost({
     settings: { trustedDirs: base, language: 'en', ...settings },
     results: {
@@ -69,7 +69,7 @@ async function mount(ws: string, settings: Record<string, string> = {}) {
     },
   });
   return mountWorker(worker, { host });
-}
+};
 
 const staged = (dir: string): string[] => git(dir, 'diff', '--cached', '--name-only').split('\n').filter(Boolean);
 
@@ -375,7 +375,7 @@ test('repo.commit: a blank message commits nothing', async () => {
   const w = await mount(ws);
 
   const res = await w.request('repo.commit', { path: ws, message: ' \n ' });
-  assert.ok(res.error);
+  assert.notEqual(res.error, undefined);
   assert.equal(git(ws, 'log', '--format=%s'), 'init');
 });
 
@@ -436,7 +436,7 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
   assert.equal(git(ws, 'rev-parse', '--abbrev-ref', 'HEAD', 'topic@{upstream}'), 'topic\norigin/topic');
 
   rmSync(origin, { recursive: true, force: true });
-  assert.ok((await w.request('repo.fetch', { path: ws })).error);
+  assert.notEqual((await w.request('repo.fetch', { path: ws })).error, undefined);
 });
 
 test('repo.graph: the current branch lists only the history of HEAD, also when detached', async () => {
@@ -465,7 +465,7 @@ test('trust.add: appends a folder once, and refuses the home folder', async () =
   assert.deepEqual(await w.request('trust.add', { path: root }), {});
   assert.equal(w.host.data().settings.trustedDirs, root);
 
-  assert.ok((await w.request('trust.add', { path: homedir() })).error);
+  assert.notEqual((await w.request('trust.add', { path: homedir() })).error, undefined);
   assert.equal(w.host.data().settings.trustedDirs, root);
 });
 
@@ -567,4 +567,12 @@ test('file.sendToAgent: sends only to a listed agent terminal', async () => {
   assert.deepEqual(res, { accepted: true });
   assert.equal(w.host.callsOf('terminal.sendText').length, 1);
   assert.deepEqual(w.refusals, []);
+});
+
+test('agents.targets: a title Orca leaves null reaches the panel as undefined', async () => {
+  const w = await mount(repo(join(folder(), 'ws')));
+  const { agents } = await w.request('agents.targets');
+  assert.equal(agents.length, 1);
+  assert.equal(agents[0]?.title, undefined);
+  assert.equal(agents[0]?.agent, 'claude');
 });

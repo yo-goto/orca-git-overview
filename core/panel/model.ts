@@ -29,32 +29,32 @@ import { afterScan } from './selection';
 
 export const GRAPH_PAGE = 300;
 
-export interface FileTree {
+export type FileTree = {
   readonly paths: readonly string[];
   readonly dirs: readonly string[];
   readonly total: number;
-}
+};
 
-export interface FileSelection {
+export type FileSelection = {
   readonly path: string;
   readonly group: FileGroup;
-}
+};
 
-export interface History {
+export type History = {
   readonly file: string;
   readonly commits: readonly FileCommit[];
   readonly truncated: boolean;
-  readonly sel: string | null;
+  readonly sel: string | undefined;
   readonly note: string;
-}
+};
 
 /** `session` changes when the graph of a selection starts; `load` with every load, to drop stale answers. */
-export interface GraphView extends GraphData {
+export type GraphView = GraphData & {
   readonly session: number;
   readonly load: number;
-}
+};
 
-export interface Scan {
+export type Scan = {
   readonly root: string;
   readonly source: string;
   readonly workspacePath: string;
@@ -62,9 +62,9 @@ export interface Scan {
   readonly repos: readonly RepoStatus[];
   readonly skipped: readonly SkippedRepo[];
   readonly tookMs: number;
-}
+};
 
-export interface PanelState {
+export type PanelState = {
   readonly repos: readonly RepoStatus[];
   readonly root: string;
   readonly source: string;
@@ -72,7 +72,7 @@ export interface PanelState {
   readonly blocked: string;
   readonly skipped: readonly SkippedRepo[];
   readonly tookMs: number;
-  readonly failure: string | null;
+  readonly failure: string | undefined;
   readonly note: string;
   /** Repos with a fetch running (spinner on the row). */
   readonly fetching: ReadonlySet<string>;
@@ -81,15 +81,15 @@ export interface PanelState {
   readonly showHidden: boolean;
   readonly repoView: ListView;
   readonly tab: Tab;
-  readonly selected: string | null;
+  readonly selected: string | undefined;
   readonly files: Remote<{ readonly files: readonly ChangedFile[]; readonly total: number }>;
-  readonly selFile: FileSelection | null;
-  readonly discard: FileSelection | null;
-  readonly discardDir: string | null;
+  readonly selFile: FileSelection | undefined;
+  readonly discard: FileSelection | undefined;
+  readonly discardDir: string | undefined;
   readonly branches: Remote<readonly Branch[]>;
-  readonly target: Branch | null;
-  readonly switchNote: { readonly ok: boolean; readonly message: string } | null;
-  readonly graph: GraphView | null;
+  readonly target: Branch | undefined;
+  readonly switchNote: { readonly ok: boolean; readonly message: string } | undefined;
+  readonly graph: GraphView | undefined;
   readonly graphRemotes: boolean;
   readonly tree: Remote<FileTree>;
   readonly fileView: ListView;
@@ -103,17 +103,17 @@ export interface PanelState {
   readonly commitMsg: ReadonlyMap<string, string>;
   readonly commitHeight: string;
   readonly committing: boolean;
-  readonly hist: History | null;
+  readonly hist: History | undefined;
   /** Share of the graph height taken by the commit list (the detail takes the rest). */
   readonly paneR: number;
-  readonly restoreScroll: number | null;
+  readonly restoreScroll: number | undefined;
   /** `<details>` sections the user toggled away from their default. */
   readonly closed: ReadonlySet<string>;
   /** Numbers of the latest file and tree loads, and the last number handed out. */
   readonly filesLoad: number;
   readonly treeLoad: number;
   readonly lastId: number;
-}
+};
 
 export const initialState: PanelState = {
   repos: [],
@@ -123,7 +123,7 @@ export const initialState: PanelState = {
   blocked: '',
   skipped: [],
   tookMs: 0,
-  failure: null,
+  failure: undefined,
   note: '',
   fetching: new Set(),
   onlyDirty: false,
@@ -131,15 +131,15 @@ export const initialState: PanelState = {
   showHidden: false,
   repoView: 'tree',
   tab: 'changes',
-  selected: null,
+  selected: undefined,
   files: LOADING,
-  selFile: null,
-  discard: null,
-  discardDir: null,
+  selFile: undefined,
+  discard: undefined,
+  discardDir: undefined,
   branches: LOADING,
-  target: null,
-  switchNote: null,
-  graph: null,
+  target: undefined,
+  switchNote: undefined,
+  graph: undefined,
   graphRemotes: true,
   tree: LOADING,
   fileView: 'tree',
@@ -153,9 +153,9 @@ export const initialState: PanelState = {
   commitMsg: new Map(),
   commitHeight: '',
   committing: false,
-  hist: null,
+  hist: undefined,
   paneR: 0.55,
-  restoreScroll: null,
+  restoreScroll: undefined,
   closed: new Set(),
   filesLoad: 0,
   treeLoad: 0,
@@ -198,7 +198,7 @@ export type Msg =
   | { readonly type: 'pref'; readonly values: Prefs }
   | { readonly type: 'scanned'; readonly scan: Scan }
   | { readonly type: 'scanFailed'; readonly failure: string }
-  | { readonly type: 'select'; readonly path: string | null }
+  | { readonly type: 'select'; readonly path: string | undefined }
   | { readonly type: 'filesLoading' }
   | { readonly type: 'filesLoaded'; readonly path: string; readonly load: number; readonly value: { readonly files: readonly ChangedFile[]; readonly total: number } }
   | { readonly type: 'filesFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
@@ -208,7 +208,7 @@ export type Msg =
   | { readonly type: 'branchesLoaded'; readonly path: string; readonly branches: readonly Branch[] }
   | { readonly type: 'branchesFailed'; readonly path: string; readonly failure: string; readonly message: string }
   | { readonly type: 'graphLoading'; readonly limit: number; readonly branch: string }
-  | { readonly type: 'graphLoaded'; readonly load: number; readonly page: { readonly commits: readonly GraphCommit[]; readonly head: string | null; readonly hasMore: boolean } }
+  | { readonly type: 'graphLoaded'; readonly load: number; readonly page: { readonly commits: readonly GraphCommit[]; readonly head: string | undefined; readonly hasMore: boolean } }
   | { readonly type: 'graphFailed'; readonly load: number; readonly note: string }
   | { readonly type: 'commitOpen'; readonly hash: string }
   | { readonly type: 'commitLoaded'; readonly session: number; readonly hash: string; readonly detail: CommitDetail }
@@ -224,7 +224,7 @@ export type Msg =
   | { readonly type: 'hide'; readonly paths: readonly string[]; readonly hide: boolean }
   | { readonly type: 'section'; readonly key: string; readonly closed: boolean }
   | { readonly type: 'pane'; readonly ratio: number }
-  | { readonly type: 'restoreScroll'; readonly scroll: number | null }
+  | { readonly type: 'restoreScroll'; readonly scroll: number | undefined }
   | { readonly type: 'bookmark'; readonly repo: string; readonly path: string }
   | { readonly type: 'historyOpen'; readonly file: string; readonly note: string }
   | { readonly type: 'historyLoaded'; readonly file: string; readonly commits: readonly FileCommit[]; readonly truncated: boolean; readonly note: string }
@@ -237,8 +237,8 @@ export type Msg =
   | { readonly type: 'committed'; readonly repo: string }
   | { readonly type: 'commitMessage'; readonly repo: string; readonly text: string }
   | { readonly type: 'commitHeight'; readonly height: string }
-  | { readonly type: 'switchNote'; readonly note: { readonly ok: boolean; readonly message: string } | null }
-  | { readonly type: 'target'; readonly branch: Branch | null }
+  | { readonly type: 'switchNote'; readonly note: { readonly ok: boolean; readonly message: string } | undefined }
+  | { readonly type: 'target'; readonly branch: Branch | undefined }
   | { readonly type: 'discardAsk'; readonly file: FileSelection }
   | { readonly type: 'discardAskDir'; readonly key: string; readonly section: string }
   | { readonly type: 'discardClear' }
@@ -248,19 +248,19 @@ const withItem = (set: ReadonlySet<string>, item: string, on: boolean): Readonly
   on ? new Set([...set, item]) : new Set([...set].filter((x) => x !== item));
 
 /** Detail of a newly selected repo (or none): everything loads again. */
-const resetDetail = (s: PanelState, path: string | null): PanelState => ({
+const resetDetail = (s: PanelState, path: string | undefined): PanelState => ({
   ...s,
   selected: path,
   files: LOADING,
-  selFile: null,
-  discard: null,
-  discardDir: null,
+  selFile: undefined,
+  discard: undefined,
+  discardDir: undefined,
   branches: LOADING,
-  target: null,
-  switchNote: null,
-  graph: null,
+  target: undefined,
+  switchNote: undefined,
+  graph: undefined,
   tree: LOADING,
-  hist: null,
+  hist: undefined,
 });
 
 /** A failed load keeps what was on screen and reports the error at the top; a first load shows the error in place. */
@@ -269,7 +269,7 @@ const failedLoad = <T>(
   r: Remote<T>,
   failure: string,
   message: string,
-): readonly [string | null, Remote<T>] => [r.type === 'ready' ? failure : s.failure, failed(r, message)];
+): readonly [string | undefined, Remote<T>] => [r.type === 'ready' ? failure : s.failure, failed(r, message)];
 
 const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelState =>
   s.graph ? { ...s, graph: change(s.graph) } : s;
@@ -277,14 +277,14 @@ const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelSta
 const withHist = (s: PanelState, file: string, change: (h: History) => History): PanelState =>
   s.hist?.file === file ? { ...s, hist: change(s.hist) } : s;
 
-function graphLoading(s: PanelState, limit: number, branch: string): PanelState {
+const graphLoading = (s: PanelState, limit: number, branch: string): PanelState => {
   const load = s.lastId + 1;
   const session = s.graph ? s.graph.session : load;
   const base: GraphView = s.graph ?? { ...emptyGraph(limit, branch), session, load };
   return { ...s, lastId: load, graph: { ...beginGraphLoad(base, limit, branch), load } };
-}
+};
 
-export function update(s: PanelState, msg: Msg): PanelState {
+export const update = (s: PanelState, msg: Msg): PanelState => {
   switch (msg.type) {
     case 'start':
       return { ...s, ...msg.values };
@@ -292,8 +292,8 @@ export function update(s: PanelState, msg: Msg): PanelState {
       return { ...s, ...msg.values };
     case 'scanned': {
       const next = afterScan(s, msg.scan);
-      const scanned = { ...s, ...msg.scan, note: next.note, failure: null };
-      return next.selectionGone ? resetDetail(scanned, null) : scanned;
+      const scanned = { ...s, ...msg.scan, note: next.note, failure: undefined };
+      return next.selectionGone ? resetDetail(scanned, undefined) : scanned;
     }
     case 'scanFailed':
       return { ...s, failure: msg.failure };
@@ -361,7 +361,7 @@ export function update(s: PanelState, msg: Msg): PanelState {
     case 'hide': {
       const hidden = msg.paths.reduce((set, p) => withItem(set, p, msg.hide), s.hidden);
       const next = { ...s, hidden };
-      return losesSelection(s.selected, hidden, s.showHidden) ? resetDetail(next, null) : next;
+      return losesSelection(s.selected, hidden, s.showHidden) ? resetDetail(next, undefined) : next;
     }
     case 'section':
       return { ...s, closed: withItem(s.closed, msg.key, msg.closed) };
@@ -372,7 +372,7 @@ export function update(s: PanelState, msg: Msg): PanelState {
     case 'bookmark':
       return { ...s, bookmarks: toggleRepoBookmark(s.bookmarks, msg.repo, msg.path) };
     case 'historyOpen':
-      return { ...s, hist: { file: msg.file, commits: [], truncated: false, sel: null, note: msg.note } };
+      return { ...s, hist: { file: msg.file, commits: [], truncated: false, sel: undefined, note: msg.note } };
     case 'historyLoaded':
       return withHist(s, msg.file, (h) => ({ ...h, commits: msg.commits, truncated: msg.truncated, note: msg.note }));
     case 'historyFailed':
@@ -380,11 +380,11 @@ export function update(s: PanelState, msg: Msg): PanelState {
     case 'historyCommit':
       return s.hist ? { ...s, hist: { ...s.hist, sel: msg.hash } } : s;
     case 'historyClose':
-      return { ...s, hist: null };
+      return { ...s, hist: undefined };
     case 'selectFile':
       return { ...s, selFile: msg.file };
     case 'showDiff':
-      return { ...s, selFile: msg.file, hist: s.hist?.file === msg.file.path ? s.hist : null };
+      return { ...s, selFile: msg.file, hist: s.hist?.file === msg.file.path ? s.hist : undefined };
     case 'committing':
       return { ...s, committing: msg.on };
     case 'committed':
@@ -398,22 +398,22 @@ export function update(s: PanelState, msg: Msg): PanelState {
     case 'target':
       return { ...s, target: msg.branch };
     case 'discardAsk':
-      return { ...s, discard: sameFile(s.discard, msg.file) ? null : msg.file, discardDir: null };
+      return { ...s, discard: sameFile(s.discard, msg.file) ? undefined : msg.file, discardDir: undefined };
     case 'discardAskDir': {
-      const discardDir = s.discardDir === msg.key ? null : msg.key;
+      const discardDir = s.discardDir === msg.key ? undefined : msg.key;
       return {
         ...s,
         discardDir,
-        discard: null,
-        closed: discardDir ? withItem(s.closed, msg.section, false) : s.closed,
+        discard: undefined,
+        closed: discardDir !== undefined ? withItem(s.closed, msg.section, false) : s.closed,
       };
     }
     case 'discardClear':
-      return { ...s, discard: null, discardDir: null };
+      return { ...s, discard: undefined, discardDir: undefined };
     case 'query':
       return { ...s, query: { ...s.query, [msg.tab]: msg.text } };
   }
-}
+};
 
 export const changedFiles = (s: PanelState): readonly ChangedFile[] =>
   s.files.type === 'ready' ? s.files.value.files : [];
@@ -423,4 +423,4 @@ export const knownBranches = (s: PanelState): readonly Branch[] =>
 
 export const activeRepos = (s: PanelState): readonly RepoStatus[] => s.repos.filter((r) => !s.hidden.has(r.path));
 
-export const selectedRepo = (s: PanelState): RepoStatus | null => s.repos.find((r) => r.path === s.selected) ?? null;
+export const selectedRepo = (s: PanelState): RepoStatus | undefined => s.repos.find((r) => r.path === s.selected);

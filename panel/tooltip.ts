@@ -6,20 +6,20 @@ export const tip = h('div', { class: 'tip' });
 
 let tipTimer: number | undefined;
 
-export function hideTip(): void {
+export const hideTip = (): void => {
   clearTimeout(tipTimer);
   tip.style.display = 'none';
-}
+};
 document.addEventListener('mouseover', (e) => {
-  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[title],[data-tip]') : null;
+  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[title],[data-tip]') : undefined;
   hideTip();
   if (!el) return;
   const text = el.getAttribute('title');
-  if (text) {
+  if (text !== null && text !== '') {
     el.dataset.tip = text;
     el.removeAttribute('title');
   } // evita il doppio tooltip nativo
-  if (!el.dataset.tip) return;
+  if (el.dataset.tip === undefined || el.dataset.tip === '') return;
   tipTimer = window.setTimeout(() => {
     tip.textContent = el.dataset.tip ?? '';
     tip.style.display = 'block';

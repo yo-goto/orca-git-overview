@@ -9,4 +9,4 @@ export const errorText = (e: unknown, key: string): string | undefined => {
 
 export const errorMessage = (e: unknown): string => String(errorField(e, 'message') ?? e);
 
-export const only = <T>(list: readonly T[]): T | null => (list.length === 1 ? (list[0] ?? null) : null);
+export const only = <T>(list: readonly T[]): T | undefined => (list.length === 1 ? list[0] : undefined);

@@ -34,7 +34,7 @@ test('layoutGraph: la riga "non committata" è tratteggiata', () => {
 });
 
 test('layoutGraph: genitore fuori pagina non rompe il layout', () => {
-  const l = layoutGraph([c('b', 'missing'), c('a', 'missing')], null);
+  const l = layoutGraph([c('b', 'missing'), c('a', 'missing')], undefined);
   assert.equal(l.nodes.length, 2);
 });
 

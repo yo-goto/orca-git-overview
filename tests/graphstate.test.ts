@@ -12,7 +12,7 @@ import {
 import type { GraphCommit } from '../protocol/protocol';
 
 const commit = (hash: string): GraphCommit => ({ hash, parents: [], refs: [], author: 'a', at: 0, subject: hash });
-const page = (...hashes: string[]) => ({ commits: hashes.map(commit), head: hashes[0] ?? null, hasMore: false });
+const page = (...hashes: string[]) => ({ commits: hashes.map(commit), head: hashes[0] ?? undefined, hasMore: false });
 const detail = { body: 'b', files: [{ path: 'f', code: 'M' }] };
 
 const selected = () => {
@@ -34,12 +34,12 @@ test('applyGraph: keeps the open commit while it is still listed', () => {
 
 test('applyGraph: closes the commit when it is gone', () => {
   const g = applyGraph(selected(), page('b'));
-  assert.equal(g.commit, null);
+  assert.equal(g.commit, undefined);
 });
 
 test('beginCommit: drops the previous detail and file while the next one loads', () => {
   const g = beginCommit(selected(), 'b');
-  assert.deepEqual(g.commit, { hash: 'b', detail: { type: 'loading' }, fileSel: null });
+  assert.deepEqual(g.commit, { hash: 'b', detail: { type: 'loading' }, fileSel: undefined });
 });
 
 test('endCommit: shows the error, and ignores answers for another commit', () => {
@@ -50,7 +50,7 @@ test('endCommit: shows the error, and ignores answers for another commit', () =>
 
 test('endCommit: an answer after closing does not reopen the commit', () => {
   const g = endCommit(closeCommit(beginCommit(selected(), 'b')), 'b', { detail });
-  assert.equal(g.commit, null);
+  assert.equal(g.commit, undefined);
 });
 
 test('closeCommit: the graph error stays when the commit closes', () => {

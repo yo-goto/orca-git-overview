@@ -1,5 +1,5 @@
 // Parser unified-diff, condiviso dall'editor .gitdiff e dal pannello.
-export interface DiffPayload {
+export type DiffPayload = {
   readonly title: string;
   readonly file: string;
   readonly diff: string;
@@ -9,19 +9,19 @@ export interface DiffPayload {
   readonly lang?: Lang;
   readonly layout?: DiffLayout;
   readonly splitMinWidth?: number;
-}
+};
 
 const isPayload = (v: unknown): v is DiffPayload =>
   isRecord(v) && typeof v.title === 'string' && typeof v.file === 'string' && typeof v.diff === 'string';
 
-export function parsePayload(text: string): DiffPayload | null {
+export const parsePayload = (text: string): DiffPayload | undefined => {
   try {
     const value: unknown = JSON.parse(text);
-    return isPayload(value) ? value : null;
+    return isPayload(value) ? value : undefined;
   } catch {
-    return null;
+    return undefined;
   }
-}
+};
 import { type Lang } from '../i18n/i18n';
 import { isRecord } from '../unknown';
 
@@ -32,45 +32,45 @@ export const SPLIT_MIN_WIDTH = 800;
 
 export const parseLayout = (v: unknown): DiffLayout => (v === 'split' || v === 'unified' ? v : 'auto');
 
-export function parseSplitMinWidth(v: unknown): number {
-  const n = v == null || v === '' ? NaN : Number(v);
+export const parseSplitMinWidth = (v: unknown): number => {
+  const n = v === null || v === undefined || v === '' ? NaN : Number(v);
   return Number.isInteger(n) ? Math.min(Math.max(n, 200), 4000) : SPLIT_MIN_WIDTH;
-}
+};
 
 export const resolveMode = (layout: DiffLayout, width: number, splitMinWidth = SPLIT_MIN_WIDTH): DiffMode =>
   layout === 'auto' ? (width >= splitMinWidth ? 'split' : 'unified') : layout;
 
 type Kind = 'ctx' | 'del' | 'add' | 'mod';
-export interface Row {
+export type Row = {
   readonly kind: Kind;
-  readonly oldNo: number | null;
+  readonly oldNo: number | undefined;
   readonly oldText: string;
-  readonly newNo: number | null;
+  readonly newNo: number | undefined;
   readonly newText: string;
-}
+};
 
-export interface ParsedDiff {
+export type ParsedDiff = {
   readonly rows: readonly Row[];
   readonly binary: boolean;
   readonly added: number;
   readonly deleted: number;
-}
+};
 
-interface Line {
+type Line = {
   readonly mark: string;
   readonly text: string;
-}
+};
 
-interface Block {
-  readonly ctx: string | null;
+type Block = {
+  readonly ctx: string | undefined;
   readonly dels: readonly string[];
   readonly adds: readonly string[];
-}
+};
 
 const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 
 /** Context lines one by one; the `-` and `+` lines between two context lines as one block. */
-function blocks(lines: readonly Line[]): readonly Block[] {
+const blocks = (lines: readonly Line[]): readonly Block[] => {
   const isCtx = (i: number): boolean => lines[i]?.mark === ' ';
   const starts = lines.flatMap((_, i) => (isCtx(i) || i === 0 || isCtx(i - 1) ? [i] : []));
   return starts.map((start, j) => {
@@ -79,36 +79,37 @@ function blocks(lines: readonly Line[]): readonly Block[] {
     return first?.mark === ' '
       ? { ctx: first.text, dels: [], adds: [] }
       : {
-          ctx: null,
+          ctx: undefined,
           dels: run.filter((l) => l.mark === '-').map((l) => l.text),
           adds: run.filter((l) => l.mark === '+').map((l) => l.text),
         };
   });
-}
+};
 
-function blockRows(b: Block, oldNo: number, newNo: number): readonly Row[] {
-  if (b.ctx !== null) return [{ kind: 'ctx', oldNo, oldText: b.ctx, newNo, newText: b.ctx }];
+const blockRows = (b: Block, oldNo: number, newNo: number): readonly Row[] => {
+  if (b.ctx !== undefined) return [{ kind: 'ctx', oldNo, oldText: b.ctx, newNo, newText: b.ctx }];
   return Array.from({ length: Math.max(b.dels.length, b.adds.length) }, (_, i) => {
     const d = i < b.dels.length;
     const a = i < b.adds.length;
     return {
       kind: d && a ? 'mod' : d ? 'del' : 'add',
-      oldNo: d ? oldNo + i : null,
+      oldNo: d ? oldNo + i : undefined,
       oldText: b.dels[i] ?? '',
-      newNo: a ? newNo + i : null,
+      newNo: a ? newNo + i : undefined,
       newText: b.adds[i] ?? '',
     };
   });
-}
+};
 
-function hunkRows(oldStart: number, newStart: number, body: readonly string[]): readonly Row[] {
+const hunkRows = (oldStart: number, newStart: number, body: readonly string[]): readonly Row[] => {
   const list = blocks(
     body.flatMap((line) => {
       const mark = line.charAt(0);
       return mark === '-' || mark === '+' || mark === ' ' ? [{ mark, text: line.slice(1) }] : [];
     }),
   );
-  const consumed = (b: Block): readonly [number, number] => (b.ctx === null ? [b.dels.length, b.adds.length] : [1, 1]);
+  const consumed = (b: Block): readonly [number, number] =>
+    b.ctx === undefined ? [b.dels.length, b.adds.length] : [1, 1];
   const starts = list.reduce<readonly (readonly [number, number])[]>(
     (acc, b) => {
       const [o, n] = acc.at(-1) ?? [oldStart, newStart];
@@ -121,9 +122,9 @@ function hunkRows(oldStart: number, newStart: number, body: readonly string[]): 
     const [o, n] = starts[i] ?? [oldStart, newStart];
     return blockRows(b, o, n);
   });
-}
+};
 
-export function parseUnified(diff: string): ParsedDiff {
+export const parseUnified = (diff: string): ParsedDiff => {
   if (/^Binary files .* differ$/m.test(diff) || /^GIT binary patch/m.test(diff))
     return { rows: [], binary: true, added: 0, deleted: 0 };
   const lines = diff.split('\n');
@@ -140,4 +141,4 @@ export function parseUnified(diff: string): ParsedDiff {
     added: rows.filter((r) => r.kind === 'add' || r.kind === 'mod').length,
     deleted: rows.filter((r) => r.kind === 'del' || r.kind === 'mod').length,
   };
-}
+};

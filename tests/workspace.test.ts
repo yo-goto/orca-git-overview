@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { byWorkspaceId, pickWorkspace } from '../core/repo/workspace';
 
-const ws = (name: string, path: string, branch: string | null = 'develop') => ({
+const ws = (name: string, path: string, branch: string | undefined = 'develop') => ({
   name,
   path,
   branch,
@@ -63,8 +63,8 @@ test('byWorkspaceId: exact id, then the path after ::', () => {
   ];
   assert.equal(byWorkspaceId(list, 'y'), list[1]);
   assert.equal(byWorkspaceId(list, 'repo::/a/main'), list[0]);
-  assert.equal(byWorkspaceId(list, 'folder:abc'), null);
-  assert.equal(byWorkspaceId(list, 'repo::/c'), null);
+  assert.equal(byWorkspaceId(list, 'folder:abc'), undefined);
+  assert.equal(byWorkspaceId(list, 'repo::/c'), undefined);
 });
 
 test('pickWorkspace: unknown workspaceId falls back to name and branch', () => {

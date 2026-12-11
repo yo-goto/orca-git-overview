@@ -17,7 +17,7 @@ const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: null,
+  lastCommitAt: undefined,
   lastCommitSubject: '',
   ...over,
 });

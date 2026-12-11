@@ -1,14 +1,13 @@
+import type { PluginRequests as Requests } from 'orca';
 import { dispatch, msg, render } from './state';
-
-type Requests = import('orca').PluginRequests;
 
 export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 
 type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 
-interface Bridge {
-  request<T>(name: string, input?: unknown, opts?: { timeoutMs?: number }): Promise<T>;
-}
+type Bridge = {
+  request: <T>(name: string, input?: unknown, opts?: { timeoutMs?: number }) => Promise<T>;
+};
 
 export const req = <K extends keyof Requests>(
   name: K,
@@ -16,20 +15,20 @@ export const req = <K extends keyof Requests>(
   timeoutMs?: number,
 ): Promise<ReqOutput<K>> => {
   const bridge: Bridge = orca.plugin;
-  return bridge.request(name, input, timeoutMs ? { timeoutMs } : undefined);
+  return bridge.request(name, input, timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined);
 };
 
-export async function call<K extends keyof Requests>(
+export const call = async <K extends keyof Requests>(
   label: string,
   name: K,
   input: ReqInput<K>,
   timeoutMs?: number,
-): Promise<ReqOutput<K> | null> {
+): Promise<ReqOutput<K> | undefined> => {
   try {
     return await req(name, input, timeoutMs);
   } catch (e) {
     dispatch({ type: 'note', note: `${label}: ${msg(e)}` });
     render();
-    return null;
+    return undefined;
   }
-}
+};

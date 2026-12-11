@@ -1,5 +1,5 @@
 /** Limita i lavori asincroni concorrenti; gli altri attendono il turno in ordine di arrivo. */
-export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promise<T> {
+export const createLimiter = (max: number): (<T>(job: () => Promise<T>) => Promise<T>) => {
   let busy = 0;
   const waiters: Array<() => void> = [];
   return async function limited<T>(job: () => Promise<T>): Promise<T> {
@@ -14,4 +14,4 @@ export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promis
       else busy--;
     }
   };
-}
+};

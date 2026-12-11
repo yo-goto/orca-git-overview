@@ -31,22 +31,22 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
 /** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
 const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
-function setHidden(paths: readonly string[], hide: boolean): void {
+const setHidden = (paths: readonly string[], hide: boolean): void => {
   const before = S.selected;
   dispatch({ type: 'hide', paths, hide });
   void orca.storage.set('hidden', [...S.hidden]);
   if (S.selected !== before) saveView();
   render();
-}
+};
 
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
   rowBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden), 'hide-btn');
 
-function repoRow(r: RepoStatus, tree = false): HTMLElement {
+const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   const state = repoState(r);
   const hidden = S.hidden.has(r.path);
   const arrows =
-    !r.error &&
+    r.error === undefined &&
     r.ahead + r.behind > 0 &&
     h('span', { class: 'arrows', title: r.upstream ?? '' }, `↑${r.ahead} ↓${r.behind}`);
   return h(
@@ -65,7 +65,7 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
       arrows,
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
-    r.error
+    r.error !== undefined
       ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] ?? '' }))
       : h(
           'div',
@@ -76,13 +76,13 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
             r.detached ? t('detached') : r.branch,
           ),
           ...repoPills(r),
-          !r.upstream && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
+          r.upstream === undefined && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
           r.stash > 0 && h('span', { class: 'dim' }, `stash ${r.stash}`),
         ),
   );
-}
+};
 
-function repoGroupNodes(g: RepoGroup): Node[] {
+const repoGroupNodes = (g: RepoGroup): Node[] => {
   const out: Node[] = [];
   for (const sub of g.groups) {
     const all = groupRepos(sub);
@@ -99,9 +99,9 @@ function repoGroupNodes(g: RepoGroup): Node[] {
   }
   out.push(...g.repos.map((r) => repoRow(r, true)));
   return out;
-}
+};
 
-export function viewRepos(): HTMLElement {
+export const viewRepos = (): HTMLElement => {
   const shown = shownRepos(S.repos, S);
   if (shown.length === 0)
     return h(
@@ -115,23 +115,23 @@ export function viewRepos(): HTMLElement {
     { class: 'list repos' },
     ...(S.repoView === 'tree' ? repoGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
   );
-}
+};
 
-export function setRepoView(v: 'flat' | 'tree'): void {
+export const setRepoView = (v: 'flat' | 'tree'): void => {
   setPref('repoView', v);
   render();
-}
+};
 
-async function trustDir(path: string): Promise<void> {
+const trustDir = async (path: string): Promise<void> => {
   const r = await call(t('lblTrust'), 'trust.add', { path });
-  if (r?.error) noteError('lblTrust', r.error);
+  if (r?.error !== undefined) noteError('lblTrust', r.error);
   await refresh();
-}
+};
 
-export function trustBtn(path: string, label: string): HTMLElement {
+export const trustBtn = (path: string, label: string): HTMLElement => {
   return h(
     'button',
     { class: 'btn trust-btn', title: t('tipTrust', { path }), onclick: () => void trustDir(path) },
     label,
   );
-}
+};

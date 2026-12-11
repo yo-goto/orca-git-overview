@@ -1,18 +1,17 @@
+import type { PluginRequests as Requests } from 'orca';
 import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../protocol/protocol';
-
-type Requests = import('orca').PluginRequests;
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
 type AsyncHandlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> | Promise<Output<K>> };
 
-export interface Scenario {
+export type Scenario = {
   title: string;
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
   click?: string;
-}
+};
 
 const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);
@@ -59,11 +58,11 @@ const REPOS: RepoStatus[] = [
   repo('packages/ui', {
     branch: 'a1b2c3d',
     detached: true,
-    upstream: null,
+    upstream: undefined,
     lastCommitSubject: 'refactor: split the button styles',
   }),
-  repo('packages/cli', { upstream: null, ahead: 0, lastCommitSubject: 'feat: add the init command' }),
-  repo('legacy', { error: 'fatal: bad object HEAD', lastCommitAt: null, lastCommitSubject: '' }),
+  repo('packages/cli', { upstream: undefined, ahead: 0, lastCommitSubject: 'feat: add the init command' }),
+  repo('legacy', { error: 'fatal: bad object HEAD', lastCommitAt: undefined, lastCommitSubject: '' }),
 ];
 
 const SKIPPED: SkippedRepo[] = [
@@ -110,9 +109,16 @@ const BRANCHES: Branch[] = [
     at: NOW - 5 * HOUR,
   },
   { name: 'main', remote: false, current: false, upstream: 'origin/main', track: '[behind 3]', at: NOW - 50 * HOUR },
-  { name: 'fix/login-redirect', remote: false, current: false, upstream: null, track: '', at: NOW - 200 * HOUR },
-  { name: 'origin/feat/auth-refresh', remote: true, current: false, upstream: null, track: '', at: NOW - 30 * HOUR },
-  { name: 'origin/main', remote: true, current: false, upstream: null, track: '', at: NOW - 20 * HOUR },
+  { name: 'fix/login-redirect', remote: false, current: false, upstream: undefined, track: '', at: NOW - 200 * HOUR },
+  {
+    name: 'origin/feat/auth-refresh',
+    remote: true,
+    current: false,
+    upstream: undefined,
+    track: '',
+    at: NOW - 30 * HOUR,
+  },
+  { name: 'origin/main', remote: true, current: false, upstream: undefined, track: '', at: NOW - 20 * HOUR },
 ];
 
 const commit = (
