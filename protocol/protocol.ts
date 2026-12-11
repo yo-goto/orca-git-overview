@@ -3,7 +3,7 @@ export type RepoStatus = {
   readonly path: string;
   readonly branch: string;
   readonly detached: boolean;
-  readonly upstream: string | null;
+  readonly upstream: string | undefined;
   readonly ahead: number;
   readonly behind: number;
   readonly staged: number;
@@ -11,15 +11,15 @@ export type RepoStatus = {
   readonly untracked: number;
   readonly conflicts: number;
   readonly stash: number;
-  readonly lastCommitAt: number | null;
+  readonly lastCommitAt: number | undefined;
   readonly lastCommitSubject: string;
   readonly error?: string;
 };
 
 export type AgentTarget = {
   readonly terminalId: string;
-  readonly title: string | null;
-  readonly agent: string | null;
+  readonly title: string | undefined;
+  readonly agent: string | undefined;
   readonly state: string;
 };
 
@@ -60,10 +60,10 @@ export type Branch = {
   readonly name: string;
   readonly remote: boolean;
   readonly current: boolean;
-  readonly upstream: string | null;
+  readonly upstream: string | undefined;
   /** Esempio: `[ahead 1, behind 2]`. */
   readonly track: string;
-  readonly at: number | null;
+  readonly at: number | undefined;
 };
 
 export type Commit = {

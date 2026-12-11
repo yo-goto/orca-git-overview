@@ -23,8 +23,8 @@ export type StoredPrefs = {
   readonly bookmarksChanged: boolean;
   readonly sort: Sorts;
   readonly paneR: number;
-  readonly selected: string | null;
-  readonly scroll: number | null;
+  readonly selected: string | undefined;
+  readonly scroll: number | undefined;
   readonly closed: readonly string[];
 };
 
@@ -48,8 +48,8 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
     bookmarksChanged: raw.bookmarksChanged === true,
     sort: parseSorts(raw.sort),
     paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
-    selected: typeof view.selected === 'string' && view.selected ? view.selected : null,
-    scroll: typeof view.scroll === 'number' ? view.scroll : null,
+    selected: typeof view.selected === 'string' && view.selected ? view.selected : undefined,
+    scroll: typeof view.scroll === 'number' ? view.scroll : undefined,
     closed: Array.isArray(view.closed) ? view.closed.filter((k): k is string => typeof k === 'string') : [],
   };
 };

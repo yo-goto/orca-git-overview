@@ -73,7 +73,7 @@ type Lane = {
   readonly incoming: readonly Incoming[];
 };
 
-type Lanes = readonly (Lane | null)[];
+type Lanes = readonly (Lane | undefined)[];
 
 type Segment = {
   readonly x1: number;
@@ -120,7 +120,7 @@ const freeColour = (lanes: Lanes): number => {
 };
 
 const freeLane = (lanes: Lanes): number => {
-  const i = lanes.indexOf(null);
+  const i = lanes.indexOf(undefined);
   return i >= 0 ? i : lanes.length;
 };
 
@@ -128,7 +128,7 @@ const freeLane = (lanes: Lanes): number => {
 const flushIncoming = (
   lanes: Lanes,
   row: number,
-  target: string | null,
+  target: string | undefined,
   nodeLane: number,
 ): { readonly lanes: Lanes; readonly segments: readonly Segment[] } => {
   const to = (lane: Lane, x: number): number => (lane.hash === target ? nodeLane : x);
@@ -146,7 +146,7 @@ const flushIncoming = (
     ),
     // la corsia che converge sul commit si libera
     lanes: lanes.map((lane, x) =>
-      lane && to(lane, x) === x ? { ...lane, incoming: [{ from: x, committed: true }] } : null,
+      lane && to(lane, x) === x ? { ...lane, incoming: [{ from: x, committed: true }] } : undefined,
     ),
   };
 };
@@ -155,14 +155,14 @@ const scanRow = (
   { lanes, maxLane, rows }: Scan,
   c: GraphInput & { readonly uncommitted?: boolean },
   row: number,
-  headHash: string | null,
+  headHash: string | undefined,
   grid: GraphGrid,
 ): Scan => {
   // 1. corsia del commit
   const found = lanes.findIndex((l) => l?.hash === c.hash);
   const lane = found < 0 ? freeLane(lanes) : found;
   // 2. segmenti in arrivo (le corsie che aspettavano questo commit convergono qui)
-  const waiting = found < 0 ? null : lanes[lane];
+  const waiting = found < 0 ? undefined : lanes[lane];
   const colour = waiting ? waiting.colour : freeColour(lanes);
   const flushed = flushIncoming(lanes, row, c.hash, lane);
   const committed = !c.uncommitted;
@@ -178,7 +178,7 @@ const scanRow = (
   const after = c.parents.reduce<{ readonly lanes: Lanes; readonly maxLane: number }>(
     (acc, p, i) => {
       const at = acc.lanes.findIndex((l) => l?.hash === p);
-      const existing = at < 0 ? null : acc.lanes[at];
+      const existing = at < 0 ? undefined : acc.lanes[at];
       if (existing)
         return {
           lanes: setAt(acc.lanes, at, { ...existing, incoming: [...existing.incoming, { from: lane, committed }] }),
@@ -188,7 +188,7 @@ const scanRow = (
       const next = { hash: p, colour: i === 0 ? colour : freeColour(acc.lanes), incoming: [{ from: lane, committed }] };
       return { lanes: setAt(acc.lanes, target, next), maxLane: Math.max(acc.maxLane, target) };
     },
-    { lanes: setAt(flushed.lanes, lane, null), maxLane: Math.max(maxLane, lane) },
+    { lanes: setAt(flushed.lanes, lane, undefined), maxLane: Math.max(maxLane, lane) },
   );
   return { ...after, rows: [...rows, { segments: flushed.segments, node }] };
 };
@@ -199,7 +199,7 @@ const scanRow = (
  */
 export const layoutGraph = (
   commits: readonly (GraphInput & { readonly uncommitted?: boolean })[],
-  headHash: string | null,
+  headHash: string | undefined,
   grid: GraphGrid = DEFAULT_GRID,
 ): GraphLayout => {
   const scan = commits.reduce<Scan>((acc, c, row) => scanRow(acc, c, row, headHash, grid), {
@@ -210,7 +210,7 @@ export const layoutGraph = (
   // Le corsie ancora aperte proseguono fino al bordo inferiore (storia oltre la pagina caricata).
   const segments = [
     ...scan.rows.flatMap((r) => r.segments),
-    ...flushIncoming(scan.lanes, commits.length, null, 0).segments,
+    ...flushIncoming(scan.lanes, commits.length, undefined, 0).segments,
   ];
 
   // Segmenti dritti consecutivi sulla stessa corsia e colore: un solo tratto.
@@ -258,18 +258,18 @@ export const CURRENT_BRANCH = 'HEAD';
 
 export const graphRows = (
   commits: readonly GraphInput[],
-  head: string | null,
+  head: string | undefined,
   { branch, dirty }: { readonly branch: string; readonly dirty: boolean },
 ): {
   readonly rows: readonly (GraphInput & { readonly uncommitted?: boolean })[];
   readonly uncommitted: boolean;
   readonly key: string;
 } => {
-  const parent = dirty && (!branch || branch === CURRENT_BRANCH) ? head : null;
-  const uncommitted = parent !== null;
+  const parent = dirty && (!branch || branch === CURRENT_BRANCH) ? head : undefined;
+  const uncommitted = parent !== undefined;
   const rows = commits.map((c) => ({ hash: c.hash, parents: c.parents }));
   return {
-    rows: parent === null ? rows : [{ hash: UNCOMMITTED, parents: [parent], uncommitted: true }, ...rows],
+    rows: parent === undefined ? rows : [{ hash: UNCOMMITTED, parents: [parent], uncommitted: true }, ...rows],
     uncommitted,
     key: `${commits.map((c) => c.hash).join(',')}|${head}|${uncommitted}`,
   };

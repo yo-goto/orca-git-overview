@@ -8,7 +8,7 @@ const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
   path: `/w/${name}`,
   branch: 'main',
   detached: false,
-  upstream: null,
+  upstream: undefined,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -16,7 +16,7 @@ const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: null,
+  lastCommitAt: undefined,
   lastCommitSubject: '',
   ...over,
 });

@@ -11,7 +11,7 @@ export const saveView = (): void => {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     void orca.storage.set('view', {
-      selected: S.selected,
+      ...(S.selected === undefined ? {} : { selected: S.selected }),
       scroll: app.scrollTop,
       closed: [...S.closed],
     });

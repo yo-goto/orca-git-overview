@@ -568,3 +568,11 @@ test('file.sendToAgent: sends only to a listed agent terminal', async () => {
   assert.equal(w.host.callsOf('terminal.sendText').length, 1);
   assert.deepEqual(w.refusals, []);
 });
+
+test('agents.targets: a title Orca leaves null reaches the panel as undefined', async () => {
+  const w = await mount(repo(join(folder(), 'ws')));
+  const { agents } = await w.request('agents.targets');
+  assert.equal(agents.length, 1);
+  assert.equal(agents[0]?.title, undefined);
+  assert.equal(agents[0]?.agent, 'claude');
+});

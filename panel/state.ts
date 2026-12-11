@@ -40,7 +40,7 @@ export const knownBranches = (): readonly Branch[] => branchesOf(S);
 
 export const activeRepos = (): readonly RepoStatus[] => activeOf(S);
 
-export const selectedRepo = (): RepoStatus | null => selectedOf(S);
+export const selectedRepo = (): RepoStatus | undefined => selectedOf(S);
 
 /** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
 export const groupName = (): string => lastSegment(S.root);

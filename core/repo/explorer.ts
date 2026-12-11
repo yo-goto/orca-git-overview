@@ -2,13 +2,12 @@ import type { ChangedFile } from '../../protocol/protocol';
 
 export type ExplorerFile = {
   readonly path: string;
-  readonly code: string | null;
+  readonly code: string | undefined;
 };
 
 export const RANK: Readonly<Record<string, number>> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
 
-export const stronger = (a: string | null | undefined, b: string): string =>
-  a && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b;
+export const stronger = (a: string | undefined, b: string): string => (a && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b);
 
 const rank = (code: string): number => RANK[code] ?? 0;
 
@@ -28,7 +27,7 @@ export const explorerFiles = (paths: readonly string[], changes: readonly Change
   const gone = new Set(changes.filter((c) => c.code === 'D' && !untracked.has(c.path)).map((c) => c.path));
   return [...new Set(paths)]
     .filter((path) => !gone.has(path))
-    .map((path) => ({ path, code: codes.get(path) ?? null }))
+    .map((path) => ({ path, code: codes.get(path) }))
     .sort((a, b) => a.path.localeCompare(b.path));
 };
 

@@ -26,12 +26,12 @@ export const fakeOrca = (scenario: Scenario, extra: Record<string, (input: unkno
       },
     },
     storage: {
-      get: async (key: string): Promise<unknown> => structuredClone(storage.get(key) ?? null),
+      get: async (key: string): Promise<unknown> => structuredClone(storage.get(key)),
       set: async (key: string, value: unknown): Promise<void> => {
         storage.set(key, structuredClone(value));
       },
     },
-    settings: { get: async (key: string): Promise<unknown> => settings[key] ?? null },
+    settings: { get: async (key: string): Promise<unknown> => settings[key] },
     on: () => ({ dispose: () => {} }),
   };
   return { orca, calls, storage };

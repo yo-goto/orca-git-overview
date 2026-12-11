@@ -22,7 +22,7 @@ export const previewDiff = async (
   }
 };
 
-const reportOpen = async (pending: Promise<{ opened: boolean } | null>, repoPath: string): Promise<void> => {
+const reportOpen = async (pending: Promise<{ opened: boolean } | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
     dispatch({ type: 'note', note: openNote(r.opened, 'reasonNoWorkspace', repoPath, t) });

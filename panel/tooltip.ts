@@ -11,7 +11,7 @@ export const hideTip = (): void => {
   tip.style.display = 'none';
 };
 document.addEventListener('mouseover', (e) => {
-  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[title],[data-tip]') : null;
+  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[title],[data-tip]') : undefined;
   hideTip();
   if (!el) return;
   const text = el.getAttribute('title');

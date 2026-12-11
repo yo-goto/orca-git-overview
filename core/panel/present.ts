@@ -74,7 +74,7 @@ export const canCommit = (staged: number, committing: boolean): boolean => stage
 
 type BranchRef = { readonly name: string; readonly remote: boolean; readonly current: boolean };
 
-export const isShownBranch = (b: BranchRef, target: BranchRef | null): boolean =>
+export const isShownBranch = (b: BranchRef, target: BranchRef | undefined): boolean =>
   b.current || (!!target && target.name === b.name && target.remote === b.remote);
 
 export const rowDir = (path: string, tree: boolean, origPath?: string): string => {

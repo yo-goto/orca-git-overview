@@ -12,7 +12,7 @@ export const loadsFor = (event: 'select' | 'rescan' | 'tab', tab: Tab, hasGraph:
 };
 
 export const afterScan = (
-  prev: { readonly root: string; readonly selected: string | null; readonly note: string },
+  prev: { readonly root: string; readonly selected: string | undefined; readonly note: string },
   scan: { readonly root: string; readonly repos: readonly { readonly path: string }[] },
 ): { readonly note: string; readonly selectionGone: boolean } => {
   return {

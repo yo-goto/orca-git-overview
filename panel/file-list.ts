@@ -14,7 +14,7 @@ export type DirLook = {
   title: Child;
   count?: number;
   extra?: Child[];
-  head?: Node | null;
+  head?: Node | undefined;
   menu?: (e: MouseEvent) => void;
 };
 
@@ -83,9 +83,9 @@ export const fileList = <T extends FileEntry>(
   isSelected: (f: T) => boolean,
   onSelect: (f: T) => void,
   actions?: (f: T) => Child[],
-  below?: (f: T) => Node | null,
+  below?: (f: T) => Node | undefined,
   dirActions?: (files: readonly T[], path: string) => Child[],
-  dirBelow?: (files: readonly T[], path: string) => Node | null,
+  dirBelow?: (files: readonly T[], path: string) => Node | undefined,
 ): HTMLElement => {
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));

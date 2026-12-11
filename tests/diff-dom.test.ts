@@ -146,5 +146,6 @@ test('renderWithPierre: a button choice overrides auto and survives resizes and 
 test('parsePayload: rejects text that is not a diff payload', () => {
   const payload = { title: 'staged', file: 'a.ts', diff: '' };
   assert.deepEqual(parsePayload(JSON.stringify(payload)), payload);
-  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}']) assert.equal(parsePayload(text), null);
+  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}'])
+    assert.equal(parsePayload(text), undefined);
 });

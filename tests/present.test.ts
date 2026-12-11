@@ -66,7 +66,7 @@ test('bulkTip: names the action and its reach', () => {
 });
 
 test('agentChoice: sends to the only agent, asks when there are several', () => {
-  const agent = (terminalId: string) => ({ terminalId, title: null, agent: null, state: 'done' });
+  const agent = (terminalId: string) => ({ terminalId, title: undefined, agent: undefined, state: 'done' });
   assert.deepEqual(agentChoice({ agents: [agent('a')], chats: 0 }), { kind: 'send', terminalId: 'a' });
   assert.deepEqual(agentChoice({ agents: [agent('a'), agent('b')], chats: 0 }), { kind: 'menu' });
   assert.deepEqual(agentChoice({ agents: [], chats: 1 }), { kind: 'note', key: 'chatsOnly' });
@@ -83,13 +83,13 @@ test('commit: needs staged files, no commit in progress, and Cmd or Ctrl with En
 test('keepSelected: a file that left its group is no longer selected', () => {
   const sel = { path: 'a', group: 'unstaged' as const };
   assert.deepEqual(keepSelected(sel, [{ ...sel, code: 'M' }]), sel);
-  assert.equal(keepSelected(sel, [{ path: 'a', group: 'staged', code: 'M' }]), null);
+  assert.equal(keepSelected(sel, [{ path: 'a', group: 'staged', code: 'M' }]), undefined);
 });
 
 test('losesSelection: hiding the selected repository closes it, unless hidden ones are shown', () => {
   assert.equal(losesSelection('/a', new Set(['/a']), false), true);
   assert.equal(losesSelection('/a', new Set(['/a']), true), false);
   assert.equal(losesSelection('/a', new Set(['/b']), false), false);
-  assert.equal(losesSelection(null, new Set(['/a']), false), false);
+  assert.equal(losesSelection(undefined, new Set(['/a']), false), false);
   assert.equal(lastSegment('/x/y/'), 'y');
 });

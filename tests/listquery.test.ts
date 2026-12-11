@@ -11,7 +11,7 @@ import {
   sortFiles,
 } from '../core/panel/listquery';
 
-const file = (path: string, code: string | null = null) => ({ path, code });
+const file = (path: string, code?: string) => ({ path, code });
 const paths = (list: readonly { path: string }[]): string[] => list.map((f) => f.path);
 
 test('matchesQuery: matches any part of the path, ignoring case', () => {
@@ -75,11 +75,7 @@ test('parseSorts: keeps known keys per tab and falls back for the rest', () => {
   assert.deepEqual(parseSorts(null), DEFAULT_SORTS);
 });
 
-const view = (
-  path: string,
-  list: { path: string; code: string | null }[],
-  code: string | null = null,
-): BookmarkView => ({
+const view = (path: string, list: { path: string; code: string | undefined }[], code?: string): BookmarkView => ({
   path,
   dir: path.endsWith('/'),
   missing: list.length === 0,

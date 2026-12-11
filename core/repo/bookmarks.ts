@@ -6,7 +6,7 @@ export type BookmarkView = {
   readonly path: string;
   readonly dir: boolean;
   readonly missing: boolean;
-  readonly code: string | null;
+  readonly code: string | undefined;
   readonly files: readonly ExplorerFile[];
 };
 
@@ -33,7 +33,7 @@ export const bookmarkViews = (
   return list.flatMap((path) => {
     const dir = path.endsWith('/');
     const all = files.filter((f) => (dir ? f.path.startsWith(path) : f.path === path));
-    const code = all.reduce<string | null>((c, f) => (f.code ? stronger(c, f.code) : c), null);
+    const code = all.reduce<string | undefined>((c, f) => (f.code ? stronger(c, f.code) : c), undefined);
     const shown = onlyChanged ? all.filter((f) => f.code) : all;
     if (onlyChanged && !dir && all.length && !shown.length) return [];
     const missing = all.length === 0 && !(dir && dirs.some((d) => d.startsWith(path)));

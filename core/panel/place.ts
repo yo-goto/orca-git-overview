@@ -6,13 +6,13 @@ type Point = { readonly left: number; readonly top: number };
 
 const clamp = (n: number, min: number, max: number): number => Math.max(min, Math.min(n, max));
 
-export const stepPane = (ratio: number, key: string): number | null => {
-  if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
+export const stepPane = (ratio: number, key: string): number | undefined => {
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return undefined;
   return clamp(ratio + (key === 'ArrowUp' ? -0.05 : 0.05), PANE_MIN, PANE_MAX);
 };
 
-export const dragPane = (start: number, moved: number, total: number, minPx: number): number | null => {
-  return total <= 2 * minPx ? null : clamp(start + moved, minPx, total - minPx) / total;
+export const dragPane = (start: number, moved: number, total: number, minPx: number): number | undefined => {
+  return total <= 2 * minPx ? undefined : clamp(start + moved, minPx, total - minPx) / total;
 };
 
 export const menuPosition = (anchor: Rect, menu: Size, view: Size): Point => {
@@ -36,9 +36,9 @@ export const tipPosition = (anchor: Rect, tip: Size, view: Size): Point => {
   };
 };
 
-export const themeOf = (background: string): 'dark' | 'light' | null => {
+export const themeOf = (background: string): 'dark' | 'light' | undefined => {
   const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(background);
-  if (!m) return null;
+  if (!m) return undefined;
   const luminance = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
   return luminance < 0.5 ? 'dark' : 'light';
 };

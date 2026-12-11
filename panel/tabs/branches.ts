@@ -18,7 +18,7 @@ const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   dispatch({ type: 'switchNote', note: r });
   if (!r) return render();
   if (r.ok) {
-    dispatch({ type: 'target', branch: null });
+    dispatch({ type: 'target', branch: undefined });
     await refresh();
     await select(repo.path);
     dispatch({ type: 'switchNote', note: r }); // select() riparte da zero e azzera la nota
@@ -34,7 +34,7 @@ const branchItem = (b: Branch): HTMLElement => {
     {
       class: 'item' + (cur ? ' cur' : ''),
       onclick: () => {
-        dispatch({ type: 'target', branch: b.current ? null : b });
+        dispatch({ type: 'target', branch: b.current ? undefined : b });
         render();
       },
     },
@@ -65,7 +65,7 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
           { class: 'row' },
           btn('Switch', () => void doSwitch(repo, tg), 'primary'),
           btn(t('cancel'), () => {
-            dispatch({ type: 'target', branch: null });
+            dispatch({ type: 'target', branch: undefined });
             render();
           }),
         ),

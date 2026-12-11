@@ -1,2 +1,1 @@
-export const nonEmpty = (s: string | null | undefined): string | undefined =>
-  s === undefined || s === null || s === '' ? undefined : s;
+export const nonEmpty = (s: string | undefined): string | undefined => (s === undefined || s === '' ? undefined : s);

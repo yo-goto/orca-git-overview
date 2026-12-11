@@ -41,9 +41,9 @@ const extOf = (path: string): string => {
   return i > 0 ? name.slice(i + 1).toLowerCase() : '';
 };
 
-const rankOf = (code: string | null | undefined): number => (code ? (RANK[code] ?? 0) : -1);
+const rankOf = (code: string | undefined): number => (code ? (RANK[code] ?? 0) : -1);
 
-type Sortable = { readonly path: string; readonly code?: string | null };
+type Sortable = { readonly path: string; readonly code?: string | undefined };
 
 const byPath = (a: Sortable, b: Sortable): number => a.path.localeCompare(b.path);
 const byName = (a: Sortable, b: Sortable): number => baseName(a.path).localeCompare(baseName(b.path));

@@ -65,11 +65,11 @@ export const discardRequests = (
   });
 };
 
-export const discardDirPrompt = (files: readonly ChangedFile[], dir: string | null): readonly Prompt[] => {
+export const discardDirPrompt = (files: readonly ChangedFile[], dir: string | undefined): readonly Prompt[] => {
   const list = files.filter(discardable);
   const untracked = list.filter((f) => f.group === 'untracked').length;
   const head: Prompt =
-    dir === null
+    dir === undefined
       ? { key: 'confirmDiscardAll', vars: { n: list.length } }
       : { key: 'confirmDiscardDir', vars: { n: list.length, dir } };
   return untracked ? [head, { key: 'confirmDeleteDir', vars: { n: untracked } }] : [head];
@@ -81,11 +81,14 @@ export const hasHistory = (f: ChangedFile): boolean => f.group !== 'untracked';
 
 type Selection = { readonly path: string; readonly group: FileGroup };
 
-export const sameFile = (sel: Selection | null, f: Selection): boolean =>
+export const sameFile = (sel: Selection | undefined, f: Selection): boolean =>
   !!sel && sel.path === f.path && sel.group === f.group;
 
-export const keepSelected = <S extends Selection>(sel: S | null, files: readonly ChangedFile[]): S | null =>
-  files.some((f) => sameFile(sel, f)) ? sel : null;
+export const keepSelected = <S extends Selection>(sel: S | undefined, files: readonly ChangedFile[]): S | undefined =>
+  files.some((f) => sameFile(sel, f)) ? sel : undefined;
 
-export const historyShown = (hist: { readonly file: string } | null, sel: Selection | null, f: Selection): boolean =>
-  hist?.file === f.path && sameFile(sel, f);
+export const historyShown = (
+  hist: { readonly file: string } | undefined,
+  sel: Selection | undefined,
+  f: Selection,
+): boolean => hist?.file === f.path && sameFile(sel, f);

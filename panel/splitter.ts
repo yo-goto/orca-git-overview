@@ -20,7 +20,7 @@ export const splitter = (list: HTMLElement, detail: HTMLElement): HTMLElement =>
   };
   bar.addEventListener('keydown', (ev) => {
     const next = stepPane(S.paneR, ev.key);
-    if (next === null) return;
+    if (next === undefined) return;
     ev.preventDefault();
     setPref('paneR', next);
     resize();
@@ -31,10 +31,10 @@ export const splitter = (list: HTMLElement, detail: HTMLElement): HTMLElement =>
     const y0 = ev.clientY;
     const l0 = list.offsetHeight;
     const total = l0 + detail.offsetHeight;
-    if (dragPane(l0, 0, total, MIN_PANE) === null) return;
+    if (dragPane(l0, 0, total, MIN_PANE) === undefined) return;
     const move = (e: PointerEvent) => {
       const next = dragPane(l0, e.clientY - y0, total, MIN_PANE);
-      if (next === null) return;
+      if (next === undefined) return;
       dispatch({ type: 'pane', ratio: next });
       resize();
     };

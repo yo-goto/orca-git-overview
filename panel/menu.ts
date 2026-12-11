@@ -4,7 +4,7 @@ import { nonEmpty } from '../core/text';
 import { t } from './state';
 import { type Child, h } from './dom';
 
-let closeMenu: (() => void) | null = null;
+let closeMenu: (() => void) | undefined;
 
 export type Popup = {
   menu: HTMLElement;
@@ -14,7 +14,7 @@ export type Popup = {
 // oxfmt-ignore
 export type Place =
   | { anchor: HTMLElement }
-  | { x: number; y: number; back: HTMLElement | null };
+  | { x: number; y: number; back: HTMLElement | undefined };
 
 export const openPopup = (place: Place, label: string, children: Child[]): Popup => {
   closeMenu?.();
@@ -24,7 +24,7 @@ export const openPopup = (place: Place, label: string, children: Child[]): Popup
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('blur', close);
-    closeMenu = null;
+    closeMenu = undefined;
   };
   const outside = (e: Event): void => {
     if (!(e.target instanceof Node) || !menu.contains(e.target)) close();

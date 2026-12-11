@@ -15,7 +15,7 @@ export type StatusCounts = Omit<RepoStatus, 'name' | 'path' | 'stash' | 'lastCom
 const EMPTY_STATUS: StatusCounts = {
   branch: '',
   detached: false,
-  upstream: null,
+  upstream: undefined,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -101,9 +101,9 @@ export const parseBranches = (out: string): readonly Branch[] => {
           name,
           remote: ref.startsWith('refs/remotes/'),
           current: head === '*',
-          upstream: nonEmpty(upstream) ?? null,
+          upstream: nonEmpty(upstream),
           track: track ?? '',
-          at: ct ? Number(ct) * 1000 : null,
+          at: ct ? Number(ct) * 1000 : undefined,
         },
       ];
     });

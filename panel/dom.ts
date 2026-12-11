@@ -1,5 +1,5 @@
 // ---- DOM helper
-export type Child = Node | string | null | false | undefined;
+export type Child = Node | string | false | undefined;
 
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 

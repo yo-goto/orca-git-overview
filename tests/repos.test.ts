@@ -128,8 +128,8 @@ test('bare repository with worktrees', async () => {
 });
 
 test('clampDepth: default 3, range 0-6', () => {
-  assert.equal(clampDepth(undefined), 3);
   assert.equal(clampDepth(null), 3);
+  assert.equal(clampDepth(undefined), 3);
   assert.equal(clampDepth(''), 3);
   assert.equal(clampDepth(1.5), 3);
   assert.equal(clampDepth(0), 0);

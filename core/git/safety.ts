@@ -22,12 +22,12 @@ export type AutoTrust = {
   readonly depth: number;
 };
 
-export const parseAutoTrust = (raw: unknown): number | null => {
-  if (raw === 'off') return null;
+export const parseAutoTrust = (raw: unknown): number | undefined => {
+  if (raw === 'off') return undefined;
   return raw === 'children' ? 1 : 0;
 };
 
-export const autoTrusts = (auto: AutoTrust | null, path: string): boolean => {
+export const autoTrusts = (auto: AutoTrust | undefined, path: string): boolean => {
   if (!auto) return false;
   const root = auto.root.replace(/[\\/]+$/, '');
   if (path === root) return true;
@@ -48,7 +48,7 @@ export const appendTrustedDir = (raw: string, dir: string, delimiter: string): s
 export type ConfigEntry = {
   readonly scope: string;
   readonly key: string;
-  readonly value: string | null;
+  readonly value: string | undefined;
 };
 
 export const parseConfigZ = (out: string): readonly ConfigEntry[] => {
@@ -57,7 +57,7 @@ export const parseConfigZ = (out: string): readonly ConfigEntry[] => {
     const scope = tok[2 * k] ?? '';
     const kv = tok[2 * k + 1] ?? '';
     const nl = kv.indexOf('\n');
-    return nl < 0 ? { scope, key: kv, value: null } : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) };
+    return nl < 0 ? { scope, key: kv, value: undefined } : { scope, key: kv.slice(0, nl), value: kv.slice(nl + 1) };
   });
 };
 
@@ -101,7 +101,7 @@ export type WorktreeEntry = {
 
 type WorktreeScan = {
   readonly done: readonly WorktreeEntry[];
-  readonly cur: WorktreeEntry | null;
+  readonly cur: WorktreeEntry | undefined;
 };
 
 const scanWorktree = ({ done, cur }: WorktreeScan, t: string): WorktreeScan => {
@@ -110,16 +110,16 @@ const scanWorktree = ({ done, cur }: WorktreeScan, t: string): WorktreeScan => {
   if (!cur) return { done, cur };
   if (t === 'bare') return { done, cur: { ...cur, bare: true } };
   if (t === 'prunable' || t.startsWith('prunable ')) return { done, cur: { ...cur, prunable: true } };
-  if (t === '') return { done: [...done, cur], cur: null };
+  if (t === '') return { done: [...done, cur], cur: undefined };
   return { done, cur };
 };
 
 export const parseWorktreesZ = (out: string): readonly WorktreeEntry[] => {
-  const { done, cur } = out.split('\0').reduce<WorktreeScan>(scanWorktree, { done: [], cur: null });
+  const { done, cur } = out.split('\0').reduce<WorktreeScan>(scanWorktree, { done: [], cur: undefined });
   return cur ? [...done, cur] : done;
 };
 
-export const parseGitFile = (content: string): string | null => {
+export const parseGitFile = (content: string): string | undefined => {
   const m = /^gitdir: *(.+?)\s*$/m.exec(content);
-  return m?.[1] ?? null;
+  return m?.[1];
 };

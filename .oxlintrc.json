@@ -41,6 +41,14 @@
     "func-style": [
       "error",
       "expression"
+    ],
+    "unicorn/no-null": "error",
+    "unicorn/no-useless-undefined": [
+      "error",
+      {
+        "checkArguments": false,
+        "checkArrowFunctionBody": false
+      }
     ]
   },
   "ignorePatterns": [
@@ -53,7 +61,8 @@
         "tests/**"
       ],
       "rules": {
-        "typescript/no-floating-promises": "off"
+        "typescript/no-floating-promises": "off",
+        "unicorn/no-null": "off"
       }
     },
     {

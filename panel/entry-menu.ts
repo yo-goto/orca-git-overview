@@ -83,7 +83,7 @@ export const entryMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => v
     e.stopPropagation();
     const dir = targetDir(path);
     const where = dir || `${repo.name}/`;
-    const back = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    const back = e.currentTarget instanceof HTMLElement ? e.currentTarget : undefined;
     const create = (kind: NewKind): HTMLElement =>
       menuButton(t(kind === 'file' ? 'newFile' : 'newFolder'), () =>
         askName(repo, dir, t(kind === 'file' ? 'newFileIn' : 'newFolderIn', { dir: where }), kind, popup),

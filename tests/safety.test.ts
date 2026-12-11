@@ -51,7 +51,7 @@ test('parseAutoTrust: root by default, children is one level, off disables', () 
   assert.equal(parseAutoTrust(undefined), 0);
   assert.equal(parseAutoTrust('root'), 0);
   assert.equal(parseAutoTrust('children'), 1);
-  assert.equal(parseAutoTrust('off'), null);
+  assert.equal(parseAutoTrust('off'), undefined);
 });
 
 test('autoTrusts: workspace folder, and direct children only at depth 1', () => {
@@ -63,7 +63,7 @@ test('autoTrusts: workspace folder, and direct children only at depth 1', () => 
   assert.equal(autoTrusts(kids, '/w/a'), true);
   assert.equal(autoTrusts(kids, '/w/a/b'), false);
   assert.equal(autoTrusts(kids, '/wx'), false);
-  assert.equal(autoTrusts(null, '/w'), false);
+  assert.equal(autoTrusts(undefined, '/w'), false);
 });
 
 const appendCases: [string, string, string][] = [
@@ -93,13 +93,13 @@ test('appendTrustedDir: result reads back as the same folders plus the new one',
   }
 });
 
-const cfg = (...rows: [string, string, string | null][]): string =>
-  rows.map(([s, k, v]) => `${s}\0${v === null ? k : `${k}\n${v}`}\0`).join('');
+const cfg = (...rows: [string, string, string | undefined][]): string =>
+  rows.map(([s, k, v]) => `${s}\0${v === undefined ? k : `${k}\n${v}`}\0`).join('');
 
 test('parseConfigZ: scope, key, value and valueless keys', () => {
-  assert.deepEqual(parseConfigZ(cfg(['local', 'core.bare', 'false'], ['local', 'x.y', null])), [
+  assert.deepEqual(parseConfigZ(cfg(['local', 'core.bare', 'false'], ['local', 'x.y', undefined])), [
     { scope: 'local', key: 'core.bare', value: 'false' },
-    { scope: 'local', key: 'x.y', value: null },
+    { scope: 'local', key: 'x.y', value: undefined },
   ]);
   assert.deepEqual(parseConfigZ(cfg(['local', 'a.b', 'line1\nline2'])), [
     { scope: 'local', key: 'a.b', value: 'line1\nline2' },
@@ -187,5 +187,5 @@ test('parseWorktreesZ: bare, prunable and normal entries', () => {
 test('parseGitFile', () => {
   assert.equal(parseGitFile('gitdir: /p/.bare/worktrees/a\n'), '/p/.bare/worktrees/a');
   assert.equal(parseGitFile('gitdir: ../.git/worktrees/a'), '../.git/worktrees/a');
-  assert.equal(parseGitFile('nonsense'), null);
+  assert.equal(parseGitFile('nonsense'), undefined);
 });

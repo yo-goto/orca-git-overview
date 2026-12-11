@@ -44,20 +44,20 @@ const cell = (cls: string, text: string): HTMLTableCellElement => {
 };
 
 const unifiedEls = (r: Row): HTMLTableRowElement[] => {
-  const mk = (cls: string, no1: number | null, no2: number | null, sign: string, text: string) => {
+  const mk = (cls: string, no1: number | undefined, no2: number | undefined, sign: string, text: string) => {
     const tr = document.createElement('tr');
     tr.className = cls;
     tr.append(
-      cell('n', no1 === null ? '' : String(no1)),
-      cell('n nw gap', no2 === null ? '' : String(no2)),
+      cell('n', no1 === undefined ? '' : String(no1)),
+      cell('n nw gap', no2 === undefined ? '' : String(no2)),
       cell('t u', sign + text),
     );
     return tr;
   };
   if (r.kind === 'ctx') return [mk('ctx', r.oldNo, r.newNo, ' ', r.oldText)];
   const out: HTMLTableRowElement[] = [];
-  if (r.kind === 'del' || r.kind === 'mod') out.push(mk('del', r.oldNo, null, '-', r.oldText));
-  if (r.kind === 'add' || r.kind === 'mod') out.push(mk('add', null, r.newNo, '+', r.newText));
+  if (r.kind === 'del' || r.kind === 'mod') out.push(mk('del', r.oldNo, undefined, '-', r.oldText));
+  if (r.kind === 'add' || r.kind === 'mod') out.push(mk('add', undefined, r.newNo, '+', r.newText));
   return out;
 };
 
@@ -65,9 +65,9 @@ const rowEl = (r: Row): HTMLTableRowElement => {
   const tr = document.createElement('tr');
   tr.className = r.kind;
   tr.append(
-    cell('n o', r.oldNo === null ? '' : String(r.oldNo)),
+    cell('n o', r.oldNo === undefined ? '' : String(r.oldNo)),
     cell('t o', r.oldText),
-    cell('n nw gap', r.newNo === null ? '' : String(r.newNo)),
+    cell('n nw gap', r.newNo === undefined ? '' : String(r.newNo)),
     cell('t nw', r.newText),
   );
   return tr;

@@ -151,7 +151,7 @@ export const repoStatus = async ({ name, path }: Candidate): Promise<RepoStatus>
       path,
       ...parseStatus(st),
       stash: stash.split('\n').filter(Boolean).length,
-      lastCommitAt: ct ? Number(ct) * 1000 : null,
+      lastCommitAt: ct ? Number(ct) * 1000 : undefined,
       lastCommitSubject: subj.join('\t'),
     };
   } catch (e) {
@@ -160,7 +160,7 @@ export const repoStatus = async ({ name, path }: Candidate): Promise<RepoStatus>
       path,
       branch: '',
       detached: false,
-      upstream: null,
+      upstream: undefined,
       ahead: 0,
       behind: 0,
       staged: 0,
@@ -168,7 +168,7 @@ export const repoStatus = async ({ name, path }: Candidate): Promise<RepoStatus>
       untracked: 0,
       conflicts: 0,
       stash: 0,
-      lastCommitAt: null,
+      lastCommitAt: undefined,
       lastCommitSubject: '',
       error: gitErrorLine(errorMessage(e)),
     };
@@ -204,8 +204,17 @@ export const findRepos = async (root: string, depth: number): Promise<string[]> 
   return found.sort();
 };
 
-type Ws = { id: string; kind: string; name: string; path: string; branch: string | null };
+type Ws = { id: string; kind: string; name: string; path: string; branch: string | undefined };
 type WsMatch = { ws: Ws; rel: string };
+
+const listWorkspaces = async (orca: OrcaWorkerApi): Promise<Ws[]> =>
+  (await orca.host.call('workspace.list', {})).workspaces.map((w) => ({
+    id: w.id,
+    kind: w.kind,
+    name: w.name,
+    path: w.path,
+    branch: w.branch ?? undefined,
+  }));
 
 /**
  * Cartelle dei terminali del workspace attivo, per distinguere workspace omonimi: gli id di
@@ -236,9 +245,7 @@ const terminalPaths = async (terminals: { id: string }[]): Promise<string[]> => 
 /** Riconosce il workspace attivo (nome + branch, poi terminali per gli omonimi). */
 const pickActive = async (orca: OrcaWorkerApi): Promise<WsPick<Ws>> => {
   const ctx = await orca.host.call('workspace.readContext', {});
-  const { workspaces } = (await orca.host.call('workspace.list', {})) as {
-    workspaces: Ws[];
-  };
+  const workspaces = await listWorkspaces(orca);
   if (!ctx) return { kind: 'none' };
   const pick = pickWorkspace(workspaces, ctx, []);
   return pick.kind === 'ambiguous' ? pickWorkspace(workspaces, ctx, await terminalPaths(ctx.terminals)) : pick;
@@ -248,22 +255,22 @@ const trustedRoots = async (orca: OrcaWorkerApi): Promise<string[]> => {
   const dirs = parseTrustedDirs(await orca.settings.get('trustedDirs'), delimiter, homedir());
   const out: string[] = [];
   for (const d of dirs) {
-    const r = await realpath(d).catch(() => null);
+    const r = await realpath(d).catch(() => undefined);
     if (r) out.push(r);
   }
   return out;
 };
 
-const gitDirs = async (repo: string): Promise<string[] | null> => {
+const gitDirs = async (repo: string): Promise<string[] | undefined> => {
   const dotgit = join(repo, '.git');
-  const st = await stat(dotgit).catch(() => null);
+  const st = await stat(dotgit).catch(() => undefined);
   let gitDir: string;
   if (st?.isDirectory()) gitDir = dotgit;
   else if (st?.isFile()) {
     const target = parseGitFile(await readFile(dotgit, 'utf8'));
-    if (!target) return null;
+    if (!target) return undefined;
     gitDir = resolve(repo, target);
-  } else return null;
+  } else return undefined;
   gitDir = await realpath(gitDir);
   const dirs = [gitDir];
   const common = (await readFile(join(gitDir, 'commondir'), 'utf8').catch(() => '')).trim();
@@ -276,11 +283,11 @@ export type Vet =
   | { ok: true }
   | { ok: false; reason: SkipReason; detail: string };
 
-export const vetRepo = async (path: string, trusted: string[], auto: AutoTrust | null = null): Promise<Vet> => {
+export const vetRepo = async (path: string, trusted: string[], auto?: AutoTrust): Promise<Vet> => {
   const skip = (reason: SkipReason, detail = ''): Vet => ({ ok: false, reason, detail });
-  const real = await realpath(path).catch(() => null);
+  const real = await realpath(path).catch(() => undefined);
   if (!real || !(insideAny(real, trusted) || autoTrusts(auto, real))) return skip('outside-trusted');
-  const dirs = await gitDirs(path).catch(() => null);
+  const dirs = await gitDirs(path).catch(() => undefined);
   if (!dirs) return skip('bad-git');
   const outside = dirs.find((d) => !insideAny(d, trusted) && !(auto && isInside(d, auto.root)));
   if (outside) return skip('gitdir-outside', outside);
@@ -297,7 +304,7 @@ export const vetRepo = async (path: string, trusted: string[], auto: AutoTrust |
 const vetAll = async (
   cands: Candidate[],
   trusted: string[],
-  auto: AutoTrust | null,
+  auto: AutoTrust | undefined,
 ): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> => {
   const res = await Promise.all(cands.map(async (c) => ({ c, v: await vetRepo(c.path, trusted, auto) })));
   const repos: Candidate[] = [];
@@ -336,7 +343,7 @@ export const collectRepos = async (
   root: string,
   depth: number,
   trusted: string[],
-  auto: AutoTrust | null = null,
+  auto?: AutoTrust,
 ): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> => {
   const found = await vetAll(
     (await findRepos(root, depth)).map((path) => ({ name: basename(path), path })),
@@ -393,9 +400,11 @@ const discover = async (orca: OrcaWorkerApi): Promise<Discovery> => {
     // niente contesto: si usa il setting
   }
   const none: Omit<Discovery, 'blocked'> = { root, source, workspacePath, repos: [], skipped: [] };
-  const realRoot = root ? await realpath(root).catch(() => null) : null;
-  const auto: AutoTrust | null =
-    realRoot && autoDepth !== null && source.startsWith('workspace:') ? { root: realRoot, depth: autoDepth } : null;
+  const realRoot = root ? await realpath(root).catch(() => undefined) : undefined;
+  const auto: AutoTrust | undefined =
+    realRoot && autoDepth !== undefined && source.startsWith('workspace:')
+      ? { root: realRoot, depth: autoDepth }
+      : undefined;
   if (trusted.length === 0 && !auto) return { ...none, blocked: 'no-trusted-dirs' };
   if (!root) return { ...none, blocked: '' };
   if (!realRoot || !(auto || insideAny(realRoot, trusted))) return { ...none, blocked: 'root-untrusted' };
@@ -418,7 +427,7 @@ const diffArgs = (file: string, group: FileGroup): readonly string[] => {
 const ORCA_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Orca.app/Contents/Resources/bin'];
 
 /** CLI `orca`: prima le cartelle del PATH, poi quelle di installazione note. Null se non si trova. */
-const orcaBin = async (): Promise<string | null> => {
+const orcaBin = async (): Promise<string | undefined> => {
   const dirs = [...(process.env.PATH ?? '').split(delimiter).filter(Boolean), ...ORCA_DIRS];
   for (const d of dirs) {
     const b = join(d, process.platform === 'win32' ? 'orca.exe' : 'orca');
@@ -429,22 +438,22 @@ const orcaBin = async (): Promise<string | null> => {
       /* prossimo */
     }
   }
-  return null;
+  return undefined;
 };
 
 /** Diff nativo di Orca (tab del workspace del repo, portato in primo piano). Null se non disponibile. */
-const nativeDiff = async (repoPath: string, file: string, group: FileGroup): Promise<string | null> => {
-  if (group === 'untracked' || file.startsWith('-')) return null;
+const nativeDiff = async (repoPath: string, file: string, group: FileGroup): Promise<string | undefined> => {
+  if (group === 'untracked' || file.startsWith('-')) return undefined;
   const bin = await orcaBin();
-  if (!bin) return null;
+  if (!bin) return undefined;
   const args = ['file', 'diff', '--path', file, '--worktree', `path:${repoPath}`, '--focus', '--json'];
   if (group === 'staged') args.push('--staged');
   try {
     const { stdout } = await run(bin, args, { timeout: 15_000 });
     const parsed: unknown = JSON.parse(stdout);
-    return isRecord(parsed) && isRecord(parsed.result) && parsed.result.opened === true ? 'ok' : null;
+    return isRecord(parsed) && isRecord(parsed.result) && parsed.result.opened === true ? 'ok' : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 };
 
@@ -579,7 +588,7 @@ const activate = (orca: OrcaWorkerApi): void => {
   });
 
   /** Workspace Orca del repo, portato in primo piano (editor.open da solo apre il tab in background). */
-  const showWorkspace = async (path: string): Promise<WsMatch | null> => {
+  const showWorkspace = async (path: string): Promise<WsMatch | undefined> => {
     const m = await findWorkspace(path);
     if (m) await orca.host.call('workspace.open', { workspaceId: m.ws.id });
     return m;
@@ -590,16 +599,14 @@ const activate = (orca: OrcaWorkerApi): void => {
    * cambio di workspace: l'utente resta dov'è), altrimenti quello con lo stesso path o il più
    * profondo che lo contiene.
    */
-  const findWorkspace = async (path: string): Promise<WsMatch | null> => {
-    const active = await pickActive(orca).catch(() => null);
+  const findWorkspace = async (path: string): Promise<WsMatch | undefined> => {
+    const active = await pickActive(orca).catch(() => undefined);
     if (active?.kind === 'found') {
       const r = relative(active.ws.path, path);
       if (!r.startsWith('..') && !isAbsolute(r)) return { ws: active.ws, rel: r };
     }
-    const { workspaces } = (await orca.host.call('workspace.list', {})) as {
-      workspaces: Ws[];
-    };
-    let best: WsMatch | null = null;
+    const workspaces = await listWorkspaces(orca);
+    let best: WsMatch | undefined;
     for (const ws of workspaces) {
       const r = relative(ws.path, path);
       if (r.startsWith('..') || isAbsolute(r)) continue;
@@ -639,12 +646,12 @@ const activate = (orca: OrcaWorkerApi): void => {
   });
 
   const agentTargets = async (): Promise<{ agents: AgentTarget[]; chats: number }> => {
-    const { agents } = (await orca.host.call('agents.list', {})) as {
-      agents: { terminalId: string | null; title: string | null; agent: string | null; state: string }[];
-    };
+    const { agents } = await orca.host.call('agents.list', {});
     return {
       agents: agents.flatMap((a) =>
-        a.terminalId ? [{ terminalId: a.terminalId, title: a.title, agent: a.agent, state: a.state }] : [],
+        a.terminalId
+          ? [{ terminalId: a.terminalId, title: a.title ?? undefined, agent: a.agent ?? undefined, state: a.state }]
+          : [],
       ),
       chats: agents.filter((a) => !a.terminalId).length,
     };
@@ -656,7 +663,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     await assertRepo(repoPath);
     assertRel(file);
     if (!(await agentTargets()).agents.some((a) => a.terminalId === terminalId)) throw new Error('agent not found');
-    const active = await pickActive(orca).catch(() => null);
+    const active = await pickActive(orca).catch(() => undefined);
     const { accepted } = await orca.host.call('terminal.sendText', {
       terminalId,
       text: `${agentRef(active?.kind === 'found' ? active.ws.path : '', join(repoPath, file))} `,
@@ -692,7 +699,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     const found: { path: string; mtime: number }[] = [];
     for (const f of await readdir(dir)) {
       if (!f.endsWith('.gitdiff')) continue;
-      const st = await lstat(join(dir, f)).catch(() => null);
+      const st = await lstat(join(dir, f)).catch(() => undefined);
       if (st?.isFile()) found.push({ path: join(dir, f), mtime: st.mtimeMs });
     }
     found.sort((a, b) => b.mtime - a.mtime);
@@ -711,19 +718,19 @@ const activate = (orca: OrcaWorkerApi): void => {
     const dir = join(path, PREVIEW_DIR);
     await excludeFromGit(gitDir, `/${PREVIEW_DIR}/`);
     // Repo non fidato: `.orca-overview` versionata come symlink punterebbe fuori dal repo.
-    const dirStat = await lstat(dir).catch(() => null);
+    const dirStat = await lstat(dir).catch(() => undefined);
     if (dirStat && (dirStat.isSymbolicLink() || !dirStat.isDirectory()))
       return { opened: false, reason: 'preview-dir-unsafe' };
     if (!dirStat) await mkdir(dir, { recursive: true });
     // Temporanei lasciati da un rename fallito (antivirus su Windows, disco pieno): oltre 1 h si tolgono.
     for (const f of await readdir(dir)) {
       if (!f.includes('.gitdiff.') || !f.endsWith('.tmp')) continue;
-      const st = await lstat(join(dir, f)).catch(() => null);
+      const st = await lstat(join(dir, f)).catch(() => undefined);
       if (st && Date.now() - st.mtimeMs > 3_600_000) await rm(join(dir, f), { force: true });
     }
     const name = previewName(payload.file);
     const file = join(dir, name);
-    const fileStat = await lstat(file).catch(() => null);
+    const fileStat = await lstat(file).catch(() => undefined);
     if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
     // L'editor isolato non legge i setting: la lingua viaggia nel file.
     const lang = resolveLang(await orca.settings.get('language'), Intl.DateTimeFormat().resolvedOptions().locale);
@@ -815,7 +822,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     if (!target.ok) throw new Error('invalid path');
     const parts = target.path.split('/');
     const existing = async (n: number): Promise<number> =>
-      n > 0 && !(await lstat(join(path, ...parts.slice(0, n))).catch(() => null)) ? existing(n - 1) : n;
+      n > 0 && !(await lstat(join(path, ...parts.slice(0, n))).catch(() => undefined)) ? existing(n - 1) : n;
     await assertInside(path, parts.slice(0, await existing(parts.length - 1)).join('/') || '.');
     const full = join(path, target.path);
     try {
@@ -838,7 +845,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     await assertInside(path, parent);
     const full = join(await realpath(join(path, parent)), basename(target.path));
     const t = await translator();
-    if (!(await lstat(full).catch(() => null))) return { error: t('trashMissing', { path: target.path }) };
+    if (!(await lstat(full).catch(() => undefined))) return { error: t('trashMissing', { path: target.path }) };
     try {
       await system.trash(full);
     } catch (e) {
@@ -933,7 +940,7 @@ const activate = (orca: OrcaWorkerApi): void => {
       : ['--branches', '--tags', ...(remotes ? ['--remotes'] : []), 'HEAD'];
     const head = await git(path, ['rev-parse', 'HEAD']).catch(() => '');
     // Repo senza storia: `log HEAD` darebbe un errore grezzo.
-    if (!head.trim()) return { commits: [], head: null, hasMore: false };
+    if (!head.trim()) return { commits: [], head: undefined, hasMore: false };
     const out = await git(
       path,
       ['log', '--topo-order', `-n${limit + 1}`, '--format=%x01%H%x09%P%x09%an%x09%ct%x09%D%x09%s', ...scope, '--'],
@@ -942,7 +949,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     const all = parseGraphLog(out, names);
     return {
       commits: all.slice(0, limit),
-      head: head.trim() || null,
+      head: head.trim() || undefined,
       hasMore: all.length > limit && limit < GRAPH_MAX,
     };
   });
@@ -974,7 +981,7 @@ const activate = (orca: OrcaWorkerApi): void => {
 
   orca.panels.handle('repo.open', async ({ path }) => {
     await assertRepo(path);
-    return { opened: (await showWorkspace(path)) !== null };
+    return { opened: (await showWorkspace(path)) !== undefined };
   });
 };
 

@@ -41,5 +41,5 @@ const STATUS_KEY: Record<string, Key> = {
   '?': 'stQ',
 };
 
-export const codedDirTitle = (name: string, code: string | null | undefined): Child =>
+export const codedDirTitle = (name: string, code: string | undefined): Child =>
   dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name);

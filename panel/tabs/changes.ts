@@ -80,8 +80,8 @@ const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void):
     h('div', { class: 'row end' }, btn(t('lblDiscard'), onDiscard, 'danger'), btn(t('cancel'), onCancel)),
   );
 
-const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | null => {
-  if (!sameFile(S.discard, f)) return null;
+const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined => {
+  if (!sameFile(S.discard, f)) return undefined;
   return confirmRow(
     [t(discardPrompt(f), { file: f.path })],
     () => void discardFiles(repo, [f]),
@@ -90,9 +90,9 @@ const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | null => {
 };
 
 /** Discard for a folder (`dir`) or a whole section (`dir` null); `open` is the `S.closed` key of what holds the confirm. */
-const bulkDiscardBtn = (key: string, open: string, files: readonly ChangedFile[], dir: string | null): Child => {
+const bulkDiscardBtn = (key: string, open: string, files: readonly ChangedFile[], dir: string | undefined): Child => {
   if (!files.some(discardable)) return false;
-  const tip = dir === null ? 'tipDiscardAll' : 'tipDiscardFolder';
+  const tip = dir === undefined ? 'tipDiscardAll' : 'tipDiscardFolder';
   return rowBtn('undo', t(tip), () => askDiscardDir(key, open), 'sum-btn', S.discardDir === key);
 };
 
@@ -101,10 +101,10 @@ const viewDiscardDir = (
   key: string,
   open: string,
   files: readonly ChangedFile[],
-  dir: string | null,
-): HTMLElement | null => {
+  dir: string | undefined,
+): HTMLElement | undefined => {
   const list = files.filter(discardable);
-  if (S.discardDir !== key || list.length === 0) return null;
+  if (S.discardDir !== key || list.length === 0) return undefined;
   return confirmRow(
     discardDirPrompt(list, dir).map(({ key: k, vars }) => h('span', { class: 'confirm-line' }, t(k, vars))),
     () => void discardFiles(repo, list),
@@ -162,7 +162,7 @@ const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: num
     const scope = `${repo.path}:${key}`;
     const dirKey = (dir: string): string => `${scope}:${dir}`;
     const body = document.createDocumentFragment();
-    const all = viewDiscardDir(repo, dirKey(''), 'g:' + key, items, null);
+    const all = viewDiscardDir(repo, dirKey(''), 'g:' + key, items, undefined);
     if (all) body.append(all);
     body.append(
       fileList(
@@ -181,7 +181,7 @@ const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: num
     );
     nodes.push(
       section('g:' + key, t(title), body, true, items.length, [
-        bulkDiscardBtn(dirKey(''), 'g:' + key, items, null),
+        bulkDiscardBtn(dirKey(''), 'g:' + key, items, undefined),
         bulkStageBtn(repo, items, 'all'),
       ]),
     );

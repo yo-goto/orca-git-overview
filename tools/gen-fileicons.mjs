@@ -15,8 +15,8 @@ const fail = (msg) => {
 
 const manifest = readJson(join(dir, 'orca-plugin.json'));
 const provenance = join(dirname(dir), '.install-provenance', `${basename(dir)}.json`);
-const commit = commitArg ?? (existsSync(provenance) ? readJson(provenance).entry.resolvedCommit : null);
-if (commit !== null && !/^[0-9a-f]{40}$/.test(commit)) fail(`not a full commit hash: ${commit}`);
+const commit = commitArg ?? (existsSync(provenance) ? readJson(provenance).entry.resolvedCommit : undefined);
+if (commit !== undefined && !/^[0-9a-f]{40}$/.test(commit)) fail(`not a full commit hash: ${commit}`);
 
 const MAPS = ['fileNames', 'fileExtensions', 'folderNames', 'folderNamesExpanded'];
 

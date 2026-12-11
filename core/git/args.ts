@@ -34,7 +34,7 @@ export const stageArgs = (
 ): Checked<readonly string[]> => {
   const list = relPaths(files, isAbsolute);
   if (!list.ok) return list;
-  const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : null;
+  const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : undefined;
   return cmd ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : fail('invalid operation');
 };
 
@@ -43,7 +43,8 @@ export const discardArgs = (
   files: unknown,
   isAbsolute: (p: string) => boolean,
 ): Checked<readonly string[]> => {
-  const cmd = group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : null;
+  const cmd =
+    group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : undefined;
   if (!cmd) return fail('invalid operation');
   const list = relPaths(files, isAbsolute);
   return list.ok ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : list;

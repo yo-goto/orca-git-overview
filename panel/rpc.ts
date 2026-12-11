@@ -23,12 +23,12 @@ export const call = async <K extends keyof Requests>(
   name: K,
   input: ReqInput<K>,
   timeoutMs?: number,
-): Promise<ReqOutput<K> | null> => {
+): Promise<ReqOutput<K> | undefined> => {
   try {
     return await req(name, input, timeoutMs);
   } catch (e) {
     dispatch({ type: 'note', note: `${label}: ${msg(e)}` });
     render();
-    return null;
+    return undefined;
   }
 };

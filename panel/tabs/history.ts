@@ -35,9 +35,9 @@ export const toggleHistory = (repo: RepoStatus, f: ChangedFile): void => {
   void loadHistory(repo.path, f.path);
 };
 
-export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | null => {
+export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined => {
   const H = S.hist;
-  if (!H || !historyShown(H, S.selFile, f)) return null;
+  if (!H || !historyShown(H, S.selFile, f)) return undefined;
   const box = h('div', { class: 'diffbox inline-hist' });
   box.append(
     h(

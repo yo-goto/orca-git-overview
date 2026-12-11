@@ -9,7 +9,7 @@ import { viewDetail } from './detail';
 
 export const probe = h('div', { style: 'display:none' });
 
-const isTextField = (el: Element | null): el is HTMLInputElement | HTMLTextAreaElement =>
+const isTextField = (el: unknown): el is HTMLInputElement | HTMLTextAreaElement =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 
 /** Dice al frame se il tema è scuro o chiaro (scrollbar, select e checkbox di sistema): dedotto dalla luminanza dello sfondo. */
@@ -34,17 +34,17 @@ export const draw = (): void => {
   const keep =
     isTextField(focused) && focused.id
       ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd }
-      : null;
+      : undefined;
   app.replaceChildren(...parts.filter((c): c is Node => !!c));
   app.scrollTop = scroll;
-  const again = keep ? document.getElementById(keep.id) : null;
+  const again = keep ? document.getElementById(keep.id) : undefined;
   if (keep && isTextField(again)) {
     again.focus({ preventScroll: true });
     if (typeof keep.start === 'number') again.setSelectionRange(keep.start, keep.end);
   }
   // Ripristino dello scroll salvato: il contenuto cresce man mano che arrivano i file, quindi si riapplica finché non ha finito.
-  if (S.restoreScroll !== null) {
+  if (S.restoreScroll !== undefined) {
     app.scrollTop = S.restoreScroll;
-    if (S.files.type !== 'loading') dispatch({ type: 'restoreScroll', scroll: null });
+    if (S.files.type !== 'loading') dispatch({ type: 'restoreScroll', scroll: undefined });
   }
 };

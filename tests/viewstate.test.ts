@@ -15,13 +15,13 @@ test('historyShown: only for the selected entry of the file whose history is ope
   assert.equal(historyShown({ file: 'a' }, f, f), true);
   assert.equal(historyShown({ file: 'b' }, f, f), false);
   assert.equal(historyShown({ file: 'a' }, { path: 'a', group: 'staged' }, f), false);
-  assert.equal(historyShown(null, f, f), false);
+  assert.equal(historyShown(undefined, f, f), false);
 });
 
 test('isShownBranch: the current branch and the one waiting for confirmation', () => {
   const b = { name: 'main', remote: false, current: false };
-  assert.equal(isShownBranch({ ...b, current: true }, null), true);
-  assert.equal(isShownBranch(b, null), false);
+  assert.equal(isShownBranch({ ...b, current: true }, undefined), true);
+  assert.equal(isShownBranch(b, undefined), false);
   assert.equal(isShownBranch(b, b), true);
   assert.equal(isShownBranch(b, { ...b, remote: true }), false);
 });

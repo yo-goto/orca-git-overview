@@ -40,7 +40,7 @@ export const renderWithPierre = (root: HTMLElement, p: DiffPayload): void => {
   table.remove();
   const contents = (side: 'old' | 'new') =>
     rows
-      .filter((r) => r[`${side}No`] !== null)
+      .filter((r) => r[`${side}No`] !== undefined)
       .map((r) => r[`${side}Text`] + '\n')
       .join('');
   const host = document.createElement('div');

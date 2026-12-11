@@ -19,7 +19,7 @@ const refreshOnce = async (): Promise<void> => {
   render();
 };
 
-export const resetDetail = (path: string | null): void => {
+export const resetDetail = (path: string | undefined): void => {
   dispatch({ type: 'select', path });
 };
 

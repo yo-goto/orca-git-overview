@@ -7,6 +7,5 @@ test('nonEmpty: an empty or missing string becomes undefined, so ?? can fall thr
   assert.equal(nonEmpty(' '), ' ');
   assert.equal(nonEmpty(''), undefined);
   assert.equal(nonEmpty(undefined), undefined);
-  assert.equal(nonEmpty(null), undefined);
   assert.equal(nonEmpty('') ?? nonEmpty('b') ?? 'c', 'b');
 });

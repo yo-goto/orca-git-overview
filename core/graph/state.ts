@@ -9,28 +9,28 @@ export type CommitDetail = {
 export type OpenCommit = {
   readonly hash: string;
   readonly detail: Remote<CommitDetail>;
-  readonly fileSel: FileEntry | null;
+  readonly fileSel: FileEntry | undefined;
 };
 
 export type GraphData = {
   readonly commits: readonly GraphCommit[];
-  readonly head: string | null;
+  readonly head: string | undefined;
   readonly hasMore: boolean;
   readonly loading: boolean;
   readonly limit: number;
   readonly branch: string;
-  readonly commit: OpenCommit | null;
+  readonly commit: OpenCommit | undefined;
   readonly note: string;
 };
 
 export const emptyGraph = (limit: number, branch: string): GraphData => ({
   commits: [],
-  head: null,
+  head: undefined,
   hasMore: false,
   loading: true,
   limit,
   branch,
-  commit: null,
+  commit: undefined,
   note: '',
 });
 
@@ -42,16 +42,16 @@ export const beginGraphLoad = <G extends GraphData>(g: G, limit: number, branch:
   note: '',
 });
 
-export const closeCommit = <G extends GraphData>(g: G): G => ({ ...g, commit: null });
+export const closeCommit = <G extends GraphData>(g: G): G => ({ ...g, commit: undefined });
 
 export const applyGraph = <G extends GraphData>(g: G, page: Pick<GraphData, 'commits' | 'head' | 'hasMore'>): G => {
-  const kept = g.commit && page.commits.some((c) => c.hash === g.commit?.hash) ? g.commit : null;
+  const kept = g.commit && page.commits.some((c) => c.hash === g.commit?.hash) ? g.commit : undefined;
   return { ...g, commits: page.commits, head: page.head, hasMore: page.hasMore, commit: kept };
 };
 
 export const beginCommit = <G extends GraphData>(g: G, hash: string): G => ({
   ...g,
-  commit: { hash, detail: LOADING, fileSel: null },
+  commit: { hash, detail: LOADING, fileSel: undefined },
 });
 
 export const endCommit = <G extends GraphData>(

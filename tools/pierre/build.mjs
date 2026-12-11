@@ -10,12 +10,12 @@ const themeFile = /(@shikijs\/themes|@pierre\/theme|@pierre\/highlights\/dist\/t
 const trim = {
   name: 'trim',
   resolveId(id) {
-    return /^(shiki(\/.*)?|@shikijs\/.*)$/.test(id) ? '\0empty' : null;
+    return /^(shiki(\/.*)?|@shikijs\/.*)$/.test(id) ? '\0empty' : undefined;
   },
   load(id) {
     if (id === '\0empty') return { code: 'module.exports = {};', moduleType: 'js' };
     if (themeFile.test(id) && !keptThemes.test(id)) return 'export default {};';
-    return null;
+    return;
   },
 };
 

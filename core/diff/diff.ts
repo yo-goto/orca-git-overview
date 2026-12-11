@@ -14,12 +14,12 @@ export type DiffPayload = {
 const isPayload = (v: unknown): v is DiffPayload =>
   isRecord(v) && typeof v.title === 'string' && typeof v.file === 'string' && typeof v.diff === 'string';
 
-export const parsePayload = (text: string): DiffPayload | null => {
+export const parsePayload = (text: string): DiffPayload | undefined => {
   try {
     const value: unknown = JSON.parse(text);
-    return isPayload(value) ? value : null;
+    return isPayload(value) ? value : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 };
 import { type Lang } from '../i18n/i18n';
@@ -43,9 +43,9 @@ export const resolveMode = (layout: DiffLayout, width: number, splitMinWidth = S
 type Kind = 'ctx' | 'del' | 'add' | 'mod';
 export type Row = {
   readonly kind: Kind;
-  readonly oldNo: number | null;
+  readonly oldNo: number | undefined;
   readonly oldText: string;
-  readonly newNo: number | null;
+  readonly newNo: number | undefined;
   readonly newText: string;
 };
 
@@ -62,7 +62,7 @@ type Line = {
 };
 
 type Block = {
-  readonly ctx: string | null;
+  readonly ctx: string | undefined;
   readonly dels: readonly string[];
   readonly adds: readonly string[];
 };
@@ -79,7 +79,7 @@ const blocks = (lines: readonly Line[]): readonly Block[] => {
     return first?.mark === ' '
       ? { ctx: first.text, dels: [], adds: [] }
       : {
-          ctx: null,
+          ctx: undefined,
           dels: run.filter((l) => l.mark === '-').map((l) => l.text),
           adds: run.filter((l) => l.mark === '+').map((l) => l.text),
         };
@@ -87,15 +87,15 @@ const blocks = (lines: readonly Line[]): readonly Block[] => {
 };
 
 const blockRows = (b: Block, oldNo: number, newNo: number): readonly Row[] => {
-  if (b.ctx !== null) return [{ kind: 'ctx', oldNo, oldText: b.ctx, newNo, newText: b.ctx }];
+  if (b.ctx !== undefined) return [{ kind: 'ctx', oldNo, oldText: b.ctx, newNo, newText: b.ctx }];
   return Array.from({ length: Math.max(b.dels.length, b.adds.length) }, (_, i) => {
     const d = i < b.dels.length;
     const a = i < b.adds.length;
     return {
       kind: d && a ? 'mod' : d ? 'del' : 'add',
-      oldNo: d ? oldNo + i : null,
+      oldNo: d ? oldNo + i : undefined,
       oldText: b.dels[i] ?? '',
-      newNo: a ? newNo + i : null,
+      newNo: a ? newNo + i : undefined,
       newText: b.adds[i] ?? '',
     };
   });
@@ -108,7 +108,8 @@ const hunkRows = (oldStart: number, newStart: number, body: readonly string[]): 
       return mark === '-' || mark === '+' || mark === ' ' ? [{ mark, text: line.slice(1) }] : [];
     }),
   );
-  const consumed = (b: Block): readonly [number, number] => (b.ctx === null ? [b.dels.length, b.adds.length] : [1, 1]);
+  const consumed = (b: Block): readonly [number, number] =>
+    b.ctx === undefined ? [b.dels.length, b.adds.length] : [1, 1];
   const starts = list.reduce<readonly (readonly [number, number])[]>(
     (acc, b) => {
       const [o, n] = acc.at(-1) ?? [oldStart, newStart];

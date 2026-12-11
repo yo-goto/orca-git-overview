@@ -98,5 +98,8 @@ export const repoState = (r: RepoStatus): RepoState =>
 
 export const lastSegment = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
-export const losesSelection = (selected: string | null, hidden: ReadonlySet<string>, showHidden: boolean): boolean =>
-  !showHidden && selected !== null && hidden.has(selected);
+export const losesSelection = (
+  selected: string | undefined,
+  hidden: ReadonlySet<string>,
+  showHidden: boolean,
+): boolean => !showHidden && selected !== undefined && hidden.has(selected);
