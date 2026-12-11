@@ -12,6 +12,12 @@
   "rules": {
     "local/multiline-union": "error",
     "local/no-inline-param-type": "error",
+    "max-params": [
+      "error",
+      {
+        "max": 3
+      }
+    ],
     "import/no-cycle": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/no-explicit-any": "error",
@@ -82,7 +88,8 @@
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-return": "off",
-        "local/no-inline-param-type": "off"
+        "local/no-inline-param-type": "off",
+        "max-params": "off"
       }
     },
     {
