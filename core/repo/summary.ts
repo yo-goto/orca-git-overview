@@ -42,11 +42,11 @@ export const branchGroups = (repos: readonly RepoStatus[]): readonly BranchGroup
 
 /** Multi-line text with the outcome of the fetch of each repo: a heading + one line per repo. */
 export const fetchReport = (results: readonly FetchResult[], tookMs: number, t: Translate): string => {
-  const failed = results.filter((r) => r.error !== undefined);
+  const failed = results.filter((r) => !r.outcome.ok);
   const head = failed.length
     ? t('fetchFailed', { n: failed.length, total: results.length })
     : t('fetchOk', { total: results.length, ms: tookMs });
-  const lines = results.map((r) => (r.error !== undefined ? `✗ ${r.name}: ${r.error}` : `✓ ${r.name}`));
+  const lines = results.map((r) => (r.outcome.ok ? `✓ ${r.name}` : `✗ ${r.name}: ${r.outcome.error}`));
   return [head, ...lines].join('\n');
 };
 

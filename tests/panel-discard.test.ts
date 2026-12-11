@@ -2,12 +2,14 @@ import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 
+import type { WriteOutcome } from '../protocol/protocol';
+
 import { SCENARIOS } from '../tools/preview/fixtures';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 const API = '/Users/dev/work/api';
-let result: { error?: string } = {};
+let result: WriteOutcome = { ok: true };
 
 let panel: MountedPanel;
 before(async () => {
@@ -25,7 +27,7 @@ before(async () => {
 beforeEach(async () => {
   await panel.pick('api');
   panel.calls.length = 0;
-  result = {};
+  result = { ok: true };
 });
 after(() => panel.close());
 
@@ -90,7 +92,7 @@ test('panel: an untracked file warns that it will be deleted', async () => {
 });
 
 test('panel: a failed discard says why', async () => {
-  result = { error: 'permission denied' };
+  result = { ok: false, error: 'permission denied' };
   await panel.click(discardBtn('session.ts'));
   await panel.click(confirmBtn('Discard'));
   assert.match(text(), /Discard: permission denied/);
@@ -138,7 +140,7 @@ test('panel: confirming a folder restores its changed files, then removes its un
 });
 
 test('panel: a failed folder discard stops before removing untracked files', async () => {
-  result = { error: 'permission denied' };
+  result = { ok: false, error: 'permission denied' };
   await panel.click(folderDiscard('Changes', 'src'));
   await panel.click(confirmBtn('Discard'));
   assert.equal(panel.requests('file.discard').length, 1);

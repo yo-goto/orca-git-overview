@@ -23,10 +23,16 @@ export type AgentTarget = {
   readonly state: string;
 };
 
-/** Outcome of the fetch of one repo: `error` absent = succeeded. */
+/** Outcome of a write request: on failure, the text to show the user. */
+// oxfmt-ignore
+export type WriteOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly error: string };
+
+/** Outcome of the fetch of one repo. */
 export type FetchResult = {
   readonly name: string;
-  readonly error?: string;
+  readonly outcome: WriteOutcome;
 };
 
 /** Why opening in the workspace failed (the panel turns it into text). */

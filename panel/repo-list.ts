@@ -132,7 +132,7 @@ export const setRepoView = (v: 'flat' | 'tree'): void => {
 
 const trustDir = async (path: string): Promise<void> => {
   const r = await call('trust.add', { path }, { label: t('lblTrust') });
-  if (r?.error !== undefined) noteError('lblTrust', r.error);
+  if (r && !r.ok) noteError('lblTrust', r.error);
   await refresh();
 };
 

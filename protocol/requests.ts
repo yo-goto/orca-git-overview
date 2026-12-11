@@ -2,6 +2,7 @@ import type {
   RepoStatus,
   AgentTarget,
   OpenOutcome,
+  WriteOutcome,
   SkippedRepo,
   FileGroup,
   FileEntry,
@@ -50,7 +51,7 @@ declare module 'orca' {
     /** Writes to .git (remote refs): only on an explicit user action. One repo per request. */
     'repo.fetch': {
       input: { path: string };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     'file.diff': {
       input: { path: string; file: string; group: FileGroup };
@@ -74,32 +75,32 @@ declare module 'orca' {
     /** Appends a folder to the trustedDirs setting: only on an explicit user action. */
     'trust.add': {
       input: { path: string };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     /** Writes the index (git add / git reset): only on an explicit user action. */
     'file.stage': {
       input: { path: string; files: readonly string[]; op: 'stage' | 'unstage' };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     /** Discards the working-tree changes (git restore) or deletes the untracked files (git clean): only on an explicit user action. */
     'file.discard': {
       input: { path: string; files: readonly string[]; group: FileGroup };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */
     'repo.commit': {
       input: { path: string; message: string };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     /** Creates an empty file or a folder (and the folders in between): only on an explicit user action. */
     'file.create': {
       input: { path: string; file: string; kind: 'file' | 'dir' };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     /** Moves a file or a folder to the system Trash, never deleting it for good: only on an explicit user action. */
     'file.trash': {
       input: { path: string; file: string };
-      output: { error?: string };
+      output: WriteOutcome;
     };
     'repo.branches': { input: { path: string }; output: { branches: readonly Branch[] } };
     /** Writes to .git (changes the branch): only on an explicit user action. */

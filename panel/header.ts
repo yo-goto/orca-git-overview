@@ -31,9 +31,9 @@ const fetchAll = async (): Promise<void> => {
     render();
     try {
       const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
-      results.push({ name: r.name, ...(o.error === undefined ? {} : { error: o.error }) });
+      results.push({ name: r.name, outcome: o });
     } catch (e) {
-      results.push({ name: r.name, error: msg(e) });
+      results.push({ name: r.name, outcome: { ok: false, error: msg(e) } });
     } finally {
       dispatch({ type: 'fetchRepo', path: r.path, running: false });
       render();
@@ -44,7 +44,7 @@ const fetchAll = async (): Promise<void> => {
     const report = fetchReport(results, Date.now() - t0, t);
     dispatch({ type: 'fetchDone', note: report });
     // Everything ok: it goes away by itself; with errors it stays until clicked.
-    if (!results.some((x) => x.error !== undefined)) {
+    if (results.every((x) => x.outcome.ok)) {
       setTimeout(() => {
         dispatch({ type: 'noteExpired', note: report });
         render();

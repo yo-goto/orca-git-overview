@@ -91,9 +91,26 @@ test('branchGroups: groups by branch, detached HEAD apart, failed repos excluded
 });
 
 test('fetchReport: one line per repo, with outcome and error', () => {
-  assert.equal(fetchReport([{ name: 'a' }, { name: 'b' }], 12, t), 'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b');
   assert.equal(
-    fetchReport([{ name: 'a' }, { name: 'b', error: 'no remote' }], 5, t),
+    fetchReport(
+      [
+        { name: 'a', outcome: { ok: true } },
+        { name: 'b', outcome: { ok: true } },
+      ],
+      12,
+      t,
+    ),
+    'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b',
+  );
+  assert.equal(
+    fetchReport(
+      [
+        { name: 'a', outcome: { ok: true } },
+        { name: 'b', outcome: { ok: false, error: 'no remote' } },
+      ],
+      5,
+      t,
+    ),
     'Fetch failed on 1 of 2\n✓ a\n✗ b: no remote',
   );
 });

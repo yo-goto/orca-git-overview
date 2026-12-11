@@ -5,7 +5,15 @@ import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep 
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
 
-import type { AgentTarget, FileGroup, OpenOutcome, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
+import type {
+  AgentTarget,
+  FileGroup,
+  OpenOutcome,
+  RepoStatus,
+  SkippedRepo,
+  SkipReason,
+  WriteOutcome,
+} from '../protocol/protocol';
 
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
 import {
@@ -522,15 +530,15 @@ const activate = (orca: OrcaWorkerApi): void => {
     if (target !== base && !target.startsWith(base + sep)) throw new Error('path outside the repository');
   };
 
-  orca.panels.handle('repo.fetch', async ({ path }) => {
+  orca.panels.handle('repo.fetch', async ({ path }): Promise<WriteOutcome> => {
     await assertRepo(path);
     try {
       await git(path, ['fetch', '--quiet', '--no-tags'], { timeout: 120_000, slot: fetchSlot, mode: 'write' });
     } catch (e) {
-      return { error: gitErrorLine(errorMessage(e)) };
+      return { ok: false, error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
-    return {};
+    return { ok: true };
   });
 
   const scanRepos = async (): Promise<Omit<Discovery, 'repos'> & { repos: RepoStatus[] }> => {
@@ -780,7 +788,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     return showPreview(path, ws, { title: group, file, diff, truncated });
   });
 
-  orca.panels.handle('trust.add', async ({ path }) => {
+  orca.panels.handle('trust.add', async ({ path }): Promise<WriteOutcome> => {
     try {
       const dir = await trustTarget(path);
       if (!insideAny(dir, await trustedRoots(orca))) {
@@ -788,13 +796,13 @@ const activate = (orca: OrcaWorkerApi): void => {
         const raw = typeof dirs === 'string' ? dirs : '';
         await orca.settings.set('trustedDirs', appendTrustedDir(raw, dir, delimiter));
       }
-      return {};
+      return { ok: true };
     } catch (e) {
-      return { error: errorMessage(e) };
+      return { ok: false, error: errorMessage(e) };
     }
   });
 
-  orca.panels.handle('file.stage', async ({ path, files, op }) => {
+  orca.panels.handle('file.stage', async ({ path, files, op }): Promise<WriteOutcome> => {
     await assertRepo(path);
     const args = stageArgs(op, files);
     if (op === 'stage')
@@ -808,26 +816,26 @@ const activate = (orca: OrcaWorkerApi): void => {
     try {
       await git(path, args, { mode: 'write' });
     } catch (e) {
-      return { error: gitErrorLine(errorMessage(e)) };
+      return { ok: false, error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
-    return {};
+    return { ok: true };
   });
 
-  orca.panels.handle('file.discard', async ({ path, files, group }) => {
+  orca.panels.handle('file.discard', async ({ path, files, group }): Promise<WriteOutcome> => {
     await assertRepo(path);
     const args = discardArgs(group, files);
     if (group === 'untracked') await Promise.all(files.map((f) => assertInside(path, dirname(f))));
     try {
       await git(path, args, { mode: 'write' });
     } catch (e) {
-      return { error: gitErrorLine(errorMessage(e)) };
+      return { ok: false, error: gitErrorLine(errorMessage(e)) };
     }
     void updateStatusBar();
-    return {};
+    return { ok: true };
   });
 
-  orca.panels.handle('file.create', async ({ path, file, kind }) => {
+  orca.panels.handle('file.create', async ({ path, file, kind }): Promise<WriteOutcome> => {
     await assertRepo(path);
     const target = newEntryPath('', assertRel(file));
     if (!target.ok) throw new Error('invalid path');
@@ -841,41 +849,43 @@ const activate = (orca: OrcaWorkerApi): void => {
       if (kind === 'dir') await mkdir(full);
       else await writeFile(full, '', { flag: 'wx' });
     } catch (e) {
-      if (errorField(e, 'code') === 'EEXIST') return { error: t('createExists', { path: target.value }) };
-      return { error: errorMessage(e) };
+      if (errorField(e, 'code') === 'EEXIST') return { ok: false, error: t('createExists', { path: target.value }) };
+      return { ok: false, error: errorMessage(e) };
     }
-    return {};
+    return { ok: true };
   });
 
-  orca.panels.handle('file.trash', async ({ path, file }) => {
+  orca.panels.handle('file.trash', async ({ path, file }): Promise<WriteOutcome> => {
     await assertRepo(path);
     const target = newEntryPath('', assertRel(file));
     if (!target.ok) throw new Error('invalid path');
     const parent = dirname(target.value);
     await assertInside(path, parent);
     const full = join(await realpath(join(path, parent)), basename(target.value));
-    if (!(await lstat(full).catch(() => undefined))) return { error: t('trashMissing', { path: target.value }) };
+    if (!(await lstat(full).catch(() => undefined)))
+      return { ok: false, error: t('trashMissing', { path: target.value }) };
     try {
       await system.trash(full);
     } catch (e) {
-      return { error: errorField(e, 'code') === 'ENOENT' ? t('trashUnavailable') : errorMessage(e) };
+      return { ok: false, error: errorField(e, 'code') === 'ENOENT' ? t('trashUnavailable') : errorMessage(e) };
     }
-    return {};
+    return { ok: true };
   });
 
-  orca.panels.handle('repo.commit', async ({ path, message }) => {
+  orca.panels.handle('repo.commit', async ({ path, message }): Promise<WriteOutcome> => {
     await assertRepo(path);
     const text = message.trim();
-    if (!text) return { error: t('commitEmpty') };
+    if (!text) return { ok: false, error: t('commitEmpty') };
     try {
       await git(path, ['commit', `--message=${text}`], { timeout: 120_000, mode: 'write' });
     } catch (e) {
       return {
+        ok: false,
         error: gitErrorLine(nonEmpty(errorText(e, 'stderr')) ?? nonEmpty(errorText(e, 'stdout')) ?? errorMessage(e)),
       };
     }
     void updateStatusBar();
-    return {};
+    return { ok: true };
   });
 
   orca.panels.handle('repo.branches', async ({ path }) => {
