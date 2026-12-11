@@ -1,9 +1,9 @@
-// Stringhe dell'interfaccia in inglese e italiano. Orca non offre un'API di traduzione per i plugin:
-// la lingua si sceglie con il setting `language` (auto = lingua del sistema).
-// `it` è tipizzato su `typeof en`: una chiave mancante è un errore di compilazione.
+// Interface strings. Orca has no translation API for plugins, so the texts live here.
+// A key with a trailing 1 (`nFiles1`) is the singular form of `nFiles`, used when the count is 1.
+// `Key` is derived from this object, so a missing or misspelled key is a compile error.
 
 const en = {
-  // worker -> motivi del rifiuto di un'apertura
+  // worker -> reasons why opening in a workspace was refused
   reasonNoWorkspace: 'No Orca workspace registered for {path}',
   reasonPreviewUnsafe: '.repo-deck is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
@@ -20,7 +20,7 @@ const en = {
   skipRiskyConfig: 'config can run commands: {detail}',
   skipConfigError: 'cannot read config: {detail}',
   sourceAmbiguous: 'several workspaces share this name and branch: cannot tell which is active',
-  // generali
+  // general
   loading: 'Loading...',
   cancel: 'Cancel',
   errorPrefix: 'error: {msg}',
@@ -45,7 +45,7 @@ const en = {
   tipRefresh: 'Refresh',
   tipFetch: 'Fetch every repo in {group} ({n}): git fetch, writes remote refs',
   tipOpenWorkspace: 'Open the repo workspace',
-  // azioni e messaggi
+  // actions and messages
   lblDiff: 'Diff',
   lblOpenFile: 'Open file',
   lblReveal: 'Reveal in Explorer',
@@ -60,7 +60,7 @@ const en = {
   fetchFailed: 'Fetch failed on {n} of {total}',
   fetchOk: 'Fetch ok on {total} repos in {ms} ms',
   fetchOk1: 'Fetch ok on 1 repo in {ms} ms',
-  // riepilogo e status bar
+  // summary and status bar
   sumRepos: '{n} repos',
   sumRepos1: '1 repo',
   sumDirty: '{n} with changes',
@@ -82,7 +82,7 @@ const en = {
   switchRunning: 'Switching...',
   switchedTo: 'Now on {name}',
   switchFailed: 'switch failed',
-  // schede
+  // tabs
   tabChanges: 'Changes',
   tabBranches: 'Branches',
   tabGraph: 'Graph',
@@ -92,7 +92,7 @@ const en = {
   tipUnbookmark: 'Remove the bookmark',
   noBookmarks: 'No bookmarks. Use the star on a file or folder in the Explorer tab.',
   bookmarkMissing: 'not found',
-  // modifiche
+  // changes
   groupConflicts: 'Conflicts',
   groupStaged: 'Staged',
   groupChanges: 'Changes',
@@ -163,7 +163,7 @@ const en = {
   stT: 'Type changed',
   stU: 'Conflict',
   stQ: 'Untracked',
-  // storico file
+  // file history
   tipHistory: 'File history: commits that touched this file (follows renames)',
   tipCloseHistory: 'Close history',
   historyOf: 'History of {file}',
@@ -176,13 +176,13 @@ const en = {
   first200: 'Showing the first 200 commits',
   filesCapped: 'Showing the first {n} of {total} changed files',
   treeCapped: 'Showing the first {n} of {total} files',
-  // branch
+  // branches
   current: 'current',
   switchTo: 'Switch to {name}?',
   localBranches: 'Local',
   remoteBranches: 'Remote',
   remotesHint: 'Remotes are the ones already known locally: use Fetch to update them.',
-  // grafo
+  // graph
   tipBranchSel: 'Branch to show',
   allBranches: 'All branches',
   currentBranch: 'Current ({name})',
@@ -196,7 +196,7 @@ const en = {
   tipCloseDetail: 'Close detail',
   tipSplitter: 'Drag to resize list and detail',
   tipDismiss: 'Click to dismiss',
-  // editor diff
+  // diff editor
   diffInvalid: 'Invalid file',
   diffBinary: 'Binary file: no text diff.',
   diffNone: 'No textual differences.',
@@ -207,222 +207,14 @@ const en = {
 };
 
 export type Key = keyof typeof en;
-export type Lang = 'en' | 'it';
-
-const it: Readonly<Record<Key, string>> = {
-  reasonNoWorkspace: 'Nessun workspace Orca registrato per {path}',
-  reasonPreviewUnsafe: '.repo-deck è un link o non è una cartella: anteprima rifiutata',
-  sourceWorkspace: 'workspace attivo: {name}',
-  sourceSetting: 'setting rootDir',
-  noTrustedDirs: 'Nessuna scansione finché non imposti le Cartelle fidate nei setting del plugin.',
-  rootUntrusted: '{root} non è ancora fidata: non scansionata.',
-  skippedRepos: '{n} repo esclusi:',
-  lblTrust: 'Fidati',
-  trustFolder: 'Fidati di {name}',
-  tipTrust: 'Aggiungi {path} alle Cartelle fidate e scansionala',
-  skipOutsideTrusted: 'non ancora fidato',
-  skipBadGit: '.git illeggibile',
-  skipGitdirOutside: 'cartella git non in una cartella fidata: {detail}',
-  skipRiskyConfig: 'il config può eseguire comandi: {detail}',
-  skipConfigError: 'config illeggibile: {detail}',
-  sourceAmbiguous: 'più workspace hanno questo nome e branch: non so quale sia quello attivo',
-  loading: 'Carico...',
-  cancel: 'Annulla',
-  errorPrefix: 'errore: {msg}',
-  nFiles: '{n} file',
-  nFiles1: '1 file',
-  nRepos: '{n} repo · {ms} ms',
-  nRepos1: '1 repo · {ms} ms',
-  noRepos: 'Nessun repo. Controlla la cartella nei setting del plugin.',
-  noTrustedRepos: 'Ancora nessun repo fidato.',
-  pickRepo: 'Seleziona un repo per vedere modifiche, branch e storico.',
-  onlyDirty: 'Solo con modifiche',
-  hiddenCount: '{n} nascosti',
-  tipShowHidden: 'Mostra i repo nascosti per poterli ripristinare',
-  tipHideRepo: 'Nascondi questo repo (elenco, riepilogo e Fetch)',
-  tipUnhideRepo: 'Mostra di nuovo questo repo',
-  tipHideGroup: 'Nascondi i {n} repo in {group}',
-  tipHideGroup1: 'Nascondi il repo in {group}',
-  tipUnhideGroup: 'Mostra di nuovo i {n} repo in {group}',
-  tipUnhideGroup1: 'Mostra di nuovo il repo in {group}',
-  tipRepoFlat: 'Lista piatta dei repo',
-  tipRepoTree: 'Repo raggruppati per cartella (richiudibili)',
-  tipRefresh: 'Aggiorna',
-  tipFetch: 'Fetch di ogni repo in {group} ({n}): git fetch, scrive i riferimenti remoti',
-  tipOpenWorkspace: 'Apri il workspace del repo',
-  lblDiff: 'Diff',
-  lblOpenFile: 'Apri file',
-  lblReveal: 'Mostra in Explorer',
-  lblSendToAgent: "Invia all'agente",
-  noAgents: 'Nessun agente nel workspace attivo',
-  chatsOnly: 'Le chat non accettano testo da un plugin: trascina la riga del file nella casella di input della chat',
-  agentRejected: "L'agente non ha accettato il percorso",
-  pickAgent: 'A quale agente inviarlo?',
-  lblOpenWorkspace: 'Apri workspace',
-  diffNotOpened: 'Diff non aperto',
-  fetchRunning: 'Fetch in corso...',
-  fetchFailed: 'Fetch fallito su {n} di {total}',
-  fetchOk: 'Fetch ok su {total} repo in {ms} ms',
-  fetchOk1: 'Fetch ok su 1 repo in {ms} ms',
-  sumRepos: '{n} repo',
-  sumRepos1: '1 repo',
-  sumDirty: '{n} con modifiche',
-  sumBehind: '{n} indietro',
-  sumAhead: '{n} avanti',
-  sumConflicts: '{n} in conflitto',
-  sumErrors: '{n} illeggibili',
-  sumClean: 'tutti puliti',
-  sumBranches: 'su {n} branch diversi',
-  sbNone: 'nessun repo',
-  sbClean: '{n} repo puliti',
-  sbClean1: '1 repo pulito',
-  sbDirty: '{n} con modifiche',
-  sbBehind: '{n} indietro',
-  sbConflicts: '{n} in conflitto',
-  sbErrors: '{n} illeggibili',
-  sbTip: 'Repo Deck: stato dei repo nella cartella del workspace attivo',
-  tipRootDir: 'Cartella scansionata: {root} ({source})',
-  switchRunning: 'Switch in corso...',
-  switchedTo: 'Ora su {name}',
-  switchFailed: 'switch fallito',
-  tabChanges: 'Modifiche',
-  tabBranches: 'Branch',
-  tabGraph: 'Grafo',
-  tabExplorer: 'Esplora',
-  tabBookmarks: 'Segnalibri',
-  tipBookmark: 'Segnalibro: mostralo nella scheda Segnalibri',
-  tipUnbookmark: 'Rimuovi il segnalibro',
-  noBookmarks: 'Nessun segnalibro. Usa la stella su un file o una cartella nella scheda Esplora.',
-  bookmarkMissing: 'non trovato',
-  groupConflicts: 'Conflitti',
-  groupStaged: 'Staged',
-  groupChanges: 'Modifiche',
-  groupUntracked: 'Non tracciati',
-  commitPlaceholder: 'Messaggio (⌘/Ctrl+Invio per il commit)',
-  lblCommit: 'Commit',
-  commitRunning: 'Commit in corso...',
-  commitEmpty: 'Scrivi un messaggio di commit.',
-  createExists: '{path} esiste già',
-  trashMissing: '{path} non esiste più',
-  trashUnavailable: 'Lo spostamento nel Cestino non è disponibile su questo sistema',
-  newFile: 'Nuovo file…',
-  newFolder: 'Nuova cartella…',
-  newFileIn: 'Nuovo file in {dir}',
-  newFolderIn: 'Nuova cartella in {dir}',
-  newEntryIn: 'Nuovo file o cartella in {dir}',
-  newEntryHint: 'nome, o nome/ per una cartella',
-  tipAddEntry: 'Aggiungi un file o una cartella',
-  nameEmpty: 'Scrivi un nome.',
-  nameInvalid: 'Usa un nome dentro questa cartella, senza .., \\ o parti vuote.',
-  nameGit: 'Non si può creare nulla dentro .git.',
-  delete: 'Elimina',
-  trashAsk: 'Spostare {path} nel Cestino?',
-  trashConfirm: 'Sposta nel Cestino',
-  tipCommitNothing: 'Niente in staged',
-  noChanges: 'Nessuna modifica.',
-  detached: 'HEAD staccato',
-  noUpstream: 'no upstream',
-  tipNativeDiff: 'Diff nativo: vista diff di Orca in un tab',
-  tipShowDiff: 'Mostra il diff nel pannello',
-  tipOpenFile: 'Apri file',
-  tipReveal: "Mostra nell'Explorer di Orca (apre anche il file)",
-  tipSendToAgent:
-    'Scrive il file come menzione @ (relativa al workspace) in un agente da terminale del workspace attivo. Per una chat, trascina la riga nella sua casella di input',
-  tipStage: "Aggiungi all'indice (git add)",
-  tipUnstage: "Togli dall'indice (git reset)",
-  tipDiscard: 'Scarta le modifiche',
-  tipDiscardFolder: 'Scarta le modifiche della cartella',
-  tipDiscardAll: 'Scarta tutte le modifiche',
-  confirmDiscardAll: 'Scartare le modifiche a tutti i {n} file?',
-  confirmDiscardAll1: 'Scartare le modifiche a 1 file?',
-  confirmDiscardDir: 'Scartare le modifiche a {n} file in {dir}?',
-  confirmDiscardDir1: 'Scartare le modifiche a 1 file in {dir}?',
-  confirmDeleteDir: '{n} file non tracciati verranno eliminati. Non si può annullare.',
-  confirmDeleteDir1: '1 file non tracciato verrà eliminato. Non si può annullare.',
-  lblDiscard: 'Scarta',
-  confirmDiscard: 'Scartare le modifiche a {file}?',
-  confirmDelete: 'Eliminare il file non tracciato {file}? Non si può annullare.',
-  tipStageAll: "Aggiungi tutto all'indice",
-  tipUnstageAll: "Togli tutto dall'indice",
-  tipStageFolder: "Aggiungi la cartella all'indice",
-  tipUnstageFolder: "Togli la cartella dall'indice",
-  lblStage: 'Stage',
-  tipFlat: 'Lista piatta',
-  tipTree: 'Albero per cartella',
-  searchFiles: 'Filtra per percorso',
-  sortBy: 'Ordina per',
-  sortPath: 'Percorso',
-  sortName: 'Nome',
-  sortExt: 'Tipo',
-  sortStatus: 'Stato',
-  noMatch: 'Nessun file corrisponde a "{q}"',
-  stM: 'Modificato',
-  stA: 'Aggiunto',
-  stD: 'Eliminato',
-  stR: 'Rinominato',
-  stC: 'Copiato',
-  stT: 'Tipo cambiato',
-  stU: 'Conflitto',
-  stQ: 'Non tracciato',
-  tipHistory: 'Storico file: commit che hanno toccato questo file (segue le rinomine)',
-  tipCloseHistory: 'Chiudi lo storico',
-  historyOf: 'Storico di {file}',
-  loadingHistory: 'Carico lo storico...',
-  noFileCommits: 'Nessun commit per questo file.',
-  historyErr: 'Storico: {msg}',
-  treeErr: 'File: {msg}',
-  filesErr: 'Modifiche: {msg}',
-  branchesErr: 'Branch: {msg}',
-  first200: 'Mostrati i primi 200 commit',
-  filesCapped: 'Mostrati i primi {n} file modificati su {total}',
-  treeCapped: 'Mostrati i primi {n} file su {total}',
-  current: 'corrente',
-  switchTo: 'Passare a {name}?',
-  localBranches: 'Locali',
-  remoteBranches: 'Remoti',
-  remotesHint: 'I remoti sono quelli già noti in locale: usa Fetch per aggiornarli.',
-  tipBranchSel: 'Branch da mostrare',
-  allBranches: 'Tutti i branch',
-  currentBranch: 'Corrente ({name})',
-  remotesLabel: 'Remoti',
-  uncommitted: 'Modifiche non committate',
-  tipOpenChanges: 'Apri il tab Modifiche',
-  loadMore: 'Carica altri {n}',
-  loadingCommit: 'Carico il commit...',
-  graphErr: 'Grafo: {msg}',
-  commitErr: 'Commit: {msg}',
-  tipCloseDetail: 'Chiudi il dettaglio',
-  tipSplitter: 'Trascina per ridimensionare lista e dettaglio',
-  tipDismiss: 'Clic per chiudere',
-  diffInvalid: 'File non valido',
-  diffBinary: 'File binario: nessun diff testuale.',
-  diffNone: 'Nessuna differenza testuale.',
-  diffTruncated: 'Diff troppo grande: mostrati solo i primi 400 KB, il resto è omesso.',
-  diffFold: '··· {n} righe invariate ···',
-  diffSplit: 'Affiancato',
-  diffUnified: 'Unificato',
-};
-
-export const DICTIONARIES: Readonly<Record<Lang, Readonly<Record<Key, string>>>> = { en, it };
-
-/** `setting` = valore di `language` (auto|en|it); `locale` = lingua del sistema (es. `it-IT`). */
-export const resolveLang = (setting: unknown, locale: string): Lang => {
-  if (setting === 'en' || setting === 'it') return setting;
-  return locale.toLowerCase().startsWith('it') ? 'it' : 'en';
-};
+export const DICTIONARY: Readonly<Record<Key, string>> = en;
 
 export type Translate = (key: Key, vars?: Readonly<Record<string, string | number>>) => string;
 
-export const makeT = (lang: Lang): Translate => {
-  const dict = DICTIONARIES[lang];
-  const isKey = (k: string): k is Key => k in dict;
-  return (key, vars) => {
-    // Singolare: se esiste `<chiave>1` e il conteggio (n, o total) vale 1, si usa quella.
-    const one = `${key}1`;
-    const text = (vars?.n ?? vars?.total) === 1 && isKey(one) ? dict[one] : dict[key];
-    return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''));
-  };
-};
+const isKey = (k: string): k is Key => k in DICTIONARY;
 
-/** Lingua nel formato di `toLocaleString`. */
-export const dateLocale = (lang: Lang): string => (lang === 'it' ? 'it-IT' : 'en-GB');
+export const t: Translate = (key, vars) => {
+  const one = `${key}1`;
+  const text = (vars?.n ?? vars?.total) === 1 && isKey(one) ? DICTIONARY[one] : DICTIONARY[key];
+  return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''));
+};

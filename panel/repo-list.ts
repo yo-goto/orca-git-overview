@@ -28,7 +28,7 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'config-error': 'skipConfigError',
 };
 
-/** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
+/** The repo's change counters as pills (S = staged, M = modified, ? = untracked, ! = conflicts). */
 const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
 
 const setHidden = (paths: readonly string[], hide: boolean): void => {

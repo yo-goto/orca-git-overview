@@ -15,7 +15,7 @@ const GRAPH_MAX_WIDTH = 120;
 
 const GRAPH_ROW = 24;
 
-/** SVG già costruito per il layout: si riusa finché il layout non cambia. */
+/** SVG already built for the layout: reused until the layout changes. */
 let drawn: { readonly key: string; readonly layout: GraphLayout; readonly svg: SVGSVGElement } | undefined;
 
 const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => {

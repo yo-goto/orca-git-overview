@@ -1,4 +1,4 @@
-// ---- DOM helper
+// ---- DOM helpers
 export type Child = Node | string | false | undefined;
 
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
@@ -17,13 +17,13 @@ export const h = <K extends keyof HTMLElementTagNameMap>(
     else if (v === true) el.setAttribute(k, '');
     else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
-  // Righe e voci cliccabili (div/span): focus da tastiera e attivazione con Invio/Spazio.
+  // Clickable rows and entries (div/span): keyboard focus and activation with Enter/Space.
   if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
     el.tabIndex = 0;
     const target: HTMLElement = el;
     target.addEventListener('keydown', (ev) => {
-      // Solo se il focus è sull'elemento stesso: un pulsante interno gestisce i propri tasti.
+      // Only if the focus is on the element itself: an inner button handles its own keys.
       if (ev.target !== el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
       ev.preventDefault();
       el.click();
@@ -36,7 +36,7 @@ export const h = <K extends keyof HTMLElementTagNameMap>(
 export const btn = (label: string, onclick: () => void, cls = '', title?: string): HTMLButtonElement =>
   h('button', { class: 'btn ' + cls, onclick, title }, label);
 
-// Icone (tratti stile Lucide, ISC): un solo <path> per icona, costanti fidate.
+// Icons (Lucide-style strokes, ISC): one <path> per icon, trusted constants.
 export const ICONS = {
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
@@ -70,7 +70,7 @@ export const svgIcon = (name: keyof typeof ICONS, cls: string): HTMLElement => {
   return el;
 };
 
-/** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
+/** Icon-only button: the text lives in the tooltip (`title`) and in `aria-label`. */
 export const iconBtn = (name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement => {
   const b = h('button', {
     class: 'btn ico-btn' + (active ? ' primary' : ''),
@@ -99,7 +99,7 @@ export const rowBtn = (
   return b;
 };
 
-// ---- viste
+// ---- views
 export const pill = (label: string, cls: string, title: string): HTMLElement =>
   h('span', { class: `pill ${cls}`, title }, label);
 

@@ -23,13 +23,13 @@ export type AgentTarget = {
   readonly state: string;
 };
 
-/** Esito del fetch di un repo: `error` assente = riuscito. */
+/** Outcome of the fetch of one repo: `error` absent = succeeded. */
 export type FetchResult = {
   readonly name: string;
   readonly error?: string;
 };
 
-/** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
+/** Why opening in the workspace failed (the panel turns it into text). */
 export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
 
 export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
@@ -43,11 +43,11 @@ export type SkippedRepo = {
 
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
-/** File con stato. */
+/** A file with its state. */
 export type FileEntry = {
   readonly path: string;
   readonly origPath?: string;
-  /** Lettera di stato git (M, A, D, R, C, T, ?, U). */
+  /** git state letter (M, A, D, R, C, T, ?, U). */
   readonly code: string;
 };
 
@@ -56,12 +56,12 @@ export type ChangedFile = FileEntry & {
 };
 
 export type Branch = {
-  /** Nome breve: `develop` oppure `origin/develop`. */
+  /** Short name: `develop` or `origin/develop`. */
   readonly name: string;
   readonly remote: boolean;
   readonly current: boolean;
   readonly upstream: string | undefined;
-  /** Esempio: `[ahead 1, behind 2]`. */
+  /** Example: `[ahead 1, behind 2]`. */
   readonly track: string;
   readonly at: number | undefined;
 };
@@ -73,7 +73,7 @@ export type Commit = {
   readonly subject: string;
 };
 
-/** Commit che ha toccato un file; `path` è il nome del file in quel commit (rinomine incluse). */
+/** Commit that touched a file; `path` is the name of the file in that commit (renames included). */
 export type FileCommit = Commit & {
   readonly path: string;
 };
@@ -81,7 +81,7 @@ export type FileCommit = Commit & {
 export type GraphRef = {
   readonly name: string;
   readonly kind: 'head' | 'remote' | 'tag';
-  /** Branch su cui è HEAD. */
+  /** Branch HEAD is on. */
   readonly current?: boolean;
 };
 

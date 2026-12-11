@@ -13,11 +13,11 @@ const svgEl = <K extends keyof SVGElementTagNameMap>(
   return el;
 };
 
-/** Disegna il layout in un nuovo <svg>. Il fondo dei nodi "correnti" è quello della pagina. */
+/** Draws the layout into a new <svg>. The fill of the "current" nodes is the page's background. */
 export const renderGraphSvg = (layout: GraphLayout): SVGSVGElement => {
   const svg = svgEl('svg', { width: String(layout.width), height: String(layout.height) });
   for (const p of layout.paths) {
-    // Alone del colore di sfondo sotto la linea: separa i tratti che si incrociano.
+    // Halo in the background color under the line: separates strokes that cross.
     svg.append(svgEl('path', { d: p.d, fill: 'none', stroke: 'var(--orca-background)', 'stroke-width': '4' }));
     svg.append(
       svgEl('path', {

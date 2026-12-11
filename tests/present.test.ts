@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { keepSelected } from '../core/repo/changes';
-import { makeT } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import {
   agentChoice,
   bulkTip,
@@ -51,7 +51,6 @@ test('repoCounts: one mark per kind of change, conflicts first', () => {
 });
 
 test('sourceText and openFailureKey: name the workspace and the reason', () => {
-  const t = makeT('en');
   assert.match(sourceText('workspace:demo', t), /demo/);
   assert.equal(sourceText('ambiguous', t), t('sourceAmbiguous'));
   assert.equal(sourceText('setting', t), t('sourceSetting'));

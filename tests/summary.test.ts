@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makeT } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import { branchGroups, fetchReport, statusBarState, summarize } from '../core/repo/summary';
 import type { RepoStatus } from '../protocol/protocol';
 
@@ -22,7 +22,7 @@ const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({
   ...over,
 });
 
-test('summarize: conta repo sporchi, indietro, avanti, conflitti ed errori', () => {
+test('summarize: counts dirty, behind, ahead, conflicted and failed repos', () => {
   const s = summarize([
     repo(),
     repo({ unstaged: 2, ahead: 1 }),
@@ -41,8 +41,7 @@ test('summarize: conta repo sporchi, indietro, avanti, conflitti ed errori', () 
   });
 });
 
-test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
-  const t = makeT('en');
+test('statusBarState: clean, to look at, in error, empty', () => {
   assert.deepEqual(statusBarState(summarize([repo(), repo()]), t), {
     text: '2 repos clean',
     tone: 'success',
@@ -59,7 +58,7 @@ test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
   assert.equal(statusBarState(summarize([repo()]), t).text, '1 repo clean');
 });
 
-test('statusBarState: testo entro i 64 caratteri di Orca', () => {
+test('statusBarState: text within the 64 characters Orca allows', () => {
   const s = {
     total: 999,
     dirty: 999,
@@ -69,10 +68,10 @@ test('statusBarState: testo entro i 64 caratteri di Orca', () => {
     errors: 999,
     branches: 1,
   };
-  assert.ok(statusBarState(s, makeT('it')).text.length <= 64);
+  assert.ok(statusBarState(s, t).text.length <= 64);
 });
 
-test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi', () => {
+test('branchGroups: groups by branch, detached HEAD apart, failed repos excluded', () => {
   const groups = branchGroups([
     repo({ name: 'a' }),
     repo({ name: 'b', branch: 'develop' }),
@@ -89,8 +88,7 @@ test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi'
   assert.equal(summarize([repo(), repo({ name: 'b' })]).branches, 1);
 });
 
-test('fetchReport: una riga per repo, con esito e errore', () => {
-  const t = makeT('en');
+test('fetchReport: one line per repo, with outcome and error', () => {
   assert.equal(fetchReport([{ name: 'a' }, { name: 'b' }], 12, t), 'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b');
   assert.equal(
     fetchReport([{ name: 'a' }, { name: 'b', error: 'no remote' }], 5, t),

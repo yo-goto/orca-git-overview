@@ -47,7 +47,7 @@ declare module 'orca' {
       input: { repoPath: string; file: string; terminalId: string };
       output: { accepted: boolean };
     };
-    /** Scrive su .git (refs remoti): solo su azione esplicita dell'utente. Un repo per richiesta. */
+    /** Writes to .git (remote refs): only on an explicit user action. One repo per request. */
     'repo.fetch': {
       input: { path: string };
       output: { error?: string };
@@ -57,8 +57,8 @@ declare module 'orca' {
       output: { diff: string; truncated: boolean };
     };
     /**
-     * Scrive `.repo-deck/<nome-file>.gitdiff` (esclusa via `.git/info/exclude`; stesso nome file = tab riusato) e lo apre nel tab centrale.
-     * Con `hash` mostra il diff del file in quel commit (`origFile` per le rinomine), altrimenti quello del working tree.
+     * Writes `.repo-deck/<file-name>.gitdiff` (excluded via `.git/info/exclude`; same file name = tab reused) and opens it in the center tab.
+     * With `hash` shows the diff of the file in that commit (`origFile` for renames), otherwise that of the working tree.
      */
     'file.diff.open': {
       input: {
@@ -102,7 +102,7 @@ declare module 'orca' {
       output: { error?: string };
     };
     'repo.branches': { input: { path: string }; output: { branches: readonly Branch[] } };
-    /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
+    /** Writes to .git (changes the branch): only on an explicit user action. */
     'repo.switch': {
       input: { path: string; branch: string; remote: boolean };
       output: { ok: boolean; message: string };

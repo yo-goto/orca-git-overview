@@ -12,13 +12,13 @@ export const probe = h('div', { style: 'display:none' });
 const isTextField = (el: unknown): el is HTMLInputElement | HTMLTextAreaElement =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 
-/** Dice al frame se il tema è scuro o chiaro (scrollbar, select e checkbox di sistema): dedotto dalla luminanza dello sfondo. */
+/** Tells the frame whether the theme is dark or light (scrollbars, selects and checkboxes of the system): inferred from the luminance of the background. */
 export const applyColorScheme = (): void => {
-  probe.style.background = 'var(--orca-background)'; // il body usa color-mix: il valore calcolato non è un semplice rgb()
+  probe.style.background = 'var(--orca-background)'; // the body uses color-mix: the computed value is not a plain rgb()
   const theme = themeOf(getComputedStyle(probe).backgroundColor);
   if (!theme) return;
   const root = document.documentElement;
-  if (root.dataset.theme === theme) return; // evita di riattivare l'osservatore sotto
+  if (root.dataset.theme === theme) return; // avoids re-triggering the observer below
   root.style.colorScheme = theme;
   root.dataset.theme = theme;
 };
@@ -42,7 +42,7 @@ export const draw = (): void => {
     again.focus({ preventScroll: true });
     if (typeof keep.start === 'number') again.setSelectionRange(keep.start, keep.end);
   }
-  // Ripristino dello scroll salvato: il contenuto cresce man mano che arrivano i file, quindi si riapplica finché non ha finito.
+  // Restore of the saved scroll: the content grows as the files arrive, so it is applied again until it is done.
   if (S.restoreScroll !== undefined) {
     app.scrollTop = S.restoreScroll;
     if (S.files.type !== 'loading') dispatch({ type: 'restoreScroll', scroll: undefined });

@@ -1,12 +1,10 @@
-// Parser unified-diff, condiviso dall'editor .gitdiff e dal pannello.
+// Unified-diff parser, shared by the .gitdiff editor and the panel.
 export type DiffPayload = {
   readonly title: string;
   readonly file: string;
   readonly diff: string;
-  /** Il worker ha tagliato il diff al limite (400 KB): va detto all'utente. */
+  /** The worker cut the diff at the limit (400 KB): the user must be told. */
   readonly truncated?: boolean;
-  /** Lingua dei testi dell'editor (l'editor isolato non legge i setting). */
-  readonly lang?: Lang;
   readonly layout?: DiffLayout;
   readonly splitMinWidth?: number;
 };
@@ -22,7 +20,6 @@ export const parsePayload = (text: string): DiffPayload | undefined => {
     return undefined;
   }
 };
-import { type Lang } from '../i18n/i18n';
 import { isRecord } from '../unknown';
 
 export type DiffMode = 'split' | 'unified';

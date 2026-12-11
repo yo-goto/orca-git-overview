@@ -14,7 +14,7 @@ import {
 } from '../core/git/parse';
 import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/main';
 
-test('parseStatus: branch, upstream, ahead/behind e conteggi', () => {
+test('parseStatus: branch, upstream, ahead/behind and counts', () => {
   const out = [
     '# branch.oid abc',
     '# branch.head develop',
@@ -34,7 +34,7 @@ test('parseStatus: branch, upstream, ahead/behind e conteggi', () => {
   assert.equal(parseStatus('# branch.head (detached)').detached, true);
 });
 
-test('parseFiles: un file staged e modificato compare due volte; spazi nei nomi', () => {
+test('parseFiles: a file that is staged and modified appears twice; spaces in names', () => {
   const out = [
     '1 MM N... 100644 100644 100644 a b src/a b.ts',
     '2 R. N... 100644 100644 100644 a b R100 new.ts\told.ts',
@@ -53,7 +53,7 @@ test('parseFiles: un file staged e modificato compare due volte; spazi nei nomi'
   assert.equal(files[2]!.origPath, 'old.ts');
 });
 
-test('parseBranches: salta HEAD remoto, riconosce corrente e remoti', () => {
+test('parseBranches: skips the remote HEAD, recognizes the current branch and remotes', () => {
   const out = [
     'refs/heads/main\tmain\torigin/main\t[ahead 1]\t1700000000\t*',
     'refs/remotes/origin/HEAD\torigin\t\t\t1700000000\t',
@@ -66,7 +66,7 @@ test('parseBranches: salta HEAD remoto, riconosce corrente e remoti', () => {
   assert.equal(b[1]!.remote, true);
 });
 
-test('parseRefs: HEAD, tag e remoti', () => {
+test('parseRefs: HEAD, tags and remotes', () => {
   const refs = parseRefs('HEAD -> develop, tag: v1, origin/develop, origin/HEAD, feat/x', ['origin']);
   assert.deepEqual(refs, [
     { name: 'develop', kind: 'head', current: true },
@@ -76,7 +76,7 @@ test('parseRefs: HEAD, tag e remoti', () => {
   ]);
 });
 
-test('parseGraphLog: genitori multipli e oggetto con tab', () => {
+test('parseGraphLog: multiple parents and a subject with a tab', () => {
   const out = '\x01aaa\tbbb ccc\tAnn\t1700000000\tHEAD -> main\tfix:\tdue tab\n\x01bbb\t\tBob\t1699999999\t\tinizio\n';
   const c = parseGraphLog(out, []);
   assert.equal(c.length, 2);
@@ -85,7 +85,7 @@ test('parseGraphLog: genitori multipli e oggetto con tab', () => {
   assert.deepEqual(c[1]!.parents, []);
 });
 
-test('parseFileLog: prende il percorso del file nel commit (rinomine)', () => {
+test('parseFileLog: takes the path of the file in the commit (renames)', () => {
   const out = '\x01abc\tAnn\t1700000000\tsoggetto\n\nold/name.ts\n\x01def\tAnn\t1600000000\tprima\n\nname.ts\n';
   const c = parseFileLog(out);
   assert.deepEqual(
@@ -94,7 +94,7 @@ test('parseFileLog: prende il percorso del file nel commit (rinomine)', () => {
   );
 });
 
-test('parseNameStatus: rinomina con due percorsi', () => {
+test('parseNameStatus: a rename with two paths', () => {
   const f = parseNameStatus('M\ta.ts\nR100\told.ts\tnew.ts\n');
   assert.deepEqual(
     f.map((x) => [x.code, x.path, x.origPath]),
@@ -105,25 +105,25 @@ test('parseNameStatus: rinomina con due percorsi', () => {
   );
 });
 
-test('assertRel rifiuta percorsi assoluti, .. e NUL', () => {
+test('assertRel rejects absolute paths, .. and NUL', () => {
   assert.equal(assertRel('src/a.ts'), 'src/a.ts');
   for (const bad of ['/etc/passwd', '../x', 'a/../../x', '', 'a\0b']) assert.throws(() => assertRel(bad));
 });
 
-test('assertHash accetta solo hex di 4-64 caratteri (SHA-1 e SHA-256)', () => {
+test('assertHash accepts only hex of 4-64 characters (SHA-1 and SHA-256)', () => {
   assert.equal(assertHash('abc1234'), 'abc1234');
   assert.equal(assertHash('a'.repeat(64)), 'a'.repeat(64));
   for (const bad of ['--all', 'abc', 'xyz1234', '-n1', 'a'.repeat(65)]) assert.throws(() => assertHash(bad));
 });
 
-test('clampLimit limita e ripiega sul default', () => {
+test('clampLimit clamps and falls back to the default', () => {
   assert.equal(clampLimit(10), 10);
   assert.equal(clampLimit(0), 1);
   assert.equal(clampLimit(1e9), 5000);
   assert.equal(clampLimit('x'), 300);
 });
 
-test("gitErrorLine: prende la riga fatal, non l'ultima del suggerimento", () => {
+test('gitErrorLine: takes the fatal line, not the last line of the hint', () => {
   const msg = [
     'Command failed: git fetch --quiet --no-tags',
     "fatal: '/x/y.git' does not appear to be a git repository",
@@ -133,11 +133,11 @@ test("gitErrorLine: prende la riga fatal, non l'ultima del suggerimento", () => 
     'and the repository exists.',
   ].join('\n');
   assert.equal(gitErrorLine(msg), "'/x/y.git' does not appear to be a git repository");
-  assert.equal(gitErrorLine('boom\n\nultima riga\n'), 'ultima riga');
+  assert.equal(gitErrorLine('boom\n\nlast line\n'), 'last line');
   assert.equal(gitErrorLine(''), '');
 });
 
-test('capDiff: sotto il limite non tronca, sopra sì e lo segnala', () => {
+test('capDiff: below the limit it does not truncate, above it does and reports it', () => {
   assert.deepEqual(capDiff('abc'), { diff: 'abc', truncated: false });
   const big = capDiff('x'.repeat(400_001));
   assert.equal(big.truncated, true);

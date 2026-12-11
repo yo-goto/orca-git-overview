@@ -5,7 +5,7 @@ import { call } from './rpc';
 import { t, dispatch, render } from './state';
 import { showAgentMenu } from './menu';
 
-/** Apre il diff nel tab centrale del workspace, titolato `<nome-file>.gitdiff` (riusato per lo stesso nome). */
+/** Opens the diff in the workspace's center tab, titled `<file-name>.gitdiff` (reused for the same name). */
 export const previewDiff = async (
   repo: RepoStatus,
   input: { file: string; group: FileGroup; hash?: string; origFile?: string },

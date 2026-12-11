@@ -53,7 +53,7 @@ const folder = (): string => {
 
 const mount = async (ws: string, settings: Record<string, string> = {}) => {
   const host = mockHost({
-    settings: { trustedDirs: base, language: 'en', ...settings },
+    settings: { trustedDirs: base, ...settings },
     results: {
       'workspace.readContext': { workspaceId: 'w1', displayName: 'ws', branch: 'main', terminals: [] },
       'workspace.list': {
@@ -521,6 +521,7 @@ test('file.diff.open: writes a preview that git ignores and opens it', async () 
   assert.deepEqual(res, { opened: true });
   const preview = JSON.parse(readFileSync(join(ws, '.repo-deck', 'a.txt.gitdiff'), 'utf8'));
   assert.match(preview.diff, /^\+changed$/m);
+  assert.equal('lang' in preview, false);
   assert.equal(git(ws, 'status', '--porcelain'), 'M a.txt');
   assert.deepEqual(w.host.callsOf('editor.open'), [{ workspaceId: 'w1', path: '.repo-deck/a.txt.gitdiff' }]);
   assert.deepEqual(w.refusals, []);

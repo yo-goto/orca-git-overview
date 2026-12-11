@@ -11,8 +11,8 @@ const C_ESCAPES: Readonly<Record<string, number>> = {
 };
 
 /**
- * Toglie il quoting in stile C che git applica ai percorsi con `"`, `\`, tab, newline o
- * caratteri di controllo (anche con `core.quotepath=false`). I percorsi non quotati restano uguali.
+ * Removes the C-style quoting that git applies to paths with `"`, `\`, tab, newline or
+ * control characters (even with `core.quotepath=false`). Unquoted paths are left as they are.
  */
 export const unquoteC = (s: string): string => {
   if (s.length < 2 || !s.startsWith('"') || !s.endsWith('"')) return s;

@@ -68,14 +68,6 @@
         "default": ""
       },
       {
-        "key": "language",
-        "title": "Language",
-        "description": "Interface language. Auto follows the system language.",
-        "type": "string",
-        "enum": ["auto", "en", "it"],
-        "default": "auto"
-      },
-      {
         "key": "changesLayout",
         "title": "Changes layout",
         "description": "How the Changes tab groups files. Split lists untracked files in their own section; VS Code style lists them under Changes, as VS Code's Source Control does.",
