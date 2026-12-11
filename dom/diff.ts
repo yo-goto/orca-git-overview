@@ -43,21 +43,31 @@ const cell = (cls: string, text: string): HTMLTableCellElement => {
   return td;
 };
 
+type UnifiedLine = {
+  readonly cls: string;
+  readonly oldNo: number | undefined;
+  readonly newNo: number | undefined;
+  readonly sign: string;
+  readonly text: string;
+};
+
 const unifiedEls = (r: Row): HTMLTableRowElement[] => {
-  const mk = (cls: string, no1: number | undefined, no2: number | undefined, sign: string, text: string) => {
+  const mk = ({ cls, oldNo, newNo, sign, text }: UnifiedLine) => {
     const tr = document.createElement('tr');
     tr.className = cls;
     tr.append(
-      cell('n', no1 === undefined ? '' : String(no1)),
-      cell('n nw gap', no2 === undefined ? '' : String(no2)),
+      cell('n', oldNo === undefined ? '' : String(oldNo)),
+      cell('n nw gap', newNo === undefined ? '' : String(newNo)),
       cell('t u', sign + text),
     );
     return tr;
   };
-  if (r.kind === 'ctx') return [mk('ctx', r.oldNo, r.newNo, ' ', r.oldText)];
+  if (r.kind === 'ctx') return [mk({ cls: 'ctx', oldNo: r.oldNo, newNo: r.newNo, sign: ' ', text: r.oldText })];
   const out: HTMLTableRowElement[] = [];
-  if (r.kind === 'del' || r.kind === 'mod') out.push(mk('del', r.oldNo, undefined, '-', r.oldText));
-  if (r.kind === 'add' || r.kind === 'mod') out.push(mk('add', undefined, r.newNo, '+', r.newText));
+  if (r.kind === 'del' || r.kind === 'mod')
+    out.push(mk({ cls: 'del', oldNo: r.oldNo, newNo: undefined, sign: '-', text: r.oldText }));
+  if (r.kind === 'add' || r.kind === 'mod')
+    out.push(mk({ cls: 'add', oldNo: undefined, newNo: r.newNo, sign: '+', text: r.newText }));
   return out;
 };
 
@@ -78,12 +88,9 @@ export const markMode = (root: HTMLElement, mode: DiffMode): void => {
     b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
 };
 
-export const renderDiff = (
-  root: HTMLElement,
-  p: DiffPayload,
-  mode: DiffMode = 'split',
-  onMode?: (mode: DiffMode) => void,
-): void => {
+type DiffView = { readonly mode?: DiffMode; readonly onMode?: (mode: DiffMode) => void };
+
+export const renderDiff = (root: HTMLElement, p: DiffPayload, { mode = 'split', onMode }: DiffView = {}): void => {
   root.replaceChildren();
   const { rows, binary, added, deleted } = parseUnified(p.diff);
   const head = document.createElement('header');
