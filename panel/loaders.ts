@@ -1,9 +1,10 @@
-import { coalesce } from './async';
 import { CURRENT_BRANCH } from '../core/graph/layout';
 import { loadsFor, type Load } from '../core/panel/selection';
+
+import { coalesce } from './async';
+import { saveView } from './persist';
 import { req } from './rpc';
 import { t, GRAPH_PAGE, S, dispatch, msg, render } from './state';
-import { saveView } from './persist';
 
 // ---- actions
 export const refresh = coalesce(() => refreshOnce());

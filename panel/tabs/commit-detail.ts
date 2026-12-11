@@ -1,13 +1,15 @@
+import { type FileEntry, type GraphCommit, type RepoStatus } from '../../protocol/protocol';
+
 import { splitMessage } from '../../core/graph/layout';
 import { type CommitDetail, type OpenCommit } from '../../core/graph/state';
-import { assertNever } from '../never';
-import { type FileEntry, type GraphCommit, type RepoStatus } from '../../protocol/protocol';
-import { t, type GraphView, dispatch, render } from '../state';
-import { h, iconBtn, muted } from '../dom';
-import { section } from '../section';
-import { fmtDate } from '../format';
-import { fileList, fileViewToggle } from '../file-list';
+
 import { previewDiff } from '../actions';
+import { h, iconBtn, muted } from '../dom';
+import { fileList, fileViewToggle } from '../file-list';
+import { fmtDate } from '../format';
+import { assertNever } from '../never';
+import { section } from '../section';
+import { t, type GraphView, dispatch, render } from '../state';
 
 const showGraphFile = (repo: RepoStatus, open: OpenCommit, f: FileEntry): void => {
   dispatch({ type: 'commitFile', hash: open.hash, file: f });

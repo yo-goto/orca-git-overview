@@ -4,9 +4,10 @@ import { homedir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type { OrcaWorkerApi } from 'orca/worker';
+
+import type { AgentTarget, FileGroup, OpenFailure, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
+
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
-import { agentRef } from '../core/repo/explorer';
-import { emptyDirs } from '../core/repo/filetree';
 import {
   clampDepth,
   clampLimit,
@@ -29,8 +30,6 @@ import {
   parseNameStatus,
   parseStatus,
 } from '../core/git/parse';
-import { createLimiter } from './limiter';
-import { newEntryPath } from '../core/repo/newentry';
 import {
   appendTrustedDir,
   type AutoTrust,
@@ -44,12 +43,16 @@ import {
   parseWorktreesZ,
   riskyConfigKeys,
 } from '../core/git/safety';
-import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
-import { nonEmpty } from '../core/text';
 import { t } from '../core/i18n/i18n';
+import { agentRef } from '../core/repo/explorer';
+import { emptyDirs } from '../core/repo/filetree';
+import { newEntryPath } from '../core/repo/newentry';
 import { statusBarState, summarize } from '../core/repo/summary';
 import { pickWorkspace, type WsPick } from '../core/repo/workspace';
-import type { AgentTarget, FileGroup, OpenFailure, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
+import { nonEmpty } from '../core/text';
+import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
+
+import { createLimiter } from './limiter';
 
 const run = promisify(execFile);
 

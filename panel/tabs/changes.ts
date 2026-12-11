@@ -1,3 +1,7 @@
+import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
+
+import { filterFiles } from '../../core/panel/listquery';
+import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
 import {
   changeSections,
   discardable,
@@ -11,17 +15,16 @@ import {
   stageRequest,
   stageable,
 } from '../../core/repo/changes';
-import { filterFiles } from '../../core/panel/listquery';
-import { bulkTip, openNote, openFailureKey } from '../../core/panel/present';
-import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
-import { call } from '../rpc';
-import { t, S, dispatch, render } from '../state';
-import { type Child, btn, h, rowBtn, muted } from '../dom';
-import { section } from '../section';
-import { fileList, fileViewToggle, remoteView } from '../file-list';
+
 import { previewDiff, openFile, noteError } from '../actions';
-import { refresh } from '../loaders';
+import { type Child, btn, h, rowBtn, muted } from '../dom';
+import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
+import { refresh } from '../loaders';
+import { call } from '../rpc';
+import { section } from '../section';
+import { t, S, dispatch, render } from '../state';
+
 import { viewCommitBox } from './commit-box';
 import { toggleHistory, viewHistory } from './history';
 

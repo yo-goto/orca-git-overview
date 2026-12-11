@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keepSelected } from '../core/repo/changes';
+
+import type { RepoStatus } from '../protocol/protocol';
+
 import { t } from '../core/i18n/i18n';
 import {
   agentChoice,
@@ -12,9 +14,9 @@ import {
   sourceText,
   summaryChips,
 } from '../core/panel/present';
+import { keepSelected } from '../core/repo/changes';
 import { lastSegment, losesSelection } from '../core/repo/repotree';
 import type { Summary } from '../core/repo/summary';
-import type { RepoStatus } from '../protocol/protocol';
 
 const summary = (over: Partial<Summary>): Summary => ({
   total: 2,

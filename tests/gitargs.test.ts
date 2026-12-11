@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
 import { test } from 'node:test';
+
 import { commitDiffArgs, discardArgs, isHash, isRelPath, MAX_FILES, stageArgs } from '../core/git/args';
 
 test('stageArgs: returns the arguments or the reason, without throwing', () => {

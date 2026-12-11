@@ -1,12 +1,13 @@
 // HTML panel (DOM) of Repo Deck: repos, changes with side-by-side diff, branches, history.
 import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
-import { S, dispatch, activeRepos, render, setRenderer } from './state';
+
 import { h } from './dom';
-import { app, saveView } from './persist';
-import { tip } from './tooltip';
 import { refresh, select } from './loaders';
+import { app, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
+import { S, dispatch, activeRepos, render, setRenderer } from './state';
 import { STYLE } from './style';
+import { tip } from './tooltip';
 
 document.body.append(app, probe, tip);
 setRenderer(draw);

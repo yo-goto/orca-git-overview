@@ -1,4 +1,7 @@
+import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
+
 import { type Key } from '../core/i18n/i18n';
+import { repoCounts } from '../core/panel/present';
 import {
   emptyReason,
   groupRepos,
@@ -9,16 +12,15 @@ import {
   shownRepos,
   type RepoGroup,
 } from '../core/repo/repotree';
-import { repoCounts } from '../core/panel/present';
 import { dirtyCount } from '../core/repo/summary';
-import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
-import { call } from './rpc';
+
 import { noteError } from './actions';
-import { t, S, dispatch, render } from './state';
 import { h, rowBtn, pill } from './dom';
-import { saveView, setPref } from './persist';
-import { dirSection } from './section';
 import { refresh, select } from './loaders';
+import { saveView, setPref } from './persist';
+import { call } from './rpc';
+import { dirSection } from './section';
+import { t, S, dispatch, render } from './state';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',

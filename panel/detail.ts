@@ -1,15 +1,16 @@
 import { type Tab } from '../core/panel/prefs';
 import { loadsFor } from '../core/panel/selection';
-import { t, S, selectedRepo, render } from './state';
-import { h, svgIcon, iconBtn, muted, type ICONS } from './dom';
-import { setPref } from './persist';
-import { runLoads } from './loaders';
+
 import { openRepo } from './actions';
-import { viewChanges } from './tabs/changes';
-import { viewBranches } from './tabs/branches';
-import { viewGraph } from './tabs/graph';
-import { viewExplorer } from './tabs/explorer';
+import { h, svgIcon, iconBtn, muted, type ICONS } from './dom';
+import { runLoads } from './loaders';
+import { setPref } from './persist';
+import { t, S, selectedRepo, render } from './state';
 import { viewBookmarks } from './tabs/bookmarks';
+import { viewBranches } from './tabs/branches';
+import { viewChanges } from './tabs/changes';
+import { viewExplorer } from './tabs/explorer';
+import { viewGraph } from './tabs/graph';
 
 export const viewDetail = (): HTMLElement => {
   const repo = selectedRepo();

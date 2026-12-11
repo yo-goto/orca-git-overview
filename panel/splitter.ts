@@ -1,7 +1,8 @@
 import { dragPane, stepPane } from '../core/panel/place';
-import { t, S, dispatch } from './state';
+
 import { h } from './dom';
 import { setPref } from './persist';
+import { t, S, dispatch } from './state';
 
 const MIN_PANE = 80;
 

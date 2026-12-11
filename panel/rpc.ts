@@ -1,4 +1,5 @@
 import type { PluginRequests as Requests } from 'orca';
+
 import { dispatch, msg, render } from './state';
 
 export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;

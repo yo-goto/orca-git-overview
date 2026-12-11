@@ -1,11 +1,12 @@
 import { themeOf } from '../core/panel/place';
-import { S, dispatch, activeRepos } from './state';
-import { type Child, h } from './dom';
-import { app } from './persist';
-import { hideTip } from './tooltip';
-import { viewRepos } from './repo-list';
-import { viewHeader } from './header';
+
 import { viewDetail } from './detail';
+import { type Child, h } from './dom';
+import { viewHeader } from './header';
+import { app } from './persist';
+import { viewRepos } from './repo-list';
+import { S, dispatch, activeRepos } from './state';
+import { hideTip } from './tooltip';
 
 export const probe = h('div', { style: 'display:none' });
 

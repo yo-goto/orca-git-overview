@@ -1,4 +1,5 @@
 import { tipPosition } from '../core/panel/place';
+
 import { h } from './dom';
 
 // Own tooltip: the native `title` does not appear in Orca's panel. Delegates on any [title].

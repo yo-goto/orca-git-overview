@@ -1,13 +1,15 @@
-import { allFiles, buildTree, childDirs, type TreeNode } from '../core/repo/filetree';
+import { type FileEntry } from '../protocol/protocol';
+
 import { rowDir } from '../core/panel/present';
 import { type Remote } from '../core/remote';
-import { assertNever } from './never';
-import { type FileEntry } from '../protocol/protocol';
-import { t, S, render, type FileTree } from './state';
+import { allFiles, buildTree, childDirs, type TreeNode } from '../core/repo/filetree';
+
 import { type Child, h, muted, viewToggle } from './dom';
+import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
+import { assertNever } from './never';
 import { setPref } from './persist';
 import { dirSection } from './section';
-import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
+import { t, S, render, type FileTree } from './state';
 
 export type DirLook = {
   open: boolean;

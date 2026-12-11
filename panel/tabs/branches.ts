@@ -1,11 +1,13 @@
-import { isShownBranch } from '../../core/panel/present';
 import { type Branch, type RepoStatus } from '../../protocol/protocol';
-import { call } from '../rpc';
-import { t, S, dispatch, render } from '../state';
+
+import { isShownBranch } from '../../core/panel/present';
+
 import { h, btn, muted } from '../dom';
-import { section } from '../section';
 import { remoteView } from '../file-list';
 import { refresh, select } from '../loaders';
+import { call } from '../rpc';
+import { section } from '../section';
+import { t, S, dispatch, render } from '../state';
 
 const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   dispatch({ type: 'switchNote', note: { ok: true, message: t('switchRunning') } });

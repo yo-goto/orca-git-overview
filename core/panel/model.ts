@@ -8,6 +8,7 @@ import type {
   RepoStatus,
   SkippedRepo,
 } from '../../protocol/protocol';
+
 import {
   applyGraph,
   beginCommit,
@@ -23,6 +24,7 @@ import { failed, loaded, LOADING, reloading, type Remote } from '../remote';
 import { toggleRepoBookmark, type Bookmarks } from '../repo/bookmarks';
 import { keepSelected, sameFile, type ChangesLayout } from '../repo/changes';
 import { losesSelection } from '../repo/repotree';
+
 import { DEFAULT_SORTS, type ListTab, type Sorts } from './listquery';
 import { type ListView, type Tab } from './prefs';
 import { afterScan } from './selection';

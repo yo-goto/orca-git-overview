@@ -1,7 +1,9 @@
+import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { Window } from 'happy-dom';
+
 import { SCENARIOS } from '../tools/preview/fixtures';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 const ROOT = '/Users/dev/work';

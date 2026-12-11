@@ -1,10 +1,12 @@
-import { historyShown } from '../../core/repo/changes';
 import { type ChangedFile, type FileCommit, type RepoStatus } from '../../protocol/protocol';
-import { req } from '../rpc';
-import { t, S, dispatch, msg, render } from '../state';
+
+import { historyShown } from '../../core/repo/changes';
+
+import { previewDiff } from '../actions';
 import { h, iconBtn, muted } from '../dom';
 import { fmtDate } from '../format';
-import { previewDiff } from '../actions';
+import { req } from '../rpc';
+import { t, S, dispatch, msg, render } from '../state';
 
 const loadHistory = async (repoPath: string, file: string): Promise<void> => {
   dispatch({ type: 'historyOpen', file, note: t('loadingHistory') });

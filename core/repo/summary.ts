@@ -1,5 +1,6 @@
 // Summary of a group of repos: used by the panel (bar at the top) and the worker (status bar).
 import type { FetchResult, RepoStatus } from '../../protocol/protocol';
+
 import type { Translate } from '../i18n/i18n';
 
 export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.untracked + r.conflicts;

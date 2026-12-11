@@ -1,8 +1,9 @@
+import { parsePayload, type DiffPayload } from '../core/diff/diff';
+import { t } from '../core/i18n/i18n';
+
 // Read-only editor for the `.gitdiff` files the worker generates: side-by-side diff.
 // The file holds JSON { title, file, diff } with `diff` in unified format (full context).
 import { DIFF_CSS } from '../dom/diff';
-import { parsePayload, type DiffPayload } from '../core/diff/diff';
-import { t } from '../core/i18n/i18n';
 import { renderWithPierre } from '../dom/pierre';
 
 declare const orca: {

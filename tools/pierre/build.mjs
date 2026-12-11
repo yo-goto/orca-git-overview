@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { rolldown } from 'rolldown';
 import { fileURLToPath } from 'node:url';
+import { rolldown } from 'rolldown';
+
 import { collectLicenses } from './licenses.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));

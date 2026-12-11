@@ -1,3 +1,5 @@
+import { type Branch, type ChangedFile, type RepoStatus } from '../protocol/protocol';
+
 import {
   activeRepos as activeOf,
   changedFiles as changedOf,
@@ -9,7 +11,6 @@ import {
   type PanelState,
 } from '../core/panel/model';
 import { lastSegment } from '../core/repo/repotree';
-import { type Branch, type ChangedFile, type RepoStatus } from '../protocol/protocol';
 import { errorMessage } from '../core/unknown';
 
 export { GRAPH_PAGE, type FileTree, type GraphView } from '../core/panel/model';

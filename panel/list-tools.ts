@@ -1,8 +1,9 @@
-import { SORT_KEYS, type ListTab, type SortKey } from '../core/panel/listquery';
 import { type Key } from '../core/i18n/i18n';
-import { t, S, dispatch, render } from './state';
+import { SORT_KEYS, type ListTab, type SortKey } from '../core/panel/listquery';
+
 import { type Child, h, muted } from './dom';
 import { setPref } from './persist';
+import { t, S, dispatch, render } from './state';
 
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 

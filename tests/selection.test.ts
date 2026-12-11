@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { afterScan, loadsFor } from '../core/panel/selection';
 
 test('loadsFor: picking a repo reads its files and what the open tab shows', () => {

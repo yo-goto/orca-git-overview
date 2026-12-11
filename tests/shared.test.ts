@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { parseLayout, parseSplitMinWidth, parseUnified, resolveMode } from '../core/diff/diff';
 import { layoutGraph } from '../core/graph/layout';
 

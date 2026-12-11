@@ -1,6 +1,7 @@
 import { type Pref, type Prefs } from '../core/panel/model';
-import { S, dispatch } from './state';
+
 import { h } from './dom';
+import { S, dispatch } from './state';
 
 export const app = h('div', { id: 'app' });
 

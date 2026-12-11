@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
+import type { GraphCommit } from '../protocol/protocol';
+
 import {
   applyGraph,
   beginCommit,
@@ -9,7 +12,6 @@ import {
   endCommit,
   selectCommitFile,
 } from '../core/graph/state';
-import type { GraphCommit } from '../protocol/protocol';
 
 const commit = (hash: string): GraphCommit => ({ hash, parents: [], refs: [], author: 'a', at: 0, subject: hash });
 const page = (...hashes: string[]) => ({ commits: hashes.map(commit), head: hashes[0] ?? undefined, hasMore: false });

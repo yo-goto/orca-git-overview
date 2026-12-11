@@ -1,14 +1,16 @@
-import { pool } from './async';
-import { lastSegment } from '../core/repo/repotree';
-import { sourceText, summaryChips } from '../core/panel/present';
-import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 import { type FetchResult, type RepoStatus } from '../protocol/protocol';
-import { req } from './rpc';
-import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
+
+import { sourceText, summaryChips } from '../core/panel/present';
+import { lastSegment } from '../core/repo/repotree';
+import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
+
+import { pool } from './async';
 import { type Child, h, iconBtn, checkbox, viewToggle } from './dom';
+import { refresh } from './loaders';
 import { setPref } from './persist';
 import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
-import { refresh } from './loaders';
+import { req } from './rpc';
+import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
 
 /** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
 const FETCH_PARALLEL = 3;

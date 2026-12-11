@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type BookmarkView } from '../core/repo/bookmarks';
+
 import {
   DEFAULT_SORTS,
   filterDirs,
@@ -10,6 +10,7 @@ import {
   refineBookmarks,
   sortFiles,
 } from '../core/panel/listquery';
+import { type BookmarkView } from '../core/repo/bookmarks';
 
 const file = (path: string, code?: string) => ({ path, code });
 const paths = (list: readonly { path: string }[]): string[] => list.map((f) => f.path);

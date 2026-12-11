@@ -1,10 +1,12 @@
-import { canCommit, isCommitShortcut } from '../../core/panel/present';
 import { type RepoStatus } from '../../protocol/protocol';
+
+import { canCommit, isCommitShortcut } from '../../core/panel/present';
+
+import { noteError } from '../actions';
+import { h } from '../dom';
+import { refresh } from '../loaders';
 import { call } from '../rpc';
 import { t, S, dispatch, render } from '../state';
-import { h } from '../dom';
-import { noteError } from '../actions';
-import { refresh } from '../loaders';
 
 const doCommit = async (repo: RepoStatus): Promise<void> => {
   const message = S.commitMsg.get(repo.path) ?? '';
