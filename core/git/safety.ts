@@ -69,16 +69,18 @@ const LFS_FILTER: Readonly<Record<string, string>> = {
 
 const BOOL_RE = /^(true|false|yes|no|on|off|1|0|)$/i;
 
+// Subsection names may be empty or hold any character but NUL and LF (`[filter ""]` is honored
+// by `filter=` in .gitattributes), so `.*` with the `s` flag.
 const RISKY: readonly RegExp[] = [
-  /^filter\..+\.(clean|smudge|process)$/,
+  /^filter\..*\.(clean|smudge|process)$/s,
   /^core\.(sshcommand|gitproxy|askpass|worktree|alternaterefscommand)$/,
-  /^credential\.(.+\.)?helper$/,
-  /^gpg\.(.+\.)?program$/,
+  /^credential\.(.*\.)?helper$/s,
+  /^gpg\.(.*\.)?program$/s,
   /^diff\.external$/,
-  /^diff\..+\.(command|textconv)$/,
-  /^merge\..+\.driver$/,
-  /^remote\..+\.(uploadpack|receivepack)$/,
-  /^protocol\.(.+\.)?allow$/,
+  /^diff\..*\.(command|textconv)$/s,
+  /^merge\..*\.driver$/s,
+  /^remote\..*\.(uploadpack|receivepack)$/s,
+  /^protocol\.(.*\.)?allow$/s,
   /^uploadpack\.packobjectshook$/,
 ];
 

@@ -46,13 +46,16 @@ export const discardArgs = (
   return list.ok ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : list;
 };
 
+const toNumber = (value: unknown): number =>
+  typeof value === 'number' || (typeof value === 'string' && value !== '') ? Number(value) : NaN;
+
 export const clampLimit = (limit: unknown, max = 5000): number => {
-  const n = Number(limit);
+  const n = toNumber(limit);
   return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : 300;
 };
 
 export const clampDepth = (value: unknown): number => {
-  const n = value === null || value === undefined || value === '' ? NaN : Number(value);
+  const n = toNumber(value);
   return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
 };
 
