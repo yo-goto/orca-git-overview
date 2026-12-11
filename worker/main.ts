@@ -49,7 +49,7 @@ import { emptyDirs } from '../core/repo/filetree';
 import { newEntryPath } from '../core/repo/newentry';
 import { statusBarState, summarize } from '../core/repo/summary';
 import { pickWorkspace, type WsPick } from '../core/repo/workspace';
-import { type Result } from '../core/result';
+import { err, ok, type Result } from '../core/result';
 import { nonEmpty } from '../core/text';
 import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
 
@@ -287,13 +287,14 @@ const gitDirs = async (repo: string): Promise<string[] | undefined> => {
   return dirs;
 };
 
-// oxfmt-ignore
-export type Vet =
-  | { ok: true }
-  | { ok: false; reason: SkipReason; detail: string };
+export type SkipFailure = Pick<SkippedRepo, 'reason' | 'detail'>;
 
-export const vetRepo = async (path: string, trusted: string[], auto?: AutoTrust): Promise<Vet> => {
-  const skip = (reason: SkipReason, detail = ''): Vet => ({ ok: false, reason, detail });
+export const vetRepo = async (
+  path: string,
+  trusted: string[],
+  auto?: AutoTrust,
+): Promise<Result<undefined, SkipFailure>> => {
+  const skip = (reason: SkipReason, detail = ''): Result<never, SkipFailure> => err({ reason, detail });
   const real = await realpath(path).catch(() => undefined);
   if (real === undefined || !(insideAny(real, trusted) || autoTrusts(auto, real))) return skip('outside-trusted');
   const dirs = await gitDirs(path).catch(() => undefined);
@@ -307,7 +308,7 @@ export const vetRepo = async (path: string, trusted: string[], auto?: AutoTrust)
     return skip('config-error', gitErrorLine(errorMessage(e)));
   }
   const keys = riskyConfigKeys(parseConfigZ(cfg));
-  return keys.length > 0 ? skip('risky-config', keys.join(', ')) : { ok: true };
+  return keys.length > 0 ? skip('risky-config', keys.join(', ')) : ok(undefined);
 };
 
 const vetAll = async (
@@ -320,7 +321,7 @@ const vetAll = async (
   const skipped: SkippedRepo[] = [];
   for (const { c, v } of res) {
     if (v.ok) repos.push(c);
-    else skipped.push({ ...c, reason: v.reason, detail: v.detail });
+    else skipped.push({ ...c, ...v.error });
   }
   return { repos, skipped };
 };
