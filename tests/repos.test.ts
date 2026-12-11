@@ -15,7 +15,7 @@ import {
   worktreeCandidates,
 } from '../worker/main';
 
-const base = realpathSync(mkdtempSync(join(tmpdir(), 'git-overview-test-')));
+const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));
 
 const trusted = join(base, 'trusted');

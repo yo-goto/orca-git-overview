@@ -1,4 +1,4 @@
-Git Overview bundles the following third-party material.
+Repo Deck bundles the following third-party material.
 
 Pierre Diffs and Highlights
 ===========================

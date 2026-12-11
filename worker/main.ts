@@ -678,7 +678,7 @@ export default function activate(orca: OrcaWorkerApi): void {
    * guarda. Lo stesso nome file nel repo riusa (e aggiorna) il tab; file diversi aprono tab diversi.
    */
   const previewName = (file: string): string => `${basename(file)}.gitdiff`;
-  const PREVIEW_DIR = '.orca-overview';
+  const PREVIEW_DIR = '.repo-deck';
   const MAX_PREVIEWS = 20;
 
   /** Aggiunge `pattern` a `.git/info/exclude` (solo locale, mai versionato) se manca. */
@@ -713,7 +713,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     // non vedrebbe le riscritture. La cartella è esclusa da git via `.git/info/exclude`.
     const dir = join(path, PREVIEW_DIR);
     await excludeFromGit(gitDir, `/${PREVIEW_DIR}/`);
-    // Repo non fidato: `.orca-overview` versionata come symlink punterebbe fuori dal repo.
+    // Repo non fidato: `.repo-deck` versionata come symlink punterebbe fuori dal repo.
     const dirStat = await lstat(dir).catch(() => null);
     if (dirStat && (dirStat.isSymbolicLink() || !dirStat.isDirectory()))
       return { opened: false, reason: 'preview-dir-unsafe' };

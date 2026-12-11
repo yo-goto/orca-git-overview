@@ -1,4 +1,4 @@
-// Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
+// Pannello HTML (DOM) di Repo Deck: repo, modifiche con diff affiancato, branch, storico.
 import { resolveLang } from '../core/i18n/i18n';
 import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
 import { setLang, S, dispatch, activeRepos, render, setRenderer } from './state';

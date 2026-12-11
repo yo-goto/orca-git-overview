@@ -1,18 +1,22 @@
-# Git Overview
+# Repo Deck
 
-> Hardened fork of [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview).
+Every repo in your workspace, on one deck.
+
+Orca's Source Control shows one repository at a time. Repo Deck shows them all, in one right-sidebar
+panel of [Orca](https://github.com/stablyai/orca). It is for a project folder that holds several
+repositories with no common `.git` (for example `project/api`, `project/web`, `project/docs`).
+
+- **See the whole deck**: changes, ahead/behind, branch and stash of every repository, grouped by
+  folder, with a single **Fetch** for all of them.
+- **Pick a card**: diffs, commit graph, file history, explorer and bookmarks for the repository you
+  select, plus stage and commit.
+- **Play it safe**: only the workspace and the folders you trust are scanned, repositories whose own
+  config can run commands are skipped, and the panel never discards your changes.
+
+> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview) as a hardened fork.
 > Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
 > folder of a single-repository workspace is no longer scanned, and repositories whose own config can
 > run commands are skipped.
-
-Orca's Source Control shows one repository at a time. If your project is a folder with several
-repositories and no common `.git` (for example `project/api`, `project/web`, `project/docs`), you
-end up opening each one to find out which has pending work, which is behind its remote and which
-is on the wrong branch.
-
-This plugin puts **every repository inside the active workspace folder** in one right-sidebar panel
-of [Orca](https://github.com/stablyai/orca): status at a glance, a summary ("3 with changes",
-"on 2 different branches") and a single **Fetch** for all of them.
 
 ## What it covers, and what it does not
 
@@ -149,7 +153,7 @@ The plugin runs as a `trusted-worker`: its worker has your user's access and exe
 the native diff, the `orca` CLI). Every request is validated: repositories must be ones the last scan found
 and accepted, file paths must be relative without `..`, commit hashes must be hexadecimal, and untracked files
 cannot be read through symlinks that leave the repository. Temporary diff files are written to
-`.orca-overview/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.orca-overview/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
+`.repo-deck/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.repo-deck/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
 
 **Trust model.** Background reads run `git` every 120 seconds even with the panel closed, so the plugin checks each repository before running anything else in it:
 
@@ -193,9 +197,20 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 - Hidden repositories are left out of the panel only: the status bar item still counts them.
 - Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
 
+## Acknowledgements
+
+- [orca-git-overview](https://github.com/gino8080/orca-git-overview) by
+  [gino8080](https://github.com/gino8080): Repo Deck started as a fork of this plugin and builds on its
+  design and code. Thank you.
+- [Orca](https://github.com/stablyai/orca): the app and plugin API this runs on.
+- [Pierre Diffs](https://github.com/pierrecomputer/pierre): renders the diffs.
+- [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) and
+  [its Orca port](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons): the
+  optional file icons.
+
 ## License
 
-Git Overview is licensed under the [MIT License](LICENSE). Bundled third-party components
+Repo Deck is licensed under the [MIT License](LICENSE). Bundled third-party components
 retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.txt) for details.
 
 The diff renderer bundles Pierre Diffs and Highlights under Apache-2.0.
