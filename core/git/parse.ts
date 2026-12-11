@@ -119,9 +119,9 @@ export const parseFileLog = (out: string): readonly FileCommit[] => {
     .flatMap((rec) => {
       const [head = '', ...files] = rec.split('\n');
       const [hash, author = '', ct, ...subj] = head.split('\t');
-      const path = files.find((f) => f.trim());
+      const path = files.find((f) => f !== '');
       return hash !== undefined && hash !== '' && path !== undefined
-        ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path }]
+        ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path: unquoteC(path) }]
         : [];
     });
 };

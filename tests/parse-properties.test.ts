@@ -2,9 +2,17 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { ChangedFile, FileEntry } from '../protocol/protocol';
+import type { ChangedFile, FileCommit, FileEntry } from '../protocol/protocol';
 
-import { capDiff, gitErrorLine, MAX_DIFF, parseFiles, parseNameStatus, parseStatus } from '../core/git/parse';
+import {
+  capDiff,
+  gitErrorLine,
+  MAX_DIFF,
+  parseFileLog,
+  parseFiles,
+  parseNameStatus,
+  parseStatus,
+} from '../core/git/parse';
 
 import { gitPath } from './git-quote';
 
@@ -27,6 +35,14 @@ const branchName = fc
   .array(refPart, { minLength: 1, maxLength: 3 })
   .map((s) => s.join('/'))
   .filter((b) => b !== 'HEAD');
+const hex = (n: number) => fc.stringMatching(new RegExp(`^[0-9a-f]{${n}}$`));
+const unixTime = fc.integer({ min: 0, max: 4_000_000_000 });
+const author = fc.string({ unit: 'binary', maxLength: 10 }).filter(without(['\t', '\n', '\0', '\x01']));
+const subject = fc.oneof(
+  fc.constantFrom('a\tb', '\t', 'fix: x\ty'),
+  fc.string({ unit: 'binary', maxLength: 12 }).filter(without(['\n', '\0', '\x01'])),
+);
+
 const STATE = ['M', 'T', 'A', 'D', 'R', 'C', '.'];
 const xy = fc.tuple(fc.constantFrom(...STATE), fc.constantFrom(...STATE)).filter(([x, y]) => x !== '.' || y !== '.');
 
@@ -122,6 +138,27 @@ test('parseStatus: counts and branch match the entries', () => {
         untracked: entries.filter((e) => e.kind === '?').length,
         conflicts: entries.filter((e) => e.kind === 'u').length,
       });
+    }),
+  );
+});
+
+const commitHead = fc.record({ hash: hex(7), author, ct: unixTime, subject }, { noNullPrototype: true });
+
+test('parseFileLog: reads back each commit and the path the file had in it', () => {
+  fc.assert(
+    fc.property(fc.array(fc.record({ head: commitHead, path }), { maxLength: 5 }), (entries) => {
+      // `git log --follow --name-only --format=%x01%h%x09%an%x09%ct%x09%s`
+      const out = entries
+        .map(({ head: c, path: p }) => `\x01${c.hash}\t${c.author}\t${c.ct}\t${c.subject}\n\n${gitPath(p)}\n`)
+        .join('');
+      const want: readonly FileCommit[] = entries.map(({ head: c, path: p }) => ({
+        hash: c.hash,
+        author: c.author,
+        at: c.ct * 1000,
+        subject: c.subject,
+        path: p,
+      }));
+      assert.deepEqual(parseFileLog(out), want);
     }),
   );
 });
