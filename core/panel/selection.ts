@@ -11,9 +11,12 @@ export const loadsFor = (event: 'select' | 'rescan' | 'tab', tab: Tab, hasGraph:
   ];
 };
 
+type PrevSelection = { readonly root: string; readonly selected: string | undefined; readonly note: string };
+type RepoScan = { readonly root: string; readonly repos: readonly { readonly path: string }[] };
+
 export const afterScan = (
-  prev: { readonly root: string; readonly selected: string | undefined; readonly note: string },
-  scan: { readonly root: string; readonly repos: readonly { readonly path: string }[] },
+  prev: PrevSelection,
+  scan: RepoScan,
 ): { readonly note: string; readonly selectionGone: boolean } => {
   return {
     note: prev.root && prev.root !== scan.root ? '' : prev.note,

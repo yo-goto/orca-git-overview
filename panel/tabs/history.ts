@@ -46,9 +46,13 @@ export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | und
       'div',
       { class: 'row between' },
       h('b', { class: 'trunc' }, t('historyOf', { file: f.path })),
-      iconBtn('close', t('tipCloseHistory'), () => {
-        dispatch({ type: 'historyClose' });
-        render();
+      iconBtn({
+        icon: 'close',
+        title: t('tipCloseHistory'),
+        onclick: () => {
+          dispatch({ type: 'historyClose' });
+          render();
+        },
       }),
     ),
   );

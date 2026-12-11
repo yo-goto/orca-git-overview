@@ -70,12 +70,12 @@ const click = (root: HTMLElement, mode: string) =>
 
 test('renderDiff: split rows have both sides, unified rows one column', () => {
   const root = mountRoot(1000);
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'split');
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'split' });
   assert.deepEqual(
     [...root.querySelectorAll('tbody tr')].map((tr) => tr.children.length),
     [4, 4, 4],
   );
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'unified');
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'unified' });
   assert.deepEqual(
     [...root.querySelectorAll('tbody tr')].map((tr) => tr.className),
     ['ctx', 'del', 'add', 'ctx'],
@@ -85,7 +85,7 @@ test('renderDiff: split rows have both sides, unified rows one column', () => {
 test('renderDiff: layout buttons mark the current mode and report clicks', () => {
   const root = mountRoot(1000);
   const picked: string[] = [];
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'unified', (m) => picked.push(m));
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'unified', onMode: (m) => picked.push(m) });
   assert.equal(pressed(root), 'unified');
   click(root, 'split');
   assert.deepEqual(picked, ['split']);
@@ -93,9 +93,13 @@ test('renderDiff: layout buttons mark the current mode and report clicks', () =>
 
 test('renderDiff: no layout buttons without a callback or for binary files', () => {
   const root = mountRoot(1000);
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'split');
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'split' });
   assert.equal(root.querySelector('.dl'), null);
-  renderDiff(root, { title: 't', file: 'x', diff: 'Binary files a/x and b/x differ' }, 'split', () => undefined);
+  renderDiff(
+    root,
+    { title: 't', file: 'x', diff: 'Binary files a/x and b/x differ' },
+    { mode: 'split', onMode: () => undefined },
+  );
   assert.equal(root.querySelector('.dl'), null);
 });
 

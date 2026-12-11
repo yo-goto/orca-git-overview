@@ -32,9 +32,15 @@ export const byWorkspaceId = <T extends WsInfo>(list: readonly T[], id: string):
   return only(list.filter((w) => w.path === path));
 };
 
+type WorkspaceContext = {
+  readonly displayName: string;
+  readonly branch: string | undefined;
+  readonly workspaceId?: string;
+};
+
 export const pickWorkspace = <T extends WsInfo>(
   list: readonly T[],
-  ctx: { readonly displayName: string; readonly branch: string | undefined; readonly workspaceId?: string },
+  ctx: WorkspaceContext,
   terminalPaths: readonly string[],
 ): WsPick<T> => {
   const byId =

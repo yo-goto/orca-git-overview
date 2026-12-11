@@ -38,12 +38,11 @@ const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
       ? h(
           'div',
           { class: 'list', oncontextmenu: entryMenu(repo, '') },
-          ...treeNodes(
-            buildTree(shown, dirs),
-            searchScope('explorer', `${repo.path}:explorer`),
-            (f) => [explorerRow(repo, f)],
+          ...treeNodes(buildTree(shown, dirs), {
+            scope: searchScope('explorer', `${repo.path}:explorer`),
+            row: (f) => [explorerRow(repo, f)],
             look,
-          ),
+          }),
         )
       : noMatch('explorer'),
     treeCapped(tree),

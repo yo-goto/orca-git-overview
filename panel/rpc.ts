@@ -19,11 +19,12 @@ export const req = <K extends keyof Requests>(
   return bridge.request(name, input, timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined);
 };
 
+type CallOptions = { readonly label: string; readonly timeoutMs?: number };
+
 export const call = async <K extends keyof Requests>(
-  label: string,
   name: K,
   input: ReqInput<K>,
-  timeoutMs?: number,
+  { label, timeoutMs }: CallOptions,
 ): Promise<ReqOutput<K> | undefined> => {
   try {
     return await req(name, input, timeoutMs);

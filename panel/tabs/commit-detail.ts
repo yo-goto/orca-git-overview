@@ -34,9 +34,13 @@ export const viewCommitDetail = (repo: RepoStatus, G: GraphView, open: OpenCommi
       'div',
       { class: 'row between' },
       h('b', {}, c.hash.slice(0, 10)),
-      iconBtn('close', t('tipCloseDetail'), () => {
-        dispatch({ type: 'commitClose' });
-        render();
+      iconBtn({
+        icon: 'close',
+        title: t('tipCloseDetail'),
+        onclick: () => {
+          dispatch({ type: 'commitClose' });
+          render();
+        },
       }),
     ),
     muted(`${c.author} · ${fmtDate(c.at)}`),
@@ -64,14 +68,13 @@ const commitBody = (repo: RepoStatus, open: OpenCommit, detail: CommitDetail): N
   const { subject, rest } = splitMessage(detail.body);
   return [
     rest
-      ? section('cmsg', subject, h('pre', { class: 'cmsg' }, rest), false)
+      ? section({ key: 'cmsg', title: subject, content: h('pre', { class: 'cmsg' }, rest), openByDefault: false })
       : h('div', { class: 'cmsg-one' }, subject),
     h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: detail.files.length })), fileViewToggle()),
-    fileList(
-      detail.files,
-      `c:${open.hash}`,
-      (f) => open.fileSel === f,
-      (f) => showGraphFile(repo, open, f),
-    ),
+    fileList(detail.files, {
+      scope: `c:${open.hash}`,
+      isSelected: (f) => open.fileSel === f,
+      onSelect: (f) => showGraphFile(repo, open, f),
+    }),
   ];
 };

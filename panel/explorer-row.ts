@@ -19,13 +19,19 @@ const setBookmark = (repo: RepoStatus, path: string): void => {
 
 export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLElement => {
   const on = S.bookmarks[repo.path]?.includes(path) ?? false;
-  return rowBtn('star', t(on ? 'tipUnbookmark' : 'tipBookmark'), () => setBookmark(repo, path), on ? 'bm-on' : cls);
+  return rowBtn(
+    { icon: 'star', title: t(on ? 'tipUnbookmark' : 'tipBookmark'), onclick: () => setBookmark(repo, path) },
+    on ? 'bm-on' : cls,
+  );
 };
 
 export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement => {
   const cls = f.code !== undefined ? stCls(f.code) : '';
   const i = f.path.lastIndexOf('/');
-  const send: HTMLElement = rowBtn('send', t('tipSendToAgent'), () => void sendToAgent(repo, f, send), 'act-btn');
+  const send: HTMLElement = rowBtn(
+    { icon: 'send', title: t('tipSendToAgent'), onclick: () => void sendToAgent(repo, f, send) },
+    'act-btn',
+  );
   return h(
     'div',
     {
@@ -45,7 +51,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       rowIcon(f.path, cls),
       h('span', { class: `fname ${cls}` }, f.path.slice(i + 1)),
       send,
-      rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
+      rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
       f.code !== undefined && statusCode(f.code),
     ),
