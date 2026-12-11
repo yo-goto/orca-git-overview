@@ -45,7 +45,7 @@ import {
   riskyConfigKeys,
 } from '../core/git/safety';
 import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
-import { makeT, resolveLang, type Translate } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import { statusBarState, summarize } from '../core/repo/summary';
 import { pickWorkspace, type WsPick } from '../core/repo/workspace';
 import type { AgentTarget, FileGroup, OpenFailure, RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
@@ -480,10 +480,6 @@ function commitDiffArgs(hash: string, file: string, origFile?: string): readonly
 const LOG_LIMIT = 200;
 
 export default function activate(orca: OrcaWorkerApi): void {
-  /** Traduttore nella lingua scelta nel setting `language` (auto = lingua del sistema). */
-  const translator = async (): Promise<Translate> =>
-    makeT(resolveLang(await orca.settings.get('language'), Intl.DateTimeFormat().resolvedOptions().locale));
-
   // Repo noti (figli della cartella scansionata): ogni handler rifiuta path che non ne fanno parte.
   const known = new Set<string>();
   async function assertRepo(path: string): Promise<string> {
@@ -525,12 +521,12 @@ export default function activate(orca: OrcaWorkerApi): void {
   async function updateStatusBar(repos?: RepoStatus[]): Promise<void> {
     try {
       const list = repos ?? (await scanRepos()).repos;
-      const { text, tone } = statusBarState(summarize(list), await translator());
+      const { text, tone } = statusBarState(summarize(list), t);
       await orca.host.call('statusBar.update', {
         id: 'summary',
         text,
         tone,
-        tooltip: (await translator())('sbTip'),
+        tooltip: t('sbTip'),
       });
     } catch {
       // status bar non disponibile (Orca più vecchio, plugin disabilitato): si ignora
@@ -728,14 +724,12 @@ export default function activate(orca: OrcaWorkerApi): void {
     const file = join(dir, name);
     const fileStat = await lstat(file).catch(() => null);
     if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
-    // L'editor isolato non legge i setting: la lingua viaggia nel file.
-    const lang = resolveLang(await orca.settings.get('language'), Intl.DateTimeFormat().resolvedOptions().locale);
     const layout = parseLayout(await orca.settings.get('diffLayout'));
     const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
     // File temporaneo + rename: sostituisce la voce invece di seguire un eventuale symlink.
     const tmp = join(dir, `${name}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
     try {
-      await writeFile(tmp, JSON.stringify({ ...payload, lang, layout, splitMinWidth }), { flag: 'wx' });
+      await writeFile(tmp, JSON.stringify({ ...payload, layout, splitMinWidth }), { flag: 'wx' });
       await rename(tmp, file);
     } catch (e) {
       await rm(tmp, { force: true });
@@ -826,8 +820,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       if (kind === 'dir') await mkdir(full);
       else await writeFile(full, '', { flag: 'wx' });
     } catch (e) {
-      if (errorField(e, 'code') === 'EEXIST')
-        return { error: (await translator())('createExists', { path: target.path }) };
+      if (errorField(e, 'code') === 'EEXIST') return { error: t('createExists', { path: target.path }) };
       return { error: errorMessage(e) };
     }
     return {};
@@ -840,7 +833,6 @@ export default function activate(orca: OrcaWorkerApi): void {
     const parent = dirname(target.path);
     await assertInside(path, parent);
     const full = join(await realpath(join(path, parent)), basename(target.path));
-    const t = await translator();
     if (!(await lstat(full).catch(() => null))) return { error: t('trashMissing', { path: target.path }) };
     try {
       await system.trash(full);
@@ -853,7 +845,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('repo.commit', async ({ path, message }) => {
     await assertRepo(path);
     const text = message.trim();
-    if (!text) return { error: (await translator())('commitEmpty') };
+    if (!text) return { error: t('commitEmpty') };
     try {
       await git(path, ['commit', `--message=${text}`], 120_000, readSlot, 'write');
     } catch (e) {
@@ -885,14 +877,14 @@ export default function activate(orca: OrcaWorkerApi): void {
       await git(path, args, 15_000, readSlot, 'write');
       return {
         ok: true,
-        message: (await translator())('switchedTo', {
+        message: t('switchedTo', {
           name: remote ? branch.replace(/^[^/]+\//, '') : branch,
         }),
       };
     } catch (e) {
       return {
         ok: false,
-        message: (errorText(e, 'stderr') || errorText(e, 'message') || (await translator())('switchFailed')).trim(),
+        message: (errorText(e, 'stderr') || errorText(e, 'message') || t('switchFailed')).trim(),
       };
     }
   });

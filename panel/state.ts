@@ -1,4 +1,3 @@
-import { makeT, type Lang, type Translate } from '../core/i18n/i18n';
 import {
   activeRepos as activeOf,
   changedFiles as changedOf,
@@ -15,15 +14,7 @@ import { errorMessage } from '../core/unknown';
 
 export { GRAPH_PAGE, type FileTree, type GraphView } from '../core/panel/model';
 
-// Lingua e traduttore: si impostano all'avvio dal setting `language`.
-export let lang: Lang = 'en';
-
-export let t: Translate = makeT(lang);
-
-export function setLang(next: Lang): void {
-  lang = next;
-  t = makeT(next);
-}
+export { t } from '../core/i18n/i18n';
 
 /** Stato del pannello: si cambia solo con `dispatch`, che passa per `update`. */
 export let S: PanelState = initialState;

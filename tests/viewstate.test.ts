@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { historyShown } from '../core/repo/changes';
-import { makeT } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import { isShownBranch, openNote, rowDir } from '../core/panel/present';
 
 test('openNote: empty when it opened, otherwise the reason with the path', () => {
-  const t = makeT('en');
   assert.equal(openNote(true, 'reasonNoWorkspace', '/w/a', t), '');
   assert.equal(openNote(false, 'reasonNoWorkspace', '/w/a', t), 'No Orca workspace registered for /w/a');
 });

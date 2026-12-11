@@ -14,7 +14,7 @@ export interface FakeHost {
 export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost {
   const calls: Call[] = [];
   const storage = new Map<string, unknown>(Object.entries(structuredClone(scenario.storage)));
-  const settings: Record<string, unknown> = { language: 'en', refreshSeconds: 0, ...scenario.settings };
+  const settings: Record<string, unknown> = { refreshSeconds: 0, ...scenario.settings };
   const handlers = { ...scenario.handlers, ...extra } as Record<string, ((input: unknown) => unknown) | undefined>;
   const orca = {
     plugin: {

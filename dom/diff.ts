@@ -1,5 +1,5 @@
 // Renderer affiancato/unificato, condiviso dall'editor .gitdiff e dal pannello.
-import { makeT } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 
 const FOLD_MIN = 14;
@@ -85,7 +85,6 @@ export function renderDiff(
   onMode?: (mode: DiffMode) => void,
 ): void {
   root.replaceChildren();
-  const t = makeT(p.lang ?? 'en');
   const { rows, binary, added, deleted } = parseUnified(p.diff);
   const head = document.createElement('header');
   head.className = 'dh';

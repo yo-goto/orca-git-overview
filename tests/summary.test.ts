@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makeT } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import { branchGroups, fetchReport, statusBarState, summarize } from '../core/repo/summary';
 import type { RepoStatus } from '../protocol/protocol';
 
@@ -42,7 +42,6 @@ test('summarize: conta repo sporchi, indietro, avanti, conflitti ed errori', () 
 });
 
 test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
-  const t = makeT('en');
   assert.deepEqual(statusBarState(summarize([repo(), repo()]), t), {
     text: '2 repos clean',
     tone: 'success',
@@ -69,7 +68,7 @@ test('statusBarState: testo entro i 64 caratteri di Orca', () => {
     errors: 999,
     branches: 1,
   };
-  assert.ok(statusBarState(s, makeT('it')).text.length <= 64);
+  assert.ok(statusBarState(s, t).text.length <= 64);
 });
 
 test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi', () => {
@@ -90,7 +89,6 @@ test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi'
 });
 
 test('fetchReport: una riga per repo, con esito e errore', () => {
-  const t = makeT('en');
   assert.equal(fetchReport([{ name: 'a' }, { name: 'b' }], 12, t), 'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b');
   assert.equal(
     fetchReport([{ name: 'a' }, { name: 'b', error: 'no remote' }], 5, t),

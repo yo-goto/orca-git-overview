@@ -5,8 +5,6 @@ export interface DiffPayload {
   readonly diff: string;
   /** Il worker ha tagliato il diff al limite (400 KB): va detto all'utente. */
   readonly truncated?: boolean;
-  /** Lingua dei testi dell'editor (l'editor isolato non legge i setting). */
-  readonly lang?: Lang;
   readonly layout?: DiffLayout;
   readonly splitMinWidth?: number;
 }
@@ -22,7 +20,6 @@ export function parsePayload(text: string): DiffPayload | null {
     return null;
   }
 }
-import { type Lang } from '../i18n/i18n';
 import { isRecord } from '../unknown';
 
 export type DiffMode = 'split' | 'unified';
