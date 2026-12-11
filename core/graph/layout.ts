@@ -1,12 +1,12 @@
-// Layout del grafo dei commit. Codice originale.
+// Layout of the commit graph. Original code.
 //
-// Algoritmo: si scorrono i commit in ordine topologico (figli prima dei genitori) tenendo una lista
-// di corsie; ogni corsia "aspetta" l'hash del prossimo commit che la attraversa. Per ogni riga:
-//  1. il commit va nella prima corsia che lo aspetta (o in una libera, se è la punta di un ramo);
-//  2. le altre corsie che lo aspettavano convergono su di lui e si liberano;
-//  3. il primo genitore eredita la corsia del commit, gli altri ne prendono una libera
-//     (o si agganciano a quella in cui il genitore è già atteso).
-// Ogni collegamento tra una riga e la successiva diventa un segmento (retto o curvo).
+// Algorithm: the commits are scanned in topological order (children before parents), keeping a list
+// of lanes; each lane "waits for" the hash of the next commit that crosses it. For each row:
+//  1. the commit goes into the first lane that waits for it (or a free one, if it is a branch tip);
+//  2. the other lanes that were waiting for it converge on it and become free;
+//  3. the first parent inherits the commit's lane, the others take a free one
+//     (or attach to the one where the parent is already expected).
+// Each link between a row and the next becomes a segment (straight or curved).
 
 export interface GraphInput {
   readonly hash: string;
@@ -59,17 +59,17 @@ export interface GraphLayout {
   readonly height: number;
 }
 
-/** Collegamento in arrivo su una corsia, partito da `from` (indice di corsia) nella riga precedente. */
+/** Link arriving on a lane, starting from `from` (lane index) in the previous row. */
 interface Incoming {
   readonly from: number;
   readonly committed: boolean;
 }
 
 interface Lane {
-  /** Hash del commit che questa corsia aspetta. */
+  /** Hash of the commit this lane waits for. */
   readonly hash: string;
   readonly colour: number;
-  /** Collegamento principale + eventuali altri agganciati (genitore già atteso in questa corsia). */
+  /** Main link + any others attached (parent already expected in this lane). */
   readonly incoming: readonly Incoming[];
 }
 
@@ -78,7 +78,7 @@ type Lanes = readonly (Lane | null)[];
 interface Segment {
   readonly x1: number;
   readonly x2: number;
-  /** Riga di partenza; l'arrivo è sempre la riga successiva. */
+  /** Starting row; the end is always the next row. */
   readonly row: number;
   readonly colour: number;
   readonly committed: boolean;
@@ -124,7 +124,7 @@ function freeLane(lanes: Lanes): number {
   return i >= 0 ? i : lanes.length;
 }
 
-/** Segmenti dalla riga `row - 1` alla riga `row`; `target` = hash del commit della riga (null = oltre la fine). */
+/** Segments from row `row - 1` to row `row`; `target` = hash of the commit of the row (null = past the end). */
 function flushIncoming(
   lanes: Lanes,
   row: number,
@@ -144,7 +144,7 @@ function flushIncoming(
           }))
         : [],
     ),
-    // la corsia che converge sul commit si libera
+    // the lane that converges on the commit becomes free
     lanes: lanes.map((lane, x) =>
       lane && to(lane, x) === x ? { ...lane, incoming: [{ from: x, committed: true }] } : null,
     ),
@@ -158,10 +158,10 @@ function scanRow(
   headHash: string | null,
   grid: GraphGrid,
 ): Scan {
-  // 1. corsia del commit
+  // 1. lane of the commit
   const found = lanes.findIndex((l) => l?.hash === c.hash);
   const lane = found < 0 ? freeLane(lanes) : found;
-  // 2. segmenti in arrivo (le corsie che aspettavano questo commit convergono qui)
+  // 2. incoming segments (the lanes that were waiting for this commit converge here)
   const waiting = found < 0 ? null : lanes[lane];
   const colour = waiting ? waiting.colour : freeColour(lanes);
   const flushed = flushIncoming(lanes, row, c.hash, lane);
@@ -174,7 +174,7 @@ function scanRow(
     committed,
     current: !!c.uncommitted || c.hash === headHash,
   };
-  // 3. genitori
+  // 3. parents
   const after = c.parents.reduce<{ readonly lanes: Lanes; readonly maxLane: number }>(
     (acc, p, i) => {
       const at = acc.lanes.findIndex((l) => l?.hash === p);
@@ -194,8 +194,8 @@ function scanRow(
 }
 
 /**
- * Calcola corsie, percorsi e nodi. `commits` in ordine topologico; un elemento con `uncommitted`
- * (la riga "modifiche non committate", in testa) viene disegnato tratteggiato e in grigio.
+ * Computes lanes, paths and nodes. `commits` in topological order; an element with `uncommitted`
+ * (the "uncommitted changes" row, at the top) is drawn dashed and in gray.
  */
 export function layoutGraph(
   commits: readonly (GraphInput & { readonly uncommitted?: boolean })[],
@@ -207,13 +207,13 @@ export function layoutGraph(
     maxLane: 0,
     rows: [],
   });
-  // Le corsie ancora aperte proseguono fino al bordo inferiore (storia oltre la pagina caricata).
+  // Lanes still open continue to the bottom edge (history beyond the loaded page).
   const segments = [
     ...scan.rows.flatMap((r) => r.segments),
     ...flushIncoming(scan.lanes, commits.length, null, 0).segments,
   ];
 
-  // Segmenti dritti consecutivi sulla stessa corsia e colore: un solo tratto.
+  // Consecutive straight segments on the same lane and color: a single stroke.
   const px = (x: number): number => x * grid.x + grid.offsetX;
   const py = (row: number): number => row * grid.y + grid.offsetY;
   const runPath = (r: Run): GraphPath => ({

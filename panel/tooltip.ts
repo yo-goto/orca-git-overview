@@ -1,7 +1,7 @@
 import { tipPosition } from '../core/panel/place';
 import { h } from './dom';
 
-// Tooltip proprio: il `title` nativo non compare nel pannello di Orca. Delega su qualunque [title].
+// Own tooltip: the native `title` does not appear in Orca's panel. Delegates on any [title].
 export const tip = h('div', { class: 'tip' });
 
 let tipTimer: number | undefined;
@@ -18,7 +18,7 @@ document.addEventListener('mouseover', (e) => {
   if (text) {
     el.dataset.tip = text;
     el.removeAttribute('title');
-  } // evita il doppio tooltip nativo
+  } // avoids the double native tooltip
   if (!el.dataset.tip) return;
   tipTimer = window.setTimeout(() => {
     tip.textContent = el.dataset.tip ?? '';

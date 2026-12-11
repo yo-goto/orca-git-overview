@@ -16,7 +16,7 @@ export { GRAPH_PAGE, type FileTree, type GraphView } from '../core/panel/model';
 
 export { t } from '../core/i18n/i18n';
 
-/** Stato del pannello: si cambia solo con `dispatch`, che passa per `update`. */
+/** Panel state: changed only with `dispatch`, which goes through `update`. */
 export let S: PanelState = initialState;
 
 export function dispatch(m: Msg): void {
@@ -33,7 +33,7 @@ export const activeRepos = (): readonly RepoStatus[] => activeOf(S);
 
 export const selectedRepo = (): RepoStatus | null => selectedOf(S);
 
-/** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
+/** Name of the group folder shown (last segment of `root`). */
 export const groupName = (): string => lastSegment(S.root);
 
 let renderer = (): void => {};

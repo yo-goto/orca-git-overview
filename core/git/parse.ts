@@ -44,10 +44,10 @@ function statusLine(r: StatusCounts, line: string): StatusCounts {
   return r;
 }
 
-/** Output di `git status --porcelain=v2 --branch`. */
+/** Output of `git status --porcelain=v2 --branch`. */
 export const parseStatus = (out: string): StatusCounts => out.split('\n').reduce(statusLine, EMPTY_STATUS);
 
-/** Riga utile di un errore di git: la prima `fatal:`/`error:` (senza prefisso), altrimenti l'ultima non vuota. */
+/** The useful line of a git error: the first `fatal:`/`error:` (without the prefix), else the last non-empty line. */
 export function gitErrorLine(message: string): string {
   const lines = message
     .split('\n')
@@ -70,7 +70,7 @@ function changedFiles(line: string): readonly ChangedFile[] {
   const [rawPath = '', rawOrig] = rest.split('\t');
   const path = unquoteC(rawPath);
   const orig = rawOrig ? unquoteC(rawOrig) : '';
-  // Niente chiavi undefined: l'host rifiuta valori non JSON.
+  // No undefined keys: the host rejects non-JSON values.
   const origPath = orig ? { origPath: orig } : {};
   return [
     ...(xy.charAt(0) === '.' ? [] : [{ path, ...origPath, code: xy.charAt(0), group: 'staged' as const }]),
@@ -82,7 +82,7 @@ export const parseFiles = (out: string): readonly ChangedFile[] => out.split('\n
 
 export const MAX_DIFF = 400_000;
 
-/** Tronca il diff a MAX_DIFF caratteri e segnala se è successo. */
+/** Truncates the diff to MAX_DIFF characters and reports whether that happened. */
 export function capDiff(full: string): { readonly diff: string; readonly truncated: boolean } {
   const truncated = full.length > MAX_DIFF;
   return { diff: truncated ? full.slice(0, MAX_DIFF) : full, truncated };
@@ -108,7 +108,7 @@ export function parseBranches(out: string): readonly Branch[] {
     });
 }
 
-/** Output di `git log --follow --name-only` con record separati da \x01. */
+/** Output of `git log --follow --name-only` with records separated by \x01. */
 export function parseFileLog(out: string): readonly FileCommit[] {
   return out
     .split('\x01')
@@ -131,7 +131,7 @@ function ref(raw: string, remotes: readonly string[]): readonly GraphRef[] {
   return [{ name, kind: 'head', ...(current ? { current } : {}) }];
 }
 
-/** Decorazioni di `%D` ("HEAD -> develop, origin/develop, tag: v1") in riferimenti tipizzati. */
+/** Decorations of `%D` ("HEAD -> develop, origin/develop, tag: v1") as typed references. */
 export const parseRefs = (decor: string, remotes: readonly string[]): readonly GraphRef[] =>
   decor
     .split(', ')
@@ -158,7 +158,7 @@ export function parseGraphLog(out: string, remotes: readonly string[]): readonly
     });
 }
 
-/** Output di `git show --name-status` (R/C con due percorsi) in file di un commit. */
+/** Output of `git show --name-status` (R/C with two paths) as the files of a commit. */
 export function parseNameStatus(out: string): readonly FileEntry[] {
   return out
     .split('\n')

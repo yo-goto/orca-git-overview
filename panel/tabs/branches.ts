@@ -21,7 +21,7 @@ async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
     dispatch({ type: 'target', branch: null });
     await refresh();
     await select(repo.path);
-    dispatch({ type: 'switchNote', note: r }); // select() riparte da zero e azzera la nota
+    dispatch({ type: 'switchNote', note: r }); // select() restarts from zero and clears the note
   }
   render();
 }

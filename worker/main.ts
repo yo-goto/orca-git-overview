@@ -66,7 +66,7 @@ const GIT_ENV = {
 };
 const MAX_TREE = 5000;
 const GRAPH_MAX = 2000;
-/** Code separate: un fetch lento su ssh non deve far aspettare lo stato dei repo. */
+/** Separate queues: a slow fetch over ssh must not make the repos' status wait. */
 const readSlot = createLimiter(6);
 const fetchSlot = createLimiter(3);
 
@@ -84,8 +84,8 @@ const READ_ONLY_CONFIG = [
 ];
 
 /**
- * Esegue git su un repo che può non essere fidato: niente fsmonitor (comando arbitrario da
- * `.git/config`), niente lock opzionali dell'indice (il polling non deve bloccare l'utente).
+ * Runs git on a repo that may be untrusted: no fsmonitor (arbitrary command from
+ * `.git/config`), no optional index locks (polling must not block the user).
  */
 async function git(
   cwd: string,
@@ -97,7 +97,7 @@ async function git(
   try {
     const base = ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never'];
     const { stdout } = await slot(() =>
-      // color.ui=never: con `always` nel config dell'utente i diff arriverebbero con codici ANSI.
+      // color.ui=never: with `always` in the user's config the diffs would arrive with ANSI codes.
       run('git', [...base, ...(mode === 'read' ? READ_ONLY_CONFIG : []), ...args], {
         cwd,
         timeout,
@@ -108,7 +108,7 @@ async function git(
     );
     return stdout;
   } catch (e) {
-    // ENOENT anche se manca la cartella (cwd): solo `path === 'git'` indica l'eseguibile assente.
+    // ENOENT also when the folder (cwd) is missing: only `path === 'git'` means the executable is absent.
     if (errorField(e, 'code') === 'ENOENT' && errorField(e, 'path') === 'git') throw new Error('git not found in PATH');
     throw e;
   }
@@ -207,9 +207,9 @@ type Ws = { id: string; kind: string; name: string; path: string; branch: string
 type WsMatch = { ws: Ws; rel: string };
 
 /**
- * Cartelle dei terminali del workspace attivo, per distinguere workspace omonimi: gli id di
- * `readContext` sono gli stessi di `orca terminal list`, che li associa a un `worktreePath`.
- * Lista vuota se la CLI non c'è o fallisce (si ricade sull'ambiguità dichiarata).
+ * Folders of the active workspace's terminals, to tell same-named workspaces apart: the ids of
+ * `readContext` are the same as in `orca terminal list`, which associates them with a `worktreePath`.
+ * Empty list if the CLI is missing or fails (falls back to the declared ambiguity).
  */
 async function terminalPaths(terminals: { id: string }[]): Promise<string[]> {
   if (terminals.length === 0) return [];
@@ -232,7 +232,7 @@ async function terminalPaths(terminals: { id: string }[]): Promise<string[]> {
   }
 }
 
-/** Riconosce il workspace attivo (nome + branch, poi terminali per gli omonimi). */
+/** Recognizes the active workspace (name + branch, then terminals for same-named ones). */
 async function pickActive(orca: OrcaWorkerApi): Promise<WsPick<Ws>> {
   const ctx = (await orca.host.call('workspace.readContext', {})) as {
     workspaceId?: string;
@@ -394,7 +394,7 @@ async function discover(orca: OrcaWorkerApi): Promise<Discovery> {
       source = `workspace:${pick.ws.name}`;
     }
   } catch {
-    // niente contesto: si usa il setting
+    // no context: use the setting
   }
   const none: Omit<Discovery, 'blocked'> = { root, source, workspacePath, repos: [], skipped: [] };
   const realRoot = root ? await realpath(root).catch(() => null) : null;
@@ -421,7 +421,7 @@ function diffArgs(file: string, group: FileGroup): readonly string[] {
 
 const ORCA_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Orca.app/Contents/Resources/bin'];
 
-/** CLI `orca`: prima le cartelle del PATH, poi quelle di installazione note. Null se non si trova. */
+/** `orca` CLI: first the PATH folders, then the known install locations. Null if not found. */
 async function orcaBin(): Promise<string | null> {
   const dirs = [...(process.env.PATH ?? '').split(delimiter).filter(Boolean), ...ORCA_DIRS];
   for (const d of dirs) {
@@ -430,13 +430,13 @@ async function orcaBin(): Promise<string | null> {
       await stat(b);
       return b;
     } catch {
-      /* prossimo */
+      /* next */
     }
   }
   return null;
 }
 
-/** Diff nativo di Orca (tab del workspace del repo, portato in primo piano). Null se non disponibile. */
+/** Orca's native diff (tab of the repo's workspace, brought to the front). Null if not available. */
 async function nativeDiff(repoPath: string, file: string, group: FileGroup): Promise<string | null> {
   if (group === 'untracked' || file.startsWith('-')) return null;
   const bin = await orcaBin();
@@ -452,8 +452,8 @@ async function nativeDiff(repoPath: string, file: string, group: FileGroup): Pro
 }
 
 /**
- * Come `git`, ma tollera i due casi in cui lo stdout è comunque valido: exit code 1
- * (`diff --no-index` esce 1 se differisce) e buffer pieno (il chiamante tronca a MAX_DIFF).
+ * Like `git`, but tolerates the two cases where stdout is still valid: exit code 1
+ * (`diff --no-index` exits 1 if it differs) and a full buffer (the caller truncates to MAX_DIFF).
  */
 async function gitDiff(cwd: string, args: readonly string[]): Promise<string> {
   try {
@@ -480,7 +480,7 @@ function commitDiffArgs(hash: string, file: string, origFile?: string): readonly
 const LOG_LIMIT = 200;
 
 export default function activate(orca: OrcaWorkerApi): void {
-  // Repo noti (figli della cartella scansionata): ogni handler rifiuta path che non ne fanno parte.
+  // Known repos (children of the scanned folder): every handler rejects paths that are not part of them.
   const known = new Set<string>();
   async function assertRepo(path: string): Promise<string> {
     if (typeof path !== 'string' || !isAbsolute(path)) throw new Error('invalid repository');
@@ -493,7 +493,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return path;
   }
 
-  /** Un file non tracciato non deve uscire dal repo tramite symlink di cartella. */
+  /** An untracked file must not leave the repo through a folder symlink. */
   async function assertInside(repo: string, file: string): Promise<void> {
     const [base, target] = await Promise.all([realpath(repo), realpath(join(repo, file))]);
     if (target !== base && !target.startsWith(base + sep)) throw new Error('path outside the repository');
@@ -517,7 +517,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { ...d, repos: await Promise.all(d.repos.map(repoStatus)) };
   }
 
-  /** Voce della status bar: contatori del gruppo di repo. Mai fatale: il pannello funziona anche senza. */
+  /** Status bar entry: counters of the repo group. Never fatal: the panel works without it. */
   async function updateStatusBar(repos?: RepoStatus[]): Promise<void> {
     try {
       const list = repos ?? (await scanRepos()).repos;
@@ -529,7 +529,7 @@ export default function activate(orca: OrcaWorkerApi): void {
         tooltip: t('sbTip'),
       });
     } catch {
-      // status bar non disponibile (Orca più vecchio, plugin disabilitato): si ignora
+      // status bar not available (older Orca, plugin disabled): ignored
     }
   }
 
@@ -540,7 +540,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { root, source, workspacePath, blocked, repos, skipped, tookMs: Date.now() - t0 };
   });
 
-  // Aggiornamento periodico (solo lettura: `git status`, nessun fetch) anche a pannello chiuso.
+  // Periodic update (read-only: `git status`, no fetch) even with the panel closed.
   void updateStatusBar();
   setInterval(() => void updateStatusBar(), STATUS_BAR_POLL_MS);
 
@@ -556,7 +556,7 @@ export default function activate(orca: OrcaWorkerApi): void {
         '--ignore-submodules=all',
       ]),
     );
-    // Tetto: decine di migliaia di righe bloccherebbero il pannello (es. node_modules non ignorata).
+    // Cap: tens of thousands of lines would block the panel (e.g. node_modules not ignored).
     const order: Record<FileGroup, number> = {
       conflict: 0,
       staged: 1,
@@ -577,7 +577,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { paths: paths.slice(0, MAX_TREE), dirs: dirs.slice(0, MAX_TREE), total: paths.length };
   });
 
-  /** Workspace Orca del repo, portato in primo piano (editor.open da solo apre il tab in background). */
+  /** The repo's Orca workspace, brought to the front (editor.open alone opens the tab in the background). */
   async function showWorkspace(path: string): Promise<WsMatch | null> {
     const m = await findWorkspace(path);
     if (m) await orca.host.call('workspace.open', { workspaceId: m.ws.id });
@@ -585,9 +585,9 @@ export default function activate(orca: OrcaWorkerApi): void {
   }
 
   /**
-   * Workspace in cui aprire il file del repo: prima quello attivo se contiene il repo (nessun
-   * cambio di workspace: l'utente resta dov'è), altrimenti quello con lo stesso path o il più
-   * profondo che lo contiene.
+   * Workspace in which to open the repo's file: first the active one if it contains the repo (no
+   * workspace switch: the user stays where they are), otherwise the one with the same path or the deepest
+   * one that contains it.
    */
   async function findWorkspace(path: string): Promise<WsMatch | null> {
     const active = await pickActive(orca).catch(() => null);
@@ -607,7 +607,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return best;
   }
 
-  /** `editor.open` vuole percorsi relativi al workspace: antepone la sottocartella del repo. */
+  /** `editor.open` wants paths relative to the workspace: prepends the repo's subfolder. */
   const inWorkspace = (m: WsMatch, file: string): string => (m.rel ? `${m.rel}/${file}` : file);
 
   orca.panels.handle('file.open', async ({ repoPath, file }) => {
@@ -670,14 +670,14 @@ export default function activate(orca: OrcaWorkerApi): void {
   });
 
   /**
-   * Orca titola il tab col nome del file: `<nome-file>.gitdiff`, così il tab dice quale file si
-   * guarda. Lo stesso nome file nel repo riusa (e aggiorna) il tab; file diversi aprono tab diversi.
+   * Orca titles the tab with the file name: `<file-name>.gitdiff`, so the tab says which file is
+   * being viewed. The same file name in the repo reuses (and updates) the tab; different files open different tabs.
    */
   const previewName = (file: string): string => `${basename(file)}.gitdiff`;
   const PREVIEW_DIR = '.repo-deck';
   const MAX_PREVIEWS = 20;
 
-  /** Aggiunge `pattern` a `.git/info/exclude` (solo locale, mai versionato) se manca. */
+  /** Adds `pattern` to `.git/info/exclude` (local only, never versioned) if missing. */
   async function excludeFromGit(gitDir: string, pattern: string): Promise<void> {
     const file = join(gitDir, 'info', 'exclude');
     const current = await readFile(file, 'utf8').catch(() => '');
@@ -686,7 +686,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     await appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}${pattern}\n`);
   }
 
-  /** Tiene gli ultimi `MAX_PREVIEWS` file `.gitdiff` (per data di modifica) e rimuove gli altri. */
+  /** Keeps the latest `MAX_PREVIEWS` `.gitdiff` files (by modification date) and removes the others. */
   async function pruneOldPreviews(dir: string): Promise<void> {
     const found: { path: string; mtime: number }[] = [];
     for (const f of await readdir(dir)) {
@@ -698,23 +698,23 @@ export default function activate(orca: OrcaWorkerApi): void {
     for (const old of found.slice(MAX_PREVIEWS)) await rm(old.path, { force: true });
   }
 
-  /** Scrive il diff nel file di anteprima e lo apre nel tab centrale del workspace del repo. */
+  /** Writes the diff to the preview file and opens it in the center tab of the repo's workspace. */
   async function showPreview(
     path: string,
     m: WsMatch,
     payload: Omit<DiffPayload, 'lang' | 'layout' | 'splitMinWidth'>,
   ): Promise<{ opened: boolean; reason?: OpenFailure }> {
     const gitDir = (await git(path, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
-    // Fuori da `.git`: il watcher di Orca ignora quella cartella, quindi un tab già aperto
-    // non vedrebbe le riscritture. La cartella è esclusa da git via `.git/info/exclude`.
+    // Outside `.git`: Orca's watcher ignores that folder, so a tab that is already open
+    // would not see the rewrites. The folder is excluded from git via `.git/info/exclude`.
     const dir = join(path, PREVIEW_DIR);
     await excludeFromGit(gitDir, `/${PREVIEW_DIR}/`);
-    // Repo non fidato: `.repo-deck` versionata come symlink punterebbe fuori dal repo.
+    // Untrusted repo: `.repo-deck` versioned as a symlink would point outside the repo.
     const dirStat = await lstat(dir).catch(() => null);
     if (dirStat && (dirStat.isSymbolicLink() || !dirStat.isDirectory()))
       return { opened: false, reason: 'preview-dir-unsafe' };
     if (!dirStat) await mkdir(dir, { recursive: true });
-    // Temporanei lasciati da un rename fallito (antivirus su Windows, disco pieno): oltre 1 h si tolgono.
+    // Temporary files left by a failed rename (antivirus on Windows, full disk): after 1 h they are removed.
     for (const f of await readdir(dir)) {
       if (!f.includes('.gitdiff.') || !f.endsWith('.tmp')) continue;
       const st = await lstat(join(dir, f)).catch(() => null);
@@ -726,7 +726,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
     const layout = parseLayout(await orca.settings.get('diffLayout'));
     const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
-    // File temporaneo + rename: sostituisce la voce invece di seguire un eventuale symlink.
+    // Temporary file + rename: replaces the entry instead of following a possible symlink.
     const tmp = join(dir, `${name}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
     try {
       await writeFile(tmp, JSON.stringify({ ...payload, layout, splitMinWidth }), { flag: 'wx' });
@@ -735,7 +735,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       await rm(tmp, { force: true });
       throw e;
     }
-    await pruneOldPreviews(dir).catch(() => undefined); // mai fatale: il diff è già scritto
+    await pruneOldPreviews(dir).catch(() => undefined); // never fatal: the diff is already written
     await orca.host.call('workspace.open', { workspaceId: m.ws.id });
     await orca.host.call('editor.open', {
       workspaceId: m.ws.id,
@@ -870,7 +870,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   });
 
   orca.panels.handle('repo.switch', async ({ path, branch, remote }) => {
-    // Mai --force/--discard-changes: se l'albero di lavoro confligge, git rifiuta e lo riportiamo.
+    // Never --force/--discard-changes: if the working tree conflicts, git refuses and we report it.
     await assertRepo(path);
     const args = remote ? ['switch', '--track', '--', branch] : ['switch', '--', branch];
     try {
@@ -915,13 +915,13 @@ export default function activate(orca: OrcaWorkerApi): void {
     await assertRepo(path);
     const limit = clampLimit(rawLimit, GRAPH_MAX);
     const names = (await git(path, ['remote']).catch(() => '')).split('\n').filter(Boolean);
-    // `HEAD` dopo le ref per includere anche un HEAD staccato; senza filtro: tutti i branch e i tag.
-    // `--end-of-options`: un nome di branch che inizia con `-` non diventa mai un'opzione.
+    // `HEAD` after the refs to include a detached HEAD too; without a filter: all branches and tags.
+    // `--end-of-options`: a branch name starting with `-` never becomes an option.
     const scope = branch
       ? ['--end-of-options', branch]
       : ['--branches', '--tags', ...(remotes ? ['--remotes'] : []), 'HEAD'];
     const head = await git(path, ['rev-parse', 'HEAD']).catch(() => '');
-    // Repo senza storia: `log HEAD` darebbe un errore grezzo.
+    // Repo with no history: `log HEAD` would give a raw error.
     if (!head.trim()) return { commits: [], head: null, hasMore: false };
     const out = await git(
       path,
@@ -939,7 +939,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('commit.detail', async ({ path, hash }) => {
     await assertRepo(path);
     assertHash(hash);
-    // -m --first-parent: per un merge mostra le differenze rispetto al primo genitore.
+    // -m --first-parent: for a merge shows the differences against the first parent.
     const show = [
       '-c',
       'core.quotepath=false',

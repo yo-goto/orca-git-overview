@@ -1,5 +1,5 @@
-// Editor di sola lettura per i file `.gitdiff` generati dal worker: diff affiancato.
-// Il file contiene JSON { title, file, diff } con `diff` in formato unified (contesto completo).
+// Read-only editor for the `.gitdiff` files the worker generates: side-by-side diff.
+// The file holds JSON { title, file, diff } with `diff` in unified format (full context).
 import { DIFF_CSS } from '../dom/diff';
 import { parsePayload, type DiffPayload } from '../core/diff/diff';
 import { t } from '../core/i18n/i18n';

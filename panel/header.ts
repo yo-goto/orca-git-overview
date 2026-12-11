@@ -10,7 +10,7 @@ import { setPref } from './persist';
 import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
 import { refresh } from './loaders';
 
-/** Fetch contemporanei (come la coda del worker) e tetto per singolo repo: il timer parte solo a fetch avviato. */
+/** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
 const FETCH_PARALLEL = 3;
 
 const NOTE_OK_MS = 8_000;
@@ -41,7 +41,7 @@ async function fetchAll(): Promise<void> {
     await pool(repos, FETCH_PARALLEL, fetchOne);
     const report = fetchReport(results, Date.now() - t0, t);
     dispatch({ type: 'fetchDone', note: report });
-    // Esito tutto ok: sparisce da solo; con errori resta finché non si clicca.
+    // Everything ok: it goes away by itself; with errors it stays until clicked.
     if (!results.some((x) => x.error)) {
       setTimeout(() => {
         dispatch({ type: 'noteExpired', note: report });
@@ -145,7 +145,7 @@ export function viewHeader(hiddenN: number): Child[] {
   ];
 }
 
-/** Barra di riepilogo del gruppo: quanti repo, quanti da guardare. */
+/** Summary bar of the group: how many repos, how many to look at. */
 function viewSummary(): HTMLElement {
   const repos = activeRepos();
   const s = summarize(repos);

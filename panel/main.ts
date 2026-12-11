@@ -1,4 +1,4 @@
-// Pannello HTML (DOM) di Repo Deck: repo, modifiche con diff affiancato, branch, storico.
+// HTML panel (DOM) of Repo Deck: repos, changes with side-by-side diff, branches, history.
 import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
 import { S, dispatch, activeRepos, render, setRenderer } from './state';
 import { h } from './dom';
@@ -10,7 +10,7 @@ import { STYLE } from './style';
 
 document.body.append(app, probe, tip);
 setRenderer(draw);
-// Orca cambia le variabili del tema sul frame già aperto: si rilegge senza aspettare un render.
+// Orca changes the theme variables on the frame that is already open: re-read without waiting for a render.
 new MutationObserver(() => {
   const before = document.documentElement.dataset.theme;
   applyColorScheme();
@@ -21,7 +21,7 @@ new MutationObserver(() => {
 });
 document.head.append(h('style', {}, STYLE));
 
-// avvio: preferenze salvate, primo caricamento, eventi, auto-refresh
+// startup: saved preferences, first load, events, auto-refresh
 void (async () => {
   const read = async (get: (key: string) => Promise<unknown>, keys: string[]): Promise<Record<string, unknown>> => {
     const values: Record<string, unknown> = {};
@@ -65,7 +65,7 @@ void (async () => {
   });
   const sec = await orca.settings.get('refreshSeconds');
   if (typeof sec === 'number' && sec > 0) {
-    // setTimeout riarmato a fine giro: se un giro dura più dell'intervallo non si sovrappongono.
+    // setTimeout re-armed at the end of each round: if a round lasts longer than the interval they do not overlap.
     const tick = (): void => {
       void refresh().finally(() => setTimeout(tick, sec * 1000));
     };

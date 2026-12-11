@@ -1,4 +1,4 @@
-// Riepilogo di un gruppo di repo: lo usano il pannello (barra in testa) e il worker (status bar).
+// Summary of a group of repos: used by the panel (bar at the top) and the worker (status bar).
 import type { FetchResult, RepoStatus } from '../../protocol/protocol';
 import type { Translate } from '../i18n/i18n';
 
@@ -6,17 +6,17 @@ export const dirtyCount = (r: RepoStatus): number => r.staged + r.unstaged + r.u
 
 export interface Summary {
   readonly total: number;
-  /** Repo con almeno una modifica locale. */
+  /** Repos with at least one local change. */
   readonly dirty: number;
-  /** Repo con commit da scaricare (behind > 0). */
+  /** Repos with commits to pull (behind > 0). */
   readonly behind: number;
-  /** Repo con commit da pubblicare (ahead > 0). */
+  /** Repos with commits to push (ahead > 0). */
   readonly ahead: number;
-  /** Repo con conflitti in corso. */
+  /** Repos with a conflict in progress. */
   readonly conflicts: number;
-  /** Repo che git non ha saputo leggere. */
+  /** Repos that git could not read. */
   readonly errors: number;
-  /** Branch distinti fra i repo leggibili (HEAD staccato conta come uno a parte): >1 = gruppo non allineato. */
+  /** Distinct branches among the readable repos (a detached HEAD counts as its own): >1 = group out of line. */
   readonly branches: number;
 }
 
@@ -28,7 +28,7 @@ export interface BranchGroup {
 
 const groupKey = (r: RepoStatus): string => (r.detached ? '\0detached' : r.branch);
 
-/** Repo leggibili raggruppati per branch (HEAD staccato in un gruppo a sé), il più numeroso prima. */
+/** Readable repos grouped by branch (a detached HEAD in a group of its own), the largest first. */
 export function branchGroups(repos: readonly RepoStatus[]): readonly BranchGroup[] {
   const readable = repos.filter((r) => !r.error);
   const groups = [...new Set(readable.map(groupKey))].flatMap((key) => {
@@ -39,7 +39,7 @@ export function branchGroups(repos: readonly RepoStatus[]): readonly BranchGroup
   return [...groups].sort((a, b) => b.repos.length - a.repos.length || a.branch.localeCompare(b.branch));
 }
 
-/** Testo multilinea con l'esito del fetch di ogni repo: intestazione + una riga per repo. */
+/** Multi-line text with the outcome of the fetch of each repo: a heading + one line per repo. */
 export function fetchReport(results: readonly FetchResult[], tookMs: number, t: Translate): string {
   const failed = results.filter((r) => r.error);
   const head = failed.length
@@ -65,7 +65,7 @@ export function summarize(repos: readonly RepoStatus[]): Summary {
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger';
 
-/** Voce della status bar: testo breve (max 64 caratteri per Orca) e tono. */
+/** Status bar entry: short text (max 64 characters for Orca) and tone. */
 export function statusBarState(s: Summary, t: Translate): { readonly text: string; readonly tone: Tone } {
   if (s.total === 0) return { text: t('sbNone'), tone: 'neutral' };
   const parts = [

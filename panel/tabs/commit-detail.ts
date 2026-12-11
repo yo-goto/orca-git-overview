@@ -58,7 +58,7 @@ export function viewCommitDetail(repo: RepoStatus, G: GraphView, open: OpenCommi
 }
 
 function commitBody(repo: RepoStatus, open: OpenCommit, detail: CommitDetail): Node[] {
-  // Messaggio compresso: la prima riga è l'intestazione, il resto si apre a richiesta.
+  // Collapsed message: the first line is the heading, the rest opens on request.
   const { subject, rest } = splitMessage(detail.body);
   return [
     rest

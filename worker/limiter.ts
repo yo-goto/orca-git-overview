@@ -1,4 +1,4 @@
-/** Limita i lavori asincroni concorrenti; gli altri attendono il turno in ordine di arrivo. */
+/** Limits concurrent async jobs; the others wait their turn in order of arrival. */
 export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promise<T> {
   let busy = 0;
   const waiters: Array<() => void> = [];
@@ -8,7 +8,7 @@ export function createLimiter(max: number): <T>(job: () => Promise<T>) => Promis
     try {
       return await job();
     } finally {
-      // Passaggio di consegna: lo slot liberato va al primo in attesa senza passare da 0.
+      // Hand-off: the freed slot goes to the first in the queue without going through 0.
       const next = waiters.shift();
       if (next) next();
       else busy--;

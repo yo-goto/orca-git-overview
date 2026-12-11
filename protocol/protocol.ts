@@ -23,13 +23,13 @@ export interface AgentTarget {
   readonly state: string;
 }
 
-/** Esito del fetch di un repo: `error` assente = riuscito. */
+/** Outcome of the fetch of one repo: `error` absent = succeeded. */
 export interface FetchResult {
   readonly name: string;
   readonly error?: string;
 }
 
-/** Motivo per cui un'apertura nel workspace non è riuscita (il pannello lo traduce). */
+/** Why opening in the workspace failed (the panel turns it into text). */
 export type OpenFailure = 'no-workspace' | 'preview-dir-unsafe';
 
 export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
@@ -43,11 +43,11 @@ export interface SkippedRepo {
 
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
-/** File con stato. */
+/** A file with its state. */
 export interface FileEntry {
   readonly path: string;
   readonly origPath?: string;
-  /** Lettera di stato git (M, A, D, R, C, T, ?, U). */
+  /** git state letter (M, A, D, R, C, T, ?, U). */
   readonly code: string;
 }
 
@@ -56,12 +56,12 @@ export interface ChangedFile extends FileEntry {
 }
 
 export interface Branch {
-  /** Nome breve: `develop` oppure `origin/develop`. */
+  /** Short name: `develop` or `origin/develop`. */
   readonly name: string;
   readonly remote: boolean;
   readonly current: boolean;
   readonly upstream: string | null;
-  /** Esempio: `[ahead 1, behind 2]`. */
+  /** Example: `[ahead 1, behind 2]`. */
   readonly track: string;
   readonly at: number | null;
 }
@@ -73,7 +73,7 @@ export interface Commit {
   readonly subject: string;
 }
 
-/** Commit che ha toccato un file; `path` è il nome del file in quel commit (rinomine incluse). */
+/** Commit that touched a file; `path` is the name of the file in that commit (renames included). */
 export interface FileCommit extends Commit {
   readonly path: string;
 }
@@ -81,7 +81,7 @@ export interface FileCommit extends Commit {
 export interface GraphRef {
   readonly name: string;
   readonly kind: 'head' | 'remote' | 'tag';
-  /** Branch su cui è HEAD. */
+  /** Branch HEAD is on. */
   readonly current?: boolean;
 }
 
@@ -126,7 +126,7 @@ declare module 'orca' {
       input: { repoPath: string; file: string; terminalId: string };
       output: { accepted: boolean };
     };
-    /** Scrive su .git (refs remoti): solo su azione esplicita dell'utente. Un repo per richiesta. */
+    /** Writes to .git (remote refs): only on an explicit user action. One repo per request. */
     'repo.fetch': {
       input: { path: string };
       output: { error?: string };
@@ -136,8 +136,8 @@ declare module 'orca' {
       output: { diff: string; truncated: boolean };
     };
     /**
-     * Scrive `.repo-deck/<nome-file>.gitdiff` (esclusa via `.git/info/exclude`; stesso nome file = tab riusato) e lo apre nel tab centrale.
-     * Con `hash` mostra il diff del file in quel commit (`origFile` per le rinomine), altrimenti quello del working tree.
+     * Writes `.repo-deck/<file-name>.gitdiff` (excluded via `.git/info/exclude`; same file name = tab reused) and opens it in the center tab.
+     * With `hash` shows the diff of the file in that commit (`origFile` for renames), otherwise that of the working tree.
      */
     'file.diff.open': {
       input: {
@@ -181,7 +181,7 @@ declare module 'orca' {
       output: { error?: string };
     };
     'repo.branches': { input: { path: string }; output: { branches: readonly Branch[] } };
-    /** Scrive su .git (cambia il branch): solo su azione esplicita dell'utente. */
+    /** Writes to .git (changes the branch): only on an explicit user action. */
     'repo.switch': {
       input: { path: string; branch: string; remote: boolean };
       output: { ok: boolean; message: string };

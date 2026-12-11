@@ -1,4 +1,4 @@
-// Renderer affiancato/unificato, condiviso dall'editor .gitdiff e dal pannello.
+// Side-by-side/unified renderer, shared by the .gitdiff editor and the panel.
 import { t } from '../core/i18n/i18n';
 import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 

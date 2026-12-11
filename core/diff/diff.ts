@@ -1,9 +1,9 @@
-// Parser unified-diff, condiviso dall'editor .gitdiff e dal pannello.
+// Unified-diff parser, shared by the .gitdiff editor and the panel.
 export interface DiffPayload {
   readonly title: string;
   readonly file: string;
   readonly diff: string;
-  /** Il worker ha tagliato il diff al limite (400 KB): va detto all'utente. */
+  /** The worker cut the diff at the limit (400 KB): the user must be told. */
   readonly truncated?: boolean;
   readonly layout?: DiffLayout;
   readonly splitMinWidth?: number;

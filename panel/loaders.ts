@@ -5,7 +5,7 @@ import { req } from './rpc';
 import { t, GRAPH_PAGE, S, dispatch, msg, render } from './state';
 import { saveView } from './persist';
 
-// ---- azioni
+// ---- actions
 export const refresh = coalesce(() => refreshOnce());
 
 async function refreshOnce(): Promise<void> {
@@ -71,7 +71,7 @@ export async function select(path: string): Promise<void> {
   render();
 }
 
-/** Carica (o ricarica) il grafo; `limit` commit dalla cima. Mantiene la selezione se il commit c'è ancora. */
+/** Loads (or reloads) the graph; `limit` commits from the top. Keeps the selection if the commit is still there. */
 export async function loadGraph(
   path: string,
   limit = GRAPH_PAGE,

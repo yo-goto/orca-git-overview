@@ -2,7 +2,7 @@ import { S, dispatch } from './state';
 import { type Child, h } from './dom';
 import { saveView } from './persist';
 
-/** Sezione richiudibile; `S.closed` ricorda le scelte dell'utente tra un render e l'altro. */
+/** Collapsible section; `S.closed` remembers the user's choices from one render to the next. */
 export function section(
   key: string,
   title: Child,

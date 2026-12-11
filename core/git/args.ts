@@ -14,7 +14,7 @@ const HASH_RE = /^[0-9a-f]{4,64}$/i;
 
 export const isHash = (hash: unknown): hash is string => typeof hash === 'string' && HASH_RE.test(hash);
 
-/** Percorso relativo al repo: niente assoluti, NUL o segmenti `..`. `isAbsolute` è quello della piattaforma. */
+/** Path relative to the repo: no absolute paths, NUL or `..` segments. `isAbsolute` is the platform's. */
 export const isRelPath = (file: unknown, isAbsolute: (p: string) => boolean): file is string =>
   typeof file === 'string' &&
   file !== '' &&
@@ -55,7 +55,7 @@ export function clampDepth(value: unknown): number {
   return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
 }
 
-/** Argomenti git per il diff di un file con contesto completo, secondo il gruppo. `file` già controllato. */
+/** git arguments for the full-context diff of a file, by group. `file` is already checked. */
 export function diffArgs(file: string, group: FileGroup): readonly string[] {
   switch (group) {
     case 'staged':
@@ -68,7 +68,7 @@ export function diffArgs(file: string, group: FileGroup): readonly string[] {
   }
 }
 
-/** Argomenti git per il diff di un file dentro un commit (merge: rispetto al primo genitore). Valori già controllati. */
+/** git arguments for the diff of a file inside a commit (merge: against the first parent). Values are already checked. */
 export function commitDiffArgs(hash: string, file: string, origFile?: string): readonly string[] {
   const paths = origFile && origFile !== file ? [origFile, file] : [file];
   return [

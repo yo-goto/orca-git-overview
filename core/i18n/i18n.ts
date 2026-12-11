@@ -1,9 +1,9 @@
-// Stringhe dell'interfaccia in inglese e italiano. Orca non offre un'API di traduzione per i plugin:
-// la lingua si sceglie con il setting `language` (auto = lingua del sistema).
-// `it` è tipizzato su `typeof en`: una chiave mancante è un errore di compilazione.
+// Interface strings. Orca has no translation API for plugins, so the texts live here.
+// A key with a trailing 1 (`nFiles1`) is the singular form of `nFiles`, used when the count is 1.
+// `Key` is derived from this object, so a missing or misspelled key is a compile error.
 
 const en = {
-  // worker -> motivi del rifiuto di un'apertura
+  // worker -> reasons why opening in a workspace was refused
   reasonNoWorkspace: 'No Orca workspace registered for {path}',
   reasonPreviewUnsafe: '.repo-deck is a symlink or not a folder: preview refused',
   sourceWorkspace: 'active workspace: {name}',
@@ -20,7 +20,7 @@ const en = {
   skipRiskyConfig: 'config can run commands: {detail}',
   skipConfigError: 'cannot read config: {detail}',
   sourceAmbiguous: 'several workspaces share this name and branch: cannot tell which is active',
-  // generali
+  // general
   loading: 'Loading...',
   cancel: 'Cancel',
   errorPrefix: 'error: {msg}',
@@ -45,7 +45,7 @@ const en = {
   tipRefresh: 'Refresh',
   tipFetch: 'Fetch every repo in {group} ({n}): git fetch, writes remote refs',
   tipOpenWorkspace: 'Open the repo workspace',
-  // azioni e messaggi
+  // actions and messages
   lblDiff: 'Diff',
   lblOpenFile: 'Open file',
   lblReveal: 'Reveal in Explorer',
@@ -60,7 +60,7 @@ const en = {
   fetchFailed: 'Fetch failed on {n} of {total}',
   fetchOk: 'Fetch ok on {total} repos in {ms} ms',
   fetchOk1: 'Fetch ok on 1 repo in {ms} ms',
-  // riepilogo e status bar
+  // summary and status bar
   sumRepos: '{n} repos',
   sumRepos1: '1 repo',
   sumDirty: '{n} with changes',
@@ -82,7 +82,7 @@ const en = {
   switchRunning: 'Switching...',
   switchedTo: 'Now on {name}',
   switchFailed: 'switch failed',
-  // schede
+  // tabs
   tabChanges: 'Changes',
   tabBranches: 'Branches',
   tabGraph: 'Graph',
@@ -92,7 +92,7 @@ const en = {
   tipUnbookmark: 'Remove the bookmark',
   noBookmarks: 'No bookmarks. Use the star on a file or folder in the Explorer tab.',
   bookmarkMissing: 'not found',
-  // modifiche
+  // changes
   groupConflicts: 'Conflicts',
   groupStaged: 'Staged',
   groupChanges: 'Changes',
@@ -163,7 +163,7 @@ const en = {
   stT: 'Type changed',
   stU: 'Conflict',
   stQ: 'Untracked',
-  // storico file
+  // file history
   tipHistory: 'File history: commits that touched this file (follows renames)',
   tipCloseHistory: 'Close history',
   historyOf: 'History of {file}',
@@ -176,13 +176,13 @@ const en = {
   first200: 'Showing the first 200 commits',
   filesCapped: 'Showing the first {n} of {total} changed files',
   treeCapped: 'Showing the first {n} of {total} files',
-  // branch
+  // branches
   current: 'current',
   switchTo: 'Switch to {name}?',
   localBranches: 'Local',
   remoteBranches: 'Remote',
   remotesHint: 'Remotes are the ones already known locally: use Fetch to update them.',
-  // grafo
+  // graph
   tipBranchSel: 'Branch to show',
   allBranches: 'All branches',
   currentBranch: 'Current ({name})',
@@ -196,7 +196,7 @@ const en = {
   tipCloseDetail: 'Close detail',
   tipSplitter: 'Drag to resize list and detail',
   tipDismiss: 'Click to dismiss',
-  // editor diff
+  // diff editor
   diffInvalid: 'Invalid file',
   diffBinary: 'Binary file: no text diff.',
   diffNone: 'No textual differences.',

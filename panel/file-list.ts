@@ -24,7 +24,7 @@ const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
   count: allFiles(n).length,
 });
 
-/** Cartelle richiudibili (catene di cartelle con un solo figlio fuse: `src/a/b`), poi i file. */
+/** Collapsible folders (chains of single-child folders merged: `src/a/b`), then the files. */
 export function treeNodes<T extends { path: string }>(
   node: TreeNode<T>,
   scope: string,
@@ -51,7 +51,7 @@ export function treeNodes<T extends { path: string }>(
   return out;
 }
 
-/** Riga di un file: icona colorata per stato, nome, cartella (solo in lista piatta), lettera di stato a destra. */
+/** A file row: icon colored by state, name, folder (flat list only), state letter on the right. */
 function fileRow(
   f: FileEntry,
   tree: boolean,
@@ -76,7 +76,7 @@ function fileRow(
   );
 }
 
-/** Elenco di file in lista piatta o ad albero, secondo `S.fileView`. */
+/** File list, flat or as a tree, according to `S.fileView`. */
 export function fileList<T extends FileEntry>(
   files: readonly T[],
   scope: string,

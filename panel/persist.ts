@@ -4,7 +4,7 @@ import { h } from './dom';
 
 export const app = h('div', { id: 'app' });
 
-/** Salva repo selezionato, scroll e sezioni chiuse: il pannello viene ricreato al cambio tab di Orca. */
+/** Saves the selected repo, scroll and closed sections: the panel is recreated when Orca switches tab. */
 let saveTimer: number | undefined;
 
 export function saveView(): void {
