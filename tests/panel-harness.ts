@@ -18,7 +18,7 @@ const settle = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-function install(win: Window): void {
+const install = (win: Window): void => {
   const g = globalThis as Record<string, unknown>;
   for (const k of Object.getOwnPropertyNames(win)) {
     if (k in g) continue;
@@ -30,13 +30,13 @@ function install(win: Window): void {
   }
   g.window = win;
   g.document = win.document;
-}
+};
 
-export async function mountPanel(
+export const mountPanel = async (
   Win: typeof Window,
   name: keyof typeof SCENARIOS,
   extra: Record<string, (input: unknown) => unknown> = {},
-): Promise<MountedPanel> {
+): Promise<MountedPanel> => {
   if (mounted) throw new Error('mountPanel: the panel module loads once per test file');
   mounted = true;
   const host = fakeOrca(SCENARIOS[name], extra);
@@ -79,4 +79,4 @@ export async function mountPanel(
       await win.happyDOM.close();
     },
   };
-}
+};

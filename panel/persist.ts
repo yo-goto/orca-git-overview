@@ -7,7 +7,7 @@ export const app = h('div', { id: 'app' });
 /** Salva repo selezionato, scroll e sezioni chiuse: il pannello viene ricreato al cambio tab di Orca. */
 let saveTimer: number | undefined;
 
-export function saveView(): void {
+export const saveView = (): void => {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     void orca.storage.set('view', {
@@ -16,10 +16,10 @@ export function saveView(): void {
       closed: [...S.closed],
     });
   }, 250);
-}
+};
 
-export function setPref<K extends Pref>(key: K, value: (typeof S)[K]): void {
+export const setPref = <K extends Pref>(key: K, value: (typeof S)[K]): void => {
   const values: Prefs = { [key]: value };
   dispatch({ type: 'pref', values });
   void orca.storage.set(key, value);
-}
+};

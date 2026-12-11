@@ -34,7 +34,7 @@ export type ViewSettings = {
   readonly fileIcons: boolean;
 };
 
-export function parsePrefs(raw: Readonly<Record<string, unknown>>): StoredPrefs {
+export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs => {
   const view = isRecord(raw.view) ? raw.view : {};
   const pane = raw.paneR;
   return {
@@ -52,14 +52,14 @@ export function parsePrefs(raw: Readonly<Record<string, unknown>>): StoredPrefs 
     scroll: typeof view.scroll === 'number' ? view.scroll : null,
     closed: Array.isArray(view.closed) ? view.closed.filter((k): k is string => typeof k === 'string') : [],
   };
-}
+};
 
-export function parseViewSettings(raw: Readonly<Record<string, unknown>>): ViewSettings {
+export const parseViewSettings = (raw: Readonly<Record<string, unknown>>): ViewSettings => {
   return {
     changesLayout: raw.changesLayout === 'split' ? 'split' : 'vscode',
     clickOpens: raw.changesClick === 'open',
     fileIcons: raw.fileIcons === 'material',
   };
-}
+};
 
 export const usesTree = (tab: Tab): boolean => tab === 'explorer' || tab === 'bookmarks';

@@ -13,15 +13,15 @@ const PROBLEM: Record<NameProblem, Key> = { empty: 'nameEmpty', invalid: 'nameIn
 const menuButton = (label: string, onclick: () => void, cls = ''): HTMLElement =>
   h('button', { class: `menu-item ${cls}`, role: 'menuitem', onclick }, h('span', { class: 'menu-label' }, label));
 
-function asDialog(popup: Popup, label: string, ...children: HTMLElement[]): HTMLElement {
+const asDialog = (popup: Popup, label: string, ...children: HTMLElement[]): HTMLElement => {
   const err = h('div', { class: 'menu-err err-text', role: 'alert' });
   popup.menu.setAttribute('role', 'dialog');
   popup.menu.setAttribute('aria-label', label);
   popup.menu.replaceChildren(h('div', { class: 'menu-head' }, label), ...children, err);
   return err;
-}
+};
 
-async function send(popup: Popup, err: HTMLElement, request: () => Promise<{ error?: string }>): Promise<boolean> {
+const send = async (popup: Popup, err: HTMLElement, request: () => Promise<{ error?: string }>): Promise<boolean> => {
   try {
     const r = await request();
     if (r.error) {
@@ -35,9 +35,9 @@ async function send(popup: Popup, err: HTMLElement, request: () => Promise<{ err
   popup.close();
   await refresh();
   return true;
-}
+};
 
-function askName(repo: RepoStatus, dir: string, label: string, chosen: NewKind, popup: Popup): void {
+const askName = (repo: RepoStatus, dir: string, label: string, chosen: NewKind, popup: Popup): void => {
   const input = h('input', {
     class: 'menu-input',
     'aria-label': label,
@@ -59,9 +59,9 @@ function askName(repo: RepoStatus, dir: string, label: string, chosen: NewKind, 
   });
   const err = asDialog(popup, label, input);
   input.focus();
-}
+};
 
-function askTrash(repo: RepoStatus, path: string, popup: Popup): void {
+const askTrash = (repo: RepoStatus, path: string, popup: Popup): void => {
   const file = path.replace(/\/$/, '');
   const cancel = menuButton(t('cancel'), popup.close);
   const err = asDialog(
@@ -75,9 +75,9 @@ function askTrash(repo: RepoStatus, path: string, popup: Popup): void {
     cancel,
   );
   cancel.focus();
-}
+};
 
-export function entryMenu(repo: RepoStatus, path: string): (e: MouseEvent) => void {
+export const entryMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => void) => {
   return (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -100,9 +100,9 @@ export function entryMenu(repo: RepoStatus, path: string): (e: MouseEvent) => vo
         : []),
     ]);
   };
-}
+};
 
-export function addEntryBtn(repo: RepoStatus, dir: string): HTMLElement {
+export const addEntryBtn = (repo: RepoStatus, dir: string): HTMLElement => {
   const label = t('newEntryIn', { dir });
   const b: HTMLElement = rowBtn(
     'filePlus',
@@ -111,4 +111,4 @@ export function addEntryBtn(repo: RepoStatus, dir: string): HTMLElement {
     'sum-btn',
   );
   return b;
-}
+};

@@ -10,11 +10,11 @@ export type BookmarkView = {
   readonly files: readonly ExplorerFile[];
 };
 
-export function toggleBookmark(list: readonly string[], path: string): readonly string[] {
+export const toggleBookmark = (list: readonly string[], path: string): readonly string[] => {
   return list.includes(path) ? list.filter((p) => p !== path) : [...list, path].sort((a, b) => a.localeCompare(b));
-}
+};
 
-export function parseBookmarks(v: unknown): Bookmarks {
+export const parseBookmarks = (v: unknown): Bookmarks => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
   return Object.fromEntries(
     Object.entries(v).flatMap(([repo, list]: readonly [string, unknown]) => {
@@ -22,14 +22,14 @@ export function parseBookmarks(v: unknown): Bookmarks {
       return paths.length ? [[repo, paths] as const] : [];
     }),
   );
-}
+};
 
-export function bookmarkViews(
+export const bookmarkViews = (
   list: readonly string[],
   files: readonly ExplorerFile[],
   onlyChanged: boolean,
   dirs: readonly string[] = [],
-): readonly BookmarkView[] {
+): readonly BookmarkView[] => {
   return list.flatMap((path) => {
     const dir = path.endsWith('/');
     const all = files.filter((f) => (dir ? f.path.startsWith(path) : f.path === path));
@@ -39,10 +39,10 @@ export function bookmarkViews(
     const missing = all.length === 0 && !(dir && dirs.some((d) => d.startsWith(path)));
     return [{ path, dir, missing, code, files: shown }];
   });
-}
+};
 
-export function toggleRepoBookmark(all: Bookmarks, repo: string, path: string): Bookmarks {
+export const toggleRepoBookmark = (all: Bookmarks, repo: string, path: string): Bookmarks => {
   const { [repo]: current = [], ...rest } = all;
   const list = toggleBookmark(current, path);
   return list.length ? { ...rest, [repo]: list } : rest;
-}
+};

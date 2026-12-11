@@ -20,17 +20,17 @@ export let lang: Lang = 'en';
 
 export let t: Translate = makeT(lang);
 
-export function setLang(next: Lang): void {
+export const setLang = (next: Lang): void => {
   lang = next;
   t = makeT(next);
-}
+};
 
 /** Stato del pannello: si cambia solo con `dispatch`, che passa per `update`. */
 export let S: PanelState = initialState;
 
-export function dispatch(m: Msg): void {
+export const dispatch = (m: Msg): void => {
   S = update(S, m);
-}
+};
 
 export const msg = errorMessage;
 
@@ -47,6 +47,6 @@ export const groupName = (): string => lastSegment(S.root);
 
 let renderer = (): void => {};
 export const render = (): void => renderer();
-export function setRenderer(next: () => void): void {
+export const setRenderer = (next: () => void): void => {
   renderer = next;
-}
+};

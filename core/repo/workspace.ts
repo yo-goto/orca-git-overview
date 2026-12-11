@@ -23,20 +23,20 @@ const inside = (child: string, parent: string): boolean =>
  * workspace attivo (`terminalPaths`) per sceglierne uno; se non basta, si dichiara l'ambiguità
  * invece di prenderne uno a caso.
  */
-export function byWorkspaceId<T extends WsInfo>(list: readonly T[], id: string): T | null {
+export const byWorkspaceId = <T extends WsInfo>(list: readonly T[], id: string): T | null => {
   const exact = only(list.filter((w) => w.id === id));
   if (exact) return exact;
   const sep = id.indexOf('::');
   if (sep < 0) return null;
   const path = id.slice(sep + 2);
   return only(list.filter((w) => w.path === path));
-}
+};
 
-export function pickWorkspace<T extends WsInfo>(
+export const pickWorkspace = <T extends WsInfo>(
   list: readonly T[],
   ctx: { readonly displayName: string; readonly branch: string | null; readonly workspaceId?: string },
   terminalPaths: readonly string[],
-): WsPick<T> {
+): WsPick<T> => {
   const byId = ctx.workspaceId ? byWorkspaceId(list, ctx.workspaceId) : null;
   if (byId) return { kind: 'found', ws: byId };
   const same = list.filter((w) => w.name === ctx.displayName && (w.branch ?? '') === (ctx.branch ?? ''));
@@ -53,4 +53,4 @@ export function pickWorkspace<T extends WsInfo>(
     if (best) return { kind: 'found', ws: best };
   }
   return { kind: 'ambiguous', names: same.map((w) => w.path) };
-}
+};

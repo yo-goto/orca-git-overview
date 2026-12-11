@@ -13,7 +13,7 @@ import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
 
-export function viewBookmarks(repo: RepoStatus): HTMLElement {
+export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
   const list = S.bookmarks[repo.path] ?? [];
   const toggle = listTools(
     'bookmarks',
@@ -29,9 +29,9 @@ export function viewBookmarks(repo: RepoStatus): HTMLElement {
   );
   if (list.length === 0) return muted(t('noBookmarks'));
   return remoteView(S.tree, (tree) => bookmarkList(repo, list, toggle, tree));
-}
+};
 
-function bookmarkList(repo: RepoStatus, list: readonly string[], toggle: HTMLElement, tree: FileTree): HTMLElement {
+const bookmarkList = (repo: RepoStatus, list: readonly string[], toggle: HTMLElement, tree: FileTree): HTMLElement => {
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
   const query = S.query.bookmarks;
@@ -77,4 +77,4 @@ function bookmarkList(repo: RepoStatus, list: readonly string[], toggle: HTMLEle
   });
   const body = items.length || !query.trim() ? h('div', { class: 'list' }, ...items) : noMatch('bookmarks');
   return h('div', { class: 'stack' }, toggle, body, treeCapped(tree));
-}
+};

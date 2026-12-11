@@ -34,16 +34,16 @@ const ENV = {
 };
 const sh = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, env: ENV, encoding: 'utf8' });
 
-function repo(dir: string): string {
+const repo = (dir: string): string => {
   mkdirSync(dir, { recursive: true });
   sh(dir, 'init', '-q', '-b', 'main');
   writeFileSync(join(dir, 'a.txt'), 'a\n');
   sh(dir, 'add', '.');
   sh(dir, 'commit', '-q', '-m', 'init');
   return dir;
-}
+};
 
-function filtered(dir: string, marker: string): string {
+const filtered = (dir: string, marker: string): string => {
   repo(dir);
   writeFileSync(join(dir, '.gitattributes'), '* filter=x\n');
   sh(dir, 'add', '.');
@@ -51,7 +51,7 @@ function filtered(dir: string, marker: string): string {
   sh(dir, 'config', 'filter.x.clean', `touch ${marker}`);
   writeFileSync(join(dir, 'a.txt'), 'changed\n');
   return dir;
-}
+};
 
 test('clean repository passes', async () => {
   const r = repo(join(trusted, 'clean'));

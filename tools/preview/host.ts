@@ -11,7 +11,7 @@ export type FakeHost = {
   storage: Map<string, unknown>;
 };
 
-export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost {
+export const fakeOrca = (scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost => {
   const calls: Call[] = [];
   const storage = new Map<string, unknown>(Object.entries(structuredClone(scenario.storage)));
   const settings: Record<string, unknown> = { language: 'en', refreshSeconds: 0, ...scenario.settings };
@@ -35,4 +35,4 @@ export function fakeOrca(scenario: Scenario, extra: Record<string, (input: unkno
     on: () => ({ dispose: () => {} }),
   };
   return { orca, calls, storage };
-}
+};

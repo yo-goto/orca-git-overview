@@ -6,7 +6,7 @@ import { setPref } from './persist';
 const MIN_PANE = 80;
 
 /** Divisore trascinabile: sposta la quota di altezza tra lista e dettaglio (somma costante); salva al rilascio. */
-export function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
+export const splitter = (list: HTMLElement, detail: HTMLElement): HTMLElement => {
   const bar = h('div', {
     class: 'vsplit',
     title: t('tipSplitter'),
@@ -49,4 +49,4 @@ export function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     bar.addEventListener('pointercancel', end);
   });
   return bar;
-}
+};

@@ -35,22 +35,22 @@ const folder = (name: string): Element =>
 const menu = (): HTMLElement | null => panel.document.querySelector('.menu');
 const input = (): HTMLInputElement => panel.document.querySelector('.menu-input')!;
 
-async function rightClick(el: Element): Promise<void> {
+const rightClick = async (el: Element): Promise<void> => {
   const MouseEvent = panel.document.defaultView!.MouseEvent;
   el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }));
   await settle();
-}
+};
 
-async function choose(label: string): Promise<void> {
+const choose = async (label: string): Promise<void> => {
   const item = [...menu()!.querySelectorAll('.menu-item')].find((b) => b.textContent === label);
   await panel.click(item ?? null);
-}
+};
 
-async function enter(name: string): Promise<void> {
+const enter = async (name: string): Promise<void> => {
   await panel.type(input(), name);
   input().dispatchEvent(new panel.document.defaultView!.KeyboardEvent('keydown', { key: 'Enter' }));
   await settle();
-}
+};
 
 test('explorer: a new file from a file row goes next to it, then opens', async () => {
   await tab('Explorer');

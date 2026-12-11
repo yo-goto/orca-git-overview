@@ -27,12 +27,12 @@ import { toggleHistory, viewHistory } from './history';
 
 const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
-function showDiff(repo: RepoStatus, f: ChangedFile): void {
+const showDiff = (repo: RepoStatus, f: ChangedFile): void => {
   dispatch({ type: 'showDiff', file: { path: f.path, group: f.group } });
   void previewDiff(repo, { file: f.path, group: f.group });
-}
+};
 
-async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> {
+const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> => {
   const r = await call(t('lblDiff'), 'file.diff.open', {
     path: repo.path,
     file: f.path,
@@ -43,26 +43,26 @@ async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     dispatch({ type: 'note', note: openNote(r.opened, openFailureKey(r.reason), repo.path, t) });
     render();
   }
-}
+};
 
-async function stageFiles(repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> {
+const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> => {
   const { op, files } = stageRequest(list);
   const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
   if (r?.error) noteError('lblStage', r.error);
   await refresh();
-}
+};
 
-function askDiscard(f: ChangedFile): void {
+const askDiscard = (f: ChangedFile): void => {
   dispatch({ type: 'discardAsk', file: { path: f.path, group: f.group } });
   render();
-}
+};
 
-function askDiscardDir(key: string, sectionKey: string): void {
+const askDiscardDir = (key: string, sectionKey: string): void => {
   dispatch({ type: 'discardAskDir', key, section: sectionKey });
   render();
-}
+};
 
-async function discardFiles(repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> {
+const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> => {
   dispatch({ type: 'discardClear' });
   for (const { group, files: list } of discardRequests(files)) {
     const r = await call(t('lblDiscard'), 'file.discard', { path: repo.path, files: list, group });
@@ -70,7 +70,7 @@ async function discardFiles(repo: RepoStatus, files: readonly ChangedFile[]): Pr
     if (!r || r.error) break;
   }
   await refresh();
-}
+};
 
 const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void): HTMLElement =>
   h(
@@ -80,29 +80,29 @@ const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void):
     h('div', { class: 'row end' }, btn(t('lblDiscard'), onDiscard, 'danger'), btn(t('cancel'), onCancel)),
   );
 
-function viewDiscard(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
+const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | null => {
   if (!sameFile(S.discard, f)) return null;
   return confirmRow(
     [t(discardPrompt(f), { file: f.path })],
     () => void discardFiles(repo, [f]),
     () => askDiscard(f),
   );
-}
+};
 
 /** Discard for a folder (`dir`) or a whole section (`dir` null); `open` is the `S.closed` key of what holds the confirm. */
-function bulkDiscardBtn(key: string, open: string, files: readonly ChangedFile[], dir: string | null): Child {
+const bulkDiscardBtn = (key: string, open: string, files: readonly ChangedFile[], dir: string | null): Child => {
   if (!files.some(discardable)) return false;
   const tip = dir === null ? 'tipDiscardAll' : 'tipDiscardFolder';
   return rowBtn('undo', t(tip), () => askDiscardDir(key, open), 'sum-btn', S.discardDir === key);
-}
+};
 
-function viewDiscardDir(
+const viewDiscardDir = (
   repo: RepoStatus,
   key: string,
   open: string,
   files: readonly ChangedFile[],
   dir: string | null,
-): HTMLElement | null {
+): HTMLElement | null => {
   const list = files.filter(discardable);
   if (S.discardDir !== key || list.length === 0) return null;
   return confirmRow(
@@ -110,22 +110,22 @@ function viewDiscardDir(
     () => void discardFiles(repo, list),
     () => askDiscardDir(key, open),
   );
-}
+};
 
-function bulkStageBtn(repo: RepoStatus, files: readonly ChangedFile[], scope: 'folder' | 'all'): Child {
+const bulkStageBtn = (repo: RepoStatus, files: readonly ChangedFile[], scope: 'folder' | 'all'): Child => {
   const list = stageable(files);
   if (list.length === 0) return false;
   const unstage = list[0]?.group === 'staged';
   const tip = bulkTip(unstage, scope);
   return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
-}
+};
 
-function clickChanged(repo: RepoStatus, f: ChangedFile): void {
+const clickChanged = (repo: RepoStatus, f: ChangedFile): void => {
   if (opensFile(f, S.clickOpens)) void openFile(repo, f);
   else showDiff(repo, f);
-}
+};
 
-function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
+const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   const histOpen = historyShown(S.hist, S.selFile, f);
   return [
     rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
@@ -139,18 +139,18 @@ function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
         ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
         : rowBtn('plus', t('tipStage'), () => void stageFiles(repo, [f]), 'act-btn')),
   ];
-}
+};
 
-export function viewChanges(repo: RepoStatus): HTMLElement {
+export const viewChanges = (repo: RepoStatus): HTMLElement => {
   return h(
     'div',
     { class: 'stack' },
     viewCommitBox(repo),
     ...[remoteView(S.files, ({ files, total }) => changesList(repo, files, total))].flat(),
   );
-}
+};
 
-function changesList(repo: RepoStatus, files: readonly ChangedFile[], total: number): Node[] {
+const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: number): Node[] => {
   if (files.length === 0) return [muted(t('noChanges'))];
   const nodes: Node[] = [
     h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
@@ -188,4 +188,4 @@ function changesList(repo: RepoStatus, files: readonly ChangedFile[], total: num
   }
   if (total > files.length) nodes.push(muted(t('filesCapped', { n: files.length, total })));
   return nodes;
-}
+};

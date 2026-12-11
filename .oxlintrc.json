@@ -37,6 +37,10 @@
     "typescript/consistent-type-definitions": [
       "error",
       "type"
+    ],
+    "func-style": [
+      "error",
+      "expression"
     ]
   },
   "ignorePatterns": [

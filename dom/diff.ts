@@ -36,14 +36,14 @@ tr.fold:hover td { opacity:1 }
 .msg.warn { opacity:1; padding:8px 16px; background:var(--diff-warn-bg) }
 `;
 
-function cell(cls: string, text: string): HTMLTableCellElement {
+const cell = (cls: string, text: string): HTMLTableCellElement => {
   const td = document.createElement('td');
   td.className = cls;
   td.textContent = text;
   return td;
-}
+};
 
-function unifiedEls(r: Row): HTMLTableRowElement[] {
+const unifiedEls = (r: Row): HTMLTableRowElement[] => {
   const mk = (cls: string, no1: number | null, no2: number | null, sign: string, text: string) => {
     const tr = document.createElement('tr');
     tr.className = cls;
@@ -59,9 +59,9 @@ function unifiedEls(r: Row): HTMLTableRowElement[] {
   if (r.kind === 'del' || r.kind === 'mod') out.push(mk('del', r.oldNo, null, '-', r.oldText));
   if (r.kind === 'add' || r.kind === 'mod') out.push(mk('add', null, r.newNo, '+', r.newText));
   return out;
-}
+};
 
-function rowEl(r: Row): HTMLTableRowElement {
+const rowEl = (r: Row): HTMLTableRowElement => {
   const tr = document.createElement('tr');
   tr.className = r.kind;
   tr.append(
@@ -71,19 +71,19 @@ function rowEl(r: Row): HTMLTableRowElement {
     cell('t nw', r.newText),
   );
   return tr;
-}
+};
 
-export function markMode(root: HTMLElement, mode: DiffMode): void {
+export const markMode = (root: HTMLElement, mode: DiffMode): void => {
   for (const b of root.querySelectorAll<HTMLButtonElement>('header.dh .dl button'))
     b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
-}
+};
 
-export function renderDiff(
+export const renderDiff = (
   root: HTMLElement,
   p: DiffPayload,
   mode: DiffMode = 'split',
   onMode?: (mode: DiffMode) => void,
-): void {
+): void => {
   root.replaceChildren();
   const t = makeT(p.lang ?? 'en');
   const { rows, binary, added, deleted } = parseUnified(p.diff);
@@ -171,4 +171,4 @@ export function renderDiff(
     i = j;
   }
   root.append(table);
-}
+};

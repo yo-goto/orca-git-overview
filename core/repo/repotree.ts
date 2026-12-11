@@ -19,7 +19,7 @@ type Placed = {
   readonly repo: RepoStatus;
 };
 
-function place(name: string, path: string, entries: readonly Placed[]): RepoGroup {
+const place = (name: string, path: string, entries: readonly Placed[]): RepoGroup => {
   const groups = groupBy(
     entries.filter((e) => e.parts.length > 0),
     (e) => e.parts[0] ?? '',
@@ -36,25 +36,25 @@ function place(name: string, path: string, entries: readonly Placed[]): RepoGrou
       ),
     ),
   };
-}
+};
 
-function finish(g: RepoGroup): RepoGroup {
+const finish = (g: RepoGroup): RepoGroup => {
   return {
     name: g.name,
     path: g.path,
     groups: g.groups.map((child) => finish(collapse(child.name, child))).sort((a, b) => a.name.localeCompare(b.name)),
     repos: [...g.repos].sort(byDirtyThenName),
   };
-}
+};
 
-function collapse(name: string, g: RepoGroup): RepoGroup {
+const collapse = (name: string, g: RepoGroup): RepoGroup => {
   const [only] = g.groups;
   return g.repos.length === 0 && g.groups.length === 1 && only
     ? collapse(`${name}/${only.name}`, only)
     : { ...g, name };
-}
+};
 
-export function repoTree(repos: readonly RepoStatus[]): RepoGroup {
+export const repoTree = (repos: readonly RepoStatus[]): RepoGroup => {
   return finish(
     place(
       '',
@@ -62,34 +62,34 @@ export function repoTree(repos: readonly RepoStatus[]): RepoGroup {
       repos.map((repo) => ({ parts: repo.name.split(/[\\/]/).filter(Boolean).slice(0, -1), repo })),
     ),
   );
-}
+};
 
 export const groupRepos = (g: RepoGroup): readonly RepoStatus[] => [...g.repos, ...g.groups.flatMap(groupRepos)];
 
-export function shownRepos(
+export const shownRepos = (
   repos: readonly RepoStatus[],
   {
     hidden,
     showHidden,
     onlyDirty,
   }: { readonly hidden: ReadonlySet<string>; readonly showHidden: boolean; readonly onlyDirty: boolean },
-): readonly RepoStatus[] {
+): readonly RepoStatus[] => {
   return repos
     .filter((r) => (showHidden || !hidden.has(r.path)) && (!onlyDirty || dirtyCount(r) > 0))
     .sort(byDirtyThenName);
-}
+};
 
-export function emptyReason(scan: {
+export const emptyReason = (scan: {
   readonly blocked: string;
   readonly root: string;
   readonly source: string;
   readonly skipped: readonly { readonly reason: string }[];
-}): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'noRepos' {
+}): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'noRepos' => {
   if (scan.blocked === 'no-trusted-dirs') return 'noTrustedDirs';
   if (scan.blocked === 'root-untrusted') return 'rootUntrusted';
   if (!scan.root && scan.source === 'ambiguous') return 'sourceAmbiguous';
   return scan.skipped.some((r) => r.reason === 'outside-trusted') ? 'noTrustedRepos' : 'noRepos';
-}
+};
 
 export type RepoState = 'err' | 'danger' | 'warn' | 'info' | 'ok';
 

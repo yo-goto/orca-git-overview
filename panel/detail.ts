@@ -11,7 +11,7 @@ import { viewGraph } from './tabs/graph';
 import { viewExplorer } from './tabs/explorer';
 import { viewBookmarks } from './tabs/bookmarks';
 
-export function viewDetail(): HTMLElement {
+export const viewDetail = (): HTMLElement => {
   const repo = selectedRepo();
   if (!repo) return muted(t('pickRepo'));
   const tabs: [Tab, string, keyof typeof ICONS][] = [
@@ -61,4 +61,4 @@ export function viewDetail(): HTMLElement {
             ? viewBookmarks(repo)
             : viewExplorer(repo),
   );
-}
+};

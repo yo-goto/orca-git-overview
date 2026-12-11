@@ -7,7 +7,7 @@ const ROOT = join(import.meta.dirname, '..');
 const EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mts', '.mjs'];
 const SWAP: Record<string, string[]> = { '.js': ['.ts', '.tsx'], '.jsx': ['.tsx'], '.mjs': ['.mts'] };
 
-function candidates(path: string): string[] {
+const candidates = (path: string): string[] => {
   const ext = extname(path).toLowerCase();
   const stem = path.slice(0, path.length - ext.length);
   return [
@@ -16,7 +16,7 @@ function candidates(path: string): string[] {
     ...(ext ? [] : EXTS.map((e) => path + e)),
     ...EXTS.map((e) => join(path, `index${e}`)),
   ];
-}
+};
 
 // Where each top-level directory may import from. `type:` targets only through `import type`.
 const ALLOWED: Record<string, string[]> = {
@@ -36,14 +36,14 @@ const sources = Object.keys(ALLOWED)
       .map((f) => join(ROOT, dir, f)),
   );
 
-function importTarget(file: string, spec: string): string {
+const importTarget = (file: string, spec: string): string => {
   if (spec.startsWith('.')) return relative(ROOT, join(dirname(file), spec)).split(sep)[0]!;
   if (spec.startsWith('node:')) return 'node';
   if (spec === 'orca' || spec.startsWith('orca/')) return 'orca';
   return spec;
-}
+};
 
-function forbiddenImports(file: string, text: string): string[] {
+const forbiddenImports = (file: string, text: string): string[] => {
   const layer = relative(ROOT, file).split(sep)[0]!;
   const allowed = ALLOWED[layer] ?? [];
   const broken: string[] = [];
@@ -56,7 +56,7 @@ function forbiddenImports(file: string, text: string): string[] {
     broken.push(`${relative(ROOT, file)}: ${spec}`);
   }
   return broken;
-}
+};
 
 test('every relative import resolves the way Orca loads plugin files', () => {
   const broken: string[] = [];

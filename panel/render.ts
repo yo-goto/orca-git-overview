@@ -13,7 +13,7 @@ const isTextField = (el: Element | null): el is HTMLInputElement | HTMLTextAreaE
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 
 /** Dice al frame se il tema è scuro o chiaro (scrollbar, select e checkbox di sistema): dedotto dalla luminanza dello sfondo. */
-export function applyColorScheme(): void {
+export const applyColorScheme = (): void => {
   probe.style.background = 'var(--orca-background)'; // il body usa color-mix: il valore calcolato non è un semplice rgb()
   const theme = themeOf(getComputedStyle(probe).backgroundColor);
   if (!theme) return;
@@ -21,9 +21,9 @@ export function applyColorScheme(): void {
   if (root.dataset.theme === theme) return; // evita di riattivare l'osservatore sotto
   root.style.colorScheme = theme;
   root.dataset.theme = theme;
-}
+};
 
-export function draw(): void {
+export const draw = (): void => {
   hideTip();
   const scroll = app.scrollTop;
   applyColorScheme();
@@ -47,4 +47,4 @@ export function draw(): void {
     app.scrollTop = S.restoreScroll;
     if (S.files.type !== 'loading') dispatch({ type: 'restoreScroll', scroll: null });
   }
-}
+};

@@ -13,15 +13,15 @@ const lookup = (map: Readonly<Record<string, string>>, key: string): string | un
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1).toLowerCase();
 
-export function fileIconName(theme: IconTheme, path: string): string {
+export const fileIconName = (theme: IconTheme, path: string): string => {
   const name = baseName(path);
   const exact = lookup(theme.fileNames, name);
   if (exact) return exact;
   const dots = [...name.matchAll(/\./g)].map((m) => m.index);
   return dots.map((i) => lookup(theme.fileExtensions, name.slice(i + 1))).find(Boolean) ?? theme.file;
-}
+};
 
-export function folderIconName(theme: IconTheme, path: string, open: boolean): string {
+export const folderIconName = (theme: IconTheme, path: string, open: boolean): string => {
   const name = baseName(path);
   return lookup(open ? theme.folderNamesExpanded : theme.folderNames, name) ?? (open ? theme.folderOpen : theme.folder);
-}
+};

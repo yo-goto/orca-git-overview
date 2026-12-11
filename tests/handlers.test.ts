@@ -31,18 +31,18 @@ after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-function write(dir: string, file: string, text: string): void {
+const write = (dir: string, file: string, text: string): void => {
   writeFileSync(join(dir, file), text);
-}
+};
 
-function repo(dir: string): string {
+const repo = (dir: string): string => {
   mkdirSync(dir, { recursive: true });
   git(dir, 'init', '-q', '-b', 'main');
   write(dir, 'a.txt', 'a\n');
   git(dir, 'add', '.');
   git(dir, 'commit', '-q', '-m', 'init');
   return dir;
-}
+};
 
 let seq = 0;
 const folder = (): string => {
@@ -51,7 +51,7 @@ const folder = (): string => {
   return dir;
 };
 
-async function mount(ws: string, settings: Record<string, string> = {}) {
+const mount = async (ws: string, settings: Record<string, string> = {}) => {
   const host = mockHost({
     settings: { trustedDirs: base, language: 'en', ...settings },
     results: {
@@ -69,7 +69,7 @@ async function mount(ws: string, settings: Record<string, string> = {}) {
     },
   });
   return mountWorker(worker, { host });
-}
+};
 
 const staged = (dir: string): string[] => git(dir, 'diff', '--cached', '--name-only').split('\n').filter(Boolean);
 

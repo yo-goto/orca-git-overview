@@ -6,7 +6,7 @@ import { h } from '../dom';
 import { noteError } from '../actions';
 import { refresh } from '../loaders';
 
-async function doCommit(repo: RepoStatus): Promise<void> {
+const doCommit = async (repo: RepoStatus): Promise<void> => {
   const message = S.commitMsg.get(repo.path) ?? '';
   if (!message.trim()) {
     dispatch({ type: 'note', note: t('commitEmpty') });
@@ -20,9 +20,9 @@ async function doCommit(repo: RepoStatus): Promise<void> {
   if (r?.error) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
-}
+};
 
-export function viewCommitBox(repo: RepoStatus): HTMLElement {
+export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
   const nothing = repo.staged === 0;
   const box = h('textarea', {
     id: 'commit-msg',
@@ -59,4 +59,4 @@ export function viewCommitBox(repo: RepoStatus): HTMLElement {
       S.committing ? t('commitRunning') : t('lblCommit'),
     ),
   );
-}
+};

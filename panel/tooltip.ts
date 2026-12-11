@@ -6,10 +6,10 @@ export const tip = h('div', { class: 'tip' });
 
 let tipTimer: number | undefined;
 
-export function hideTip(): void {
+export const hideTip = (): void => {
   clearTimeout(tipTimer);
   tip.style.display = 'none';
-}
+};
 document.addEventListener('mouseover', (e) => {
   const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[title],[data-tip]') : null;
   hideTip();

@@ -11,7 +11,7 @@ export const targetDir = (path: string): string =>
 
 export const entryKind = (name: string, chosen: NewKind): NewKind => (name.trim().endsWith('/') ? 'dir' : chosen);
 
-export function newEntryPath(dir: string, name: string): NewPath {
+export const newEntryPath = (dir: string, name: string): NewPath => {
   const trimmed = name.trim();
   if (!trimmed) return { ok: false, problem: 'empty' };
   const parts = `${dir}${trimmed.replace(/\/$/, '')}`.split('/');
@@ -19,4 +19,4 @@ export function newEntryPath(dir: string, name: string): NewPath {
     return { ok: false, problem: 'invalid' };
   if (parts.some((p) => p.toLowerCase() === '.git')) return { ok: false, problem: 'git' };
   return { ok: true, path: parts.join('/') };
-}
+};

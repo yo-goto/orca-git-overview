@@ -7,7 +7,7 @@ import { section } from '../section';
 import { remoteView } from '../file-list';
 import { refresh, select } from '../loaders';
 
-async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
+const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   dispatch({ type: 'switchNote', note: { ok: true, message: t('switchRunning') } });
   render();
   const r = await call('Switch', 'repo.switch', {
@@ -24,9 +24,9 @@ async function doSwitch(repo: RepoStatus, b: Branch): Promise<void> {
     dispatch({ type: 'switchNote', note: r }); // select() riparte da zero e azzera la nota
   }
   render();
-}
+};
 
-function branchItem(b: Branch): HTMLElement {
+const branchItem = (b: Branch): HTMLElement => {
   const tg = S.target;
   const cur = isShownBranch(b, tg);
   return h(
@@ -41,13 +41,13 @@ function branchItem(b: Branch): HTMLElement {
     h('div', { class: 'title' }, b.name),
     h('div', { class: 'desc' }, [b.current ? t('current') : '', b.track].filter(Boolean).join(' · ')),
   );
-}
+};
 
-export function viewBranches(repo: RepoStatus): HTMLElement {
+export const viewBranches = (repo: RepoStatus): HTMLElement => {
   return remoteView(S.branches, (branches) => branchList(repo, branches));
-}
+};
 
-function branchList(repo: RepoStatus, branches: readonly Branch[]): HTMLElement {
+const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement => {
   const local = branches.filter((b) => !b.remote);
   const remote = branches.filter((b) => b.remote);
   const tg = S.target;
@@ -80,4 +80,4 @@ function branchList(repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
     ),
     muted(t('remotesHint')),
   );
-}
+};

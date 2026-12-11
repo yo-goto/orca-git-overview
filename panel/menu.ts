@@ -16,7 +16,7 @@ export type Place =
   | { anchor: HTMLElement }
   | { x: number; y: number; back: HTMLElement | null };
 
-export function openPopup(place: Place, label: string, children: Child[]): Popup {
+export const openPopup = (place: Place, label: string, children: Child[]): Popup => {
   closeMenu?.();
   const back = 'anchor' in place ? place.anchor : place.back;
   const close = (): void => {
@@ -51,13 +51,13 @@ export function openPopup(place: Place, label: string, children: Child[]): Popup
   closeMenu = close;
   menu.querySelector('button')?.focus();
   return { menu, close };
-}
+};
 
-export function showAgentMenu(
+export const showAgentMenu = (
   anchor: HTMLElement,
   agents: readonly AgentTarget[],
   pick: (a: AgentTarget) => void,
-): void {
+): void => {
   const { close } = openPopup({ anchor }, t('pickAgent'), [
     h('div', { class: 'menu-head' }, t('pickAgent')),
     ...agents.map((a) =>
@@ -76,4 +76,4 @@ export function showAgentMenu(
       ),
     ),
   ]);
-}
+};

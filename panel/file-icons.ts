@@ -6,9 +6,9 @@ import { type Child, h, svgIcon } from './dom';
 
 export const stCls = (code: string): string => `st-${code === '?' ? 'q' : code}`;
 
-function fileIcon(cls: string): HTMLElement {
+const fileIcon = (cls: string): HTMLElement => {
   return svgIcon('file', `ficon ${cls}`);
-}
+};
 
 const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LIGHT : DARK);
 
@@ -18,12 +18,12 @@ const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
 export const rowIcon = (path: string, cls: string): HTMLElement =>
   S.fileIcons ? themeIcon(fileIconName(iconTheme(), path)) : fileIcon(cls);
 
-export function dirTitle(name: string, title: Child): Child {
+export const dirTitle = (name: string, title: Child): Child => {
   if (!S.fileIcons) return title;
   const theme = iconTheme();
   const icon = (open: boolean) => themeIcon(folderIconName(theme, name, open), open ? 'ticon opened' : 'ticon closed');
   return h('span', {}, icon(false), icon(true), title);
-}
+};
 
 export const statusCode = (code: string): HTMLElement => {
   const key = STATUS_KEY[code];

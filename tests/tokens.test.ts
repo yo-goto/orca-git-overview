@@ -17,7 +17,7 @@ const sources = (): string[] =>
       .map((f) => `${dir}/${f}`),
   ).filter((f) => !PALETTES.has(f));
 
-function strayColors(text: string): string[] {
+const strayColors = (text: string): string[] => {
   const found: string[] = [];
   for (const m of text.matchAll(COLOR)) {
     const before = text.slice(0, m.index);
@@ -25,7 +25,7 @@ function strayColors(text: string): string[] {
     if (!/^\s*--[\w-]+\s*:/.test(decl)) found.push(`${m[0]} in "${decl.trim().slice(-60)}"`);
   }
   return found;
-}
+};
 
 test('strayColors: colors are allowed only as the value of a custom property', () => {
   assert.deepEqual(strayColors(':root { --red:#f00; --bg:rgba(1,2,3,.2) }'), []);

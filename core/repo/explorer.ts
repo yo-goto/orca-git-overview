@@ -13,16 +13,16 @@ export const stronger = (a: string | null | undefined, b: string): string =>
 const rank = (code: string): number => RANK[code] ?? 0;
 
 /** The strongest code of each key; on a tie the first one wins, as with `stronger`. */
-function strongest(entries: readonly (readonly [string, string])[]): ReadonlyMap<string, string> {
+const strongest = (entries: readonly (readonly [string, string])[]): ReadonlyMap<string, string> => {
   return new Map(
     entries
       .map((entry, i) => ({ entry, i }))
       .sort((a, b) => rank(a.entry[1]) - rank(b.entry[1]) || b.i - a.i)
       .map(({ entry }) => entry),
   );
-}
+};
 
-export function explorerFiles(paths: readonly string[], changes: readonly ChangedFile[]): readonly ExplorerFile[] {
+export const explorerFiles = (paths: readonly string[], changes: readonly ChangedFile[]): readonly ExplorerFile[] => {
   const codes = strongest(changes.filter((c) => c.code !== 'D').map((c) => [c.path, c.code] as const));
   const untracked = new Set(changes.filter((c) => c.code === '?').map((c) => c.path));
   const gone = new Set(changes.filter((c) => c.code === 'D' && !untracked.has(c.path)).map((c) => c.path));
@@ -30,7 +30,7 @@ export function explorerFiles(paths: readonly string[], changes: readonly Change
     .filter((path) => !gone.has(path))
     .map((path) => ({ path, code: codes.get(path) ?? null }))
     .sort((a, b) => a.path.localeCompare(b.path));
-}
+};
 
 const ancestors = (path: string): readonly string[] =>
   path
@@ -38,15 +38,15 @@ const ancestors = (path: string): readonly string[] =>
     .slice(0, -1)
     .map((_, i, parts) => parts.slice(0, i + 1).join('/'));
 
-export function folderCodes(files: readonly ExplorerFile[]): ReadonlyMap<string, string> {
+export const folderCodes = (files: readonly ExplorerFile[]): ReadonlyMap<string, string> => {
   return strongest(files.flatMap(({ path, code }) => (code ? ancestors(path).map((dir) => [dir, code] as const) : [])));
-}
+};
 
 const PLAIN = /^[\w@%+=:,./~-]+$/;
 
-export function agentRef(workspacePath: string, path: string): string {
+export const agentRef = (workspacePath: string, path: string): string => {
   const base = workspacePath.replace(/[\\/]+$/, '');
   const rel = base && path.startsWith(`${base}/`) ? path.slice(base.length + 1) : '';
   if (rel) return PLAIN.test(rel) ? `@${rel}` : `@"${rel}"`;
   return PLAIN.test(path) ? path : `'${path.replaceAll("'", `'\\''`)}'`;
-}
+};

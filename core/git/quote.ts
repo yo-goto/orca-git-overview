@@ -14,7 +14,7 @@ const C_ESCAPES: Readonly<Record<string, number>> = {
  * Toglie il quoting in stile C che git applica ai percorsi con `"`, `\`, tab, newline o
  * caratteri di controllo (anche con `core.quotepath=false`). I percorsi non quotati restano uguali.
  */
-export function unquoteC(s: string): string {
+export const unquoteC = (s: string): string => {
   if (s.length < 2 || !s.startsWith('"') || !s.endsWith('"')) return s;
   const enc = new TextEncoder();
   const bytes = [...s.slice(1, -1).matchAll(/\\([0-7]{1,3})|\\(.)|([^\\]+)/gs)].flatMap(
@@ -27,4 +27,4 @@ export function unquoteC(s: string): string {
     },
   );
   return new TextDecoder().decode(new Uint8Array(bytes));
-}
+};

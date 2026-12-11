@@ -19,6 +19,20 @@ const trim = {
   },
 };
 
+const reportSize = (chunk) => {
+  console.log('total', Math.round(Buffer.byteLength(chunk.code) / 1024), 'KB');
+  const by = {};
+  for (const [f, m] of Object.entries(chunk.modules)) {
+    const parts = f.split('node_modules/').pop().split('/');
+    const k = parts.slice(0, parts[0].startsWith('@') ? 2 : 1).join('/');
+    by[k] = (by[k] ?? 0) + m.renderedLength;
+  }
+  for (const [k, v] of Object.entries(by)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8))
+    console.log(Math.round(v / 1024), k);
+};
+
 const bundle = await rolldown({ input: here('entry.js'), platform: 'browser', plugins: [trim] });
 try {
   const { output } = await bundle.generate({
@@ -36,18 +50,4 @@ try {
   reportSize(output[0]);
 } finally {
   await bundle.close();
-}
-
-function reportSize(chunk) {
-  console.log('total', Math.round(Buffer.byteLength(chunk.code) / 1024), 'KB');
-  const by = {};
-  for (const [f, m] of Object.entries(chunk.modules)) {
-    const parts = f.split('node_modules/').pop().split('/');
-    const k = parts.slice(0, parts[0].startsWith('@') ? 2 : 1).join('/');
-    by[k] = (by[k] ?? 0) + m.renderedLength;
-  }
-  for (const [k, v] of Object.entries(by)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8))
-    console.log(Math.round(v / 1024), k);
 }

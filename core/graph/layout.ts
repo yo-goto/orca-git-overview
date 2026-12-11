@@ -114,23 +114,23 @@ const setAt = <T>(list: readonly T[], i: number, value: T): readonly T[] => [
   ...list.slice(i + 1),
 ];
 
-function freeColour(lanes: Lanes): number {
+const freeColour = (lanes: Lanes): number => {
   const used = new Set(lanes.flatMap((l) => (l ? [l.colour] : [])));
   return Array.from({ length: used.size + 1 }, (_, i) => i).find((c) => !used.has(c)) ?? used.size;
-}
+};
 
-function freeLane(lanes: Lanes): number {
+const freeLane = (lanes: Lanes): number => {
   const i = lanes.indexOf(null);
   return i >= 0 ? i : lanes.length;
-}
+};
 
 /** Segmenti dalla riga `row - 1` alla riga `row`; `target` = hash del commit della riga (null = oltre la fine). */
-function flushIncoming(
+const flushIncoming = (
   lanes: Lanes,
   row: number,
   target: string | null,
   nodeLane: number,
-): { readonly lanes: Lanes; readonly segments: readonly Segment[] } {
+): { readonly lanes: Lanes; readonly segments: readonly Segment[] } => {
   const to = (lane: Lane, x: number): number => (lane.hash === target ? nodeLane : x);
   return {
     segments: lanes.flatMap((lane, x) =>
@@ -149,15 +149,15 @@ function flushIncoming(
       lane && to(lane, x) === x ? { ...lane, incoming: [{ from: x, committed: true }] } : null,
     ),
   };
-}
+};
 
-function scanRow(
+const scanRow = (
   { lanes, maxLane, rows }: Scan,
   c: GraphInput & { readonly uncommitted?: boolean },
   row: number,
   headHash: string | null,
   grid: GraphGrid,
-): Scan {
+): Scan => {
   // 1. corsia del commit
   const found = lanes.findIndex((l) => l?.hash === c.hash);
   const lane = found < 0 ? freeLane(lanes) : found;
@@ -191,17 +191,17 @@ function scanRow(
     { lanes: setAt(flushed.lanes, lane, null), maxLane: Math.max(maxLane, lane) },
   );
   return { ...after, rows: [...rows, { segments: flushed.segments, node }] };
-}
+};
 
 /**
  * Calcola corsie, percorsi e nodi. `commits` in ordine topologico; un elemento con `uncommitted`
  * (la riga "modifiche non committate", in testa) viene disegnato tratteggiato e in grigio.
  */
-export function layoutGraph(
+export const layoutGraph = (
   commits: readonly (GraphInput & { readonly uncommitted?: boolean })[],
   headHash: string | null,
   grid: GraphGrid = DEFAULT_GRID,
-): GraphLayout {
+): GraphLayout => {
   const scan = commits.reduce<Scan>((acc, c, row) => scanRow(acc, c, row, headHash, grid), {
     lanes: [],
     maxLane: 0,
@@ -250,13 +250,13 @@ export function layoutGraph(
     width: 2 * grid.offsetX + scan.maxLane * grid.x,
     height: commits.length * grid.y,
   };
-}
+};
 
 export const UNCOMMITTED = 'UNCOMMITTED';
 
 export const CURRENT_BRANCH = 'HEAD';
 
-export function graphRows(
+export const graphRows = (
   commits: readonly GraphInput[],
   head: string | null,
   { branch, dirty }: { readonly branch: string; readonly dirty: boolean },
@@ -264,7 +264,7 @@ export function graphRows(
   readonly rows: readonly (GraphInput & { readonly uncommitted?: boolean })[];
   readonly uncommitted: boolean;
   readonly key: string;
-} {
+} => {
   const parent = dirty && (!branch || branch === CURRENT_BRANCH) ? head : null;
   const uncommitted = parent !== null;
   const rows = commits.map((c) => ({ hash: c.hash, parents: c.parents }));
@@ -273,9 +273,9 @@ export function graphRows(
     uncommitted,
     key: `${commits.map((c) => c.hash).join(',')}|${head}|${uncommitted}`,
   };
-}
+};
 
-export function splitMessage(body: string): { readonly subject: string; readonly rest: string } {
+export const splitMessage = (body: string): { readonly subject: string; readonly rest: string } => {
   const [subject = '', ...rest] = body.split('\n');
   return { subject, rest: rest.join('\n').trim() };
-}
+};

@@ -277,14 +277,14 @@ const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelSta
 const withHist = (s: PanelState, file: string, change: (h: History) => History): PanelState =>
   s.hist?.file === file ? { ...s, hist: change(s.hist) } : s;
 
-function graphLoading(s: PanelState, limit: number, branch: string): PanelState {
+const graphLoading = (s: PanelState, limit: number, branch: string): PanelState => {
   const load = s.lastId + 1;
   const session = s.graph ? s.graph.session : load;
   const base: GraphView = s.graph ?? { ...emptyGraph(limit, branch), session, load };
   return { ...s, lastId: load, graph: { ...beginGraphLoad(base, limit, branch), load } };
-}
+};
 
-export function update(s: PanelState, msg: Msg): PanelState {
+export const update = (s: PanelState, msg: Msg): PanelState => {
   switch (msg.type) {
     case 'start':
       return { ...s, ...msg.values };
@@ -413,7 +413,7 @@ export function update(s: PanelState, msg: Msg): PanelState {
     case 'query':
       return { ...s, query: { ...s.query, [msg.tab]: msg.text } };
   }
-}
+};
 
 export const changedFiles = (s: PanelState): readonly ChangedFile[] =>
   s.files.type === 'ready' ? s.files.value.files : [];
