@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { ReadableRepo } from '../protocol/protocol';
 
 import { t } from '../core/i18n/i18n';
 import {
@@ -44,7 +44,7 @@ test('summaryChips: says "clean" only when nothing needs attention', () => {
 });
 
 test('repoCounts: one mark per kind of change, conflicts first', () => {
-  const repo = { conflicts: 1, staged: 0, unstaged: 2, untracked: 3 } as RepoStatus;
+  const repo = { conflicts: 1, staged: 0, unstaged: 2, untracked: 3 } as ReadableRepo;
   assert.deepEqual(
     repoCounts(repo).map((c) => c.label),
     ['1 !', '2 M', '3 ?'],

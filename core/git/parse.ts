@@ -5,14 +5,17 @@ import type {
   FileEntry,
   GraphCommit,
   GraphRef,
-  RepoStatus,
+  ReadableRepo,
 } from '../../protocol/protocol';
 
 import { nonEmpty } from '../text';
 
 import { unquoteC } from './quote';
 
-export type StatusCounts = Omit<RepoStatus, 'name' | 'path' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'>;
+export type StatusCounts = Omit<
+  ReadableRepo,
+  'name' | 'path' | 'error' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'
+>;
 
 const EMPTY_STATUS: StatusCounts = {
   branch: '',

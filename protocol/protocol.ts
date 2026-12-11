@@ -1,6 +1,9 @@
-export type RepoStatus = {
-  readonly name: string;
-  readonly path: string;
+type RepoRef = { readonly name: string; readonly path: string };
+
+export type UnreadableRepo = RepoRef & { readonly error: string };
+
+export type ReadableRepo = RepoRef & {
+  readonly error?: undefined;
   readonly branch: string;
   readonly detached: boolean;
   readonly upstream: string | undefined;
@@ -13,8 +16,9 @@ export type RepoStatus = {
   readonly stash: number;
   readonly lastCommitAt: number | undefined;
   readonly lastCommitSubject: string;
-  readonly error?: string;
 };
+
+export type RepoStatus = ReadableRepo | UnreadableRepo;
 
 export type AgentTarget = {
   readonly terminalId: string;

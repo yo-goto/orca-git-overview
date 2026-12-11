@@ -1,4 +1,4 @@
-import type { AgentTarget, OpenFailure, OpenOutcome, RepoStatus } from '../../protocol/protocol';
+import type { AgentTarget, OpenFailure, OpenOutcome, ReadableRepo } from '../../protocol/protocol';
 
 import type { Key, Translate } from '../i18n/i18n';
 import type { Summary } from '../repo/summary';
@@ -33,7 +33,7 @@ export const summaryChips = (s: Summary): readonly Chip[] => {
 };
 
 export const repoCounts = (
-  r: RepoStatus,
+  r: ReadableRepo,
 ): readonly { readonly label: string; readonly cls: string; readonly title: Key }[] => {
   const counts: readonly (readonly [number, string, string, Key])[] = [
     [r.conflicts, '!', 'p-danger', 'groupConflicts'],

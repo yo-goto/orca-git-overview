@@ -1,6 +1,6 @@
 import type { PluginRequests as Requests } from 'orca';
 
-import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../protocol/protocol';
+import type { Branch, ChangedFile, GraphCommit, ReadableRepo, RepoStatus, SkippedRepo } from '../../protocol/protocol';
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
@@ -18,7 +18,7 @@ const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);
 const HOUR = 3_600_000;
 
-const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
+const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,
   path: `${ROOT}/${name}`,
   branch: 'main',
@@ -63,7 +63,7 @@ const REPOS: RepoStatus[] = [
     lastCommitSubject: 'refactor: split the button styles',
   }),
   repo('packages/cli', { upstream: undefined, ahead: 0, lastCommitSubject: 'feat: add the init command' }),
-  repo('legacy', { error: 'fatal: bad object HEAD', lastCommitAt: undefined, lastCommitSubject: '' }),
+  { name: 'legacy', path: `${ROOT}/legacy`, error: 'fatal: bad object HEAD' },
 ];
 
 const SKIPPED: SkippedRepo[] = [

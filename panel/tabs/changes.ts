@@ -1,4 +1,4 @@
-import { type ChangedFile, type RepoStatus } from '../../protocol/protocol';
+import { type ChangedFile, type ReadableRepo, type RepoStatus } from '../../protocol/protocol';
 
 import { filterFiles } from '../../core/panel/listquery';
 import { bulkTip, openOutcomeNote } from '../../core/panel/present';
@@ -168,7 +168,7 @@ const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   ];
 };
 
-export const viewChanges = (repo: RepoStatus): HTMLElement => {
+export const viewChanges = (repo: ReadableRepo): HTMLElement => {
   return h(
     'div',
     { class: 'stack' },

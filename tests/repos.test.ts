@@ -206,6 +206,14 @@ test('status does not enter submodules', async () => {
   assert.equal(existsSync(marker), false);
 });
 
+test('repoStatus: an unreadable repo carries only its name, path and error', async () => {
+  const dir = join(outside, 'not-a-repo');
+  mkdirSync(dir, { recursive: true });
+  const st = await repoStatus({ name: 'plain', path: dir });
+  assert.deepEqual(Object.keys(st).sort(), ['error', 'name', 'path']);
+  assert.equal(typeof st.error, 'string');
+});
+
 test('auto trust: workspace repo scanned without trusted folders, nested ones by depth', async () => {
   const ws = repo(join(outside, 'auto'));
   const kid = repo(join(ws, 'kid'));

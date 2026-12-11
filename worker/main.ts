@@ -179,18 +179,6 @@ export const repoStatus = async ({ name, path }: Candidate): Promise<RepoStatus>
     return {
       name,
       path,
-      branch: '',
-      detached: false,
-      upstream: undefined,
-      ahead: 0,
-      behind: 0,
-      staged: 0,
-      unstaged: 0,
-      untracked: 0,
-      conflicts: 0,
-      stash: 0,
-      lastCommitAt: undefined,
-      lastCommitSubject: '',
       error: gitErrorLine(errorMessage(e)),
     };
   }
