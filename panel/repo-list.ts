@@ -93,10 +93,16 @@ const repoGroupNodes = (g: RepoGroup): Node[] => {
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
     const vars = { n: paths.length, group: sub.path };
     out.push(
-      dirSection('r:' + sub.path, sub.name, h('div', { class: 'tree' }, ...repoGroupNodes(sub)), true, all.length, [
-        dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
-        hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
-      ]),
+      dirSection({
+        key: 'r:' + sub.path,
+        title: sub.name,
+        content: h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
+        count: all.length,
+        extra: [
+          dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
+          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
+        ],
+      }),
     );
   }
   out.push(...g.repos.map((r) => repoRow(r, true)));
@@ -125,7 +131,7 @@ export const setRepoView = (v: 'flat' | 'tree'): void => {
 };
 
 const trustDir = async (path: string): Promise<void> => {
-  const r = await call(t('lblTrust'), 'trust.add', { path });
+  const r = await call('trust.add', { path }, { label: t('lblTrust') });
   if (r?.error !== undefined) noteError('lblTrust', r.error);
   await refresh();
 };

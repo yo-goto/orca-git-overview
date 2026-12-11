@@ -12,11 +12,15 @@ import { t, S, dispatch, render } from '../state';
 const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   dispatch({ type: 'switchNote', note: { ok: true, message: t('switchRunning') } });
   render();
-  const r = await call('Switch', 'repo.switch', {
-    path: repo.path,
-    branch: b.name,
-    remote: b.remote,
-  });
+  const r = await call(
+    'repo.switch',
+    {
+      path: repo.path,
+      branch: b.name,
+      remote: b.remote,
+    },
+    { label: 'Switch' },
+  );
   dispatch({ type: 'switchNote', note: r });
   if (!r) return render();
   if (r.ok) {
@@ -75,14 +79,19 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
           }),
         ),
       ),
-    section('b:local', t('localBranches'), h('div', { class: 'list' }, ...local.map(branchItem)), true, local.length),
-    section(
-      'b:remote',
-      t('remoteBranches'),
-      h('div', { class: 'list' }, ...remote.map(branchItem)),
-      false,
-      remote.length,
-    ),
+    section({
+      key: 'b:local',
+      title: t('localBranches'),
+      content: h('div', { class: 'list' }, ...local.map(branchItem)),
+      count: local.length,
+    }),
+    section({
+      key: 'b:remote',
+      title: t('remoteBranches'),
+      content: h('div', { class: 'list' }, ...remote.map(branchItem)),
+      openByDefault: false,
+      count: remote.length,
+    }),
     muted(t('remotesHint')),
   );
 };
