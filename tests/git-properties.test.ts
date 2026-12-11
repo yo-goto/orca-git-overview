@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { posix, win32 } from 'node:path';
 import { test } from 'node:test';
 
-import { commitDiffArgs, diffArgs, discardArgs, isHash, stageArgs } from '../core/git/args';
+import { clampDepth, clampLimit, commitDiffArgs, diffArgs, discardArgs, isHash, stageArgs } from '../core/git/args';
 import { unquoteC } from '../core/git/quote';
 import {
   appendTrustedDir,
@@ -129,6 +129,18 @@ test('diffArgs: the file is the last argument, after a fixed list of options', (
         assert.deepEqual(optionsBeforeSeparator(args), optionsBeforeSeparator(diffArgs('x', group)));
       },
     ),
+  );
+});
+
+test('clampLimit and clampDepth: always an integer in range', () => {
+  fc.assert(
+    fc.property(fc.anything(), fc.integer({ min: 300, max: 1_000_000 }), (v, max) => {
+      const limit = clampLimit(v, max);
+      assert.ok(Number.isInteger(limit) && limit >= 1 && limit <= max);
+      const depth = clampDepth(v);
+      assert.ok(Number.isInteger(depth) && depth >= 0 && depth <= 6);
+    }),
+    { examples: [[{ toString: '' }, 300]] },
   );
 });
 
