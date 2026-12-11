@@ -15,7 +15,7 @@ export const req = <K extends keyof Requests>(
   timeoutMs?: number,
 ): Promise<ReqOutput<K>> => {
   const bridge: Bridge = orca.plugin;
-  return bridge.request(name, input, timeoutMs ? { timeoutMs } : undefined);
+  return bridge.request(name, input, timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined);
 };
 
 export const call = async <K extends keyof Requests>(

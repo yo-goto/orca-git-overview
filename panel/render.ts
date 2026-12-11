@@ -35,7 +35,7 @@ export const draw = (): void => {
     isTextField(focused) && focused.id
       ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd }
       : undefined;
-  app.replaceChildren(...parts.filter((c): c is Node => !!c));
+  app.replaceChildren(...parts.filter((c): c is Node | string => c !== false && c !== undefined && c !== ''));
   app.scrollTop = scroll;
   const again = keep ? document.getElementById(keep.id) : undefined;
   if (keep && isTextField(again)) {

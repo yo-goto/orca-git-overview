@@ -72,7 +72,11 @@ export const showAgentMenu = (
           },
         },
         h('span', { class: 'menu-label' }, nonEmpty(a.title) ?? nonEmpty(a.agent) ?? a.terminalId),
-        a.title && a.agent && h('span', { class: 'desc' }, a.agent),
+        a.title !== undefined &&
+          a.title !== '' &&
+          a.agent !== undefined &&
+          a.agent !== '' &&
+          h('span', { class: 'desc' }, a.agent),
       ),
     ),
   ]);

@@ -30,7 +30,7 @@ const groupKey = (r: RepoStatus): string => (r.detached ? '\0detached' : r.branc
 
 /** Repo leggibili raggruppati per branch (HEAD staccato in un gruppo a sé), il più numeroso prima. */
 export const branchGroups = (repos: readonly RepoStatus[]): readonly BranchGroup[] => {
-  const readable = repos.filter((r) => !r.error);
+  const readable = repos.filter((r) => r.error === undefined);
   const groups = [...new Set(readable.map(groupKey))].flatMap((key) => {
     const members = readable.filter((r) => groupKey(r) === key);
     const [first] = members;
@@ -41,16 +41,16 @@ export const branchGroups = (repos: readonly RepoStatus[]): readonly BranchGroup
 
 /** Testo multilinea con l'esito del fetch di ogni repo: intestazione + una riga per repo. */
 export const fetchReport = (results: readonly FetchResult[], tookMs: number, t: Translate): string => {
-  const failed = results.filter((r) => r.error);
+  const failed = results.filter((r) => r.error !== undefined);
   const head = failed.length
     ? t('fetchFailed', { n: failed.length, total: results.length })
     : t('fetchOk', { total: results.length, ms: tookMs });
-  const lines = results.map((r) => (r.error ? `✗ ${r.name}: ${r.error}` : `✓ ${r.name}`));
+  const lines = results.map((r) => (r.error !== undefined ? `✗ ${r.name}: ${r.error}` : `✓ ${r.name}`));
   return [head, ...lines].join('\n');
 };
 
 export const summarize = (repos: readonly RepoStatus[]): Summary => {
-  const readable = repos.filter((r) => !r.error);
+  const readable = repos.filter((r) => r.error === undefined);
   const count = (pred: (r: RepoStatus) => boolean): number => readable.filter(pred).length;
   return {
     total: repos.length,

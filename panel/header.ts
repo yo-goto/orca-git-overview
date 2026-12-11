@@ -42,7 +42,7 @@ const fetchAll = async (): Promise<void> => {
     const report = fetchReport(results, Date.now() - t0, t);
     dispatch({ type: 'fetchDone', note: report });
     // Esito tutto ok: sparisce da solo; con errori resta finché non si clicca.
-    if (!results.some((x) => x.error)) {
+    if (!results.some((x) => x.error !== undefined)) {
       setTimeout(() => {
         dispatch({ type: 'noteExpired', note: report });
         render();
@@ -103,7 +103,7 @@ export const viewHeader = (hiddenN: number): Child[] => {
         ...viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
       ),
     ),
-    S.failure && h('div', { class: 'note err' }, S.failure),
+    S.failure !== undefined && h('div', { class: 'note err' }, S.failure),
     S.skipped.length > 0 &&
       h(
         'div',

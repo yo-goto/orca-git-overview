@@ -405,7 +405,7 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
         ...s,
         discardDir,
         discard: undefined,
-        closed: discardDir ? withItem(s.closed, msg.section, false) : s.closed,
+        closed: discardDir !== undefined ? withItem(s.closed, msg.section, false) : s.closed,
       };
     }
     case 'discardClear':

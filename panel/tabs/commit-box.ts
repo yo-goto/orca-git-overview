@@ -17,7 +17,7 @@ const doCommit = async (repo: RepoStatus): Promise<void> => {
   render();
   const r = await call(t('lblCommit'), 'repo.commit', { path: repo.path, message }, 130_000);
   dispatch({ type: 'committing', on: false });
-  if (r?.error) noteError('lblCommit', r.error);
+  if (r?.error !== undefined) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
 };
@@ -42,7 +42,7 @@ export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
   const prev = document.getElementById('commit-msg');
-  if (prev?.style.height) dispatch({ type: 'commitHeight', height: prev.style.height });
+  if (prev !== null && prev.style.height !== '') dispatch({ type: 'commitHeight', height: prev.style.height });
   box.style.height = S.commitHeight;
   return h(
     'div',

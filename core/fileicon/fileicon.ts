@@ -16,7 +16,7 @@ const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 export const fileIconName = (theme: IconTheme, path: string): string => {
   const name = baseName(path);
   const exact = lookup(theme.fileNames, name);
-  if (exact) return exact;
+  if (exact !== undefined) return exact;
   const dots = [...name.matchAll(/\./g)].map((m) => m.index);
   return dots.map((i) => lookup(theme.fileExtensions, name.slice(i + 1))).find(Boolean) ?? theme.file;
 };

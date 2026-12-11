@@ -24,7 +24,7 @@ const asDialog = (popup: Popup, label: string, ...children: HTMLElement[]): HTML
 const send = async (popup: Popup, err: HTMLElement, request: () => Promise<{ error?: string }>): Promise<boolean> => {
   try {
     const r = await request();
-    if (r.error) {
+    if (r.error !== undefined) {
       err.textContent = r.error;
       return false;
     }

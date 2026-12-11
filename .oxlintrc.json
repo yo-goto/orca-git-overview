@@ -49,7 +49,8 @@
         "checkArguments": false,
         "checkArrowFunctionBody": false
       }
-    ]
+    ],
+    "typescript/strict-boolean-expressions": "error"
   },
   "ignorePatterns": [
     ".orca/**",
@@ -88,6 +89,14 @@
       ],
       "rules": {
         "typescript/consistent-type-definitions": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.mjs"
+      ],
+      "rules": {
+        "typescript/strict-boolean-expressions": "off"
       }
     }
   ]

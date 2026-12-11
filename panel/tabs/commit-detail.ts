@@ -15,12 +15,12 @@ const showGraphFile = (repo: RepoStatus, open: OpenCommit, f: FileEntry): void =
     file: f.path,
     group: 'unstaged',
     hash: open.hash,
-    ...(f.origPath ? { origFile: f.origPath } : {}),
+    ...(f.origPath !== undefined ? { origFile: f.origPath } : {}),
   });
 };
 
 export const refChip = (r: GraphCommit['refs'][number]): HTMLElement => {
-  return h('span', { class: `ref ${r.kind}` + (r.current ? ' cur' : ''), title: r.name }, r.name);
+  return h('span', { class: `ref ${r.kind}` + (r.current === true ? ' cur' : ''), title: r.name }, r.name);
 };
 
 export const viewCommitDetail = (repo: RepoStatus, G: GraphView, open: OpenCommit): HTMLElement => {

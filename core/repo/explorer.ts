@@ -7,7 +7,8 @@ export type ExplorerFile = {
 
 export const RANK: Readonly<Record<string, number>> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
 
-export const stronger = (a: string | undefined, b: string): string => (a && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b);
+export const stronger = (a: string | undefined, b: string): string =>
+  a !== undefined && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b;
 
 const rank = (code: string): number => RANK[code] ?? 0;
 
@@ -38,7 +39,9 @@ const ancestors = (path: string): readonly string[] =>
     .map((_, i, parts) => parts.slice(0, i + 1).join('/'));
 
 export const folderCodes = (files: readonly ExplorerFile[]): ReadonlyMap<string, string> => {
-  return strongest(files.flatMap(({ path, code }) => (code ? ancestors(path).map((dir) => [dir, code] as const) : [])));
+  return strongest(
+    files.flatMap(({ path, code }) => (code !== undefined ? ancestors(path).map((dir) => [dir, code] as const) : [])),
+  );
 };
 
 const PLAIN = /^[\w@%+=:,./~-]+$/;

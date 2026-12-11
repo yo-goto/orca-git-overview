@@ -46,7 +46,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   const state = repoState(r);
   const hidden = S.hidden.has(r.path);
   const arrows =
-    !r.error &&
+    r.error === undefined &&
     r.ahead + r.behind > 0 &&
     h('span', { class: 'arrows', title: r.upstream ?? '' }, `↑${r.ahead} ↓${r.behind}`);
   return h(
@@ -65,7 +65,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
       arrows,
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
-    r.error
+    r.error !== undefined
       ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] ?? '' }))
       : h(
           'div',
@@ -76,7 +76,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
             r.detached ? t('detached') : r.branch,
           ),
           ...repoPills(r),
-          !r.upstream && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
+          r.upstream === undefined && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
           r.stash > 0 && h('span', { class: 'dim' }, `stash ${r.stash}`),
         ),
   );
@@ -124,7 +124,7 @@ export const setRepoView = (v: 'flat' | 'tree'): void => {
 
 const trustDir = async (path: string): Promise<void> => {
   const r = await call(t('lblTrust'), 'trust.add', { path });
-  if (r?.error) noteError('lblTrust', r.error);
+  if (r?.error !== undefined) noteError('lblTrust', r.error);
   await refresh();
 };
 

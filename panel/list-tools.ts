@@ -8,7 +8,7 @@ const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: '
 
 const setQuery = (tab: ListTab, e: Event): void => {
   if (e.target instanceof HTMLInputElement) dispatch({ type: 'query', tab, text: e.target.value });
-  if (!('isComposing' in e && e.isComposing)) render();
+  if (!('isComposing' in e && e.isComposing === true)) render();
 };
 
 const sortSelect = (tab: ListTab): HTMLElement => {

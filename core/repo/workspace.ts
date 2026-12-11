@@ -37,7 +37,8 @@ export const pickWorkspace = <T extends WsInfo>(
   ctx: { readonly displayName: string; readonly branch: string | undefined; readonly workspaceId?: string },
   terminalPaths: readonly string[],
 ): WsPick<T> => {
-  const byId = ctx.workspaceId ? byWorkspaceId(list, ctx.workspaceId) : undefined;
+  const byId =
+    ctx.workspaceId !== undefined && ctx.workspaceId !== '' ? byWorkspaceId(list, ctx.workspaceId) : undefined;
   if (byId) return { kind: 'found', ws: byId };
   const same = list.filter((w) => w.name === ctx.displayName && (w.branch ?? '') === (ctx.branch ?? ''));
   if (same.length === 0) return { kind: 'none' };

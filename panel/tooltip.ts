@@ -15,11 +15,11 @@ document.addEventListener('mouseover', (e) => {
   hideTip();
   if (!el) return;
   const text = el.getAttribute('title');
-  if (text) {
+  if (text !== null && text !== '') {
     el.dataset.tip = text;
     el.removeAttribute('title');
   } // evita il doppio tooltip nativo
-  if (!el.dataset.tip) return;
+  if (el.dataset.tip === undefined || el.dataset.tip === '') return;
   tipTimer = window.setTimeout(() => {
     tip.textContent = el.dataset.tip ?? '';
     tip.style.display = 'block';

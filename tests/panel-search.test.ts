@@ -20,7 +20,7 @@ const names = (): string[] => [...(body()?.querySelectorAll('.item .fname') ?? [
 const open = async (label: string): Promise<void> => {
   await panel.pick('api');
   await panel.click(tab(label));
-  if (search()?.value) await panel.type(search(), '');
+  if ((search()?.value ?? '') !== '') await panel.type(search(), '');
 };
 
 test('explorer: typing a query shows only matching files, with their folders opened', async () => {

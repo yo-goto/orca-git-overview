@@ -80,5 +80,5 @@ export const isShownBranch = (b: BranchRef, target: BranchRef | undefined): bool
 export const rowDir = (path: string, tree: boolean, origPath?: string): string => {
   const i = path.lastIndexOf('/');
   const dir = tree ? '' : i >= 0 ? path.slice(0, i) : '.';
-  return dir + (origPath ? ` ← ${origPath}` : '');
+  return dir + (origPath !== undefined ? ` ← ${origPath}` : '');
 };

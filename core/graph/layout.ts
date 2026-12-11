@@ -165,14 +165,14 @@ const scanRow = (
   const waiting = found < 0 ? undefined : lanes[lane];
   const colour = waiting ? waiting.colour : freeColour(lanes);
   const flushed = flushIncoming(lanes, row, c.hash, lane);
-  const committed = !c.uncommitted;
+  const committed = c.uncommitted !== true;
   const node = {
     row,
     cx: lane * grid.x + grid.offsetX,
     cy: row * grid.y + grid.offsetY,
     colour,
     committed,
-    current: !!c.uncommitted || c.hash === headHash,
+    current: c.uncommitted === true || c.hash === headHash,
   };
   // 3. genitori
   const after = c.parents.reduce<{ readonly lanes: Lanes; readonly maxLane: number }>(

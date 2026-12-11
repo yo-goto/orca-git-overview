@@ -17,7 +17,7 @@ const file = (path: string, group: FileGroup, code = 'M', origPath?: string): Ch
   path,
   group,
   code,
-  ...(origPath ? { origPath } : {}),
+  ...(origPath !== undefined ? { origPath } : {}),
 });
 
 const files = [

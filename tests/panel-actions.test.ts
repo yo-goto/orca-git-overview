@@ -113,8 +113,8 @@ test('panel: bookmarks can be added, listed, filtered and removed', async () => 
   await panel.click(button('Bookmark: show it in the Bookmarks tab', folder('src')));
   assert.deepEqual(panel.storage.get('bookmarks'), { [API]: ['README.md', 'src/'] });
   await tab('Bookmarks');
-  assert.ok(folder('src'));
-  assert.ok(item('README.md'));
+  assert.notEqual(folder('src'), undefined);
+  assert.notEqual(item('README.md'), undefined);
   await panel.click(button('Only with changes'));
   assert.equal(panel.storage.get('bookmarksChanged'), true);
   assert.equal(item('README.md'), undefined);
@@ -173,7 +173,7 @@ test('panel: "only with changes" hides clean repos', async () => {
   assert.equal(panel.storage.get('onlyDirty'), true);
   assert.equal(item('docs'), undefined);
   await panel.click($('#app input[type="checkbox"]'));
-  assert.ok(item('docs'));
+  assert.notEqual(item('docs'), undefined);
 });
 
 test('panel: trusting a skipped folder adds it and rescans', async () => {

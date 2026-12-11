@@ -21,7 +21,7 @@ export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLEl
 };
 
 export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement => {
-  const cls = f.code ? stCls(f.code) : '';
+  const cls = f.code !== undefined ? stCls(f.code) : '';
   const i = f.path.lastIndexOf('/');
   const send: HTMLElement = rowBtn('send', t('tipSendToAgent'), () => void sendToAgent(repo, f, send), 'act-btn');
   return h(
@@ -45,7 +45,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn('folder', t('tipReveal'), () => void revealFile(repo, f), 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
-      f.code && statusCode(f.code),
+      f.code !== undefined && statusCode(f.code),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );

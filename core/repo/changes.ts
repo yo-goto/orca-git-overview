@@ -45,7 +45,7 @@ export const stageRequest = (
   readonly files: readonly string[];
 } => {
   const op = list[0]?.group === 'staged' ? 'unstage' : 'stage';
-  const files = list.flatMap((f) => (op === 'unstage' && f.origPath ? [f.path, f.origPath] : [f.path]));
+  const files = list.flatMap((f) => (op === 'unstage' && f.origPath !== undefined ? [f.path, f.origPath] : [f.path]));
   return { op, files: [...new Set(files)] };
 };
 

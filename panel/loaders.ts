@@ -12,7 +12,8 @@ const refreshOnce = async (): Promise<void> => {
   try {
     const scan = await req('repos.list');
     dispatch({ type: 'scanned', scan });
-    if (S.selected) runLoads(S.selected, loadsFor('rescan', S.tab, !!S.graph), S.graph?.limit);
+    if (S.selected !== undefined)
+      runLoads(S.selected, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
   } catch (e) {
     dispatch({ type: 'scanFailed', failure: msg(e) });
   }

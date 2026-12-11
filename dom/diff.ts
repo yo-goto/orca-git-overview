@@ -102,7 +102,7 @@ export const renderDiff = (
     part('span', 'del-n', `-${deleted}`),
   );
   root.append(head);
-  if (p.truncated) {
+  if (p.truncated === true) {
     const w = document.createElement('div');
     w.className = 'msg warn';
     w.textContent = t('diffTruncated');

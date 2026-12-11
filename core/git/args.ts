@@ -75,7 +75,7 @@ export const diffArgs = (file: string, group: FileGroup): readonly string[] => {
 
 /** Argomenti git per il diff di un file dentro un commit (merge: rispetto al primo genitore). Valori già controllati. */
 export const commitDiffArgs = (hash: string, file: string, origFile?: string): readonly string[] => {
-  const paths = origFile && origFile !== file ? [origFile, file] : [file];
+  const paths = origFile !== undefined && origFile !== '' && origFile !== file ? [origFile, file] : [file];
   return [
     'show',
     '--no-ext-diff',

@@ -29,7 +29,7 @@ export const h = <K extends keyof HTMLElementTagNameMap>(
       el.click();
     });
   }
-  for (const c of children) if (c) el.append(c);
+  for (const c of children) if (c !== false && c !== undefined && c !== '') el.append(c);
   return el;
 };
 

@@ -42,4 +42,4 @@ const STATUS_KEY: Record<string, Key> = {
 };
 
 export const codedDirTitle = (name: string, code: string | undefined): Child =>
-  dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name);
+  dirTitle(name, code !== undefined ? h('span', { class: stCls(code) }, name) : name);

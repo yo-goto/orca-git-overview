@@ -5,7 +5,7 @@ import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
 const change = (path: string, code: string, group: FileGroup, origPath?: string): ChangedFile => ({
   path,
-  ...(origPath ? { origPath } : {}),
+  ...(origPath !== undefined ? { origPath } : {}),
   code,
   group,
 });

@@ -67,7 +67,7 @@ test('panel: the explorer reads the tree, and the graph is not read twice', asyn
 test('panel: a selected commit stays selected while the reload still has it', async () => {
   await panel.click(row('docs: describe the session lifetime'));
   await refresh();
-  assert.ok(row('docs: describe the session lifetime')?.classList.contains('cur'));
+  assert.equal(row('docs: describe the session lifetime')?.classList.contains('cur'), true);
   assert.ok($('.gdetail'));
 });
 
@@ -125,10 +125,10 @@ test('panel: picking a branch asks to switch, picking the current one cancels', 
   await tab('Branches');
   await panel.click(item('main'));
   assert.match(text(), /Switch to main\?/);
-  assert.ok(item('main')?.classList.contains('cur'));
+  assert.equal(item('main')?.classList.contains('cur'), true);
   await panel.click(item('feat/auth-refresh'));
   assert.doesNotMatch(text(), /Switch to main\?/);
-  assert.ok(!item('main')?.classList.contains('cur'));
+  assert.notEqual(item('main')?.classList.contains('cur'), true);
 });
 
 test('panel: a switch request that fails leaves no "Switching..." behind', async () => {

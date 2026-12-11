@@ -17,6 +17,6 @@ export const afterScan = (
 ): { readonly note: string; readonly selectionGone: boolean } => {
   return {
     note: prev.root && prev.root !== scan.root ? '' : prev.note,
-    selectionGone: !!prev.selected && !scan.repos.some((r) => r.path === prev.selected),
+    selectionGone: prev.selected !== undefined && !scan.repos.some((r) => r.path === prev.selected),
   };
 };

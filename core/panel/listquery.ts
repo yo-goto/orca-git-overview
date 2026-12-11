@@ -41,7 +41,7 @@ const extOf = (path: string): string => {
   return i > 0 ? name.slice(i + 1).toLowerCase() : '';
 };
 
-const rankOf = (code: string | undefined): number => (code ? (RANK[code] ?? 0) : -1);
+const rankOf = (code: string | undefined): number => (code !== undefined ? (RANK[code] ?? 0) : -1);
 
 type Sortable = { readonly path: string; readonly code?: string | undefined };
 

@@ -55,7 +55,7 @@ export const gitErrorLine = (message: string): string => {
     .map((l) => l.trim())
     .filter(Boolean);
   const hit = lines.find((l) => /^(fatal|error):/i.test(l));
-  return (hit ? hit.replace(/^(fatal|error):\s*/i, '') : lines.at(-1)) ?? '';
+  return (hit !== undefined ? hit.replace(/^(fatal|error):\s*/i, '') : lines.at(-1)) ?? '';
 };
 
 const changedFiles = (line: string): readonly ChangedFile[] => {
@@ -70,7 +70,7 @@ const changedFiles = (line: string): readonly ChangedFile[] => {
     .join(' ');
   const [rawPath = '', rawOrig] = rest.split('\t');
   const path = unquoteC(rawPath);
-  const orig = rawOrig ? unquoteC(rawOrig) : '';
+  const orig = unquoteC(rawOrig ?? '');
   // Niente chiavi undefined: l'host rifiuta valori non JSON.
   const origPath = orig ? { origPath: orig } : {};
   return [
@@ -103,7 +103,7 @@ export const parseBranches = (out: string): readonly Branch[] => {
           current: head === '*',
           upstream: nonEmpty(upstream),
           track: track ?? '',
-          at: ct ? Number(ct) * 1000 : undefined,
+          at: ct === undefined || ct === '' ? undefined : Number(ct) * 1000,
         },
       ];
     });
@@ -118,7 +118,9 @@ export const parseFileLog = (out: string): readonly FileCommit[] => {
       const [head = '', ...files] = rec.split('\n');
       const [hash, author = '', ct, ...subj] = head.split('\t');
       const path = files.find((f) => f.trim());
-      return hash && path ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path }] : [];
+      return hash !== undefined && hash !== '' && path !== undefined
+        ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path }]
+        : [];
     });
 };
 
@@ -145,14 +147,14 @@ export const parseGraphLog = (out: string, remotes: readonly string[]): readonly
     .filter((r) => r.trim())
     .flatMap((rec) => {
       const [hash, parents, author = '', ct, decor, ...subj] = rec.replace(/\n$/, '').split('\t');
-      if (!hash) return [];
+      if (hash === undefined || hash === '') return [];
       return [
         {
           hash,
           author,
           at: Number(ct) * 1000,
           subject: subj.join('\t'),
-          parents: parents ? parents.split(' ') : [],
+          parents: parents === undefined || parents === '' ? [] : parents.split(' '),
           refs: parseRefs(decor ?? '', remotes),
         },
       ];
@@ -166,9 +168,9 @@ export const parseNameStatus = (out: string): readonly FileEntry[] => {
     .filter(Boolean)
     .flatMap((line) => {
       const [st, ra, rb] = line.split('\t');
-      if (!st || !ra) return [];
+      if (st === undefined || st === '' || ra === undefined || ra === '') return [];
       const a = unquoteC(ra);
-      const b = rb ? unquoteC(rb) : '';
+      const b = unquoteC(rb ?? '');
       const base = { code: st.charAt(0) };
       return [b ? { path: b, origPath: a, ...base } : { path: a, ...base }];
     });
