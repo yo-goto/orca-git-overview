@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { DEFAULT_SORTS } from '../core/panel/listquery';
 import { parsePrefs, parseViewSettings, usesTree } from '../core/panel/prefs';
 

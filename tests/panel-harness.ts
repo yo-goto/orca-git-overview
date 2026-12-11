@@ -1,4 +1,5 @@
 import type { Window } from 'happy-dom';
+
 import { SCENARIOS } from '../tools/preview/fixtures';
 import { fakeOrca, type FakeHost } from '../tools/preview/host';
 

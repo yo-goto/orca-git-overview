@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { dragPane, menuPosition, pointMenuPosition, stepPane, themeOf, tipPosition } from '../core/panel/place';
 
 const view = { width: 300, height: 400 };

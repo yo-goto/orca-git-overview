@@ -1,4 +1,5 @@
 import type { PluginRequests as Requests } from 'orca';
+
 import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../protocol/protocol';
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;

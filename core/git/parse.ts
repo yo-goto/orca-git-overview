@@ -1,4 +1,3 @@
-import { nonEmpty } from '../text';
 import type {
   Branch,
   ChangedFile,
@@ -8,6 +7,9 @@ import type {
   GraphRef,
   RepoStatus,
 } from '../../protocol/protocol';
+
+import { nonEmpty } from '../text';
+
 import { unquoteC } from './quote';
 
 export type StatusCounts = Omit<RepoStatus, 'name' | 'path' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'>;

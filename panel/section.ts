@@ -1,6 +1,6 @@
-import { S, dispatch } from './state';
 import { type Child, h } from './dom';
 import { saveView } from './persist';
+import { S, dispatch } from './state';
 
 /** Collapsible section; `S.closed` remembers the user's choices from one render to the next. */
 export const section = (

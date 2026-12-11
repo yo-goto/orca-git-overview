@@ -1,8 +1,10 @@
-import { menuPosition, pointMenuPosition } from '../core/panel/place';
 import { type AgentTarget } from '../protocol/protocol';
+
+import { menuPosition, pointMenuPosition } from '../core/panel/place';
 import { nonEmpty } from '../core/text';
-import { t } from './state';
+
 import { type Child, h } from './dom';
+import { t } from './state';
 
 let closeMenu: (() => void) | undefined;
 

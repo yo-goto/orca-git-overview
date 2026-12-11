@@ -1,10 +1,12 @@
-import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 import { type RepoStatus } from '../protocol/protocol';
-import { t, S, dispatch, render } from './state';
-import { h, rowBtn } from './dom';
-import { stCls, rowIcon, statusCode } from './file-icons';
+
+import { agentRef, type ExplorerFile } from '../core/repo/explorer';
+
 import { openFile, revealFile, sendToAgent } from './actions';
+import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
+import { stCls, rowIcon, statusCode } from './file-icons';
+import { t, S, dispatch, render } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
   dispatch({ type: 'bookmark', repo: repo.path, path });

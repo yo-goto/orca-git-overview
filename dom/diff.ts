@@ -1,6 +1,6 @@
+import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 // Side-by-side/unified renderer, shared by the .gitdiff editor and the panel.
 import { t } from '../core/i18n/i18n';
-import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 
 const FOLD_MIN = 14;
 const FOLD_KEEP = 3;

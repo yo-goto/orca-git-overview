@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
+
 import { SCENARIOS } from './fixtures.ts';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));

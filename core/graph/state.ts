@@ -1,4 +1,5 @@
 import type { FileEntry, GraphCommit } from '../../protocol/protocol';
+
 import { failed, loaded, LOADING, type Remote } from '../remote';
 
 export type CommitDetail = {

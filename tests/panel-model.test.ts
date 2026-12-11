@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
+
 import type { RepoStatus } from '../protocol/protocol';
+
+import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
 
 const repo = (path: string): RepoStatus => ({
   name: path,

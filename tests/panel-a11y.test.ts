@@ -1,6 +1,7 @@
+import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { Window } from 'happy-dom';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let panel: MountedPanel;

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { clampLimit } from '../core/git/args';
 import {
   capDiff,
@@ -12,6 +13,7 @@ import {
   parseRefs,
   parseStatus,
 } from '../core/git/parse';
+
 import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/main';
 
 test('parseStatus: branch, upstream, ahead/behind and counts', () => {

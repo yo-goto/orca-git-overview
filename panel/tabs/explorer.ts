@@ -1,14 +1,16 @@
+import { type RepoStatus } from '../../protocol/protocol';
+
+import { filterDirs, filterFiles, sortFiles } from '../../core/panel/listquery';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
 import { buildTree, type TreeNode } from '../../core/repo/filetree';
-import { filterDirs, filterFiles, sortFiles } from '../../core/panel/listquery';
-import { type RepoStatus } from '../../protocol/protocol';
-import { changedFiles, S, type FileTree } from '../state';
+
 import { h } from '../dom';
+import { addEntryBtn, entryMenu } from '../entry-menu';
+import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
-import { bookmarkBtn, explorerRow } from '../explorer-row';
-import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
+import { changedFiles, S, type FileTree } from '../state';
 
 export const viewExplorer = (repo: RepoStatus): HTMLElement => {
   return remoteView(S.tree, (tree) => explorerList(repo, tree));

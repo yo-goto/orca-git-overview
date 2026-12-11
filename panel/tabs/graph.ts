@@ -1,14 +1,18 @@
-import { renderGraphSvg } from '../../dom/graph-svg';
+import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
+
 import { CURRENT_BRANCH, graphRows, layoutGraph, type GraphLayout } from '../../core/graph/layout';
 import { dirtyCount } from '../../core/repo/summary';
-import { type GraphCommit, type RepoStatus } from '../../protocol/protocol';
-import { req } from '../rpc';
-import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg, render } from '../state';
+
+import { renderGraphSvg } from '../../dom/graph-svg';
+
 import { type Child, h, btn, muted, checkbox } from '../dom';
-import { setPref } from '../persist';
 import { fmtDate } from '../format';
 import { loadGraph } from '../loaders';
+import { setPref } from '../persist';
+import { req } from '../rpc';
 import { splitter } from '../splitter';
+import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg, render } from '../state';
+
 import { refChip, viewCommitDetail } from './commit-detail';
 
 const GRAPH_MAX_WIDTH = 120;

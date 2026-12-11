@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
+import type { ChangedFile, FileGroup } from '../protocol/protocol';
+
 import {
   changeSections,
   discardDirPrompt,
@@ -11,7 +14,6 @@ import {
   stageRequest,
   stageable,
 } from '../core/repo/changes';
-import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
 const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({
   path,

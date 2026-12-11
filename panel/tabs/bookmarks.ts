@@ -1,17 +1,19 @@
+import { type RepoStatus } from '../../protocol/protocol';
+
+import { filterDirs, refineBookmarks } from '../../core/panel/listquery';
 import { bookmarkViews } from '../../core/repo/bookmarks';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
 import { subtree, type TreeNode } from '../../core/repo/filetree';
-import { filterDirs, refineBookmarks } from '../../core/panel/listquery';
-import { type RepoStatus } from '../../protocol/protocol';
-import { changedFiles, t, S, render, type FileTree } from '../state';
+
 import { h, iconBtn, muted } from '../dom';
-import { setPref } from '../persist';
-import { dirSection } from '../section';
+import { addEntryBtn, entryMenu } from '../entry-menu';
+import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
-import { bookmarkBtn, explorerRow } from '../explorer-row';
-import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
+import { setPref } from '../persist';
+import { dirSection } from '../section';
+import { changedFiles, t, S, render, type FileTree } from '../state';
 
 export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
   const list = S.bookmarks[repo.path] ?? [];

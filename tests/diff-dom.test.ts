@@ -1,6 +1,6 @@
+import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Window } from 'happy-dom';
 
 const win = new Window();
 const g = globalThis as Record<string, unknown>;

@@ -1,4 +1,5 @@
 import { isRecord } from '../unknown';
+
 import { stronger, type ExplorerFile } from './explorer';
 
 export type Bookmarks = Readonly<Record<string, readonly string[]>>;

@@ -1,4 +1,5 @@
 import type { ChangedFile, FileGroup } from '../../protocol/protocol';
+
 import type { Key } from '../i18n/i18n';
 import { sortFiles, type SortKey } from '../panel/listquery';
 

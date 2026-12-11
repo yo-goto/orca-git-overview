@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+
 import { clampDepth } from '../core/git/args';
+
 import {
   collectRepos,
   findRepos,
