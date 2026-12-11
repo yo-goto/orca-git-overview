@@ -265,12 +265,13 @@ const resetDetail = (s: PanelState, path: string | undefined): PanelState => ({
   hist: undefined,
 });
 
+type LoadFailure = { readonly failure: string; readonly message: string };
+
 /** A failed load keeps what was on screen and reports the error at the top; a first load shows the error in place. */
 const failedLoad = <T>(
   s: PanelState,
   r: Remote<T>,
-  failure: string,
-  message: string,
+  { failure, message }: LoadFailure,
 ): readonly [string | undefined, Remote<T>] => [r.type === 'ready' ? failure : s.failure, failed(r, message)];
 
 const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelState =>
@@ -313,7 +314,7 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       };
     case 'filesFailed': {
       if (s.selected !== msg.path || s.filesLoad !== msg.load) return s;
-      const [failure, files] = failedLoad(s, s.files, msg.failure, msg.message);
+      const [failure, files] = failedLoad(s, s.files, msg);
       return { ...s, failure, files };
     }
     case 'treeLoading':
@@ -322,14 +323,14 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return s.selected === msg.path && s.treeLoad === msg.load ? { ...s, tree: loaded(msg.value) } : s;
     case 'treeFailed': {
       if (s.selected !== msg.path || s.treeLoad !== msg.load) return s;
-      const [failure, tree] = failedLoad(s, s.tree, msg.failure, msg.message);
+      const [failure, tree] = failedLoad(s, s.tree, msg);
       return { ...s, failure, tree };
     }
     case 'branchesLoaded':
       return s.selected === msg.path ? { ...s, branches: loaded(msg.branches) } : s;
     case 'branchesFailed': {
       if (s.selected !== msg.path) return s;
-      const [failure, branches] = failedLoad(s, s.branches, msg.failure, msg.message);
+      const [failure, branches] = failedLoad(s, s.branches, msg);
       return { ...s, failure, branches };
     }
     case 'graphLoading':

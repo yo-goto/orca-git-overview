@@ -68,25 +68,27 @@ export const repoTree = (repos: readonly RepoStatus[]): RepoGroup => {
 
 export const groupRepos = (g: RepoGroup): readonly RepoStatus[] => [...g.repos, ...g.groups.flatMap(groupRepos)];
 
+type RepoFilter = { readonly hidden: ReadonlySet<string>; readonly showHidden: boolean; readonly onlyDirty: boolean };
+
 export const shownRepos = (
   repos: readonly RepoStatus[],
-  {
-    hidden,
-    showHidden,
-    onlyDirty,
-  }: { readonly hidden: ReadonlySet<string>; readonly showHidden: boolean; readonly onlyDirty: boolean },
+  { hidden, showHidden, onlyDirty }: RepoFilter,
 ): readonly RepoStatus[] => {
   return repos
     .filter((r) => (showHidden || !hidden.has(r.path)) && (!onlyDirty || dirtyCount(r) > 0))
     .sort(byDirtyThenName);
 };
 
-export const emptyReason = (scan: {
+type ScanOutcome = {
   readonly blocked: string;
   readonly root: string;
   readonly source: string;
   readonly skipped: readonly { readonly reason: string }[];
-}): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'noRepos' => {
+};
+
+export const emptyReason = (
+  scan: ScanOutcome,
+): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'noRepos' => {
   if (scan.blocked === 'no-trusted-dirs') return 'noTrustedDirs';
   if (scan.blocked === 'root-untrusted') return 'rootUntrusted';
   if (!scan.root && scan.source === 'ambiguous') return 'sourceAmbiguous';

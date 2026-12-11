@@ -33,7 +33,14 @@ export const h = <K extends keyof HTMLElementTagNameMap>(
   return el;
 };
 
-export const btn = (label: string, onclick: () => void, cls = '', title?: string): HTMLButtonElement =>
+type TextButton = {
+  readonly label: string;
+  readonly onclick: () => void;
+  readonly cls?: string;
+  readonly title?: string;
+};
+
+export const btn = ({ label, onclick, cls = '', title }: TextButton): HTMLButtonElement =>
   h('button', { class: 'btn ' + cls, onclick, title }, label);
 
 // Icons (Lucide-style strokes, ISC): one <path> per icon, trusted constants.
@@ -70,26 +77,27 @@ export const svgIcon = (name: keyof typeof ICONS, cls: string): HTMLElement => {
   return el;
 };
 
+export type IconButton = {
+  readonly icon: keyof typeof ICONS;
+  readonly title: string;
+  readonly onclick: () => void;
+  readonly active?: boolean;
+};
+
 /** Icon-only button: the text lives in the tooltip (`title`) and in `aria-label`. */
-export const iconBtn = (name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement => {
+export const iconBtn = ({ icon, title, onclick, active = false }: IconButton): HTMLElement => {
   const b = h('button', {
     class: 'btn ico-btn' + (active ? ' primary' : ''),
     title,
     'aria-label': title,
     onclick,
   });
-  b.innerHTML = lineIcon(name);
+  b.innerHTML = lineIcon(icon);
   return b;
 };
 
-export const rowBtn = (
-  name: keyof typeof ICONS,
-  title: string,
-  onclick: () => void,
-  cls: string,
-  active = false,
-): HTMLElement => {
-  const b = iconBtn(name, title, onclick, active);
+export const rowBtn = (button: IconButton, cls: string): HTMLElement => {
+  const b = iconBtn(button);
   b.classList.add('row-btn', cls);
   b.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -115,6 +123,6 @@ export const viewToggle = (
   [flat, tree]: [string, string],
   pick: (view: 'flat' | 'tree') => void,
 ): [HTMLElement, HTMLElement] => [
-  iconBtn('list', flat, () => pick('flat'), current === 'flat'),
-  iconBtn('tree', tree, () => pick('tree'), current === 'tree'),
+  iconBtn({ icon: 'list', title: flat, onclick: () => pick('flat'), active: current === 'flat' }),
+  iconBtn({ icon: 'tree', title: tree, onclick: () => pick('tree'), active: current === 'tree' }),
 ];

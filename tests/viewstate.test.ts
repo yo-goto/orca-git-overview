@@ -6,8 +6,11 @@ import { isShownBranch, openNote, rowDir } from '../core/panel/present';
 import { historyShown } from '../core/repo/changes';
 
 test('openNote: empty when it opened, otherwise the reason with the path', () => {
-  assert.equal(openNote(true, 'reasonNoWorkspace', '/w/a', t), '');
-  assert.equal(openNote(false, 'reasonNoWorkspace', '/w/a', t), 'No Orca workspace registered for /w/a');
+  assert.equal(openNote({ opened: true, failure: 'reasonNoWorkspace', path: '/w/a' }, t), '');
+  assert.equal(
+    openNote({ opened: false, failure: 'reasonNoWorkspace', path: '/w/a' }, t),
+    'No Orca workspace registered for /w/a',
+  );
 });
 
 test('historyShown: only for the selected entry of the file whose history is open', () => {

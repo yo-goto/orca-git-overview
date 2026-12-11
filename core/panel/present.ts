@@ -8,7 +8,9 @@ export const openFailureKey = (reason: string | undefined): Key => {
   return reason === 'no-workspace' ? 'reasonNoWorkspace' : 'diffNotOpened';
 };
 
-export const openNote = (opened: boolean, failure: Key, path: string, t: Translate): string =>
+type OpenOutcome = { readonly opened: boolean; readonly failure: Key; readonly path: string };
+
+export const openNote = ({ opened, failure, path }: OpenOutcome, t: Translate): string =>
   opened ? '' : t(failure, { path });
 
 export const sourceText = (source: string, t: Translate): string => {
@@ -19,16 +21,16 @@ export const sourceText = (source: string, t: Translate): string => {
 type Chip = { readonly key: Key; readonly n: number; readonly cls: string };
 
 export const summaryChips = (s: Summary): readonly Chip[] => {
-  const chip = (show: boolean, key: Key, n: number, cls: string): readonly Chip[] => (show ? [{ key, n, cls }] : []);
+  const chip = (show: boolean, c: Chip): readonly Chip[] => (show ? [c] : []);
   return [
     { key: s.total === 1 ? 'sumRepos1' : 'sumRepos', n: s.total, cls: '' },
-    ...chip(s.errors > 0, 'sumErrors', s.errors, 'c-danger'),
-    ...chip(s.conflicts > 0, 'sumConflicts', s.conflicts, 'c-danger'),
-    ...chip(s.dirty > 0, 'sumDirty', s.dirty, 'c-warn'),
-    ...chip(s.behind > 0, 'sumBehind', s.behind, 'c-info'),
-    ...chip(s.ahead > 0, 'sumAhead', s.ahead, ''),
-    ...chip(s.branches > 1, 'sumBranches', s.branches, 'c-info'),
-    ...chip(s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind, 'sumClean', 0, 'c-ok'),
+    ...chip(s.errors > 0, { key: 'sumErrors', n: s.errors, cls: 'c-danger' }),
+    ...chip(s.conflicts > 0, { key: 'sumConflicts', n: s.conflicts, cls: 'c-danger' }),
+    ...chip(s.dirty > 0, { key: 'sumDirty', n: s.dirty, cls: 'c-warn' }),
+    ...chip(s.behind > 0, { key: 'sumBehind', n: s.behind, cls: 'c-info' }),
+    ...chip(s.ahead > 0, { key: 'sumAhead', n: s.ahead, cls: '' }),
+    ...chip(s.branches > 1, { key: 'sumBranches', n: s.branches, cls: 'c-info' }),
+    ...chip(s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind, { key: 'sumClean', n: 0, cls: 'c-ok' }),
   ];
 };
 
@@ -49,13 +51,12 @@ export const bulkTip = (unstage: boolean, scope: 'folder' | 'all'): Key => {
   return unstage ? 'tipUnstageFolder' : 'tipStageFolder';
 };
 
+type AgentTargets = { readonly agents: readonly AgentTarget[]; readonly chats: number };
+
 export const agentChoice = ({
   agents,
   chats,
-}: {
-  readonly agents: readonly AgentTarget[];
-  readonly chats: number;
-}):
+}: AgentTargets):
   | { readonly kind: 'send'; readonly terminalId: string }
   | { readonly kind: 'menu' }
   | { readonly kind: 'note'; readonly key: Key } => {
@@ -65,11 +66,9 @@ export const agentChoice = ({
   return { kind: 'note', key: chats > 0 ? 'chatsOnly' : 'noAgents' };
 };
 
-export const isCommitShortcut = (e: {
-  readonly key: string;
-  readonly metaKey: boolean;
-  readonly ctrlKey: boolean;
-}): boolean => e.key === 'Enter' && (e.metaKey || e.ctrlKey);
+type ShortcutKey = { readonly key: string; readonly metaKey: boolean; readonly ctrlKey: boolean };
+
+export const isCommitShortcut = (e: ShortcutKey): boolean => e.key === 'Enter' && (e.metaKey || e.ctrlKey);
 
 export const canCommit = (staged: number, committing: boolean): boolean => staged > 0 && !committing;
 

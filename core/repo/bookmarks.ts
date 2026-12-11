@@ -26,11 +26,12 @@ export const parseBookmarks = (v: unknown): Bookmarks => {
   );
 };
 
+type BookmarkTree = { readonly files: readonly ExplorerFile[]; readonly dirs?: readonly string[] };
+
 export const bookmarkViews = (
   list: readonly string[],
-  files: readonly ExplorerFile[],
+  { files, dirs = [] }: BookmarkTree,
   onlyChanged: boolean,
-  dirs: readonly string[] = [],
 ): readonly BookmarkView[] => {
   return list.flatMap((path) => {
     const dir = path.endsWith('/');

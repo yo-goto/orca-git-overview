@@ -19,6 +19,8 @@ const GRAPH_MAX_WIDTH = 120;
 
 const GRAPH_ROW = 24;
 
+type GraphLine = { readonly cls: string; readonly onclick: () => void; readonly title: string };
+
 /** SVG already built for the layout: reused until the layout changes. */
 let drawn: { readonly key: string; readonly layout: GraphLayout; readonly svg: SVGSVGElement } | undefined;
 
@@ -95,7 +97,7 @@ export const viewGraph = (repo: RepoStatus): HTMLElement => {
   const gw = Math.min(layout.width, GRAPH_MAX_WIDTH);
 
   const svgBox = h('div', { class: 'gsvg', style: `width:${gw}px;height:${layout.height}px` }, svg);
-  const line = (children: Child[], cls: string, onclick: () => void, title: string) =>
+  const line = (children: Child[], { cls, onclick, title }: GraphLine) =>
     h(
       'div',
       {
@@ -114,12 +116,14 @@ export const viewGraph = (repo: RepoStatus): HTMLElement => {
           h('span', { class: 'gsub' }, t('uncommitted')),
           h('span', { class: 'gmeta' }, t('nFiles', { n: dirtyCount(repo) })),
         ],
-        'unc',
-        () => {
-          setPref('tab', 'changes');
-          render();
+        {
+          cls: 'unc',
+          onclick: () => {
+            setPref('tab', 'changes');
+            render();
+          },
+          title: t('tipOpenChanges'),
         },
-        t('tipOpenChanges'),
       ),
     );
   }
@@ -133,9 +137,11 @@ export const viewGraph = (repo: RepoStatus): HTMLElement => {
           h('span', { class: 'gmeta' }, fmtDate(c.at)),
           h('span', { class: 'gmeta mono' }, c.hash.slice(0, 7)),
         ],
-        G.commit?.hash === c.hash ? 'cur' : '',
-        () => void selectCommit(repo.path, c),
-        `${c.hash.slice(0, 7)} · ${c.author} · ${fmtDate(c.at)}`,
+        {
+          cls: G.commit?.hash === c.hash ? 'cur' : '',
+          onclick: () => void selectCommit(repo.path, c),
+          title: `${c.hash.slice(0, 7)} · ${c.author} · ${fmtDate(c.at)}`,
+        },
       ),
     );
   }
@@ -146,7 +152,9 @@ export const viewGraph = (repo: RepoStatus): HTMLElement => {
   );
   root.append(list);
   if (G.hasMore)
-    root.append(btn(t('loadMore', { n: GRAPH_PAGE }), () => void loadGraph(repo.path, G.limit + GRAPH_PAGE)));
+    root.append(
+      btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, G.limit + GRAPH_PAGE) }),
+    );
   if (G.commit) {
     const detail = h(
       'div',

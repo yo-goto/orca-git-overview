@@ -23,7 +23,9 @@ const asDialog = (popup: Popup, label: string, ...children: HTMLElement[]): HTML
   return err;
 };
 
-const send = async (popup: Popup, err: HTMLElement, request: () => Promise<{ error?: string }>): Promise<boolean> => {
+type RequestResult = { readonly error?: string };
+
+const send = async (popup: Popup, err: HTMLElement, request: () => Promise<RequestResult>): Promise<boolean> => {
   try {
     const r = await request();
     if (r.error !== undefined) {
@@ -39,7 +41,9 @@ const send = async (popup: Popup, err: HTMLElement, request: () => Promise<{ err
   return true;
 };
 
-const askName = (repo: RepoStatus, dir: string, label: string, chosen: NewKind, popup: Popup): void => {
+type NewEntry = { readonly repo: RepoStatus; readonly dir: string; readonly label: string; readonly chosen: NewKind };
+
+const askName = ({ repo, dir, label, chosen }: NewEntry, popup: Popup): void => {
   const input = h('input', {
     class: 'menu-input',
     'aria-label': label,
@@ -88,7 +92,10 @@ export const entryMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => v
     const back = e.currentTarget instanceof HTMLElement ? e.currentTarget : undefined;
     const create = (kind: NewKind): HTMLElement =>
       menuButton(t(kind === 'file' ? 'newFile' : 'newFolder'), () =>
-        askName(repo, dir, t(kind === 'file' ? 'newFileIn' : 'newFolderIn', { dir: where }), kind, popup),
+        askName(
+          { repo, dir, label: t(kind === 'file' ? 'newFileIn' : 'newFolderIn', { dir: where }), chosen: kind },
+          popup,
+        ),
       );
     const popup = openPopup({ x: e.clientX, y: e.clientY, back }, where, [
       h('div', { class: 'menu-head' }, where),
@@ -107,9 +114,11 @@ export const entryMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => v
 export const addEntryBtn = (repo: RepoStatus, dir: string): HTMLElement => {
   const label = t('newEntryIn', { dir });
   const b: HTMLElement = rowBtn(
-    'filePlus',
-    t('tipAddEntry'),
-    () => askName(repo, dir, label, 'file', openPopup({ anchor: b }, label, [])),
+    {
+      icon: 'filePlus',
+      title: t('tipAddEntry'),
+      onclick: () => askName({ repo, dir, label, chosen: 'file' }, openPopup({ anchor: b }, label, [])),
+    },
     'sum-btn',
   );
   return b;
