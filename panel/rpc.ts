@@ -1,13 +1,12 @@
+import type { PluginRequests as Requests } from 'orca';
 import { dispatch, msg, render } from './state';
-
-type Requests = import('orca').PluginRequests;
 
 export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 
 type ReqOutput<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 
 interface Bridge {
-  request<T>(name: string, input?: unknown, opts?: { timeoutMs?: number }): Promise<T>;
+  request: <T>(name: string, input?: unknown, opts?: { timeoutMs?: number }) => Promise<T>;
 }
 
 export const req = <K extends keyof Requests>(

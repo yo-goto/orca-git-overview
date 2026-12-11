@@ -1,6 +1,6 @@
-import { parseBookmarks } from '../repo/bookmarks';
+import { parseBookmarks, type Bookmarks } from '../repo/bookmarks';
 import type { ChangesLayout } from '../repo/changes';
-import { parseSorts } from './listquery';
+import { parseSorts, type Sorts } from './listquery';
 import { isRecord } from '../unknown';
 
 export type Tab = 'changes' | 'branches' | 'graph' | 'explorer' | 'bookmarks';
@@ -12,7 +12,29 @@ export const PANE_MAX = 0.9;
 const TABS: readonly Tab[] = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'];
 const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
 
-export function parsePrefs(raw: Readonly<Record<string, unknown>>) {
+export type StoredPrefs = {
+  readonly onlyDirty: boolean;
+  readonly hidden: readonly string[];
+  readonly repoView: ListView;
+  readonly fileView: ListView;
+  readonly tab: Tab;
+  readonly graphRemotes: boolean;
+  readonly bookmarks: Bookmarks;
+  readonly bookmarksChanged: boolean;
+  readonly sort: Sorts;
+  readonly paneR: number;
+  readonly selected: string | null;
+  readonly scroll: number | null;
+  readonly closed: readonly string[];
+};
+
+export type ViewSettings = {
+  readonly changesLayout: ChangesLayout;
+  readonly clickOpens: boolean;
+  readonly fileIcons: boolean;
+};
+
+export function parsePrefs(raw: Readonly<Record<string, unknown>>): StoredPrefs {
   const view = isRecord(raw.view) ? raw.view : {};
   const pane = raw.paneR;
   return {
@@ -32,9 +54,9 @@ export function parsePrefs(raw: Readonly<Record<string, unknown>>) {
   };
 }
 
-export function parseViewSettings(raw: Readonly<Record<string, unknown>>) {
+export function parseViewSettings(raw: Readonly<Record<string, unknown>>): ViewSettings {
   return {
-    changesLayout: (raw.changesLayout === 'split' ? 'split' : 'vscode') as ChangesLayout,
+    changesLayout: raw.changesLayout === 'split' ? 'split' : 'vscode',
     clickOpens: raw.changesClick === 'open',
     fileIcons: raw.fileIcons === 'material',
   };

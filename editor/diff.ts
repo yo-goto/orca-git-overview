@@ -7,10 +7,10 @@ import { renderWithPierre } from '../dom/pierre';
 
 declare const orca: {
   document?: {
-    session<T>(options?: { merge?: (base: T, outside: T, mine: T) => T }): Promise<{
+    session: <T>(options?: { merge?: (base: T, outside: T, mine: T) => T }) => Promise<{
       value: T;
       readOnly: boolean;
-      onReplace(cb: (v: T) => void): void;
+      onReplace: (cb: (v: T) => void) => void;
     }>;
   };
 };

@@ -1,3 +1,4 @@
+import { nonEmpty } from '../text';
 import type {
   Branch,
   ChangedFile,
@@ -100,8 +101,8 @@ export function parseBranches(out: string): readonly Branch[] {
           name,
           remote: ref.startsWith('refs/remotes/'),
           current: head === '*',
-          upstream: upstream || null,
-          track: track || '',
+          upstream: nonEmpty(upstream) ?? null,
+          track: track ?? '',
           at: ct ? Number(ct) * 1000 : null,
         },
       ];

@@ -33,7 +33,7 @@ export const SPLIT_MIN_WIDTH = 800;
 export const parseLayout = (v: unknown): DiffLayout => (v === 'split' || v === 'unified' ? v : 'auto');
 
 export function parseSplitMinWidth(v: unknown): number {
-  const n = v == null || v === '' ? NaN : Number(v);
+  const n = v === null || v === undefined || v === '' ? NaN : Number(v);
   return Number.isInteger(n) ? Math.min(Math.max(n, 200), 4000) : SPLIT_MIN_WIDTH;
 }
 

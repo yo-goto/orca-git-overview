@@ -153,11 +153,11 @@ export function renderDiff(
     const atStart = i === 0;
     const atEnd = j === rows.length;
     if (run.length < FOLD_MIN) {
-      run.forEach((r) => tbody.append(...els(r)));
+      for (const r of run) tbody.append(...els(r));
     } else {
       const head = atStart ? 0 : FOLD_KEEP;
       const tail = atEnd ? 0 : FOLD_KEEP;
-      run.slice(0, head).forEach((r) => tbody.append(...els(r)));
+      for (const r of run.slice(0, head)) tbody.append(...els(r));
       const hidden = run.slice(head, run.length - tail);
       const fold = document.createElement('tr');
       fold.className = 'fold';
@@ -166,7 +166,7 @@ export function renderDiff(
       fold.append(td);
       fold.addEventListener('click', () => fold.replaceWith(...hidden.flatMap(els)));
       tbody.append(fold);
-      run.slice(run.length - tail).forEach((r) => tbody.append(...els(r)));
+      for (const r of run.slice(run.length - tail)) tbody.append(...els(r));
     }
     i = j;
   }

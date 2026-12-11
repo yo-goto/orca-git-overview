@@ -51,7 +51,7 @@ export function clampLimit(limit: unknown, max = 5000): number {
 }
 
 export function clampDepth(value: unknown): number {
-  const n = value == null || value === '' ? NaN : Number(value);
+  const n = value === null || value === undefined || value === '' ? NaN : Number(value);
   return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
 }
 

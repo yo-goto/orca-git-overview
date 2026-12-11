@@ -1,7 +1,7 @@
 import { type Tab } from '../core/panel/prefs';
 import { loadsFor } from '../core/panel/selection';
 import { t, S, selectedRepo, render } from './state';
-import { h, ICONS, svgIcon, iconBtn, muted } from './dom';
+import { h, svgIcon, iconBtn, muted, type ICONS } from './dom';
 import { setPref } from './persist';
 import { runLoads } from './loaders';
 import { openRepo } from './actions';

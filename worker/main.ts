@@ -45,6 +45,7 @@ import {
   riskyConfigKeys,
 } from '../core/git/safety';
 import { errorField, errorMessage, errorText, isRecord } from '../core/unknown';
+import { nonEmpty } from '../core/text';
 import { makeT, resolveLang, type Translate } from '../core/i18n/i18n';
 import { statusBarState, summarize } from '../core/repo/summary';
 import { pickWorkspace, type WsPick } from '../core/repo/workspace';
@@ -234,12 +235,7 @@ async function terminalPaths(terminals: { id: string }[]): Promise<string[]> {
 
 /** Riconosce il workspace attivo (nome + branch, poi terminali per gli omonimi). */
 async function pickActive(orca: OrcaWorkerApi): Promise<WsPick<Ws>> {
-  const ctx = (await orca.host.call('workspace.readContext', {})) as {
-    workspaceId?: string;
-    displayName: string;
-    branch: string;
-    terminals: { id: string }[];
-  } | null;
+  const ctx = await orca.host.call('workspace.readContext', {});
   const { workspaces } = (await orca.host.call('workspace.list', {})) as {
     workspaces: Ws[];
   };
@@ -445,7 +441,8 @@ async function nativeDiff(repoPath: string, file: string, group: FileGroup): Pro
   if (group === 'staged') args.push('--staged');
   try {
     const { stdout } = await run(bin, args, { timeout: 15_000 });
-    return JSON.parse(stdout).result?.opened === true ? 'ok' : null;
+    const parsed: unknown = JSON.parse(stdout);
+    return isRecord(parsed) && isRecord(parsed.result) && parsed.result.opened === true ? 'ok' : null;
   } catch {
     return null;
   }
@@ -660,10 +657,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     assertRel(file);
     if (!(await agentTargets()).agents.some((a) => a.terminalId === terminalId)) throw new Error('agent not found');
     const active = await pickActive(orca).catch(() => null);
-    const { accepted } = (await orca.host.call('terminal.sendText', {
+    const { accepted } = await orca.host.call('terminal.sendText', {
       terminalId,
       text: `${agentRef(active?.kind === 'found' ? active.ws.path : '', join(repoPath, file))} `,
-    })) as { accepted: boolean };
+    });
     return { accepted };
   });
 
@@ -857,7 +854,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       await git(path, ['commit', `--message=${text}`], 120_000, readSlot, 'write');
     } catch (e) {
-      return { error: gitErrorLine(errorText(e, 'stderr') || errorText(e, 'stdout') || errorMessage(e)) };
+      return {
+        error: gitErrorLine(nonEmpty(errorText(e, 'stderr')) ?? nonEmpty(errorText(e, 'stdout')) ?? errorMessage(e)),
+      };
     }
     void updateStatusBar();
     return {};
@@ -892,7 +891,11 @@ export default function activate(orca: OrcaWorkerApi): void {
     } catch (e) {
       return {
         ok: false,
-        message: (errorText(e, 'stderr') || errorText(e, 'message') || (await translator())('switchFailed')).trim(),
+        message: (
+          nonEmpty(errorText(e, 'stderr')) ??
+          nonEmpty(errorText(e, 'message')) ??
+          (await translator())('switchFailed')
+        ).trim(),
       };
     }
   });

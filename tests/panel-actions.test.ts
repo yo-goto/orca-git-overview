@@ -37,7 +37,7 @@ const item = (name: string): HTMLElement =>
   $$('.item').find((i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name)!;
 const folder = (name: string): HTMLElement =>
   $$('details.dir > summary').find((s) => s.querySelector('.stitle')?.textContent === name)!;
-const text = () => $('#app')!.textContent!;
+const text = () => $('#app')!.textContent;
 const fire = async (el: Element, type: string, props: Record<string, unknown> = {}): Promise<void> => {
   const event = new panel.document.defaultView!.Event(type);
   Object.assign(event, props);
@@ -127,7 +127,7 @@ test('panel: bookmarks can be added, listed, filtered and removed', async () => 
 
 test('panel: a graph file opens its diff at that commit', async () => {
   await tab('Graph');
-  await panel.click($$('.grow').find((r) => r.textContent!.includes('describe the session lifetime'))!);
+  await panel.click($$('.grow').find((r) => r.textContent.includes('describe the session lifetime'))!);
   await panel.click(item('refresh.ts'));
   assert.deepEqual(panel.requests('file.diff.open'), [
     { path: API, engine: 'plugin', file: 'src/auth/refresh.ts', group: 'unstaged', hash: 'c6' },
@@ -162,7 +162,7 @@ test('panel: hiding a repo is remembered and can be shown again', async () => {
   await panel.click(item('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), [`${ROOT}/docs`]);
   assert.equal(item('docs'), undefined);
-  await panel.click($$('button').find((b) => /hidden/i.test(b.textContent!))!);
+  await panel.click($$('button').find((b) => /hidden/i.test(b.textContent))!);
   assert.ok(item('docs').classList.contains('hidden'));
   await panel.click(item('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), []);

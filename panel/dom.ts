@@ -33,7 +33,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-export const btn = (label: string, onclick: () => void, cls = '', title?: string) =>
+export const btn = (label: string, onclick: () => void, cls = '', title?: string): HTMLButtonElement =>
   h('button', { class: 'btn ' + cls, onclick, title }, label);
 
 // Icone (tratti stile Lucide, ISC): un solo <path> per icona, costanti fidate.

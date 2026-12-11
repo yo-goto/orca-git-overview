@@ -1,5 +1,6 @@
 import { menuPosition, pointMenuPosition } from '../core/panel/place';
 import { type AgentTarget } from '../protocol/protocol';
+import { nonEmpty } from '../core/text';
 import { t } from './state';
 import { type Child, h } from './dom';
 
@@ -70,7 +71,7 @@ export function showAgentMenu(
             pick(a);
           },
         },
-        h('span', { class: 'menu-label' }, a.title || a.agent || a.terminalId),
+        h('span', { class: 'menu-label' }, nonEmpty(a.title) ?? nonEmpty(a.agent) ?? a.terminalId),
         a.title && a.agent && h('span', { class: 'desc' }, a.agent),
       ),
     ),

@@ -39,7 +39,7 @@ const row = (subject: string): Element | null =>
 const names = () => panel.calls.map((c) => c.name);
 
 test('panel: rescan reloads the files and the graph at its current size', async () => {
-  await panel.click([...panel.document.querySelectorAll('button')].find((b) => /more/i.test(b.textContent!)) ?? null);
+  await panel.click([...panel.document.querySelectorAll('button')].find((b) => /more/i.test(b.textContent)) ?? null);
   panel.calls.length = 0;
   await refresh();
   assert.deepEqual(names().sort(), ['repo.files', 'repo.graph', 'repos.list']);
