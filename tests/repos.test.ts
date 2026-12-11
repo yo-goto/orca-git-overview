@@ -169,7 +169,7 @@ test('nested repositories, bare containers and their worktrees', async () => {
   assert.deepEqual(await findRepos(ws, 1), [ws]);
   assert.deepEqual(await findRepos(ws, 0), [ws]);
 
-  const { repos, skipped } = await collectRepos(ws, 3, [trusted]);
+  const { repos, skipped } = await collectRepos(ws, 3, { trusted: [trusted] });
   assert.deepEqual(repos.map((r) => r.path).sort(), [ws, main, api, tools, topic].sort());
   assert.deepEqual(skipped, []);
   assert.deepEqual(repos.map((r) => r.name).sort(), [
@@ -215,7 +215,7 @@ test('auto trust: workspace repo scanned without trusted folders, nested ones by
   assert.equal((await vetRepo(kid, [], { root: ws, depth: 0 })).ok, false);
   assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true, value: undefined });
   assert.equal((await vetRepo(deep, [], { root: ws, depth: 1 })).ok, false);
-  const { repos, skipped } = await collectRepos(ws, 3, [], { root: ws, depth: 0 });
+  const { repos, skipped } = await collectRepos(ws, 3, { trusted: [], auto: { root: ws, depth: 0 } });
   assert.deepEqual(
     repos.map((r) => r.path),
     [ws],

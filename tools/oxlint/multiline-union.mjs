@@ -30,7 +30,4 @@ const rule = {
   },
 };
 
-export default {
-  meta: { name: 'local' },
-  rules: { 'multiline-union': rule },
-};
+export default rule;

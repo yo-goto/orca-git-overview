@@ -26,26 +26,31 @@ const plainDir = <T>(n: TreeNode<T>, name: string): DirLook => ({
   count: allFiles(n).length,
 });
 
+export type TreeRender<T> = {
+  readonly scope: string;
+  readonly row: (f: T, tree: boolean) => Node[];
+  readonly look?: (n: TreeNode<T>, name: string, path: string) => DirLook;
+};
+
 /** Collapsible folders (chains of single-child folders merged: `src/a/b`), then the files. */
 export const treeNodes = <T extends { path: string }>(
   node: TreeNode<T>,
-  scope: string,
-  row: (f: T, tree: boolean) => Node[],
-  look: (n: TreeNode<T>, name: string, path: string) => DirLook = plainDir,
+  render: TreeRender<T>,
   prefix = '',
 ): Node[] => {
+  const { scope, row, look = plainDir } = render;
   const out: Node[] = [];
   for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
     const { open, title, count, extra, head, menu } = look(cur, name, path);
-    const d = dirSection(
-      `t:${scope}:${path}`,
+    const d = dirSection({
+      key: `t:${scope}:${path}`,
       title,
-      () => h('div', { class: 'tree' }, head, ...treeNodes(cur, scope, row, look, path)),
-      open,
+      content: () => h('div', { class: 'tree' }, head, ...treeNodes(cur, render, path)),
+      openByDefault: open,
       count,
       extra,
-    );
+    });
     if (menu) d.addEventListener('contextmenu', menu);
     out.push(d);
   }
@@ -53,14 +58,10 @@ export const treeNodes = <T extends { path: string }>(
   return out;
 };
 
+type RowState = { readonly selected: boolean; readonly onclick: () => void; readonly actions?: Child[] | undefined };
+
 /** A file row: icon colored by state, name, folder (flat list only), state letter on the right. */
-const fileRow = (
-  f: FileEntry,
-  tree: boolean,
-  selected: boolean,
-  onclick: () => void,
-  actions: Child[] = [],
-): HTMLElement => {
+const fileRow = (f: FileEntry, tree: boolean, { selected, onclick, actions = [] }: RowState): HTMLElement => {
   const i = f.path.lastIndexOf('/');
   const desc = rowDir(f.path, tree, f.origPath);
   return h(
@@ -78,19 +79,21 @@ const fileRow = (
   );
 };
 
+export type FileListView<T> = {
+  readonly scope: string;
+  readonly isSelected: (f: T) => boolean;
+  readonly onSelect: (f: T) => void;
+  readonly actions?: (f: T) => Child[];
+  readonly below?: (f: T) => Node | undefined;
+  readonly dirActions?: (files: readonly T[], path: string) => Child[];
+  readonly dirBelow?: (files: readonly T[], path: string) => Node | undefined;
+};
+
 /** File list, flat or as a tree, according to `S.fileView`. */
-export const fileList = <T extends FileEntry>(
-  files: readonly T[],
-  scope: string,
-  isSelected: (f: T) => boolean,
-  onSelect: (f: T) => void,
-  actions?: (f: T) => Child[],
-  below?: (f: T) => Node | undefined,
-  dirActions?: (files: readonly T[], path: string) => Child[],
-  dirBelow?: (files: readonly T[], path: string) => Node | undefined,
-): HTMLElement => {
+export const fileList = <T extends FileEntry>(files: readonly T[], view: FileListView<T>): HTMLElement => {
+  const { scope, isSelected, onSelect, actions, below, dirActions, dirBelow } = view;
   const row = (f: T, tree: boolean): Node[] => {
-    const r = fileRow(f, tree, isSelected(f), () => onSelect(f), actions?.(f));
+    const r = fileRow(f, tree, { selected: isSelected(f), onclick: () => onSelect(f), actions: actions?.(f) });
     const b = below?.(f);
     return b ? [r, b] : [r];
   };
@@ -109,7 +112,9 @@ export const fileList = <T extends FileEntry>(
   return h(
     'div',
     { class: 'list' },
-    ...(S.fileView === 'tree' ? treeNodes(buildTree(files), scope, row, look) : files.flatMap((f) => row(f, false))),
+    ...(S.fileView === 'tree'
+      ? treeNodes(buildTree(files), { scope, row, look })
+      : files.flatMap((f) => row(f, false))),
   );
 };
 

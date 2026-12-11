@@ -17,7 +17,7 @@ const doCommit = async (repo: RepoStatus): Promise<void> => {
   }
   dispatch({ type: 'committing', on: true });
   render();
-  const r = await call(t('lblCommit'), 'repo.commit', { path: repo.path, message }, 130_000);
+  const r = await call('repo.commit', { path: repo.path, message }, { label: t('lblCommit'), timeoutMs: 130_000 });
   dispatch({ type: 'committing', on: false });
   if (r?.error !== undefined) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });

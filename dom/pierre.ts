@@ -21,7 +21,7 @@ export const renderWithPierre = (root: HTMLElement, p: DiffPayload): void => {
   observer?.disconnect();
   const pick = (): DiffMode => chosen ?? resolveMode(p.layout ?? 'split', root.clientWidth, p.splitMinWidth);
   let mode = pick();
-  let apply = (next: DiffMode): void => renderDiff(root, p, next, choose);
+  let apply = (next: DiffMode): void => renderDiff(root, p, { mode: next, onMode: choose });
   const update = (): void => {
     const next = pick();
     if (next === mode) return;

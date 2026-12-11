@@ -88,6 +88,12 @@ const READ_ONLY_CONFIG = [
   'submodule.recurse=false',
 ];
 
+type GitOptions = {
+  readonly timeout?: number;
+  readonly slot?: ReturnType<typeof createLimiter>;
+  readonly mode?: 'read' | 'write';
+};
+
 /**
  * Runs git on a repo that may be untrusted: no fsmonitor (arbitrary command from
  * `.git/config`), no optional index locks (polling must not block the user).
@@ -95,9 +101,7 @@ const READ_ONLY_CONFIG = [
 const git = async (
   cwd: string,
   args: readonly string[],
-  timeout = 15_000,
-  slot = readSlot,
-  mode: 'read' | 'write' = 'read',
+  { timeout = 15_000, slot = readSlot, mode = 'read' }: GitOptions = {},
 ): Promise<string> => {
   try {
     const base = ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never'];
@@ -225,12 +229,14 @@ const listWorkspaces = async (orca: OrcaWorkerApi): Promise<Ws[]> =>
     branch: w.branch ?? undefined,
   }));
 
+type TerminalRef = { readonly id: string };
+
 /**
  * Folders of the active workspace's terminals, to tell same-named workspaces apart: the ids of
  * `readContext` are the same as in `orca terminal list`, which associates them with a `worktreePath`.
  * Empty list if the CLI is missing or fails (falls back to the declared ambiguity).
  */
-const terminalPaths = async (terminals: { id: string }[]): Promise<string[]> => {
+const terminalPaths = async (terminals: TerminalRef[]): Promise<string[]> => {
   if (terminals.length === 0) return [];
   const bin = await orcaBin();
   if (bin === undefined) return [];
@@ -349,11 +355,12 @@ const isBare = async (repo: string): Promise<boolean> => {
   return out.trim() === 'true';
 };
 
+type Trust = { readonly trusted: string[]; readonly auto?: AutoTrust | undefined };
+
 export const collectRepos = async (
   root: string,
   depth: number,
-  trusted: string[],
-  auto?: AutoTrust,
+  { trusted, auto }: Trust,
 ): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> => {
   const found = await vetAll(
     (await findRepos(root, depth)).map((path) => ({ name: basename(path), path })),
@@ -418,7 +425,7 @@ const discover = async (orca: OrcaWorkerApi): Promise<Discovery> => {
   if (trusted.length === 0 && !auto) return { ...none, blocked: 'no-trusted-dirs' };
   if (!root) return { ...none, blocked: '' };
   if (realRoot === undefined || !(auto || insideAny(realRoot, trusted))) return { ...none, blocked: 'root-untrusted' };
-  return { root, source, workspacePath, blocked: '', ...(await collectRepos(root, depth, trusted, auto)) };
+  return { root, source, workspacePath, blocked: '', ...(await collectRepos(root, depth, { trusted, auto })) };
 };
 
 export const trustTarget = async (path: unknown): Promise<string> => {
@@ -518,7 +525,7 @@ const activate = (orca: OrcaWorkerApi): void => {
   orca.panels.handle('repo.fetch', async ({ path }) => {
     await assertRepo(path);
     try {
-      await git(path, ['fetch', '--quiet', '--no-tags'], 120_000, fetchSlot, 'write');
+      await git(path, ['fetch', '--quiet', '--no-tags'], { timeout: 120_000, slot: fetchSlot, mode: 'write' });
     } catch (e) {
       return { error: gitErrorLine(errorMessage(e)) };
     }
@@ -799,7 +806,7 @@ const activate = (orca: OrcaWorkerApi): void => {
         ),
       );
     try {
-      await git(path, args, 15_000, readSlot, 'write');
+      await git(path, args, { mode: 'write' });
     } catch (e) {
       return { error: gitErrorLine(errorMessage(e)) };
     }
@@ -812,7 +819,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     const args = discardArgs(group, files);
     if (group === 'untracked') await Promise.all(files.map((f) => assertInside(path, dirname(f))));
     try {
-      await git(path, args, 15_000, readSlot, 'write');
+      await git(path, args, { mode: 'write' });
     } catch (e) {
       return { error: gitErrorLine(errorMessage(e)) };
     }
@@ -861,7 +868,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     const text = message.trim();
     if (!text) return { error: t('commitEmpty') };
     try {
-      await git(path, ['commit', `--message=${text}`], 120_000, readSlot, 'write');
+      await git(path, ['commit', `--message=${text}`], { timeout: 120_000, mode: 'write' });
     } catch (e) {
       return {
         error: gitErrorLine(nonEmpty(errorText(e, 'stderr')) ?? nonEmpty(errorText(e, 'stdout')) ?? errorMessage(e)),
@@ -890,7 +897,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     await assertRepo(path);
     const args = remote ? ['switch', '--track', '--', branch] : ['switch', '--', branch];
     try {
-      await git(path, args, 15_000, readSlot, 'write');
+      await git(path, args, { mode: 'write' });
       return {
         ok: true,
         message: t('switchedTo', {
@@ -921,7 +928,7 @@ const activate = (orca: OrcaWorkerApi): void => {
         '--',
         file,
       ],
-      60_000,
+      { timeout: 60_000 },
     );
     const all = parseFileLog(out);
     return { commits: all.slice(0, LOG_LIMIT), truncated: all.length > LOG_LIMIT };
@@ -943,7 +950,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     const out = await git(
       path,
       ['log', '--topo-order', `-n${limit + 1}`, '--format=%x01%H%x09%P%x09%an%x09%ct%x09%D%x09%s', ...scope, '--'],
-      60_000,
+      { timeout: 60_000 },
     );
     const all = parseGraphLog(out, names);
     return {
