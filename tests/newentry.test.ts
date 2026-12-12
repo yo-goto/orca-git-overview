@@ -11,27 +11,27 @@ test('targetDir: a folder is its own target, a file targets its folder, the root
 });
 
 test('newEntryPath: joins the name to the folder, trimming spaces and a trailing slash', () => {
-  assert.deepEqual(newEntryPath('src/', ' a.ts '), { ok: true, path: 'src/a.ts' });
-  assert.deepEqual(newEntryPath('', 'docs/'), { ok: true, path: 'docs' });
+  assert.deepEqual(newEntryPath('src/', ' a.ts '), { ok: true, value: 'src/a.ts' });
+  assert.deepEqual(newEntryPath('', 'docs/'), { ok: true, value: 'docs' });
 });
 
 test('newEntryPath: nested names create the folders in between', () => {
-  assert.deepEqual(newEntryPath('src/', 'lib/util.ts'), { ok: true, path: 'src/lib/util.ts' });
+  assert.deepEqual(newEntryPath('src/', 'lib/util.ts'), { ok: true, value: 'src/lib/util.ts' });
 });
 
 test('newEntryPath: an empty name is refused', () => {
-  assert.deepEqual(newEntryPath('src/', '   '), { ok: false, problem: 'empty' });
+  assert.deepEqual(newEntryPath('src/', '   '), { ok: false, error: 'empty' });
 });
 
 test('newEntryPath: names that leave the folder or are not plain are refused', () => {
   for (const name of ['../x', 'a/../b', './a', '/etc/x', 'a//b', 'a\\b', 'a\0b', '..'])
-    assert.deepEqual(newEntryPath('src/', name), { ok: false, problem: 'invalid' }, name);
+    assert.deepEqual(newEntryPath('src/', name), { ok: false, error: 'invalid' }, name);
 });
 
 test('newEntryPath: nothing is created inside a .git folder', () => {
-  assert.deepEqual(newEntryPath('', '.git/hooks/x'), { ok: false, problem: 'git' });
-  assert.deepEqual(newEntryPath('sub/', '.GIT'), { ok: false, problem: 'git' });
-  assert.deepEqual(newEntryPath('.git/', 'x'), { ok: false, problem: 'git' });
+  assert.deepEqual(newEntryPath('', '.git/hooks/x'), { ok: false, error: 'git' });
+  assert.deepEqual(newEntryPath('sub/', '.GIT'), { ok: false, error: 'git' });
+  assert.deepEqual(newEntryPath('.git/', 'x'), { ok: false, error: 'git' });
 });
 
 test('entryKind: a trailing slash makes a folder, otherwise the chosen kind', () => {

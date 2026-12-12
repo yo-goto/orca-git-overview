@@ -1,4 +1,4 @@
-import { type RepoStatus } from '../../protocol/protocol';
+import { type ReadableRepo } from '../../protocol/protocol';
 
 import { commitChoice, isCommitShortcut } from '../../core/panel/present';
 
@@ -8,7 +8,7 @@ import { refresh } from '../loaders';
 import { call } from '../rpc';
 import { t, S, dispatch, render } from '../state';
 
-const doCommit = async (repo: RepoStatus): Promise<void> => {
+const doCommit = async (repo: ReadableRepo): Promise<void> => {
   const choice = commitChoice({
     staged: repo.staged,
     message: S.commitMsg.get(repo.path) ?? '',
@@ -27,14 +27,14 @@ const doCommit = async (repo: RepoStatus): Promise<void> => {
     { path: repo.path, message: choice.message },
     { label: t('lblCommit'), timeoutMs: 130_000 },
   );
-  if (r?.error !== undefined) noteError('lblCommit', r.error);
+  if (r && !r.ok) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
   dispatch({ type: 'committing', on: false });
   render();
 };
 
-export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
+export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
   const nothing = repo.staged === 0;
   const box = h('textarea', {
     id: 'commit-msg',

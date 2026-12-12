@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { ReadableRepo, UnreadableRepo } from '../protocol/protocol';
 
 import { t } from '../core/i18n/i18n';
 import { branchGroups, fetchReport, statusBarState, summarize } from '../core/repo/summary';
 
-const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({
+const broken = (error: string, name = 'r'): UnreadableRepo => ({ name, path: `/${name}`, error });
+
+const repo = (over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name: 'r',
   path: '/r',
   branch: 'main',
@@ -19,7 +21,6 @@ const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: undefined,
   lastCommitSubject: '',
   ...over,
 });
@@ -30,7 +31,7 @@ test('summarize: counts dirty, behind, ahead, conflicted and failed repos', () =
     repo({ unstaged: 2, ahead: 1 }),
     repo({ behind: 3, untracked: 1 }),
     repo({ conflicts: 1, staged: 1 }),
-    repo({ error: 'not a git repository' }),
+    broken('not a git repository'),
   ]);
   assert.deepEqual(s, {
     total: 5,
@@ -52,7 +53,7 @@ test('statusBarState: clean, to look at, in error, empty', () => {
     text: '1 with changes · 1 behind',
     tone: 'warning',
   });
-  assert.equal(statusBarState(summarize([repo({ error: 'x' })]), t).tone, 'danger');
+  assert.equal(statusBarState(summarize([broken('x')]), t).tone, 'danger');
   assert.deepEqual(statusBarState(summarize([]), t), {
     text: 'no repos',
     tone: 'neutral',
@@ -79,7 +80,7 @@ test('branchGroups: groups by branch, detached HEAD apart, failed repos excluded
     repo({ name: 'b', branch: 'develop' }),
     repo({ name: 'c' }),
     repo({ name: 'd', branch: 'main', detached: true }),
-    repo({ name: 'e', branch: 'x', error: 'boom' }),
+    broken('boom', 'e'),
   ]);
   assert.deepEqual(groups, [
     { branch: 'main', detached: false, repos: ['a', 'c'] },
@@ -91,9 +92,26 @@ test('branchGroups: groups by branch, detached HEAD apart, failed repos excluded
 });
 
 test('fetchReport: one line per repo, with outcome and error', () => {
-  assert.equal(fetchReport([{ name: 'a' }, { name: 'b' }], 12, t), 'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b');
   assert.equal(
-    fetchReport([{ name: 'a' }, { name: 'b', error: 'no remote' }], 5, t),
+    fetchReport(
+      [
+        { name: 'a', outcome: { ok: true } },
+        { name: 'b', outcome: { ok: true } },
+      ],
+      12,
+      t,
+    ),
+    'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b',
+  );
+  assert.equal(
+    fetchReport(
+      [
+        { name: 'a', outcome: { ok: true } },
+        { name: 'b', outcome: { ok: false, error: 'no remote' } },
+      ],
+      5,
+      t,
+    ),
     'Fetch failed on 1 of 2\n✓ a\n✗ b: no remote',
   );
 });

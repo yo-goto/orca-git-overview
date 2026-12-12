@@ -1,17 +1,15 @@
-import type { AgentTarget, RepoStatus } from '../../protocol/protocol';
+import type { AgentTarget, OpenFailure, OpenOutcome, ReadableRepo } from '../../protocol/protocol';
 
 import type { Key, Translate } from '../i18n/i18n';
 import type { Summary } from '../repo/summary';
 
-export const openFailureKey = (reason: string | undefined): Key => {
-  if (reason === 'preview-dir-unsafe') return 'reasonPreviewUnsafe';
-  return reason === 'no-workspace' ? 'reasonNoWorkspace' : 'diffNotOpened';
+const OPEN_FAILURE_KEY: Readonly<Record<OpenFailure, Key>> = {
+  'no-workspace': 'reasonNoWorkspace',
+  'preview-dir-unsafe': 'reasonPreviewUnsafe',
 };
 
-type OpenOutcome = { readonly opened: boolean; readonly failure: Key; readonly path: string };
-
-export const openNote = ({ opened, failure, path }: OpenOutcome, t: Translate): string =>
-  opened ? '' : t(failure, { path });
+export const openOutcomeNote = (outcome: OpenOutcome, path: string, t: Translate): string =>
+  outcome.opened ? '' : t(OPEN_FAILURE_KEY[outcome.reason], { path });
 
 export const sourceText = (source: string, t: Translate): string => {
   if (source.startsWith('workspace:')) return t('sourceWorkspace', { name: source.slice(10) });
@@ -35,7 +33,7 @@ export const summaryChips = (s: Summary): readonly Chip[] => {
 };
 
 export const repoCounts = (
-  r: RepoStatus,
+  r: ReadableRepo,
 ): readonly { readonly label: string; readonly cls: string; readonly title: Key }[] => {
   const counts: readonly (readonly [number, string, string, Key])[] = [
     [r.conflicts, '!', 'p-danger', 'groupConflicts'],

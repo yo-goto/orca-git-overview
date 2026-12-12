@@ -1,12 +1,8 @@
 import type { FileGroup } from '../../protocol/protocol';
 
-// oxfmt-ignore
-export type Checked<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: string };
+import { err, ok, type Result } from '../result';
 
-const ok = <T>(value: T): Checked<T> => ({ ok: true, value });
-const fail = <T>(error: string): Checked<T> => ({ ok: false, error });
+export type ArgsError = 'invalid-path' | 'invalid-operation';
 
 export const MAX_FILES = 2000;
 
@@ -22,30 +18,30 @@ export const isRelPath = (file: unknown, isAbsolute: (p: string) => boolean): fi
   !isAbsolute(file) &&
   !file.split(/[\\/]/).includes('..');
 
-const relPaths = (files: unknown, isAbsolute: (p: string) => boolean): Checked<readonly string[]> =>
+const relPaths = (files: unknown, isAbsolute: (p: string) => boolean): Result<readonly string[], ArgsError> =>
   Array.isArray(files) && files.length > 0 && files.length <= MAX_FILES && files.every((f) => isRelPath(f, isAbsolute))
     ? ok(files.filter((f): f is string => typeof f === 'string'))
-    : fail('invalid path');
+    : err('invalid-path');
 
 export const stageArgs = (
   op: unknown,
   files: unknown,
   isAbsolute: (p: string) => boolean,
-): Checked<readonly string[]> => {
+): Result<readonly string[], ArgsError> => {
   const list = relPaths(files, isAbsolute);
   if (!list.ok) return list;
   const cmd = op === 'stage' ? ['add'] : op === 'unstage' ? ['reset', '-q'] : undefined;
-  return cmd ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : fail('invalid operation');
+  return cmd ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : err('invalid-operation');
 };
 
 export const discardArgs = (
   group: unknown,
   files: unknown,
   isAbsolute: (p: string) => boolean,
-): Checked<readonly string[]> => {
+): Result<readonly string[], ArgsError> => {
   const cmd =
     group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : undefined;
-  if (!cmd) return fail('invalid operation');
+  if (!cmd) return err('invalid-operation');
   const list = relPaths(files, isAbsolute);
   return list.ok ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : list;
 };

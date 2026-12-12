@@ -20,7 +20,7 @@ before(async () => {
     'repos.list': () => ({ ...scan, repos }),
     'repo.graph': () => ({ ...graph, commits, hasMore: true }),
     'file.diff.open': () => ({ opened: false, reason: 'no-workspace' }),
-    'file.open': () => ({ opened: false }),
+    'file.open': () => ({ opened: false, reason: 'no-workspace' }),
     'repo.switch': () => {
       throw new Error('worker timed out');
     },

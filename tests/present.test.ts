@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { ReadableRepo } from '../protocol/protocol';
 
 import { t } from '../core/i18n/i18n';
 import {
@@ -9,7 +9,6 @@ import {
   bulkTip,
   commitChoice,
   isCommitShortcut,
-  openFailureKey,
   repoCounts,
   sourceText,
   summaryChips,
@@ -45,20 +44,17 @@ test('summaryChips: says "clean" only when nothing needs attention', () => {
 });
 
 test('repoCounts: one mark per kind of change, conflicts first', () => {
-  const repo = { conflicts: 1, staged: 0, unstaged: 2, untracked: 3 } as RepoStatus;
+  const repo = { conflicts: 1, staged: 0, unstaged: 2, untracked: 3 } as ReadableRepo;
   assert.deepEqual(
     repoCounts(repo).map((c) => c.label),
     ['1 !', '2 M', '3 ?'],
   );
 });
 
-test('sourceText and openFailureKey: name the workspace and the reason', () => {
+test('sourceText: names the workspace', () => {
   assert.match(sourceText('workspace:demo', t), /demo/);
   assert.equal(sourceText('ambiguous', t), t('sourceAmbiguous'));
   assert.equal(sourceText('setting', t), t('sourceSetting'));
-  assert.equal(openFailureKey('no-workspace'), 'reasonNoWorkspace');
-  assert.equal(openFailureKey('preview-dir-unsafe'), 'reasonPreviewUnsafe');
-  assert.equal(openFailureKey(undefined), 'diffNotOpened');
 });
 
 test('bulkTip: names the action and its reach', () => {
@@ -67,7 +63,7 @@ test('bulkTip: names the action and its reach', () => {
 });
 
 test('agentChoice: sends to the only agent, asks when there are several', () => {
-  const agent = (terminalId: string) => ({ terminalId, title: undefined, agent: undefined, state: 'done' });
+  const agent = (terminalId: string) => ({ terminalId, state: 'done' });
   assert.deepEqual(agentChoice({ agents: [agent('a')], chats: 0 }), { kind: 'send', terminalId: 'a' });
   assert.deepEqual(agentChoice({ agents: [agent('a'), agent('b')], chats: 0 }), { kind: 'menu' });
   assert.deepEqual(agentChoice({ agents: [], chats: 1 }), { kind: 'note', key: 'chatsOnly' });

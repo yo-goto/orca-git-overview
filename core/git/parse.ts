@@ -5,19 +5,21 @@ import type {
   FileEntry,
   GraphCommit,
   GraphRef,
-  RepoStatus,
+  ReadableRepo,
 } from '../../protocol/protocol';
 
 import { nonEmpty } from '../text';
 
 import { unquoteC } from './quote';
 
-export type StatusCounts = Omit<RepoStatus, 'name' | 'path' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'>;
+export type StatusCounts = Omit<
+  ReadableRepo,
+  'name' | 'path' | 'error' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'
+>;
 
 const EMPTY_STATUS: StatusCounts = {
   branch: '',
   detached: false,
-  upstream: undefined,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -96,16 +98,17 @@ export const parseBranches = (out: string): readonly Branch[] => {
     .split('\n')
     .filter(Boolean)
     .flatMap((line) => {
-      const [ref = '', name = '', upstream, track, ct, head] = line.split('\t');
-      if (ref.endsWith('/HEAD')) return [];
+      const [ref = '', name = '', upstream, track, ct, head, symref] = line.split('\t');
+      if (nonEmpty(symref) !== undefined) return [];
+      const tracked = nonEmpty(upstream);
       return [
         {
           name,
           remote: ref.startsWith('refs/remotes/'),
           current: head === '*',
-          upstream: nonEmpty(upstream),
+          ...(tracked === undefined ? {} : { upstream: tracked }),
           track: track ?? '',
-          at: ct === undefined || ct === '' ? undefined : Number(ct) * 1000,
+          ...(ct === undefined || ct === '' ? {} : { at: Number(ct) * 1000 }),
         },
       ];
     });
@@ -119,9 +122,9 @@ export const parseFileLog = (out: string): readonly FileCommit[] => {
     .flatMap((rec) => {
       const [head = '', ...files] = rec.split('\n');
       const [hash, author = '', ct, ...subj] = head.split('\t');
-      const path = files.find((f) => f.trim());
+      const path = files.find((f) => f !== '');
       return hash !== undefined && hash !== '' && path !== undefined
-        ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path }]
+        ? [{ hash, author, at: Number(ct) * 1000, subject: subj.join('\t'), path: unquoteC(path) }]
         : [];
     });
 };
@@ -131,7 +134,7 @@ const ref = (raw: string, remotes: readonly string[]): readonly GraphRef[] => {
   const current = raw.startsWith('HEAD -> ');
   const name = current ? raw.slice(8) : raw;
   if (name.startsWith('tag: ')) return [{ name: name.slice(5), kind: 'tag' }];
-  if (name.endsWith('/HEAD')) return [];
+  if (remotes.some((r) => name === `${r}/HEAD`)) return [];
   if (remotes.some((r) => name.startsWith(`${r}/`))) return [{ name, kind: 'remote' }];
   return [{ name, kind: 'head', ...(current ? { current } : {}) }];
 };

@@ -3,10 +3,9 @@ import { RANK } from '../repo/explorer';
 import { isRecord } from '../unknown';
 
 export type ListTab = 'changes' | 'explorer' | 'bookmarks';
-export type SortKey = 'path' | 'name' | 'ext' | 'status';
+export const SORT_KEYS = ['path', 'name', 'ext', 'status'] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
 export type Sorts = Readonly<Record<ListTab, SortKey>>;
-
-export const SORT_KEYS: readonly SortKey[] = ['path', 'name', 'ext', 'status'];
 
 export const DEFAULT_SORTS: Sorts = { changes: 'path', explorer: 'path', bookmarks: 'path' };
 

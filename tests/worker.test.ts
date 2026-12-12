@@ -57,9 +57,9 @@ test('parseFiles: a file that is staged and modified appears twice; spaces in na
 
 test('parseBranches: skips the remote HEAD, recognizes the current branch and remotes', () => {
   const out = [
-    'refs/heads/main\tmain\torigin/main\t[ahead 1]\t1700000000\t*',
-    'refs/remotes/origin/HEAD\torigin\t\t\t1700000000\t',
-    'refs/remotes/origin/main\torigin/main\t\t\t1700000000\t',
+    'refs/heads/main\tmain\torigin/main\t[ahead 1]\t1700000000\t*\t',
+    'refs/remotes/origin/HEAD\torigin\t\t\t1700000000\t\trefs/remotes/origin/main',
+    'refs/remotes/origin/main\torigin/main\t\t\t1700000000\t\t',
   ].join('\n');
   const b = parseBranches(out);
   assert.equal(b.length, 2);

@@ -45,7 +45,9 @@ export const beginGraphLoad = <G extends GraphData>(g: G, limit: number, branch:
 
 export const closeCommit = <G extends GraphData>(g: G): G => ({ ...g, commit: undefined });
 
-export const applyGraph = <G extends GraphData>(g: G, page: Pick<GraphData, 'commits' | 'head' | 'hasMore'>): G => {
+export type GraphPage = { readonly commits: readonly GraphCommit[]; readonly head?: string; readonly hasMore: boolean };
+
+export const applyGraph = <G extends GraphData>(g: G, page: GraphPage): G => {
   const kept = g.commit && page.commits.some((c) => c.hash === g.commit?.hash) ? g.commit : undefined;
   return { ...g, commits: page.commits, head: page.head, hasMore: page.hasMore, commit: kept };
 };

@@ -1,7 +1,7 @@
-import { type FileGroup, type RepoStatus } from '../protocol/protocol';
+import { type FileGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
-import { agentChoice, openNote, openFailureKey } from '../core/panel/present';
+import { agentChoice, openOutcomeNote } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
@@ -14,7 +14,6 @@ type DiffTarget = {
   readonly origFile?: string;
 };
 type FileRef = { readonly path: string };
-type OpenResult = { readonly opened: boolean };
 
 /** Opens the diff in the workspace's center tab, titled `<file-name>.gitdiff` (reused for the same name). */
 export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<void> => {
@@ -29,18 +28,15 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
     { label: t('lblDiff') },
   );
   if (r && !r.opened) {
-    dispatch({
-      type: 'note',
-      note: openNote({ opened: false, failure: openFailureKey(r.reason), path: repo.path }, t),
-    });
+    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
     render();
   }
 };
 
-const reportOpen = async (pending: Promise<OpenResult | undefined>, repoPath: string): Promise<void> => {
+const reportOpen = async (pending: Promise<OpenOutcome | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
-    dispatch({ type: 'note', note: openNote({ opened: r.opened, failure: 'reasonNoWorkspace', path: repoPath }, t) });
+    dispatch({ type: 'note', note: openOutcomeNote(r, repoPath, t) });
     render();
   }
 };

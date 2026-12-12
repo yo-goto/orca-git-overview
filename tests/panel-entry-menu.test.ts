@@ -10,9 +10,12 @@ let panel: MountedPanel;
 before(async () => {
   panel = await mountPanel(Window, 'bookmarks', {
     'file.create': (input) =>
-      (input as { file: string }).file.endsWith('taken.ts') ? { error: 'taken.ts already exists' } : {},
+      (input as { file: string }).file.endsWith('taken.ts')
+        ? { ok: false, error: 'taken.ts already exists' }
+        : { ok: true },
     'file.open': () => ({ opened: true }),
-    'file.trash': (input) => ((input as { file: string }).file === 'tsconfig.json' ? { error: 'locked' } : {}),
+    'file.trash': (input) =>
+      (input as { file: string }).file === 'tsconfig.json' ? { ok: false, error: 'locked' } : { ok: true },
   });
 });
 beforeEach(async () => {

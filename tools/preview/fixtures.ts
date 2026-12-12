@@ -1,6 +1,6 @@
 import type { PluginRequests as Requests } from 'orca';
 
-import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../protocol/protocol';
+import type { Branch, ChangedFile, GraphCommit, ReadableRepo, RepoStatus, SkippedRepo } from '../../protocol/protocol';
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
@@ -18,12 +18,11 @@ const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);
 const HOUR = 3_600_000;
 
-const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
+const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,
   path: `${ROOT}/${name}`,
   branch: 'main',
   detached: false,
-  upstream: 'origin/main',
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -47,8 +46,13 @@ const REPOS: RepoStatus[] = [
     stash: 1,
     lastCommitSubject: 'feat: refresh tokens before they expire',
   }),
-  repo('web', { behind: 4, lastCommitAt: NOW - 30 * HOUR, lastCommitSubject: 'fix: keep the sidebar open on reload' }),
-  repo('docs', { lastCommitAt: NOW - 400 * HOUR }),
+  repo('web', {
+    upstream: 'origin/main',
+    behind: 4,
+    lastCommitAt: NOW - 30 * HOUR,
+    lastCommitSubject: 'fix: keep the sidebar open on reload',
+  }),
+  repo('docs', { upstream: 'origin/main', lastCommitAt: NOW - 400 * HOUR }),
   repo('infra', {
     branch: 'release/2026-12',
     upstream: 'origin/release/2026-12',
@@ -59,11 +63,10 @@ const REPOS: RepoStatus[] = [
   repo('packages/ui', {
     branch: 'a1b2c3d',
     detached: true,
-    upstream: undefined,
     lastCommitSubject: 'refactor: split the button styles',
   }),
-  repo('packages/cli', { upstream: undefined, ahead: 0, lastCommitSubject: 'feat: add the init command' }),
-  repo('legacy', { error: 'fatal: bad object HEAD', lastCommitAt: undefined, lastCommitSubject: '' }),
+  repo('packages/cli', { ahead: 0, lastCommitSubject: 'feat: add the init command' }),
+  { name: 'legacy', path: `${ROOT}/legacy`, error: 'fatal: bad object HEAD' },
 ];
 
 const SKIPPED: SkippedRepo[] = [
@@ -110,16 +113,15 @@ const BRANCHES: Branch[] = [
     at: NOW - 5 * HOUR,
   },
   { name: 'main', remote: false, current: false, upstream: 'origin/main', track: '[behind 3]', at: NOW - 50 * HOUR },
-  { name: 'fix/login-redirect', remote: false, current: false, upstream: undefined, track: '', at: NOW - 200 * HOUR },
+  { name: 'fix/login-redirect', remote: false, current: false, track: '', at: NOW - 200 * HOUR },
   {
     name: 'origin/feat/auth-refresh',
     remote: true,
     current: false,
-    upstream: undefined,
     track: '',
     at: NOW - 30 * HOUR,
   },
-  { name: 'origin/main', remote: true, current: false, upstream: undefined, track: '', at: NOW - 20 * HOUR },
+  { name: 'origin/main', remote: true, current: false, track: '', at: NOW - 20 * HOUR },
 ];
 
 const commit = (

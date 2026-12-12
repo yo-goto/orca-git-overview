@@ -28,7 +28,7 @@ before(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repo.commit': async () => {
       await commitGate?.wait;
-      return {};
+      return { ok: true };
     },
     'repos.list': async () => {
       await scanGate?.wait;
