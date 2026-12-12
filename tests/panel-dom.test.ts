@@ -22,7 +22,7 @@ after(() => panel.close());
 const commitButton = (): HTMLButtonElement | null => panel.document.querySelector('.commit-box button');
 const commitBox = (): HTMLTextAreaElement | null => panel.document.querySelector('#commit-msg');
 
-test('panel: "Stage all" stages every unstaged and untracked file, then rescans', async () => {
+test('panel: "Stage all" stages every unstaged and untracked file, then rereads only that repo', async () => {
   await panel.pick('api');
   panel.calls.length = 0;
   await panel.click(panel.document.querySelector('button[aria-label="Stage all"]'));
@@ -36,7 +36,9 @@ test('panel: "Stage all" stages every unstaged and untracked file, then rescans'
     },
   );
   assert.equal(panel.requests('file.stage').length, 1);
-  assert.equal(panel.requests('repos.list').length, 1);
+  assert.deepEqual(panel.requests('repo.status'), [{ path: API }]);
+  assert.deepEqual(panel.requests('repo.files'), [{ path: API }]);
+  assert.deepEqual(panel.requests('repos.list'), []);
 });
 
 test('panel: "Unstage all" unstages every staged file', async () => {

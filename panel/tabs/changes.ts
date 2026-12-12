@@ -20,7 +20,7 @@ import { previewDiff, openFile, noteError } from '../actions';
 import { type Child, btn, h, rowBtn, muted } from '../dom';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
-import { refresh } from '../loaders';
+import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
 import { section } from '../section';
 import { t, S, dispatch, render } from '../state';
@@ -56,7 +56,7 @@ const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promi
   const { op, files } = stageRequest(list);
   const r = await call('file.stage', { path: repo.path, files, op }, { label: t('lblStage') });
   if (r && !r.ok) noteError('lblStage', r.error);
-  await refresh();
+  await refreshRepo(repo.path);
 };
 
 const askDiscard = (f: ChangedFile): void => {
@@ -76,7 +76,7 @@ const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Pr
     if (r && !r.ok) noteError('lblDiscard', r.error);
     if (r === undefined || !r.ok) break;
   }
-  await refresh();
+  await refreshRepo(repo.path);
 };
 
 const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void): HTMLElement =>

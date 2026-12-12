@@ -4,7 +4,7 @@ import { commitChoice, isCommitShortcut } from '../../core/panel/present';
 
 import { noteError } from '../actions';
 import { h } from '../dom';
-import { refresh } from '../loaders';
+import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
 import { t, S, dispatch, render } from '../state';
 
@@ -29,7 +29,7 @@ const doCommit = async (repo: ReadableRepo): Promise<void> => {
   );
   if (r && !r.ok) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
-  await refresh();
+  await refreshRepo(repo.path);
   dispatch({ type: 'committing', on: false });
   render();
 };

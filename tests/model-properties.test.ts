@@ -2,13 +2,13 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { ChangedFile, RepoStatus } from '../protocol/protocol';
+import type { ChangedFile, ReadableRepo, RepoStatus } from '../protocol/protocol';
 
 import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
 import { LOADING } from '../core/remote';
 
 const PATHS = ['/w/a', '/w/b', '/w/c'];
-const repo = (path: string): RepoStatus => ({
+const repo = (path: string): ReadableRepo => ({
   name: path,
   path,
   branch: 'main',
@@ -36,8 +36,17 @@ const files = fc.subarray([...FILES]).map((list) => ({ files: list, total: list.
 const which = fc.constantFrom('latest' as const, 'previous' as const, 'unknown' as const);
 type Which = 'latest' | 'previous' | 'unknown';
 
+// One repo read again: a listed repo with other counters, one that cannot be read, or one the scan no longer has
+const readRepo: fc.Arbitrary<RepoStatus> = fc.oneof(
+  fc
+    .tuple(fc.constantFrom(...PATHS, '/w/gone'), fc.nat(3), fc.nat(3))
+    .map(([p, staged, ahead]): RepoStatus => ({ ...repo(p), staged, ahead })),
+  path.map((p): RepoStatus => ({ name: p, path: p, error: 'e' })),
+);
+
 // Messages whose effect does not depend on a load number
 const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
+  readRepo.map((r): Msg => ({ type: 'repoRead', repo: r })),
   fc.subarray(PATHS, { minLength: 1 }).map((paths): Msg => ({
     type: 'scanned',
     scan: { root: '/w', source: '', workspacePath: '/w', blocked: '', repos: paths.map(repo), skipped: [], tookMs: 1 },
@@ -151,6 +160,8 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
     else assert.equal(next.graph?.loading, false);
   }
   if (msg.type === 'commitLoaded' && prev.graph?.session !== msg.session) assert.equal(next, prev);
+  if (msg.type === 'repoRead')
+    assert.deepEqual(next, { ...prev, repos: prev.repos.map((x) => (x.path === msg.repo.path ? msg.repo : x)) });
   if (msg.type === 'select') {
     assert.equal(next.selected, msg.path);
     assert.deepEqual([next.files, next.tree, next.branches], [LOADING, LOADING, LOADING]);
@@ -162,20 +173,29 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
 const reachable = (s: PanelState, msg: Msg) =>
   !(msg.type === 'select' && msg.path !== undefined && !s.showHidden && s.hidden.has(msg.path));
 
+type Check = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) => void;
+
+const replay = (steps: readonly Step[], check: Check = () => {}): PanelState =>
+  steps.reduce(
+    ({ s, r }, st) => {
+      const msg = toMsg(s, r, st);
+      if (!reachable(s, msg)) return { s, r };
+      const next = update(s, msg);
+      check(s, next, r, msg);
+      return { s: next, r: requested(r, msg) };
+    },
+    { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0 } },
+  ).s;
+
+const steps = fc.array(step, { maxLength: 40, size: 'large' });
+
 test('update: invariants hold, and only answers to the latest request for the selected repo apply', () => {
   fc.assert(
-    fc.property(fc.array(step, { maxLength: 40, size: 'large' }), (steps) => {
-      steps.reduce(
-        ({ s, r }, st) => {
-          const msg = toMsg(s, r, st);
-          if (!reachable(s, msg)) return { s, r };
-          const next = update(s, msg);
-          checkAnswer(s, next, r, msg);
-          checkInvariants(next);
-          return { s: next, r: requested(r, msg) };
-        },
-        { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0 } },
-      );
+    fc.property(steps, (list) => {
+      replay(list, (prev, next, r, msg) => {
+        checkAnswer(prev, next, r, msg);
+        checkInvariants(next);
+      });
     }),
     {
       numRuns: 300,
@@ -190,5 +210,23 @@ test('update: invariants hold, and only answers to the latest request for the se
         ],
       ],
     },
+  );
+});
+
+test('update: reading one repo again ends where a rescan that finds only that repo changed ends', () => {
+  fc.assert(
+    fc.property(steps, readRepo, (list, read) => {
+      const s = replay(list);
+      // The panel selects only listed repos; a selection without a scan is not a state it reaches
+      fc.pre(s.selected === undefined || s.repos.some((x) => x.path === s.selected));
+      const { root, source, workspacePath, blocked, skipped, tookMs } = s;
+      const repos = s.repos.map((x) => (x.path === read.path ? read : x));
+      const rescanned = update(s, {
+        type: 'scanned',
+        scan: { root, source, workspacePath, blocked, repos, skipped, tookMs },
+      });
+      assert.deepEqual({ ...update(s, { type: 'repoRead', repo: read }), failure: undefined }, rescanned);
+    }),
+    { numRuns: 300 },
   );
 });

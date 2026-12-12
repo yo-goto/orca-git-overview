@@ -99,6 +99,14 @@ test('update: a scan that drops the selected repo clears the detail', () => {
   assert.equal(update(s, { type: 'scanned', scan: scan('/w/a') }).selected, undefined);
 });
 
+test('update: a repo read again replaces only that repo of the scan', () => {
+  const s = update(initialState, { type: 'scanned', scan: scan('/w/a', '/w/b', '/w/c') });
+  const b = { ...repo('/w/b'), staged: 2 };
+  const next = update(s, { type: 'repoRead', repo: b });
+  assert.deepEqual(next.repos, [repo('/w/a'), b, repo('/w/c')]);
+  assert.deepEqual(update(s, { type: 'repoRead', repo: repo('/w/gone') }).repos, s.repos);
+});
+
 test('update: hiding the selected repo clears the detail unless hidden repos are shown', () => {
   const s = run(initialState, { type: 'scanned', scan: scan('/w/a') }, { type: 'select', path: '/w/a' });
   assert.equal(update(s, { type: 'hide', paths: ['/w/a'], hide: true }).selected, undefined);

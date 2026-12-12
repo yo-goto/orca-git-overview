@@ -160,6 +160,11 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
     tookMs: 42,
     ...over,
   }),
+  'repo.status': ({ path }) => {
+    const found = repos.find((r) => r.path === path);
+    if (!found) throw new Error(`preview: no repo ${path}`);
+    return found;
+  },
   'repo.files': ({ path }) => {
     const files = path.endsWith('/api') ? FILES : path.endsWith('/infra') ? CONFLICT_FILES : [];
     return { files, total: files.length };

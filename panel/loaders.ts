@@ -21,6 +21,17 @@ const refreshOnce = async (): Promise<void> => {
   render();
 };
 
+export const refreshRepo = async (path: string): Promise<void> => {
+  if (S.selected === path) runLoads(path, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
+  try {
+    dispatch({ type: 'repoRead', repo: await req('repo.status', { path }) });
+  } catch {
+    await refresh();
+    return;
+  }
+  render();
+};
+
 export const resetDetail = (path: string | undefined): void => {
   dispatch({ type: 'select', path });
 };
