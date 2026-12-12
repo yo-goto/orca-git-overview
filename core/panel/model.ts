@@ -200,6 +200,7 @@ export type Msg =
   | { readonly type: 'pref'; readonly values: Prefs }
   | { readonly type: 'scanned'; readonly scan: Scan }
   | { readonly type: 'scanFailed'; readonly failure: string }
+  | { readonly type: 'repoRead'; readonly repo: RepoStatus }
   | { readonly type: 'select'; readonly path: string | undefined }
   | { readonly type: 'filesLoading' }
   | { readonly type: 'filesLoaded'; readonly path: string; readonly load: number; readonly value: { readonly files: readonly ChangedFile[]; readonly total: number } }
@@ -300,6 +301,8 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
     }
     case 'scanFailed':
       return { ...s, failure: msg.failure };
+    case 'repoRead':
+      return { ...s, repos: s.repos.map((r) => (r.path === msg.repo.path ? msg.repo : r)) };
     case 'select':
       return resetDetail(s, msg.path);
     case 'filesLoading':

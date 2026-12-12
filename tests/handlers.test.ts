@@ -61,6 +61,7 @@ const mount = async (ws: string, settings: Record<string, string> = {}) => {
         truncated: false,
       },
       'workspace.open': { opened: true },
+      'statusBar.update': { ok: true },
       'editor.open': { opened: true },
       'agents.list': {
         agents: [{ terminalId: 't1', title: null, agent: 'claude', state: 'done', stateStartedAt: 0 }],
@@ -395,6 +396,58 @@ test('repo.commit: runs the repository hooks and reports their refusal', async (
 
   assert.deepEqual(await w.request('repo.commit', { path: ws, message: 'x' }), { ok: false, error: 'blocked by hook' });
   assert.equal(git(ws, 'log', '--format=%s'), 'init');
+});
+
+const until = async (done: () => boolean): Promise<void> => {
+  for (let i = 0; i < 200 && !done(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(done(), 'timed out');
+};
+
+test('repo.status: reads one repository as the scan does, and refuses one the scan did not accept', async () => {
+  const ws = folder();
+  const api = repo(join(ws, 'api'));
+  repo(join(ws, 'web'));
+  const other = repo(join(folder(), 'other'));
+  const w = await mount(ws);
+  await w.request('repos.list');
+  write(api, 'b.txt', 'b\n');
+  git(api, 'add', 'b.txt');
+  write(api, 'a.txt', 'changed\n');
+
+  const one = await w.request('repo.status', { path: api });
+  const scan = await w.request('repos.list');
+  assert.deepEqual(
+    one,
+    scan.repos.find((r) => r.path === api),
+  );
+  assert.equal(one.error === undefined && one.staged, 1);
+  await assert.rejects(w.request('repo.status', { path: other }), /invalid repository/);
+});
+
+test('a commit followed by repo.status updates the status bar as a rescan would, without rescanning', async () => {
+  const ws = folder();
+  const api = repo(join(ws, 'api'));
+  repo(join(ws, 'web'));
+  write(api, 'b.txt', 'b\n');
+  git(api, 'add', 'b.txt');
+  const w = await mount(ws);
+  const shown = () => w.host.callsOf('statusBar.update');
+  await w.request('repos.list');
+  await until(() => shown().length >= 2);
+  const dirty = shown().at(-1);
+  const scans = w.host.callsOf('workspace.list').length;
+
+  assert.deepEqual(await w.request('repo.commit', { path: api, message: 'add b' }), { ok: true });
+  const count = shown().length;
+  await w.request('repo.status', { path: api });
+  await until(() => shown().length > count);
+  const afterCommit = shown().at(-1);
+  assert.equal(w.host.callsOf('workspace.list').length, scans, 'no rescan');
+  assert.notDeepEqual(afterCommit, dirty);
+
+  await w.request('repos.list');
+  await until(() => shown().length > count + 1);
+  assert.deepEqual(afterCommit, shown().at(-1));
 });
 
 test('repo.switch: switches, but never over local changes that would be lost', async () => {

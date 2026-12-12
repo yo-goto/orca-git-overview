@@ -76,11 +76,13 @@ test('panel: discarding asks first, and cancel sends nothing', async () => {
   assert.deepEqual(panel.requests('file.discard'), []);
 });
 
-test('panel: confirming discards that file, then rescans', async () => {
+test('panel: confirming discards that file, then rereads only that repo', async () => {
   await panel.click(discardBtn('session.ts'));
   await panel.click(confirmBtn('Discard'));
   assert.deepEqual(panel.requests('file.discard'), [{ path: API, files: ['src/auth/session.ts'], group: 'unstaged' }]);
-  assert.ok(panel.requests('repo.files').length > 0);
+  assert.deepEqual(panel.requests('repo.status'), [{ path: API }]);
+  assert.deepEqual(panel.requests('repo.files'), [{ path: API }]);
+  assert.deepEqual(panel.requests('repos.list'), []);
   assert.equal(confirmRow(), null);
 });
 

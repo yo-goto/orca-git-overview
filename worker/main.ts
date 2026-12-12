@@ -529,11 +529,13 @@ const activate = (orca: OrcaWorkerApi): void => {
     return { ok: true };
   });
 
+  let lastScan: RepoStatus[] = [];
   const scanRepos = async (): Promise<Omit<Discovery, 'repos'> & { repos: RepoStatus[] }> => {
     const d = await discover(orca);
     known.clear();
     for (const r of d.repos) known.add(r.path);
-    return { ...d, repos: await Promise.all(d.repos.map(repoStatus)) };
+    lastScan = await Promise.all(d.repos.map(repoStatus));
+    return { ...d, repos: lastScan };
   };
 
   /** Status bar entry: counters of the repo group. Never fatal: the panel works without it. */
@@ -562,6 +564,14 @@ const activate = (orca: OrcaWorkerApi): void => {
   // Periodic update (read-only: `git status`, no fetch) even with the panel closed.
   void updateStatusBar();
   setInterval(() => void updateStatusBar(), STATUS_BAR_POLL_MS);
+
+  orca.panels.handle('repo.status', async ({ path }) => {
+    await assertRepo(path);
+    const status = await repoStatus({ name: lastScan.find((r) => r.path === path)?.name ?? basename(path), path });
+    lastScan = lastScan.map((r) => (r.path === path ? status : r));
+    void updateStatusBar(lastScan);
+    return status;
+  });
 
   orca.panels.handle('repo.files', async ({ path }) => {
     await assertRepo(path);
@@ -813,7 +823,6 @@ const activate = (orca: OrcaWorkerApi): void => {
     } catch (e) {
       return { ok: false, error: gitErrorLine(errorMessage(e)) };
     }
-    void updateStatusBar();
     return { ok: true };
   });
 
@@ -826,7 +835,6 @@ const activate = (orca: OrcaWorkerApi): void => {
     } catch (e) {
       return { ok: false, error: gitErrorLine(errorMessage(e)) };
     }
-    void updateStatusBar();
     return { ok: true };
   });
 
@@ -879,7 +887,6 @@ const activate = (orca: OrcaWorkerApi): void => {
         error: gitErrorLine(nonEmpty(errorText(e, 'stderr')) ?? nonEmpty(errorText(e, 'stdout')) ?? errorMessage(e)),
       };
     }
-    void updateStatusBar();
     return { ok: true };
   });
 

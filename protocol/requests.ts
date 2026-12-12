@@ -25,6 +25,11 @@ declare module 'orca' {
         tookMs: number;
       };
     };
+    /** One repo of the last scan, read again: after a write, instead of rescanning all of them. */
+    'repo.status': {
+      input: { path: string };
+      output: RepoStatus;
+    };
     'repo.files': {
       input: { path: string };
       output: { files: readonly ChangedFile[]; total: number };
