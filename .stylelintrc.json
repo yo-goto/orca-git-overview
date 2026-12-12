@@ -1,0 +1,13 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "rules": {
+    "selector-class-pattern": [
+      "^([a-z][a-z0-9]*)(-[a-z0-9]+)*$|^st-[A-Za-z]$",
+      { "message": "Expected a kebab-case class, or st-<git status code>" }
+    ],
+    "color-named": "never",
+    "declaration-property-value-disallowed-list": {
+      "/^(?!--)/": ["/#[0-9a-f]{3,8}\\b/i", "/\\b(rgb|hsl)a?\\(/i"]
+    }
+  }
+}
