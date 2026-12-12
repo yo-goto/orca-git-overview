@@ -7,7 +7,7 @@ import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 import { pool } from './async';
 import { type Child, h, iconBtn, checkbox, viewToggle } from './dom';
 import { refresh } from './loaders';
-import { setPref } from './persist';
+import { saveView, setPref } from './persist';
 import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
 import { req } from './rpc';
 import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
@@ -100,7 +100,9 @@ export const viewHeader = (hiddenN: number): Child[] => {
               class: 'btn' + (S.showHidden ? ' primary' : ''),
               title: t('tipShowHidden'),
               onclick: () => {
+                const before = S.selected;
                 dispatch({ type: 'showHidden', on: !S.showHidden });
+                if (S.selected !== before) saveView();
                 render();
               },
             },
