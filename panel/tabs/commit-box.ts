@@ -1,6 +1,6 @@
 import { type RepoStatus } from '../../protocol/protocol';
 
-import { canCommit, isCommitShortcut } from '../../core/panel/present';
+import { commitChoice, isCommitShortcut } from '../../core/panel/present';
 
 import { noteError } from '../actions';
 import { h } from '../dom';
@@ -9,19 +9,29 @@ import { call } from '../rpc';
 import { t, S, dispatch, render } from '../state';
 
 const doCommit = async (repo: RepoStatus): Promise<void> => {
-  const message = S.commitMsg.get(repo.path) ?? '';
-  if (!message.trim()) {
-    dispatch({ type: 'note', note: t('commitEmpty') });
+  const choice = commitChoice({
+    staged: repo.staged,
+    message: S.commitMsg.get(repo.path) ?? '',
+    committing: S.committing,
+  });
+  if (choice.kind === 'busy') return;
+  if (choice.kind === 'note') {
+    dispatch({ type: 'note', note: t(choice.key) });
     render();
     return;
   }
   dispatch({ type: 'committing', on: true });
   render();
-  const r = await call('repo.commit', { path: repo.path, message }, { label: t('lblCommit'), timeoutMs: 130_000 });
-  dispatch({ type: 'committing', on: false });
+  const r = await call(
+    'repo.commit',
+    { path: repo.path, message: choice.message },
+    { label: t('lblCommit'), timeoutMs: 130_000 },
+  );
   if (r?.error !== undefined) noteError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refresh();
+  dispatch({ type: 'committing', on: false });
+  render();
 };
 
 export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
@@ -39,7 +49,7 @@ export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
     onkeydown: (e: KeyboardEvent) => {
       if (!isCommitShortcut(e)) return;
       e.preventDefault();
-      if (canCommit(repo.staged, S.committing)) void doCommit(repo);
+      void doCommit(repo);
     },
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
@@ -54,7 +64,7 @@ export const viewCommitBox = (repo: RepoStatus): HTMLElement => {
       'button',
       {
         class: 'btn primary',
-        disabled: !canCommit(repo.staged, S.committing),
+        disabled: S.committing,
         title: nothing ? t('tipCommitNothing') : undefined,
         onclick: () => void doCommit(repo),
       },
