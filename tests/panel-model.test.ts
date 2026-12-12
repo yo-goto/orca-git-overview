@@ -109,6 +109,19 @@ test('update: hiding the selected repo clears the detail unless hidden repos are
   assert.deepEqual([...update(s, { type: 'hide', paths: ['/w/a'], hide: true }).hidden], ['/w/a']);
 });
 
+test('update: turning hidden repos off clears the detail of a hidden selected repo', () => {
+  const s = run(
+    initialState,
+    { type: 'scanned', scan: scan('/w/a', '/w/b') },
+    { type: 'showHidden', on: true },
+    { type: 'hide', paths: ['/w/a'], hide: true },
+    { type: 'select', path: '/w/a' },
+  );
+  assert.equal(update(s, { type: 'showHidden', on: false }).selected, undefined);
+  const other = update(s, { type: 'select', path: '/w/b' });
+  assert.equal(update(other, { type: 'showHidden', on: false }).selected, '/w/b');
+});
+
 test('update: asking to discard a folder opens its section and cancels a file discard', () => {
   const s = run(
     initialState,

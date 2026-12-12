@@ -359,8 +359,10 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return { ...s, fetching: withItem(s.fetching, msg.path, msg.running) };
     case 'fetchDone':
       return { ...s, note: msg.note, fetching: new Set() };
-    case 'showHidden':
-      return { ...s, showHidden: msg.on };
+    case 'showHidden': {
+      const next = { ...s, showHidden: msg.on };
+      return losesSelection(s.selected, s.hidden, msg.on) ? resetDetail(next, undefined) : next;
+    }
     case 'hide': {
       const hidden = msg.paths.reduce((set, p) => withItem(set, p, msg.hide), s.hidden);
       const next = { ...s, hidden };
