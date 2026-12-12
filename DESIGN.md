@@ -10,7 +10,7 @@ Guidelines for the look and interaction of the Repo Deck panel (`panel/`) and th
 
 ## Principles
 
-- Pack information densely. Choose spacing and text sizes from `--text-*` and `--radius*` in `panel/style.ts`, and do not add new values
+- Pack information densely. Choose text sizes from `--text-*` and corner radii from `--radius*` in `panel/style.ts` (stylelint rejects other `font-size` and `border-radius` values). Use `--radius-pill` for chips and badges. When none fits, add a token instead of writing the value inline
 - Choose colors by the meaning of the state: success `--c-ok`, warning `--c-warn`, info `--c-info`, danger `--c-danger`, conflict `--c-conflict`. Override the light values in `:root[data-theme='light']`
 - Build surfaces and lines from Orca's `--orca-background` and `--orca-foreground` with `color-mix` (`--surface`, `--line`, `--hover`, `--sel`, `--dim`). They follow the theme automatically
 - Leave the accent (`--accent`) to Orca's `--orca-primary`. In the default theme it is black and white, so the panel looks like Orca's own UI. Do not pin it to a custom blue or similar
@@ -30,7 +30,7 @@ Guidelines for the look and interaction of the Repo Deck panel (`panel/`) and th
 
 | Do | Don't |
 |---|---|
-| Write colors as tokens (`var(--c-ok)` and so on) | Write them directly, such as `color:#f00` (`tests/tokens.test.ts` fails) |
+| Write colors as tokens (`var(--c-ok)` and so on) | Write them directly, such as `color:#f00` (`tests/style.test.ts` and `tests/tokens.test.ts` fail) |
 | When a new color is needed, add it to `:root` under a name that says what it means, and decide its light value too | Decide it by looking at the dark theme only |
 | Add tooltips with the `title` attribute | Build a separate tooltip mechanism |
 | When you add a screen for a new state, add a preview scenario (`tools/preview/fixtures.ts`) | Stop after looking at the happy path |
