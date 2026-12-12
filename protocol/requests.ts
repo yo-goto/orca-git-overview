@@ -114,7 +114,7 @@ declare module 'orca' {
     };
     'repo.graph': {
       input: { path: string; limit: number; remotes: boolean; branch?: string };
-      output: { commits: readonly GraphCommit[]; head: string | undefined; hasMore: boolean };
+      output: { commits: readonly GraphCommit[]; head?: string; hasMore: boolean };
     };
     'commit.detail': {
       input: { path: string; hash: string };

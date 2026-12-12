@@ -7,7 +7,7 @@ import { t } from '../core/i18n/i18n';
 import {
   agentChoice,
   bulkTip,
-  canCommit,
+  commitChoice,
   isCommitShortcut,
   repoCounts,
   sourceText,
@@ -63,15 +63,31 @@ test('bulkTip: names the action and its reach', () => {
 });
 
 test('agentChoice: sends to the only agent, asks when there are several', () => {
-  const agent = (terminalId: string) => ({ terminalId, title: undefined, agent: undefined, state: 'done' });
+  const agent = (terminalId: string) => ({ terminalId, state: 'done' });
   assert.deepEqual(agentChoice({ agents: [agent('a')], chats: 0 }), { kind: 'send', terminalId: 'a' });
   assert.deepEqual(agentChoice({ agents: [agent('a'), agent('b')], chats: 0 }), { kind: 'menu' });
   assert.deepEqual(agentChoice({ agents: [], chats: 1 }), { kind: 'note', key: 'chatsOnly' });
   assert.deepEqual(agentChoice({ agents: [], chats: 0 }), { kind: 'note', key: 'noAgents' });
 });
 
-test('commit: needs staged files, no commit in progress, and Cmd or Ctrl with Enter', () => {
-  assert.deepEqual([canCommit(1, false), canCommit(0, false), canCommit(1, true)], [true, false, false]);
+test('commit: waits for a running commit, then needs staged files and a message', () => {
+  assert.deepEqual(commitChoice({ staged: 1, message: 'feat: x', committing: true }), { kind: 'busy' });
+  assert.deepEqual(commitChoice({ staged: 0, message: 'feat: x', committing: false }), {
+    kind: 'note',
+    key: 'commitNothing',
+  });
+  assert.deepEqual(commitChoice({ staged: 0, message: '', committing: false }), { kind: 'note', key: 'commitNothing' });
+  assert.deepEqual(commitChoice({ staged: 2, message: ' \n ', committing: false }), {
+    kind: 'note',
+    key: 'commitEmpty',
+  });
+  assert.deepEqual(commitChoice({ staged: 2, message: 'feat: x', committing: false }), {
+    kind: 'commit',
+    message: 'feat: x',
+  });
+});
+
+test('commit: Cmd or Ctrl with Enter is the shortcut', () => {
   assert.equal(isCommitShortcut({ key: 'Enter', metaKey: true, ctrlKey: false }), true);
   assert.equal(isCommitShortcut({ key: 'Enter', metaKey: false, ctrlKey: true }), true);
   assert.equal(isCommitShortcut({ key: 'Enter', metaKey: false, ctrlKey: false }), false);

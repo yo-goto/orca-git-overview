@@ -21,7 +21,6 @@ const repo = (over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: undefined,
   lastCommitSubject: '',
   ...over,
 });

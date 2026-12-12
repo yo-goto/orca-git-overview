@@ -100,6 +100,7 @@ const en = {
   lblCommit: 'Commit',
   commitRunning: 'Committing...',
   commitEmpty: 'Enter a commit message.',
+  commitNothing: 'Nothing staged: stage changes to commit.',
   createExists: '{path} already exists',
   trashMissing: '{path} no longer exists',
   trashUnavailable: 'Moving to the Trash is not available on this system',
