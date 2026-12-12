@@ -6,8 +6,16 @@
       { "message": "Expected a kebab-case class, or st-<git status code>" }
     ],
     "color-named": "never",
+    "declaration-property-value-allowed-list": {
+      "border-radius": ["/^var\\(--radius(-sm|-pill)?\\)$/", "0", "50%"],
+      "font-size": ["/^var\\(--text-/", "inherit"]
+    },
     "declaration-property-value-disallowed-list": {
-      "/^(?!--)/": ["/#[0-9a-f]{3,8}\\b/i", "/\\b(rgb|hsl)a?\\(/i"]
+      "/^(?!--)/": [
+        "/#[0-9a-f]{3,8}\\b/i",
+        "/\\b(rgb|hsl)a?\\(/i",
+        "/var\\(--(green|yellow|blue|red|purple|orange)\\)/"
+      ]
     }
   }
 }

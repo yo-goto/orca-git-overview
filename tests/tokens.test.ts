@@ -6,6 +6,7 @@ import { test } from 'node:test';
 const ROOT = join(import.meta.dirname, '..');
 const DIRS = ['panel', 'panel/tabs', 'dom', 'editor', 'core', 'core/graph', 'core/fileicon'];
 const PALETTES = new Set(['core/fileicon/data.ts', 'core/graph/layout.ts']);
+const CHECKED_BY_STYLELINT = 'panel/style.ts';
 const COLOR = /(?<![\w-])#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/g;
 
 const byName = (a: string | undefined, b: string | undefined): number => (a ?? '').localeCompare(b ?? '');
@@ -15,7 +16,7 @@ const sources = (): string[] =>
     readdirSync(join(ROOT, dir))
       .filter((f) => f.endsWith('.ts'))
       .map((f) => `${dir}/${f}`),
-  ).filter((f) => !PALETTES.has(f));
+  ).filter((f) => !PALETTES.has(f) && f !== CHECKED_BY_STYLELINT);
 
 const strayColors = (text: string): string[] => {
   const found: string[] = [];
