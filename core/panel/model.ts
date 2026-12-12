@@ -4,7 +4,6 @@ import type {
   FileCommit,
   FileEntry,
   FileGroup,
-  GraphCommit,
   RepoStatus,
   SkippedRepo,
 } from '../../protocol/protocol';
@@ -19,6 +18,7 @@ import {
   selectCommitFile,
   type CommitDetail,
   type GraphData,
+  type GraphPage,
 } from '../graph/state';
 import { failed, loaded, LOADING, reloading, type Remote } from '../remote';
 import { toggleRepoBookmark, type Bookmarks } from '../repo/bookmarks';
@@ -210,7 +210,7 @@ export type Msg =
   | { readonly type: 'branchesLoaded'; readonly path: string; readonly branches: readonly Branch[] }
   | { readonly type: 'branchesFailed'; readonly path: string; readonly failure: string; readonly message: string }
   | { readonly type: 'graphLoading'; readonly limit: number; readonly branch: string }
-  | { readonly type: 'graphLoaded'; readonly load: number; readonly page: { readonly commits: readonly GraphCommit[]; readonly head: string | undefined; readonly hasMore: boolean } }
+  | { readonly type: 'graphLoaded'; readonly load: number; readonly page: GraphPage }
   | { readonly type: 'graphFailed'; readonly load: number; readonly note: string }
   | { readonly type: 'commitOpen'; readonly hash: string }
   | { readonly type: 'commitLoaded'; readonly session: number; readonly hash: string; readonly detail: CommitDetail }

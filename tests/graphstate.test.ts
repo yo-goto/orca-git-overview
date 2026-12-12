@@ -11,10 +11,15 @@ import {
   emptyGraph,
   endCommit,
   selectCommitFile,
+  type GraphPage,
 } from '../core/graph/state';
 
 const commit = (hash: string): GraphCommit => ({ hash, parents: [], refs: [], author: 'a', at: 0, subject: hash });
-const page = (...hashes: string[]) => ({ commits: hashes.map(commit), head: hashes[0] ?? undefined, hasMore: false });
+const page = (...hashes: string[]): GraphPage => ({
+  commits: hashes.map(commit),
+  ...(hashes[0] === undefined ? {} : { head: hashes[0] }),
+  hasMore: false,
+});
 const detail = { body: 'b', files: [{ path: 'f', code: 'M' }] };
 
 const selected = () => {
