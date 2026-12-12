@@ -20,7 +20,6 @@ export type StatusCounts = Omit<
 const EMPTY_STATUS: StatusCounts = {
   branch: '',
   detached: false,
-  upstream: undefined,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -101,14 +100,15 @@ export const parseBranches = (out: string): readonly Branch[] => {
     .flatMap((line) => {
       const [ref = '', name = '', upstream, track, ct, head, symref] = line.split('\t');
       if (nonEmpty(symref) !== undefined) return [];
+      const tracked = nonEmpty(upstream);
       return [
         {
           name,
           remote: ref.startsWith('refs/remotes/'),
           current: head === '*',
-          upstream: nonEmpty(upstream),
+          ...(tracked === undefined ? {} : { upstream: tracked }),
           track: track ?? '',
-          at: ct === undefined || ct === '' ? undefined : Number(ct) * 1000,
+          ...(ct === undefined || ct === '' ? {} : { at: Number(ct) * 1000 }),
         },
       ];
     });

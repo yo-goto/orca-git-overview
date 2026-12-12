@@ -132,7 +132,7 @@ test('parseStatus: counts and branch match the entries', () => {
       assert.deepEqual(parseStatus(out), {
         branch: head,
         detached: head === '(detached)',
-        upstream,
+        ...(upstream === undefined ? {} : { upstream }),
         ahead: ab?.[0] ?? 0,
         behind: ab?.[1] ?? 0,
         staged: changes.filter(([x]) => x !== '.').length,
@@ -200,12 +200,19 @@ test('parseBranches: every branch comes back, the symbolic HEAD of a remote does
   fc.assert(
     fc.property(fc.array(refEntry, { maxLength: 8 }), (entries) => {
       const out = entries.map(refLine).join('\n') + '\n';
-      const ms = (t: number | undefined) => (t === undefined ? undefined : t * 1000);
+      const at = (t: number | undefined) => (t === undefined ? {} : { at: t * 1000 });
       const want = entries.flatMap((e): readonly Branch[] => {
         switch (e.kind) {
           case 'local':
             return [
-              { name: e.name, remote: false, current: e.current, upstream: e.upstream, track: e.track, at: ms(e.at) },
+              {
+                name: e.name,
+                remote: false,
+                current: e.current,
+                ...(e.upstream === undefined ? {} : { upstream: e.upstream }),
+                track: e.track,
+                ...at(e.at),
+              },
             ];
           case 'remote':
             return [
@@ -213,9 +220,8 @@ test('parseBranches: every branch comes back, the symbolic HEAD of a remote does
                 name: `${e.remote}/${e.name}`,
                 remote: true,
                 current: false,
-                upstream: undefined,
                 track: '',
-                at: ms(e.at),
+                ...at(e.at),
               },
             ];
           case 'remoteHead':

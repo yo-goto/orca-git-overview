@@ -599,3 +599,23 @@ test('agents.targets: a title Orca leaves null reaches the panel as undefined', 
   assert.equal(agents[0]?.title, undefined);
   assert.equal(agents[0]?.agent, 'claude');
 });
+
+// Orca rejects an answer with an undefined value (a key must be left out); mountWorker does not.
+const assertPlainJson = (value: unknown): void => {
+  assert.deepEqual(JSON.parse(JSON.stringify(value)), value);
+};
+
+test('answers leave out absent values instead of sending undefined', async () => {
+  const ws = folder();
+  const api = repo(join(ws, 'api'));
+  mkdirSync(join(ws, 'empty'));
+  git(join(ws, 'empty'), 'init', '-q', '-b', 'main');
+  const w = await mount(ws);
+
+  const scan = await w.request('repos.list');
+  assert.equal(scan.repos.length, 2);
+  assertPlainJson(scan);
+  assertPlainJson(await w.request('repo.branches', { path: api }));
+  assertPlainJson(await w.request('repo.graph', { path: api, limit: 50, remotes: false }));
+  assertPlainJson(await w.request('agents.targets'));
+});

@@ -172,7 +172,7 @@ export const repoStatus = async ({ name, path }: Candidate): Promise<RepoStatus>
       path,
       ...parseStatus(st),
       stash: stash.split('\n').filter(Boolean).length,
-      lastCommitAt: ct === undefined || ct === '' ? undefined : Number(ct) * 1000,
+      ...(ct === undefined || ct === '' ? {} : { lastCommitAt: Number(ct) * 1000 }),
       lastCommitSubject: subj.join('\t'),
     };
   } catch (e) {
@@ -659,7 +659,14 @@ const activate = (orca: OrcaWorkerApi): void => {
     return {
       agents: agents.flatMap((a) =>
         a.terminalId !== null && a.terminalId !== ''
-          ? [{ terminalId: a.terminalId, title: a.title ?? undefined, agent: a.agent ?? undefined, state: a.state }]
+          ? [
+              {
+                terminalId: a.terminalId,
+                ...(a.title === null ? {} : { title: a.title }),
+                ...(a.agent === null ? {} : { agent: a.agent }),
+                state: a.state,
+              },
+            ]
           : [],
       ),
       chats: agents.filter((a) => a.terminalId === null || a.terminalId === '').length,
@@ -944,7 +951,7 @@ const activate = (orca: OrcaWorkerApi): void => {
         : ['--branches', '--tags', ...(remotes ? ['--remotes'] : []), 'HEAD'];
     const head = await git(path, ['rev-parse', 'HEAD']).catch(() => '');
     // Repo with no history: `log HEAD` would give a raw error.
-    if (!head.trim()) return { commits: [], head: undefined, hasMore: false };
+    if (!head.trim()) return { commits: [], hasMore: false };
     const out = await git(
       path,
       ['log', '--topo-order', `-n${limit + 1}`, '--format=%x01%H%x09%P%x09%an%x09%ct%x09%D%x09%s', ...scope, '--'],
@@ -953,7 +960,7 @@ const activate = (orca: OrcaWorkerApi): void => {
     const all = parseGraphLog(out, names);
     return {
       commits: all.slice(0, limit),
-      head: head.trim() || undefined,
+      head: head.trim(),
       hasMore: all.length > limit && limit < GRAPH_MAX,
     };
   });

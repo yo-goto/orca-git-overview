@@ -6,7 +6,7 @@ export type ReadableRepo = RepoRef & {
   readonly error?: undefined;
   readonly branch: string;
   readonly detached: boolean;
-  readonly upstream: string | undefined;
+  readonly upstream?: string;
   readonly ahead: number;
   readonly behind: number;
   readonly staged: number;
@@ -14,7 +14,7 @@ export type ReadableRepo = RepoRef & {
   readonly untracked: number;
   readonly conflicts: number;
   readonly stash: number;
-  readonly lastCommitAt: number | undefined;
+  readonly lastCommitAt?: number;
   readonly lastCommitSubject: string;
 };
 
@@ -22,8 +22,8 @@ export type RepoStatus = ReadableRepo | UnreadableRepo;
 
 export type AgentTarget = {
   readonly terminalId: string;
-  readonly title: string | undefined;
-  readonly agent: string | undefined;
+  readonly title?: string;
+  readonly agent?: string;
   readonly state: string;
 };
 
@@ -75,10 +75,10 @@ export type Branch = {
   readonly name: string;
   readonly remote: boolean;
   readonly current: boolean;
-  readonly upstream: string | undefined;
+  readonly upstream?: string;
   /** Example: `[ahead 1, behind 2]`. */
   readonly track: string;
-  readonly at: number | undefined;
+  readonly at?: number;
 };
 
 export type Commit = {
