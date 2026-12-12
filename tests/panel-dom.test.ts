@@ -64,10 +64,14 @@ test('panel: commit sends the typed message and clears the box', async () => {
   assert.equal(commitBox()?.value, '');
 });
 
-test('panel: commit is disabled and says why when nothing is staged', async () => {
+test('panel: with nothing staged, commit stays enabled and says why instead of committing', async () => {
   await panel.pick('infra');
-  assert.equal(commitButton()?.disabled, true);
+  assert.equal(commitButton()?.disabled, false);
   assert.equal(commitButton()?.title, 'Nothing staged');
+  await panel.type(commitBox(), 'chore: tidy');
+  await panel.click(commitButton());
+  assert.deepEqual(panel.requests('repo.commit'), []);
+  assert.match(panel.document.body.textContent ?? '', /Nothing staged: stage changes to commit\./);
 });
 
 test('panel: picking a repo loads its files and remembers it', async () => {

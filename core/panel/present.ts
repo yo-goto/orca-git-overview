@@ -68,7 +68,21 @@ type ShortcutKey = { readonly key: string; readonly metaKey: boolean; readonly c
 
 export const isCommitShortcut = (e: ShortcutKey): boolean => e.key === 'Enter' && (e.metaKey || e.ctrlKey);
 
-export const canCommit = (staged: number, committing: boolean): boolean => staged > 0 && !committing;
+type CommitAttempt = { readonly staged: number; readonly message: string; readonly committing: boolean };
+
+export const commitChoice = ({
+  staged,
+  message,
+  committing,
+}: CommitAttempt):
+  | { readonly kind: 'busy' }
+  | { readonly kind: 'note'; readonly key: Key }
+  | { readonly kind: 'commit'; readonly message: string } => {
+  if (committing) return { kind: 'busy' };
+  if (staged === 0) return { kind: 'note', key: 'commitNothing' };
+  if (message.trim() === '') return { kind: 'note', key: 'commitEmpty' };
+  return { kind: 'commit', message };
+};
 
 type BranchRef = { readonly name: string; readonly remote: boolean; readonly current: boolean };
 
