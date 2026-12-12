@@ -13,7 +13,6 @@ const repo = (path: string): RepoStatus => ({
   path,
   branch: 'main',
   detached: false,
-  upstream: undefined,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -21,7 +20,6 @@ const repo = (path: string): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: undefined,
   lastCommitSubject: '',
 });
 
@@ -119,7 +117,7 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
       return {
         type: 'graphLoaded',
         load: loadNumber(r.graph, st.which),
-        page: { commits: [], head: undefined, hasMore: false },
+        page: { commits: [], hasMore: false },
       };
     case 'commitLoaded':
       return {
