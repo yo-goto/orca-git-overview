@@ -19,6 +19,9 @@ const SHELL_GLOBALS = [
   'orca',
   'HTMLElement',
   'Node',
+  // Reaches every name above, and Date.now / Math.random, past the other rules.
+  'globalThis',
+  'Promise',
 ];
 
 export default defineConfig({
@@ -47,6 +50,9 @@ export default defineConfig({
     'no-restricted-syntax': [
       'error',
       { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: 'core/ is pure: pass the time in.' },
+      { selector: "CallExpression[callee.name='Date']", message: 'core/ is pure: pass the time in.' },
+      { selector: ':function[async=true], AwaitExpression', message: 'core/ is synchronous: await in the shell.' },
+      { selector: 'TSTypeReference[typeName.name=/^Promise(Like)?$/]', message: 'core/ is synchronous: await in the shell.' },
     ],
   },
 });
