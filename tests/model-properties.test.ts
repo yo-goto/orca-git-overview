@@ -82,6 +82,7 @@ type Step =
   | { readonly kind: 'filesFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'treeLoaded'; readonly path: string; readonly which: Which }
   | { readonly kind: 'graphLoaded'; readonly which: Which }
+  | { readonly kind: 'graphFailed'; readonly which: Which }
   | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string };
 
 const step: fc.Arbitrary<Step> = fc.oneof(
@@ -91,6 +92,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('filesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('treeLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('graphLoaded' as const), which }),
+  fc.record({ kind: fc.constant('graphFailed' as const), which }),
   fc.record({ kind: fc.constant('commitLoaded' as const), current: fc.boolean(), hash: fc.constantFrom('h1', 'h2') }),
 );
 
@@ -128,6 +130,8 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         load: loadNumber(r.graph, st.which),
         page: { commits: [], hasMore: false },
       };
+    case 'graphFailed':
+      return { type: 'graphFailed', load: loadNumber(r.graph, st.which), note: 'n' };
     case 'commitLoaded':
       return {
         type: 'commitLoaded',
@@ -155,7 +159,7 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
   }
   if (msg.type === 'filesFailed' && (msg.path !== prev.selected || msg.load !== r.files)) assert.equal(next, prev);
   if (msg.type === 'treeLoaded' && (msg.path !== prev.selected || msg.load !== r.tree)) assert.equal(next, prev);
-  if (msg.type === 'graphLoaded') {
+  if (msg.type === 'graphLoaded' || msg.type === 'graphFailed') {
     if (prev.graph === undefined || msg.load !== r.graph) assert.equal(next, prev);
     else assert.equal(next.graph?.loading, false);
   }
