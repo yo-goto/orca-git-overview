@@ -1,0 +1,90 @@
+import { execFile } from 'node:child_process';
+import { dirname } from 'node:path';
+import { promisify } from 'node:util';
+
+import { capDiff } from '../core/git/parse';
+import { errorField, errorText } from '../core/unknown';
+
+import { createLimiter } from './limiter';
+
+export const run = promisify(execFile);
+
+const GIT_ENV = {
+  ...process.env,
+  GIT_OPTIONAL_LOCKS: '0',
+  GIT_TERMINAL_PROMPT: '0',
+};
+/** Separate queues: a slow fetch over ssh must not make the repos' status wait. */
+const readSlot = createLimiter(6);
+export const fetchSlot = createLimiter(3);
+
+const READ_ONLY_CONFIG = [
+  '-c',
+  'core.hooksPath=/dev/null',
+  '-c',
+  'log.showSignature=false',
+  '-c',
+  'diff.submodule=short',
+  '-c',
+  'status.submoduleSummary=false',
+  '-c',
+  'submodule.recurse=false',
+];
+
+type GitOptions = {
+  readonly timeout?: number;
+  readonly slot?: ReturnType<typeof createLimiter>;
+  readonly mode?: 'read' | 'write';
+};
+
+/**
+ * Runs git on a repo that may be untrusted: no fsmonitor (arbitrary command from
+ * `.git/config`), no optional index locks (polling must not block the user).
+ */
+export const git = async (
+  cwd: string,
+  args: readonly string[],
+  { timeout = 15_000, slot = readSlot, mode = 'read' }: GitOptions = {},
+): Promise<string> => {
+  try {
+    const base = ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never'];
+    const { stdout } = await slot(() =>
+      // color.ui=never: with `always` in the user's config the diffs would arrive with ANSI codes.
+      run('git', [...base, ...(mode === 'read' ? READ_ONLY_CONFIG : []), ...args], {
+        cwd,
+        timeout,
+        killSignal: 'SIGKILL' as const,
+        maxBuffer: 8 << 20,
+        env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: dirname(cwd) },
+      }),
+    );
+    return stdout;
+  } catch (e) {
+    // ENOENT also when the folder (cwd) is missing: only `path === 'git'` means the executable is absent.
+    if (errorField(e, 'code') === 'ENOENT' && errorField(e, 'path') === 'git') throw new Error('git not found in PATH');
+    throw e;
+  }
+};
+
+/**
+ * Like `git`, but tolerates the two cases where stdout is still valid: exit code 1
+ * (`diff --no-index` exits 1 if it differs) and a full buffer (the caller truncates to MAX_DIFF).
+ */
+const gitDiff = async (cwd: string, args: readonly string[]): Promise<string> => {
+  try {
+    return await git(cwd, args);
+  } catch (e) {
+    const code = errorField(e, 'code');
+    const stdout = errorText(e, 'stdout');
+    const tolerated = code === 1 || code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
+    if (tolerated && stdout !== undefined && stdout !== '') return stdout;
+    throw e;
+  }
+};
+
+export const cappedDiff = async (
+  cwd: string,
+  args: readonly string[],
+): Promise<{ diff: string; truncated: boolean }> => {
+  return capDiff(await gitDiff(cwd, ['-c', 'core.quotepath=false', ...args]));
+};

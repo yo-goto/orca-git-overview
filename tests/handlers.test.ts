@@ -8,10 +8,11 @@ import {
   realpathSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { after, mock, test } from 'node:test';
 import { mockHost, mountWorker } from 'orca/testing';
 
@@ -51,7 +52,7 @@ const folder = (): string => {
   return dir;
 };
 
-const mount = async (ws: string, settings: Record<string, string> = {}) => {
+const mount = async (ws: string, settings: Record<string, string> = {}, results: Record<string, unknown> = {}) => {
   const host = mockHost({
     settings: { trustedDirs: base, ...settings },
     results: {
@@ -67,6 +68,7 @@ const mount = async (ws: string, settings: Record<string, string> = {}) => {
         agents: [{ terminalId: 't1', title: null, agent: 'claude', state: 'done', stateStartedAt: 0 }],
       },
       'terminal.sendText': { accepted: true },
+      ...results,
     },
   });
   return mountWorker(worker, { host });
@@ -701,4 +703,306 @@ test('answers leave out absent values instead of sending undefined', async () =>
   assertPlainJson(await w.request('repo.branches', { path: api }));
   assertPlainJson(await w.request('repo.graph', { path: api, limit: 50, remotes: false }));
   assertPlainJson(await w.request('agents.targets'));
+});
+
+const commit = (dir: string, message: string): string => {
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', message);
+  return git(dir, 'rev-parse', 'HEAD');
+};
+
+/** Puts a fake `orca` CLI first in PATH: it records its arguments and prints `answer`. */
+const withOrcaCli = async (answer: unknown, run: (calls: () => string[]) => Promise<void>): Promise<void> => {
+  const bin = folder();
+  const log = join(bin, 'calls');
+  write(bin, 'answer.json', JSON.stringify(answer));
+  write(bin, 'orca', `#!/bin/sh\necho "$*" >> '${log}'\ncat '${join(bin, 'answer.json')}'\n`);
+  execFileSync('chmod', ['+x', join(bin, 'orca')]);
+  const path = process.env.PATH;
+  process.env.PATH = `${bin}${delimiter}${path}`;
+  try {
+    await run(() => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []));
+  } finally {
+    process.env.PATH = path;
+  }
+};
+
+const preview = (ws: string, name: string): { title: string; file: string; diff: string; truncated: boolean } =>
+  JSON.parse(readFileSync(join(ws, '.repo-deck', `${name}.gitdiff`), 'utf8'));
+
+test('repo.files: lists conflicts first, then staged, unstaged and untracked files', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'b.txt', 'b\n');
+  write(ws, 'c.txt', 'c\n');
+  commit(ws, 'more');
+  git(ws, 'switch', '-q', '-c', 'side');
+  write(ws, 'c.txt', 'side\n');
+  commit(ws, 'side');
+  git(ws, 'switch', '-q', 'main');
+  write(ws, 'c.txt', 'main\n');
+  commit(ws, 'main');
+  assert.throws(() => git(ws, 'merge', 'side'));
+  write(ws, 'a.txt', 'staged\n');
+  git(ws, 'add', 'a.txt');
+  write(ws, 'b.txt', 'unstaged\n');
+  write(ws, '0.txt', 'untracked\n');
+  const w = await mount(ws);
+
+  const res = await w.request('repo.files', { path: ws });
+  assert.deepEqual(
+    res.files.map((f) => [f.group, f.path]),
+    [
+      ['conflict', 'c.txt'],
+      ['staged', 'a.txt'],
+      ['unstaged', 'b.txt'],
+      ['untracked', '0.txt'],
+    ],
+  );
+  assert.equal(res.total, 4);
+});
+
+test('file.log: follows a rename and names the file as each commit had it', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'mv', 'a.txt', 'renamed.txt');
+  commit(ws, 'rename');
+  const w = await mount(ws);
+
+  const res = await w.request('file.log', { path: ws, file: 'renamed.txt' });
+  assert.deepEqual(
+    res.commits.map((c) => [c.subject, c.path]),
+    [
+      ['rename', 'renamed.txt'],
+      ['init', 'a.txt'],
+    ],
+  );
+  assert.equal(res.truncated, false);
+  await assert.rejects(w.request('file.log', { path: ws, file: '../x' }), /invalid path/);
+});
+
+test('commit.detail and commit.diff: show the message, the files and the change of one commit', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'mv', 'a.txt', 'renamed.txt');
+  write(ws, 'b.txt', 'added\n');
+  const hash = commit(ws, 'subject\n\nbody line');
+  const w = await mount(ws);
+
+  const detail = await w.request('commit.detail', { path: ws, hash });
+  assert.equal(detail.body, 'subject\n\nbody line');
+  assert.deepEqual(detail.files, [
+    { code: 'A', path: 'b.txt' },
+    { code: 'R', path: 'renamed.txt', origPath: 'a.txt' },
+  ]);
+
+  const added = await w.request('commit.diff', { path: ws, hash, file: 'b.txt' });
+  assert.match(added.diff, /^\+added$/m);
+  assert.equal(added.truncated, false);
+  const renamed = await w.request('commit.diff', { path: ws, hash, file: 'renamed.txt', origFile: 'a.txt' });
+  assert.match(renamed.diff, /^rename from a\.txt$/m);
+  await assert.rejects(w.request('commit.detail', { path: ws, hash: '--all' }), /invalid commit hash/);
+  await assert.rejects(
+    w.request('commit.diff', { path: ws, hash, file: 'renamed.txt', origFile: '../x' }),
+    /invalid path/,
+  );
+});
+
+test('file.diff: shows the change of the asked group, and the content of an untracked file', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'indexed\n');
+  git(ws, 'add', 'a.txt');
+  write(ws, 'a.txt', 'worktree\n');
+  write(ws, 'new.txt', 'brand new\n');
+  const w = await mount(ws);
+  const diff = async (file: string, group: 'staged' | 'unstaged' | 'untracked') =>
+    (await w.request('file.diff', { path: ws, file, group })).diff;
+
+  assert.match(await diff('a.txt', 'staged'), /^-a\n\+indexed$/m);
+  assert.match(await diff('a.txt', 'unstaged'), /^-indexed\n\+worktree$/m);
+  assert.match(await diff('new.txt', 'untracked'), /^\+brand new$/m);
+});
+
+test('file.diff: a diff too large to show is cut and says so', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'big.txt', `${'x'.repeat(99)}\n`.repeat(90_000));
+  const w = await mount(ws);
+
+  const res = await w.request('file.diff', { path: ws, file: 'big.txt', group: 'untracked' });
+  assert.equal(res.truncated, true);
+  assert.ok(res.diff.length < 8 << 20);
+});
+
+test('file.diff.open: with a commit, previews the change of that commit', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'second\n');
+  const hash = commit(ws, 'second');
+  write(ws, 'a.txt', 'dirty\n');
+  const w = await mount(ws);
+
+  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged', hash });
+  assert.deepEqual(res, { opened: true });
+  const shown = preview(ws, 'a.txt');
+  assert.equal(shown.title, hash.slice(0, 10));
+  assert.match(shown.diff, /^\+second$/m);
+  assert.doesNotMatch(shown.diff, /dirty/);
+});
+
+test('file.diff.open: previews an untracked file', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'new.txt', 'brand new\n');
+  const w = await mount(ws);
+
+  await w.request('file.diff.open', { path: ws, file: 'new.txt', group: 'untracked' });
+  assert.match(preview(ws, 'new.txt').diff, /^\+brand new$/m);
+});
+
+test('file.diff.open: removes old leftover temporary files and keeps only the latest 20 previews', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  const dir = join(ws, '.repo-deck');
+  mkdirSync(dir);
+  const age = (name: string, hours: number): void => {
+    write(dir, name, '{}');
+    const at = new Date(Date.now() - hours * 3_600_000);
+    utimesSync(join(dir, name), at, at);
+  };
+  age('old.gitdiff.1.x.tmp', 2);
+  age('fresh.gitdiff.2.y.tmp', 0);
+  for (let i = 1; i <= 20; i++) age(`p${i}.gitdiff`, i);
+  const w = await mount(ws);
+
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  assert.equal(existsSync(join(dir, 'old.gitdiff.1.x.tmp')), false);
+  assert.equal(existsSync(join(dir, 'fresh.gitdiff.2.y.tmp')), true);
+  assert.equal(existsSync(join(dir, 'a.txt.gitdiff')), true);
+  assert.equal(existsSync(join(dir, 'p19.gitdiff')), true);
+  assert.equal(existsSync(join(dir, 'p20.gitdiff')), false);
+});
+
+test("file.diff.open: the native engine hands the file to Orca's diff and writes no preview", async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  git(ws, 'add', 'a.txt');
+  const w = await mount(ws);
+
+  await withOrcaCli({ result: { opened: true } }, async (calls) => {
+    const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'staged', engine: 'native' });
+    assert.deepEqual(res, { opened: true });
+    assert.deepEqual(calls(), [`file diff --path a.txt --worktree path:${ws} --focus --json --staged`]);
+  });
+  assert.equal(existsSync(join(ws, '.repo-deck')), false);
+});
+
+test('file.diff.open: falls back to the preview when Orca cannot show the native diff', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  await withOrcaCli({ result: { opened: false } }, async () => {
+    const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged', engine: 'native' });
+    assert.deepEqual(res, { opened: true });
+  });
+  assert.match(preview(ws, 'a.txt').diff, /^\+changed$/m);
+});
+
+test('file.open, file.reveal and repo.open: address the file inside the workspace that holds the repo', async () => {
+  const ws = folder();
+  const api = repo(join(ws, 'api'));
+  const w = await mount(ws, {}, { 'commands.run': { ran: true } });
+
+  assert.deepEqual(await w.request('file.open', { repoPath: api, file: 'a.txt' }), { opened: true });
+  assert.deepEqual(await w.request('file.reveal', { repoPath: api, file: 'a.txt' }), { opened: true });
+  assert.deepEqual(await w.request('repo.open', { path: api }), { opened: true });
+  const opened = { workspaceId: 'w1', path: 'api/a.txt' };
+  assert.deepEqual(w.host.callsOf('editor.open'), [opened, opened]);
+  assert.equal(w.host.callsOf('workspace.open').length, 3);
+});
+
+test('file.open: without the repo in the active workspace, picks the deepest one that contains it', async () => {
+  const root = folder();
+  const active = join(root, 'active');
+  mkdirSync(active);
+  const api = repo(join(root, 'fallback', 'group', 'api'));
+  const workspace = (id: string, path: string) => ({
+    id,
+    kind: 'folder',
+    name: id,
+    path,
+    branch: 'main',
+    hostId: 'local',
+  });
+  const w = await mount(
+    active,
+    { rootDir: join(root, 'fallback') },
+    {
+      'workspace.readContext': { workspaceId: 'ws', displayName: 'ws', branch: 'main', terminals: [] },
+      'workspace.list': {
+        workspaces: [
+          workspace('shallow', join(root, 'fallback')),
+          workspace('deep', join(root, 'fallback', 'group')),
+          { ...workspace('ws', active), name: 'ws' },
+        ],
+        truncated: false,
+      },
+    },
+  );
+
+  await w.request('file.open', { repoPath: api, file: 'a.txt' });
+  assert.deepEqual(w.host.callsOf('editor.open'), [{ workspaceId: 'deep', path: 'api/a.txt' }]);
+});
+
+test('repos.list: tells same-named workspaces apart by their terminals', async () => {
+  const root = folder();
+  const one = repo(join(root, 'one'));
+  const two = repo(join(root, 'two'));
+  const twin = (id: string, path: string) => ({
+    id,
+    kind: 'folder',
+    name: 'ws',
+    path,
+    branch: 'main',
+    hostId: 'local',
+  });
+  const results = {
+    'workspace.readContext': { workspaceId: 'x', displayName: 'ws', branch: 'main', terminals: [{ id: 'term_2' }] },
+    'workspace.list': { workspaces: [twin('w1', one), twin('w2', two)], truncated: false },
+  };
+
+  await withOrcaCli({ result: { terminals: [{ handle: 'term_2', worktreePath: two }] } }, async () => {
+    const w = await mount(one, {}, results);
+    assert.equal((await w.request('repos.list')).workspacePath, two);
+  });
+  await withOrcaCli({ result: { terminals: [] } }, async () => {
+    const w = await mount(one, {}, results);
+    assert.equal((await w.request('repos.list')).source, 'ambiguous');
+  });
+});
+
+test('repos.list: a repository whose config git cannot read is skipped with the reason', async () => {
+  const ws = folder();
+  const broken = repo(join(ws, 'broken'));
+  write(broken, '.git/config', '[core\n');
+  const w = await mount(ws);
+
+  const res = await w.request('repos.list');
+  assert.deepEqual(res.repos, []);
+  assert.deepEqual(
+    res.skipped.map((r) => [r.path, r.reason]),
+    [[broken, 'config-error']],
+  );
+});
+
+test('file.stage and file.discard: report what git refused', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+  await w.request('repos.list');
+  write(ws, '.git/index.lock', '');
+
+  for (const res of [
+    await w.request('file.stage', { path: ws, files: ['a.txt'], op: 'stage' }),
+    await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }),
+  ]) {
+    assert.equal(res.ok, false);
+    assert.match(res.ok ? '' : res.error, /index\.lock/);
+  }
+  assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'changed\n');
 });

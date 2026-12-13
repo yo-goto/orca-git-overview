@@ -185,3 +185,9 @@ export const parseNameStatus = (out: string): readonly FileEntry[] => {
       return [b ? { path: b, origPath: a, ...base } : { path: a, ...base }];
     });
 };
+
+/** Output of `git show --name-status --format=%x01%B%x01`: the message of the commit, then its files. */
+export const parseCommitShow = (out: string): { readonly body: string; readonly files: readonly FileEntry[] } => {
+  const [, body = '', files = ''] = out.split('\x01');
+  return { body: body.trim(), files: parseNameStatus(files) };
+};

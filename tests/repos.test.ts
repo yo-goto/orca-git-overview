@@ -15,7 +15,7 @@ import {
   trustTarget,
   vetRepo,
   worktreeCandidates,
-} from '../worker/main';
+} from '../worker/scan';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-test-')));
 after(() => rmSync(base, { recursive: true, force: true }));

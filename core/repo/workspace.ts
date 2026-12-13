@@ -61,3 +61,18 @@ export const pickWorkspace = <T extends WsInfo>(
   }
   return { kind: 'ambiguous', names: same.map((w) => w.path) };
 };
+
+type Relative = { readonly rel: string };
+
+/** Whether a path relative to a folder stays inside it. `isAbsolute` is the platform's. */
+export const isWithin = (rel: string, isAbsolute: (p: string) => boolean): boolean =>
+  !rel.startsWith('..') && !isAbsolute(rel);
+
+/** Among the folders, each with the target's path relative to it, the deepest one that contains the target. */
+export const deepestContaining = <T extends Relative>(
+  matches: readonly T[],
+  isAbsolute: (p: string) => boolean,
+): T | undefined =>
+  matches
+    .filter((m) => isWithin(m.rel, isAbsolute))
+    .reduce<T | undefined>((best, m) => (best === undefined || m.rel.length < best.rel.length ? m : best), undefined);

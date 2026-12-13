@@ -2,6 +2,8 @@ import type { FileGroup } from '../../protocol/protocol';
 
 import { err, ok, type Result } from '../result';
 
+import { REMOTE_REFS } from './parse';
+
 export type ArgsError = 'invalid-path' | 'invalid-operation';
 
 export const MAX_FILES = 2000;
@@ -90,3 +92,21 @@ export const commitDiffArgs = (hash: string, file: string, origFile?: string): r
     ...paths,
   ];
 };
+
+/** The full ref for a remote branch: a local branch with the same name would make the short one ambiguous. */
+export const switchArgs = (branch: string, remote: boolean): readonly string[] =>
+  remote ? ['switch', '--track', '--', REMOTE_REFS + branch] : ['switch', '--', branch];
+
+/** Name of the branch HEAD ends up on: `--track` drops the remote's name. */
+export const switchedName = (branch: string, remote: boolean): string =>
+  remote ? branch.replace(/^[^/]+\//, '') : branch;
+
+type GraphScope = { readonly branch: string | undefined; readonly remotes: boolean };
+
+/** Revisions of the graph's `git log`. */
+export const graphScope = ({ branch, remotes }: GraphScope): readonly string[] =>
+  // `HEAD` after the refs to include a detached HEAD too; without a filter: all branches and tags.
+  // `--end-of-options`: a branch name starting with `-` never becomes an option.
+  branch !== undefined && branch !== ''
+    ? ['--end-of-options', branch]
+    : ['--branches', '--tags', ...(remotes ? ['--remotes'] : []), 'HEAD'];

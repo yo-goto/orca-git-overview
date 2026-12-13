@@ -5,6 +5,17 @@ import { sortFiles, type SortKey } from '../panel/listquery';
 
 export type ChangesLayout = 'split' | 'vscode';
 
+const GROUP_ORDER: Readonly<Record<FileGroup, number>> = { conflict: 0, staged: 1, unstaged: 2, untracked: 3 };
+
+/** The files the panel gets: by group, at most `max` (tens of thousands of rows would block it). */
+export const capChanges = (
+  files: readonly ChangedFile[],
+  max: number,
+): { readonly files: readonly ChangedFile[]; readonly total: number } => {
+  const sorted = [...files].sort((x, y) => GROUP_ORDER[x.group] - GROUP_ORDER[y.group]);
+  return { files: sorted.slice(0, max), total: sorted.length };
+};
+
 type Section = { readonly key: string; readonly title: Key; readonly groups: readonly FileGroup[] };
 
 export type ChangeSection = { readonly key: string; readonly title: Key; readonly items: readonly ChangedFile[] };
