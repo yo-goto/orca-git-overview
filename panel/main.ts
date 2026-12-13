@@ -29,12 +29,13 @@ void (async () => {
     for (const key of keys) values[key] = await get(key);
     return values;
   };
-  const { hidden, selected, scroll, closed, ...prefs } = parsePrefs(
+  const { hidden, skipSeen, selected, scroll, closed, ...prefs } = parsePrefs(
     await read(
       (k) => orca.storage.get(k),
       [
         'onlyDirty',
         'hidden',
+        'skipSeen',
         'repoView',
         'tab',
         'bookmarks',
@@ -50,7 +51,13 @@ void (async () => {
   const settings = await read((k) => orca.settings.get(k), ['changesLayout', 'changesClick', 'fileIcons']);
   dispatch({
     type: 'start',
-    values: { ...prefs, ...parseViewSettings(settings), hidden: new Set(hidden), closed: new Set(closed) },
+    values: {
+      ...prefs,
+      ...parseViewSettings(settings),
+      hidden: new Set(hidden),
+      skipSeen: new Set(skipSeen),
+      closed: new Set(closed),
+    },
   });
   render();
   await refresh();

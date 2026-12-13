@@ -16,6 +16,7 @@ const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
 export type StoredPrefs = {
   readonly onlyDirty: boolean;
   readonly hidden: readonly string[];
+  readonly skipSeen: readonly string[];
   readonly repoView: ListView;
   readonly fileView: ListView;
   readonly tab: Tab;
@@ -35,12 +36,16 @@ export type ViewSettings = {
   readonly fileIcons: boolean;
 };
 
+const strings = (v: unknown): readonly string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
 export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs => {
   const view = isRecord(raw.view) ? raw.view : {};
   const pane = raw.paneR;
   return {
     onlyDirty: raw.onlyDirty === true,
-    hidden: Array.isArray(raw.hidden) ? raw.hidden.filter((p): p is string => typeof p === 'string') : [],
+    hidden: strings(raw.hidden),
+    skipSeen: strings(raw.skipSeen),
     repoView: listView(raw.repoView),
     fileView: listView(raw.fileView),
     tab: TABS.find((tab) => tab === raw.tab) ?? 'changes',
@@ -51,7 +56,7 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
     paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
     selected: typeof view.selected === 'string' && view.selected ? view.selected : undefined,
     scroll: typeof view.scroll === 'number' ? view.scroll : undefined,
-    closed: Array.isArray(view.closed) ? view.closed.filter((k): k is string => typeof k === 'string') : [],
+    closed: strings(view.closed),
   };
 };
 

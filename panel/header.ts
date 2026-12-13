@@ -1,6 +1,7 @@
 import { type FetchResult, type RepoStatus } from '../protocol/protocol';
 
 import { sourceText, summaryChips } from '../core/panel/present';
+import { noticeOpen } from '../core/panel/skipped';
 import { lastSegment } from '../core/repo/repotree';
 import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 
@@ -56,7 +57,31 @@ const fetchAll = async (): Promise<void> => {
   await refresh();
 };
 
+const dismissSkipped = (): void => {
+  dispatch({ type: 'skippedClose' });
+  void orca.storage.set('skipSeen', [...S.skipSeen]);
+  render();
+};
+
+/** Stays while repos are skipped, so that the dismissed notice can be opened again. */
+const skippedCounter = (open: boolean): HTMLElement =>
+  h(
+    'button',
+    {
+      class: 'btn skip-btn st-warn',
+      title: t('tipShowSkipped'),
+      'aria-expanded': String(open),
+      onclick: () => {
+        if (open) return dismissSkipped();
+        dispatch({ type: 'skippedOpen' });
+        render();
+      },
+    },
+    t('skippedCount', { n: S.skipped.length }),
+  );
+
 export const viewHeader = (hiddenN: number): Child[] => {
+  const skippedOpen = noticeOpen(S);
   return [
     S.root &&
       h(
@@ -93,6 +118,7 @@ export const viewHeader = (hiddenN: number): Child[] => {
       h(
         'span',
         { class: 'row' },
+        S.skipped.length > 0 && skippedCounter(skippedOpen),
         hiddenN > 0 &&
           h(
             'button',
@@ -112,7 +138,7 @@ export const viewHeader = (hiddenN: number): Child[] => {
       ),
     ),
     S.failure !== undefined && h('div', { class: 'note err' }, S.failure),
-    S.skipped.length > 0 &&
+    skippedOpen &&
       h(
         'div',
         { class: 'note warn' },
@@ -123,6 +149,7 @@ export const viewHeader = (hiddenN: number): Child[] => {
           S.root &&
             S.skipped.some((r) => r.reason === 'outside-trusted') &&
             trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) })),
+          iconBtn({ icon: 'close', title: t('tipDismissSkipped'), onclick: dismissSkipped }),
         ),
         ...S.skipped.map((r) =>
           h(
