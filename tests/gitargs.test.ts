@@ -58,6 +58,10 @@ test('isHash and commitDiffArgs: a rename shows both paths after the hash', () =
   assert.deepEqual(commitDiffArgs(hash, same, same).slice(-3), ['abc1', '--', 'same']);
 });
 
+test('isHash: uppercase and mixed-case hexadecimal hashes are accepted', () => {
+  for (const hash of ['ABCD', 'aBcD1234', 'ABCDEF'.repeat(10)]) assert.equal(isHash(hash), true);
+});
+
 // External diff and textconv programs come from the repo's config, so every diff must disable them.
 test('diffArgs: full context without external programs, compared by group', () => {
   const safe = ['diff', '--no-ext-diff', '--no-textconv'];

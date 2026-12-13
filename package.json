@@ -14,10 +14,8 @@
     "format:check": "oxfmt --check core protocol worker panel editor dom tests tools"
   },
   "devDependencies": {
+    "@mizchi/mutator": "0.5.8",
     "@pierre/diffs": "1.7.2",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/typescript-checker": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.16.0",

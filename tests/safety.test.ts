@@ -53,6 +53,10 @@ test('parseTrustedDirs: Windows paths split on ; and new lines', () => {
   assert.deepEqual(parseTrustedDirs('C:\\a;D:/b\r\nE:\\c', ';', 'C:\\Users\\u'), ['C:\\a', 'D:/b', 'E:\\c']);
 });
 
+test('parseTrustedDirs: a drive letter inside a relative path does not make it absolute', () => {
+  assert.deepEqual(parseTrustedDirs('prefixC:/dir;./D:/dir;rel\\E:\\dir;C:/ok', ';', 'C:/Users/u'), ['C:/ok']);
+});
+
 test('parseTrustedDirs: empty, blank or non-string values', () => {
   for (const raw of [undefined, null, 42, '', '\n\n', '  \r\n  '])
     assert.deepEqual(parseTrustedDirs(raw, ':', '/h'), []);
@@ -170,6 +174,12 @@ test('riskyConfigKeys: boolean fsmonitor and standard git-lfs filters are allowe
   assert.deepEqual(riskyConfigKeys(entries), []);
   const bad = parseConfigZ(cfg(['local', 'core.fsmonitor', './hook.sh'], ['local', 'filter.lfs.clean', 'evil']));
   assert.deepEqual(riskyConfigKeys(bad), ['core.fsmonitor', 'filter.lfs.clean']);
+});
+
+test('riskyConfigKeys: fsmonitor boolean values are case insensitive', () => {
+  const values = ['TRUE', 'FALSE', 'YES', 'NO', 'ON', 'OFF', 'True', 'False'];
+  const entries = values.map((value) => ({ scope: 'local', key: 'core.fsmonitor', value }));
+  assert.deepEqual(riskyConfigKeys(entries), []);
 });
 
 test('riskyConfigKeys: keys that only resemble a risky key are allowed', () => {
