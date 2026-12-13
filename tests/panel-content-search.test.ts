@@ -116,6 +116,15 @@ test('explorer: Enter with fewer than two characters, or ending a conversion, do
   assert.deepEqual(greps(), []);
 });
 
+test('explorer: the Enter that ends a conversion after compositionend (keyCode 229) does not search', async () => {
+  await open('Explorer');
+  await panel.type(search(), 'トークン');
+  await press('Enter', { isComposing: false, keyCode: 229 });
+  assert.deepEqual(greps(), []);
+  await press('Enter');
+  assert.equal(greps().length, 1, 'a plain Enter still searches');
+});
+
 test('explorer: says when no file holds the words, when lines are missing, and when the search fails', async () => {
   await open('Explorer');
   answer = () => ({ files: [], truncated: false });

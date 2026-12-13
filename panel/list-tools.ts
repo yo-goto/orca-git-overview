@@ -48,9 +48,12 @@ const contentsToggle = (tab: SearchTab): HTMLElement => {
   });
 };
 
+// Enter also ends an input method conversion. Chromium on macOS sends that keydown after
+// compositionend, with isComposing false: only its keyCode 229 tells it apart.
+const endsConversion = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
+
 const onKey = (tab: ListTab, e: KeyboardEvent): void => {
-  // Enter also ends a Japanese conversion: only an Enter outside one searches.
-  if (e.key === 'Enter' && !e.isComposing && isSearchTab(tab) && S.searchMode[tab] === 'content') {
+  if (e.key === 'Enter' && !endsConversion(e) && isSearchTab(tab) && S.searchMode[tab] === 'content') {
     e.preventDefault();
     void searchContents(tab);
     return;
