@@ -3,31 +3,39 @@ import { homedir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { OrcaWorkerApi } from 'orca/worker';
 
-import type { RepoStatus, SkippedRepo, SkipReason } from '../protocol/protocol';
+import type { RepoStatus, SkippedRepo } from '../protocol/protocol';
 
 import { clampDepth } from '../core/git/args';
 import { gitErrorLine, parseStatus } from '../core/git/parse';
 import {
   type AutoTrust,
-  autoTrusts,
   insideAny,
-  isInside,
+  isRepoDir,
+  isTrustedDir,
+  locationFailure,
   parseAutoTrust,
   parseConfigZ,
   parseGitFile,
   parseTrustedDirs,
   parseWorktreesZ,
   riskyConfigKeys,
+  type SkipFailure,
+  type Trust,
+  trustsPath,
 } from '../core/git/safety';
+import type { RepoDir } from '../core/git/types';
 import { err, ok, type Result } from '../core/result';
 import { errorMessage } from '../core/unknown';
 
-import { git } from './git';
+import { git, readConfig } from './git';
 import { pickActive } from './workspace';
 
 export type Candidate = { name: string; path: string };
 
-export const repoStatus = async ({ name, path }: Candidate): Promise<RepoStatus> => {
+/** A candidate that passed `vetRepo`. */
+export type Repo = { name: string; path: RepoDir };
+
+export const repoStatus = async ({ name, path }: Repo): Promise<RepoStatus> => {
   try {
     const [st, stash, log] = await Promise.all([
       git(path, ['status', '--porcelain=v2', '--branch', '--ignore-submodules=all']),
@@ -108,46 +116,44 @@ const gitDirs = async (repo: string): Promise<string[] | undefined> => {
   return dirs;
 };
 
-export type SkipFailure = Pick<SkippedRepo, 'reason' | 'detail'>;
-
 export const vetRepo = async (
   path: string,
-  trusted: string[],
+  trusted: readonly string[],
   auto?: AutoTrust,
-): Promise<Result<undefined, SkipFailure>> => {
-  const skip = (reason: SkipReason, detail = ''): Result<never, SkipFailure> => err({ reason, detail });
+): Promise<Result<RepoDir, SkipFailure>> => {
+  const trust = { trusted, auto };
   const real = await realpath(path).catch(() => undefined);
-  if (real === undefined || !(insideAny(real, trusted) || autoTrusts(auto, real))) return skip('outside-trusted');
-  const dirs = await gitDirs(path).catch(() => undefined);
-  if (!dirs) return skip('bad-git');
-  const outside = dirs.find((d) => !insideAny(d, trusted) && !(auto && isInside(d, auto.root)));
-  if (outside !== undefined) return skip('gitdir-outside', outside);
+  // `.git` is not read for a folder outside the trust.
+  const gitDirsRead = trustsPath(real, trust) ? await gitDirs(path).catch(() => undefined) : undefined;
+  const location = { real, gitDirs: gitDirsRead };
+  if (!isTrustedDir(path, location, trust)) return err(locationFailure(location, trust));
   let cfg: string;
   try {
-    cfg = await git(path, ['config', '--list', '--show-scope', '-z']);
+    cfg = await readConfig(path);
   } catch (e) {
-    return skip('config-error', gitErrorLine(errorMessage(e)));
+    return err({ reason: 'config-error', detail: gitErrorLine(errorMessage(e)) });
   }
-  const keys = riskyConfigKeys(parseConfigZ(cfg));
-  return keys.length > 0 ? skip('risky-config', keys.join(', ')) : ok(undefined);
+  const entries = parseConfigZ(cfg);
+  if (isRepoDir(path, entries)) return ok(path);
+  return err({ reason: 'risky-config', detail: riskyConfigKeys(entries).join(', ') });
 };
 
 const vetAll = async (
   cands: Candidate[],
   trusted: string[],
   auto: AutoTrust | undefined,
-): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> => {
+): Promise<{ repos: Repo[]; skipped: SkippedRepo[] }> => {
   const res = await Promise.all(cands.map(async (c) => ({ c, v: await vetRepo(c.path, trusted, auto) })));
-  const repos: Candidate[] = [];
+  const repos: Repo[] = [];
   const skipped: SkippedRepo[] = [];
   for (const { c, v } of res) {
-    if (v.ok) repos.push(c);
+    if (v.ok) repos.push({ ...c, path: v.value });
     else skipped.push({ ...c, ...v.error });
   }
   return { repos, skipped };
 };
 
-export const worktreeCandidates = async (repo: string): Promise<Candidate[]> => {
+export const worktreeCandidates = async (repo: RepoDir): Promise<Candidate[]> => {
   const out = await git(repo, ['worktree', 'list', '--porcelain', '-z']);
   const res: Candidate[] = [];
   for (const w of parseWorktreesZ(out)) {
@@ -165,18 +171,18 @@ export const repoLabel = (roots: string[], path: string): string => {
   return basename(path);
 };
 
-const isBare = async (repo: string): Promise<boolean> => {
+const isBare = async (repo: RepoDir): Promise<boolean> => {
   const out = await git(repo, ['rev-parse', '--is-bare-repository']).catch(() => '');
   return out.trim() === 'true';
 };
 
-type Trust = { readonly trusted: string[]; readonly auto?: AutoTrust | undefined };
+type CollectTrust = Trust & { readonly trusted: string[] };
 
 export const collectRepos = async (
   root: string,
   depth: number,
-  { trusted, auto }: Trust,
-): Promise<{ repos: Candidate[]; skipped: SkippedRepo[] }> => {
+  { trusted, auto }: CollectTrust,
+): Promise<{ repos: Repo[]; skipped: SkippedRepo[] }> => {
   const found = await vetAll(
     (await findRepos(root, depth)).map((path) => ({ name: basename(path), path })),
     trusted,
@@ -189,7 +195,7 @@ export const collectRepos = async (
     seen.add(real);
     return true;
   };
-  const repos: Candidate[] = [];
+  const repos: Repo[] = [];
   for (const c of found.repos) if (!(await isBare(c.path)) && (await fresh(c))) repos.push(c);
   const extra: Candidate[] = [];
   for (const c of found.repos)
@@ -208,7 +214,7 @@ export type Discovery = {
   source: string;
   workspacePath: string;
   blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
-  repos: Candidate[];
+  repos: Repo[];
   skipped: SkippedRepo[];
 };
 

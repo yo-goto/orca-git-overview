@@ -20,8 +20,8 @@ export const registerRepos = ({ orca, registry, updateStatusBar }: HandlerContex
   });
 
   orca.panels.handle('repo.status', async ({ path }) => {
-    await assertRepo(path);
-    const { status, repos } = await registry.reread(path);
+    const repo = await assertRepo(path);
+    const { status, repos } = await registry.reread(repo);
     void updateStatusBar(repos);
     return status;
   });

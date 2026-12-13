@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 
 import { capDiff } from '../core/git/parse';
+import type { GitArg, RepoDir, TrustedDir } from '../core/git/types';
 import { errorField, errorText } from '../core/unknown';
 
 import { createLimiter } from './limiter';
@@ -41,9 +42,9 @@ type GitOptions = {
  * Runs git on a repo that may be untrusted: no fsmonitor (arbitrary command from
  * `.git/config`), no optional index locks (polling must not block the user).
  */
-export const git = async (
-  cwd: string,
-  args: readonly string[],
+const exec = async (
+  cwd: TrustedDir,
+  args: readonly GitArg[],
   { timeout = 15_000, slot = readSlot, mode = 'read' }: GitOptions = {},
 ): Promise<string> => {
   try {
@@ -66,11 +67,16 @@ export const git = async (
   }
 };
 
+export const git: (cwd: RepoDir, args: readonly GitArg[], options?: GitOptions) => Promise<string> = exec;
+
+/** The one command allowed before the config is vetted: listing it runs nothing from it. */
+export const readConfig = (cwd: TrustedDir): Promise<string> => exec(cwd, ['config', '--list', '--show-scope', '-z']);
+
 /**
  * Like `git`, but tolerates the two cases where stdout is still valid: exit code 1
  * (`diff --no-index` exits 1 if it differs) and a full buffer (the caller truncates to MAX_DIFF).
  */
-const gitDiff = async (cwd: string, args: readonly string[]): Promise<string> => {
+const gitDiff = async (cwd: RepoDir, args: readonly GitArg[]): Promise<string> => {
   try {
     return await git(cwd, args);
   } catch (e) {
@@ -83,8 +89,8 @@ const gitDiff = async (cwd: string, args: readonly string[]): Promise<string> =>
 };
 
 export const cappedDiff = async (
-  cwd: string,
-  args: readonly string[],
+  cwd: RepoDir,
+  args: readonly GitArg[],
 ): Promise<{ diff: string; truncated: boolean }> => {
   return capDiff(await gitDiff(cwd, ['-c', 'core.quotepath=false', ...args]));
 };

@@ -480,6 +480,14 @@ test('repo.switch: a branch name is never read as an option', async () => {
   assert.equal(git(ws, 'branch', '--show-current'), 'main');
 });
 
+test('repo.graph: a branch that reads as an option is refused', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const w = await mount(ws);
+
+  const request = w.request('repo.graph', { path: ws, limit: 50, remotes: false, branch: '--all' });
+  await assert.rejects(request, /invalid branch/);
+});
+
 test('repo.fetch and a remote switch: updates remote branches without tags, then tracks one', async () => {
   const root = folder();
   const origin = repo(join(root, 'origin'));

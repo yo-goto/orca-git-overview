@@ -1,3 +1,7 @@
+import type { SkippedRepo } from '../../protocol/protocol';
+
+import type { RepoDir, TrustedDir } from './types';
+
 export const isInside = (child: string, parent: string): boolean => {
   const p = parent.replace(/[\\/]+$/, '');
   if (p === '') return child.startsWith('/');
@@ -43,6 +47,29 @@ export const appendTrustedDir = (raw: string, dir: string, delimiter: string): s
     .map((p) => p.trim())
     .filter(Boolean);
   return [...parts, dir].join('\n');
+};
+
+export type Trust = { readonly trusted: readonly string[]; readonly auto?: AutoTrust | undefined };
+
+/** What the shell read about a repo folder. `gitDirs` is missing when `.git` could not be followed. */
+export type Location = { readonly real: string | undefined; readonly gitDirs: readonly string[] | undefined };
+
+export type SkipFailure = Pick<SkippedRepo, 'reason' | 'detail'>;
+
+export const trustsPath = (real: string | undefined, { trusted, auto }: Trust): boolean =>
+  real !== undefined && (insideAny(real, trusted) || autoTrusts(auto, real));
+
+const outsideGitDir = (dirs: readonly string[], { trusted, auto }: Trust): string | undefined =>
+  dirs.find((d) => !insideAny(d, trusted) && !(auto && isInside(d, auto.root)));
+
+export const isTrustedDir = (path: string, { real, gitDirs }: Location, trust: Trust): path is TrustedDir =>
+  trustsPath(real, trust) && gitDirs !== undefined && outsideGitDir(gitDirs, trust) === undefined;
+
+/** Why `isTrustedDir` refused. */
+export const locationFailure = ({ real, gitDirs }: Location, trust: Trust): SkipFailure => {
+  if (!trustsPath(real, trust)) return { reason: 'outside-trusted', detail: '' };
+  if (!gitDirs) return { reason: 'bad-git', detail: '' };
+  return { reason: 'gitdir-outside', detail: outsideGitDir(gitDirs, trust) ?? '' };
 };
 
 export type ConfigEntry = {
@@ -94,6 +121,9 @@ const risky = ({ scope, key, value }: ConfigEntry): boolean => {
 export const riskyConfigKeys = (entries: readonly ConfigEntry[]): readonly string[] => {
   return [...new Set(entries.filter(risky).map((e) => e.key))].sort();
 };
+
+export const isRepoDir = (dir: TrustedDir, entries: readonly ConfigEntry[]): dir is RepoDir =>
+  riskyConfigKeys(entries).length === 0;
 
 export type WorktreeEntry = {
   readonly path: string;
