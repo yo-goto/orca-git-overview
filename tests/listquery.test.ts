@@ -7,6 +7,7 @@ import {
   filterFiles,
   matchesQuery,
   parseSorts,
+  bookmarksWithHits,
   refineBookmarks,
   sortFiles,
 } from '../core/panel/listquery';
@@ -109,4 +110,11 @@ test('refineBookmarks: a missing bookmark stays only when its path matches', () 
 
 test('refineBookmarks: by status puts changed bookmarks first', () => {
   assert.deepEqual(paths(refineBookmarks(views, '', 'status')), ['docs/', 'src/', 'gone.ts', 'README.md']);
+});
+
+test('bookmarksWithHits: keeps the files found and the bookmarks holding one', () => {
+  const out = bookmarksWithHits(views, new Set(['src/z.ts', 'README.md', 'other.ts']), 'path');
+  assert.deepEqual(paths(out), ['README.md', 'src/']);
+  assert.deepEqual(paths(out[1]!.files), ['src/z.ts']);
+  assert.deepEqual(bookmarksWithHits(views, new Set(), 'path'), []);
 });

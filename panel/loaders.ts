@@ -1,4 +1,5 @@
 import { CURRENT_BRANCH } from '../core/graph/layout';
+import { type SearchTab } from '../core/panel/listquery';
 import { loadsFor, type Load } from '../core/panel/selection';
 
 import { coalesce } from './async';
@@ -66,6 +67,25 @@ const loadTree = async (path: string): Promise<void> => {
     dispatch({ type: 'treeLoaded', path, load, value });
   } catch (e) {
     dispatch({ type: 'treeFailed', path, load, failure: msg(e), message: t('treeErr', { msg: msg(e) }) });
+  }
+  render();
+};
+
+/** Runs the content search typed in the box of `tab`, in the selected repo (Bookmarks: only under the bookmarks). */
+export const searchContents = async (tab: SearchTab): Promise<void> => {
+  const path = S.selected;
+  const before = S.lastId;
+  dispatch({ type: 'grepStart', tab });
+  const g = S.grep[tab];
+  if (path === undefined || !g || S.lastId === before) return;
+  const { load, query } = g;
+  const paths = tab === 'bookmarks' ? S.bookmarks[path] : undefined;
+  render();
+  try {
+    const value = await req('repo.grep', { path, query, ...(paths ? { paths } : {}) });
+    dispatch({ type: 'grepLoaded', tab, path, load, value });
+  } catch (e) {
+    dispatch({ type: 'grepFailed', tab, path, load, message: t('grepErr', { msg: msg(e) }) });
   }
   render();
 };

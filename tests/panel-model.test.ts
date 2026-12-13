@@ -215,3 +215,65 @@ test('update: the given state is never changed', () => {
   );
   assert.deepEqual(s, before);
 });
+
+const grepResult = {
+  files: [{ path: 'a', hits: [{ line: 1, text: 'x', cutStart: false, cutEnd: false }] }],
+  truncated: false,
+};
+const contentMode = (query: string): PanelState =>
+  run(
+    initialState,
+    { type: 'select', path: '/w/a' },
+    { type: 'searchMode', tab: 'explorer', mode: 'content' },
+    { type: 'query', tab: 'explorer', text: query },
+  );
+
+test('update: a content search runs only in content mode, with a query of two characters or more', () => {
+  const started = update(contentMode(' needle '), { type: 'grepStart', tab: 'explorer' });
+  assert.deepEqual(started.grep.explorer, { query: 'needle', load: started.lastId, result: { type: 'loading' } });
+  assert.equal(started.grep.bookmarks, undefined);
+  const short = contentMode('n');
+  assert.equal(update(short, { type: 'grepStart', tab: 'explorer' }), short);
+  const pathMode = run(contentMode('needle'), { type: 'searchMode', tab: 'explorer', mode: 'path' });
+  assert.equal(update(pathMode, { type: 'grepStart', tab: 'explorer' }), pathMode);
+});
+
+test('update: only the answer to the latest content search of the selected repo applies', () => {
+  const first = update(contentMode('needle'), { type: 'grepStart', tab: 'explorer' });
+  const second = update(first, { type: 'grepStart', tab: 'explorer' });
+  const answer = (s: PanelState, load: number, path = '/w/a') =>
+    update(s, { type: 'grepLoaded', tab: 'explorer', path, load, value: grepResult });
+  assert.equal(answer(second, first.lastId), second);
+  assert.equal(answer(second, second.lastId, '/w/b'), second);
+  assert.deepEqual(answer(second, second.lastId).grep.explorer?.result, { type: 'ready', value: grepResult });
+  const failedAnswer = update(second, {
+    type: 'grepFailed',
+    tab: 'explorer',
+    path: '/w/a',
+    load: second.lastId,
+    message: 'boom',
+  });
+  assert.deepEqual(failedAnswer.grep.explorer?.result, { type: 'failed', message: 'boom' });
+});
+
+test('update: running the same search again keeps the result on screen until the answer', () => {
+  const first = update(contentMode('needle'), { type: 'grepStart', tab: 'explorer' });
+  const done = update(first, {
+    type: 'grepLoaded',
+    tab: 'explorer',
+    path: '/w/a',
+    load: first.lastId,
+    value: grepResult,
+  });
+  assert.equal(update(done, { type: 'grepStart', tab: 'explorer' }).grep.explorer?.result.type, 'ready');
+  const other = run(done, { type: 'query', tab: 'explorer', text: 'other' }, { type: 'grepStart', tab: 'explorer' });
+  assert.equal(other.grep.explorer?.result.type, 'loading');
+});
+
+test('update: clearing the query, switching the mode or picking another repo drops the content search', () => {
+  const done = update(contentMode('needle'), { type: 'grepStart', tab: 'explorer' });
+  assert.equal(update(done, { type: 'query', tab: 'explorer', text: ' ' }).grep.explorer, undefined);
+  assert.notEqual(update(done, { type: 'query', tab: 'explorer', text: 'needl' }).grep.explorer, undefined);
+  assert.equal(update(done, { type: 'searchMode', tab: 'explorer', mode: 'path' }).grep.explorer, undefined);
+  assert.equal(update(done, { type: 'select', path: '/w/b' }).grep.explorer, undefined);
+});

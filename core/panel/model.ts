@@ -4,10 +4,12 @@ import type {
   FileCommit,
   FileEntry,
   FileGroup,
+  GrepResult,
   RepoStatus,
   SkippedRepo,
 } from '../../protocol/protocol';
 
+import { isSearchable } from '../git/grep';
 import {
   applyGraph,
   beginCommit,
@@ -25,7 +27,7 @@ import { toggleRepoBookmark, type Bookmarks } from '../repo/bookmarks';
 import { keepSelected, sameFile, type ChangesLayout } from '../repo/changes';
 import { losesSelection } from '../repo/repotree';
 
-import { DEFAULT_SORTS, type ListTab, type Sorts } from './listquery';
+import { DEFAULT_SORTS, type ListTab, type SearchMode, type SearchTab, type Sorts } from './listquery';
 import { type ListView, type Tab } from './prefs';
 import { afterScan } from './selection';
 import { skipKey } from './skipped';
@@ -51,6 +53,13 @@ export type History = {
   readonly truncated: boolean;
   readonly sel: string | undefined;
   readonly note: string;
+};
+
+/** A content search run with `query` (Enter in the search box); `load` drops stale answers. */
+export type ContentSearch = {
+  readonly query: string;
+  readonly load: number;
+  readonly result: Remote<GrepResult>;
 };
 
 /** `session` changes when the graph of a selection starts; `load` with every load, to drop stale answers. */
@@ -106,6 +115,8 @@ export type PanelState = {
   readonly bookmarksChanged: boolean;
   readonly sort: Sorts;
   readonly query: Readonly<Record<ListTab, string>>;
+  readonly searchMode: Readonly<Record<SearchTab, SearchMode>>;
+  readonly grep: Readonly<Record<SearchTab, ContentSearch | undefined>>;
   readonly changesLayout: ChangesLayout;
   readonly clickOpens: boolean;
   readonly fileIcons: boolean;
@@ -159,6 +170,8 @@ export const initialState: PanelState = {
   bookmarksChanged: false,
   sort: DEFAULT_SORTS,
   query: { changes: '', explorer: '', bookmarks: '' },
+  searchMode: { explorer: 'path', bookmarks: 'path' },
+  grep: { explorer: undefined, bookmarks: undefined },
   changesLayout: 'vscode',
   clickOpens: false,
   fileIcons: false,
@@ -260,7 +273,11 @@ export type Msg =
   | { readonly type: 'discardAsk'; readonly file: FileSelection }
   | { readonly type: 'discardAskDir'; readonly key: string; readonly section: string }
   | { readonly type: 'discardClear' }
-  | { readonly type: 'query'; readonly tab: ListTab; readonly text: string };
+  | { readonly type: 'query'; readonly tab: ListTab; readonly text: string }
+  | { readonly type: 'searchMode'; readonly tab: SearchTab; readonly mode: SearchMode }
+  | { readonly type: 'grepStart'; readonly tab: SearchTab }
+  | { readonly type: 'grepLoaded'; readonly tab: SearchTab; readonly path: string; readonly load: number; readonly value: GrepResult }
+  | { readonly type: 'grepFailed'; readonly tab: SearchTab; readonly path: string; readonly load: number; readonly message: string };
 
 const withItem = (set: ReadonlySet<string>, item: string, on: boolean): ReadonlySet<string> =>
   on ? new Set([...set, item]) : new Set([...set].filter((x) => x !== item));
@@ -279,6 +296,7 @@ const resetDetail = (s: PanelState, path: string | undefined): PanelState => ({
   graph: undefined,
   tree: LOADING,
   hist: undefined,
+  grep: { explorer: undefined, bookmarks: undefined },
 });
 
 type LoadFailure = { readonly failure: string; readonly message: string };
@@ -295,6 +313,35 @@ const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelSta
 
 const withHist = (s: PanelState, load: number, change: (h: History) => History): PanelState =>
   s.hist?.load === load ? { ...s, hist: change(s.hist) } : s;
+
+const withGrep = (s: PanelState, tab: SearchTab, grep: ContentSearch | undefined): PanelState => ({
+  ...s,
+  grep: { ...s.grep, [tab]: grep },
+});
+
+const isSearchTab = (tab: ListTab): tab is SearchTab => tab !== 'changes';
+
+/** Searches the query in the box, if the tab searches contents: the answers to earlier searches are dropped. */
+const grepStart = (s: PanelState, tab: SearchTab): PanelState => {
+  const query = s.query[tab].trim();
+  if (s.selected === undefined || s.searchMode[tab] !== 'content' || !isSearchable(query)) return s;
+  const prev = s.grep[tab];
+  const load = s.lastId + 1;
+  const result = prev?.query === query ? reloading(prev.result) : LOADING;
+  return withGrep({ ...s, lastId: load }, tab, { query, load, result });
+};
+
+type GrepAnswer = { readonly tab: SearchTab; readonly path: string; readonly load: number };
+
+/** Applies `change` to the search of `tab` if the answer is for the latest one, in the selected repo. */
+const grepAnswer = (
+  s: PanelState,
+  { tab, path, load }: GrepAnswer,
+  change: (g: ContentSearch) => ContentSearch,
+): PanelState => {
+  const g = s.grep[tab];
+  return g && s.selected === path && g.load === load ? withGrep(s, tab, change(g)) : s;
+};
 
 const graphLoading = (s: PanelState, limit: number, branch: string): PanelState => {
   const load = s.lastId + 1;
@@ -442,8 +489,18 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
     }
     case 'discardClear':
       return { ...s, discard: undefined, discardDir: undefined };
-    case 'query':
-      return { ...s, query: { ...s.query, [msg.tab]: msg.text } };
+    case 'query': {
+      const next = { ...s, query: { ...s.query, [msg.tab]: msg.text } };
+      return isSearchTab(msg.tab) && msg.text.trim() === '' ? withGrep(next, msg.tab, undefined) : next;
+    }
+    case 'searchMode':
+      return withGrep({ ...s, searchMode: { ...s.searchMode, [msg.tab]: msg.mode } }, msg.tab, undefined);
+    case 'grepStart':
+      return grepStart(s, msg.tab);
+    case 'grepLoaded':
+      return grepAnswer(s, msg, (g) => ({ ...g, result: loaded(msg.value) }));
+    case 'grepFailed':
+      return grepAnswer(s, msg, (g) => ({ ...g, result: failed(g.result, msg.message) }));
   }
 };
 

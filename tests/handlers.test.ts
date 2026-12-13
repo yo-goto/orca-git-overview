@@ -1014,3 +1014,95 @@ test('file.stage and file.discard: report what git refused', async () => {
   }
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'changed\n');
 });
+
+type GrepInput = { path: string; query: string; paths?: readonly string[] };
+
+const grep = (w: Awaited<ReturnType<typeof mount>>, input: GrepInput) => w.request('repo.grep', input);
+
+test('repo.grep: finds files holding every word, tracked or untracked, never ignored or binary ones', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, '.gitignore', 'build/\n');
+  mkdirSync(join(ws, 'src'));
+  mkdirSync(join(ws, 'build'));
+  write(ws, 'src/both.ts', 'const Alpha = 1;\n\nexport const beta = Alpha;\n');
+  write(ws, 'only-alpha.md', 'alpha\n');
+  git(ws, 'add', '.');
+  git(ws, 'commit', '-q', '-m', 'files');
+  write(ws, 'new.txt', 'BETA and alpha\n');
+  write(ws, 'build/out.js', 'alpha beta\n');
+  writeFileSync(join(ws, 'bin.dat'), Buffer.from('alpha beta\0\x01'));
+  const w = await mount(ws);
+
+  const found = await grep(w, { path: ws, query: 'alpha  beta' });
+  assert.deepEqual(found, {
+    files: [
+      { path: 'new.txt', hits: [{ line: 1, text: 'BETA and alpha', cutStart: false, cutEnd: false }] },
+      {
+        path: 'src/both.ts',
+        hits: [
+          { line: 1, text: 'const Alpha = 1;', cutStart: false, cutEnd: false },
+          { line: 3, text: 'export const beta = Alpha;', cutStart: false, cutEnd: false },
+        ],
+      },
+    ],
+    truncated: false,
+  });
+  assert.deepEqual(await grep(w, { path: ws, query: 'nothing-like-this' }), { files: [], truncated: false });
+});
+
+test('repo.grep: a word that looks like an option is searched as text', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'run with -O less\n');
+  const w = await mount(ws);
+
+  assert.deepEqual(
+    (await grep(w, { path: ws, query: '-O' })).files.map((f) => f.path),
+    ['a.txt'],
+  );
+});
+
+test('repo.grep: searches only under the given paths, which must stay in the repository', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  mkdirSync(join(ws, 'docs'));
+  write(ws, 'docs/a.md', 'needle\n');
+  write(ws, 'b.md', 'needle\n');
+  write(ws, 'c.md', 'needle\n');
+  const w = await mount(ws);
+
+  const under = await grep(w, { path: ws, query: 'needle', paths: ['docs/', 'c.md'] });
+  assert.deepEqual(
+    under.files.map((f) => f.path),
+    ['c.md', 'docs/a.md'],
+  );
+  await assert.rejects(grep(w, { path: ws, query: 'needle', paths: ['../'] }), /invalid path/);
+  await assert.rejects(grep(w, { path: ws, query: 'n' }), /invalid search query/);
+});
+
+test('repo.grep: never reads through a symlink out of the repository', async () => {
+  const root = folder();
+  const ws = repo(join(root, 'ws'));
+  mkdirSync(join(root, 'out'));
+  write(root, 'out/secret.txt', 'needle\n');
+  symlinkSync(join(root, 'out'), join(ws, 'linked-dir'));
+  symlinkSync(join(root, 'out/secret.txt'), join(ws, 'linked-file'));
+  const w = await mount(ws);
+
+  assert.deepEqual(await grep(w, { path: ws, query: 'needle' }), { files: [], truncated: false });
+});
+
+test('repo.grep: past the cap, says lines are missing and keeps long lines short', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const line = `${'x'.repeat(2000)} needle ${'y'.repeat(2000)}\n`;
+  for (let i = 0; i < 30; i++) write(ws, `f${i}.txt`, line.repeat(30));
+  write(ws, 'z.txt', 'needle\n');
+  const w = await mount(ws);
+
+  const found = await grep(w, { path: ws, query: 'needle' });
+  assert.equal(found.truncated, true);
+  assert.ok(found.files.length > 0);
+  for (const f of found.files) {
+    assert.ok(f.hits.length <= 20, 'at most MAX_HITS_PER_FILE lines of a file');
+    for (const h of f.hits) assert.ok(h.text.includes('needle') && h.text.length <= 200);
+  }
+});

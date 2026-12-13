@@ -4,6 +4,7 @@ import { test } from 'vitest';
 
 import type { ChangedFile, ReadableRepo, RepoStatus } from '../protocol/protocol';
 
+import { isSearchable } from '../core/git/grep';
 import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
 import { LOADING } from '../core/remote';
 
@@ -30,6 +31,7 @@ const FILES: readonly ChangedFile[] = [
 ];
 
 const path = fc.constantFrom(...PATHS);
+const searchTab = fc.constantFrom('explorer' as const, 'bookmarks' as const);
 const fileSel = fc.constantFrom(...FILES).map(({ path: p, group }) => ({ path: p, group }));
 const files = fc.subarray([...FILES]).map((list) => ({ files: list, total: list.length }));
 // Which request an answer belongs to: the latest one, the one before it, or one never made
@@ -69,6 +71,16 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constantFrom('h1', 'h2').map((hash): Msg => ({ type: 'commitOpen', hash })),
   fc.constant<Msg>({ type: 'commitClose' }),
   fc.constant<Msg>({ type: 'scanFailed', failure: 'f' }),
+  fc
+    .tuple(
+      fc.constantFrom('changes' as const, 'explorer' as const, 'bookmarks' as const),
+      fc.constantFrom('', ' ', 'a', 'ab'),
+    )
+    .map(([tab, text]): Msg => ({ type: 'query', tab, text })),
+  fc
+    .tuple(searchTab, fc.constantFrom('path' as const, 'content' as const))
+    .map(([tab, mode]): Msg => ({ type: 'searchMode', tab, mode })),
+  searchTab.map((tab): Msg => ({ type: 'grepStart', tab })),
 );
 
 // Messages that change which repos are listed, often enough to meet in one run
@@ -78,6 +90,20 @@ const visibilityMsg: fc.Arbitrary<Msg> = fc.oneof(
     .tuple(fc.subarray(PATHS, { minLength: 1 }), fc.boolean())
     .map(([paths, hide]): Msg => ({ type: 'hide', paths, hide })),
   fc.boolean().map((on): Msg => ({ type: 'showHidden', on })),
+);
+
+// Messages that start and end a content search, often enough to meet the answers in one run
+const searchMsg: fc.Arbitrary<Msg> = fc.oneof(
+  searchTab.map((tab): Msg => ({ type: 'searchMode', tab, mode: 'content' })),
+  fc.tuple(searchTab, fc.constantFrom('ab', 'abc')).map(([tab, text]): Msg => ({ type: 'query', tab, text })),
+  { arbitrary: searchTab.map((tab): Msg => ({ type: 'grepStart', tab })), weight: 2 },
+);
+
+// What ends a content search: an empty box, the path mode, another repo
+const searchEndMsg: fc.Arbitrary<Msg> = fc.oneof(
+  searchTab.map((tab): Msg => ({ type: 'query', tab, text: ' ' })),
+  searchTab.map((tab): Msg => ({ type: 'searchMode', tab, mode: 'path' })),
+  path.map((p): Msg => ({ type: 'select', path: p })),
 );
 
 // oxfmt-ignore
@@ -94,7 +120,9 @@ type Step =
   | { readonly kind: 'graphLoaded'; readonly which: Which; readonly hashes: readonly string[] }
   | { readonly kind: 'graphFailed'; readonly which: Which }
   | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string }
-  | { readonly kind: 'commitFailed'; readonly current: boolean; readonly hash: string };
+  | { readonly kind: 'commitFailed'; readonly current: boolean; readonly hash: string }
+  | { readonly kind: 'grepLoaded'; readonly tab: 'explorer' | 'bookmarks'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'grepFailed'; readonly tab: 'explorer' | 'bookmarks'; readonly path: string; readonly which: Which };
 
 const hash = fc.constantFrom('h1', 'h2');
 
@@ -112,11 +140,14 @@ const loadAnswer: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('graphFailed' as const), which }),
   fc.record({ kind: fc.constant('commitLoaded' as const), current: fc.boolean(), hash }),
   fc.record({ kind: fc.constant('commitFailed' as const), current: fc.boolean(), hash }),
+  fc.record({ kind: fc.constant('grepLoaded' as const), tab: searchTab, path, which }),
+  fc.record({ kind: fc.constant('grepFailed' as const), tab: searchTab, path, which }),
 );
 
 const step: fc.Arbitrary<Step> = fc.oneof(
   { arbitrary: plainMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 4 },
   { arbitrary: visibilityMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 2 },
+  { arbitrary: searchMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 3 },
   { arbitrary: loadAnswer, weight: 6 },
 );
 
@@ -128,10 +159,13 @@ type Requests = {
   readonly graph: number;
   readonly branches: number;
   readonly history: number;
+  readonly grep: { readonly explorer: number; readonly bookmarks: number };
 };
 
-const requested = (r: Requests, msg: Msg): Requests => {
+// A content search hands out a number only when it starts: whether it does is checked in checkGrep
+const requested = (r: Requests, msg: Msg, started: boolean): Requests => {
   const id = r.last + 1;
+  if (msg.type === 'grepStart') return started ? { ...r, last: id, grep: { ...r.grep, [msg.tab]: id } } : r;
   if (msg.type === 'filesLoading') return { ...r, last: id, files: id };
   if (msg.type === 'treeLoading') return { ...r, last: id, tree: id };
   if (msg.type === 'graphLoading') return { ...r, last: id, graph: id };
@@ -190,6 +224,22 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
       };
     case 'graphFailed':
       return { type: 'graphFailed', load: loadNumber(r.graph, st.which), note: 'n' };
+    case 'grepLoaded':
+      return {
+        type: 'grepLoaded',
+        tab: st.tab,
+        path: st.path,
+        load: loadNumber(r.grep[st.tab], st.which),
+        value: { files: [], truncated: false },
+      };
+    case 'grepFailed':
+      return {
+        type: 'grepFailed',
+        tab: st.tab,
+        path: st.path,
+        load: loadNumber(r.grep[st.tab], st.which),
+        message: 'm',
+      };
     case 'commitLoaded':
       return {
         type: 'commitLoaded',
@@ -208,6 +258,13 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
 };
 
 const checkInvariants = (s: PanelState) => {
+  for (const tab of ['explorer', 'bookmarks'] as const) {
+    const g = s.grep[tab];
+    if (g === undefined) continue;
+    assert.equal(s.searchMode[tab], 'content', 'a content search in path mode');
+    assert.ok(s.selected !== undefined && isSearchable(g.query), 'a content search without a repo or a query');
+    assert.ok(s.query[tab].trim() !== '', 'a content search with an empty box');
+  }
   assert.ok(s.discard === undefined || s.discardDir === undefined, 'a file and a folder discard both asked');
   assert.ok(
     s.showHidden || s.selected === undefined || !s.hidden.has(s.selected),
@@ -240,6 +297,18 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
     else assert.equal(next.graph?.loading, false);
   }
   if (msg.type === 'commitLoaded' && prev.graph?.session !== msg.session) assert.equal(next, prev);
+  if (msg.type === 'grepLoaded' || msg.type === 'grepFailed') {
+    if (msg.path !== prev.selected || msg.load !== r.grep[msg.tab] || prev.grep[msg.tab] === undefined)
+      assert.equal(next, prev);
+    else if (msg.type === 'grepLoaded')
+      assert.deepEqual(next.grep[msg.tab]?.result, { type: 'ready', value: msg.value });
+  }
+  if (msg.type === 'grepStart') {
+    const started = next !== prev;
+    const q = prev.query[msg.tab].trim();
+    assert.equal(started, prev.selected !== undefined && prev.searchMode[msg.tab] === 'content' && isSearchable(q));
+    if (started) assert.deepEqual([next.grep[msg.tab]?.query, next.grep[msg.tab]?.load], [q, prev.lastId + 1]);
+  }
   if (msg.type === 'repoRead')
     assert.deepEqual(next, { ...prev, repos: prev.repos.map((x) => (x.path === msg.repo.path ? msg.repo : x)) });
   if (msg.type === 'select') {
@@ -257,7 +326,10 @@ type Check = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) => void
 
 type Run = { readonly s: PanelState; readonly r: Requests };
 
-const START: Run = { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0, branches: 0, history: 0 } };
+const START: Run = {
+  s: initialState,
+  r: { last: 0, files: 0, tree: 0, graph: 0, branches: 0, history: 0, grep: { explorer: 0, bookmarks: 0 } },
+};
 
 const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = START): Run =>
   steps.reduce(({ s, r }, st) => {
@@ -265,7 +337,7 @@ const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = STA
     if (!reachable(s, msg)) return { s, r };
     const next = update(s, msg);
     check(s, next, r, msg);
-    return { s: next, r: requested(r, msg) };
+    return { s: next, r: requested(r, msg, msg.type === 'grepStart' && next !== s) };
   }, from);
 
 const steps = fc.array(step, { maxLength: 40, size: 'large' });
@@ -291,6 +363,32 @@ test('update: invariants hold, and only answers to the latest request for the se
         ],
       ],
     },
+  );
+});
+
+test('update: a content search follows the box, and only the latest answer for the selected repo applies', () => {
+  const searchStep: fc.Arbitrary<Step> = fc.oneof(
+    { arbitrary: searchMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 4 },
+    searchEndMsg.map((msg): Step => ({ kind: 'msg', msg })),
+    fc.record({ kind: fc.constant('grepLoaded' as const), tab: searchTab, path, which }),
+    fc.record({ kind: fc.constant('grepFailed' as const), tab: searchTab, path, which }),
+  );
+  fc.assert(
+    fc.property(fc.array(searchStep, { maxLength: 30 }), (list) => {
+      const ready: Msg[] = [
+        { type: 'select', path: '/w/a' },
+        ...(['explorer', 'bookmarks'] as const).flatMap((tab): Msg[] => [
+          { type: 'searchMode', tab, mode: 'content' },
+          { type: 'query', tab, text: 'ab' },
+        ]),
+      ];
+      const start = ready.map((msg): Step => ({ kind: 'msg', msg }));
+      replay([...start, ...list], (prev, next, r, msg) => {
+        checkAnswer(prev, next, r, msg);
+        checkInvariants(next);
+      });
+    }),
+    { numRuns: 300 },
   );
 });
 
@@ -328,6 +426,8 @@ const DATA: Partial<Record<Msg['type'], string>> = {
   commitFailed: 'commit',
   scanned: 'repos',
   scanFailed: 'repos',
+  grepLoaded: 'grep',
+  grepFailed: 'grep',
   repoRead: 'repos',
 };
 
