@@ -853,6 +853,21 @@ test('file.diff.open: with a commit, previews the change of that commit', async 
   assert.doesNotMatch(shown.diff, /dirty/);
 });
 
+test('file.diff.open: with diffTabs = single, every diff goes to the same tab', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  write(ws, 'new.txt', 'brand new\n');
+  const w = await mount(ws, { diffTabs: 'single' });
+
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  await w.request('file.diff.open', { path: ws, file: 'new.txt', group: 'untracked' });
+
+  const opened = { workspaceId: 'w1', path: '.repo-deck/preview.gitdiff' };
+  assert.deepEqual(w.host.callsOf('editor.open'), [opened, opened]);
+  assert.equal(preview(ws, 'preview').file, 'new.txt');
+  assert.deepEqual(w.refusals, []);
+});
+
 test('file.diff.open: previews an untracked file', async () => {
   const ws = repo(join(folder(), 'ws'));
   write(ws, 'new.txt', 'brand new\n');

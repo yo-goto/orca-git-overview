@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import type { ChangedFile, FileGroup } from '../protocol/protocol';
 
-import { isStaleTmp, MAX_PREVIEWS, previewsToPrune } from '../core/diff/preview';
+import { isStaleTmp, MAX_PREVIEWS, parseDiffTabs, previewName, previewsToPrune } from '../core/diff/preview';
 import { graphScope, isRefName, switchArgs, switchedName } from '../core/git/args';
 import { parseCommitShow, parseNameStatus } from '../core/git/parse';
 import { agentTargetsOf, type ListedAgent } from '../core/repo/agents';
@@ -121,6 +121,24 @@ test('previewsToPrune: what stays is the latest previews, at most the cap', () =
       for (const k of kept) for (const r of removed) assert.ok(k.mtime >= r.mtime);
     }),
   );
+});
+
+test('previewName: one tab shares a name, per file does not, and both are cleaned up as previews', () => {
+  fc.assert(
+    fc.property(fc.string(), fc.string(), (a, b) => {
+      assert.equal(previewName(a, 'single'), previewName(b, 'single'));
+      assert.equal(previewName(a, 'per-file') === previewName(b, 'per-file'), a === b);
+      for (const tabs of ['per-file', 'single'] as const)
+        assert.equal(isStaleTmp(`${previewName(a, tabs)}.1.x.tmp`, Number.MAX_SAFE_INTEGER), true);
+    }),
+  );
+});
+
+test('parseDiffTabs: anything but single keeps a tab per file', () => {
+  assert.equal(parseDiffTabs('single'), 'single');
+  assert.equal(parseDiffTabs('per-file'), 'per-file');
+  assert.equal(parseDiffTabs(undefined), 'per-file');
+  assert.equal(parseDiffTabs('tabs'), 'per-file');
 });
 
 test('isStaleTmp: only an old temporary file of a preview', () => {
