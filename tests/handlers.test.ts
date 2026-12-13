@@ -820,6 +820,16 @@ test('file.diff: shows the change of the asked group, and the content of an untr
   assert.match(await diff('new.txt', 'untracked'), /^\+brand new$/m);
 });
 
+test('file.diff: a diff too large to show is cut and says so', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'big.txt', `${'x'.repeat(99)}\n`.repeat(90_000));
+  const w = await mount(ws);
+
+  const res = await w.request('file.diff', { path: ws, file: 'big.txt', group: 'untracked' });
+  assert.equal(res.truncated, true);
+  assert.ok(res.diff.length < 8 << 20);
+});
+
 test('file.diff.open: with a commit, previews the change of that commit', async () => {
   const ws = repo(join(folder(), 'ws'));
   write(ws, 'a.txt', 'second\n');

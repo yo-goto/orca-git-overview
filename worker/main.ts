@@ -481,7 +481,7 @@ const gitDiff = async (cwd: string, args: readonly string[]): Promise<string> =>
   } catch (e) {
     const code = errorField(e, 'code');
     const stdout = errorText(e, 'stdout');
-    const tolerated = code === 1 || code === 'ERR_CHILD_PROCESS_STDOUT_MAXBUFFER';
+    const tolerated = code === 1 || code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
     if (tolerated && stdout !== undefined && stdout !== '') return stdout;
     throw e;
   }
