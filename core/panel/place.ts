@@ -39,6 +39,10 @@ export const tipPosition = (anchor: Rect, tip: Size, view: Size): Point => {
   };
 };
 
+/** Orca marks the root of a panel with `light` or `dark`. */
+export const themeOfClasses = (classes: readonly string[]): 'dark' | 'light' | undefined =>
+  classes.includes('dark') ? 'dark' : classes.includes('light') ? 'light' : undefined;
+
 export const themeOf = (background: string): 'dark' | 'light' | undefined => {
   const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(background);
   if (!m) return undefined;

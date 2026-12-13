@@ -1,9 +1,9 @@
 export const STYLE = `
 :root { --green:#73c991; --yellow:#e2c08d; --blue:#6cb6ff; --red:#f0705f; --purple:#b392f0; --orange:#ff9f43;
   --c-ok:var(--green); --c-warn:var(--yellow); --c-info:var(--blue); --c-danger:var(--red); --c-purple:var(--purple); --c-conflict:var(--orange);
-  --accent:var(--orca-primary, #2f6feb); --on-accent:var(--orca-primary-foreground, #fff);
+  --accent:var(--orca-primary, var(--orca-foreground)); --on-accent:var(--orca-primary-foreground, var(--orca-background));
   --popup:var(--orca-popover, var(--orca-background)); --on-popup:var(--orca-popover-foreground, var(--orca-foreground)); --ring:var(--orca-ring, var(--c-info));
-  --bg-err:rgb(248 81 73 / 20%); --bg-warn:rgb(210 153 34 / 20%); --bg-ok:rgb(63 185 80 / 20%);
+  --bg-err:color-mix(in srgb, var(--c-danger) 20%, transparent); --bg-warn:color-mix(in srgb, var(--c-warn) 20%, transparent); --bg-ok:color-mix(in srgb, var(--c-ok) 20%, transparent);
   --surface: color-mix(in srgb, var(--orca-foreground) 6%, var(--orca-background));
   --line: color-mix(in srgb, var(--orca-foreground) 16%, transparent); --hover: color-mix(in srgb, var(--orca-foreground) 8%, transparent);
   --sel: color-mix(in srgb, var(--orca-foreground) 15%, transparent); --dim: color-mix(in srgb, var(--orca-foreground) 62%, transparent);
@@ -48,7 +48,7 @@ body { margin:0; padding:10px 0 0; height:100vh; box-sizing:border-box; display:
 .row { display:flex; gap:6px; align-items:center } .between { justify-content:space-between }
 .fill { flex:1; min-width:0 } .trust-btn { flex:none; padding:1px 6px; font-size:var(--text-2xs) }
 .stack { display:flex; flex-direction:column; gap:8px }
-:root[data-theme='light'] { --c-conflict:#b45309; --c-warn:#8a5a00; --c-danger:#b42318; --c-info:#0b5cad; --c-ok:#1a7f37; --c-purple:#6f42c1 }
+:root[data-theme='light'] { --c-conflict:#b45309; --c-warn:#8a5a00; --c-danger:#b42318; --c-info:#0b5cad; --c-ok:#1a7f37; --c-purple:#6f42c1; --shadow-popup:0 2px 8px rgb(0 0 0 / 16%) }
 [role='button']:focus-visible { outline:1px solid var(--ring); outline-offset:-1px }
 .muted { color:var(--dim); font-size:var(--text-sm) } .dim { color:var(--dim) } .trunc { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .mono { font-family:var(--font-mono) }

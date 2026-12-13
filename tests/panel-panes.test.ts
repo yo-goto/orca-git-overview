@@ -75,6 +75,16 @@ test('panes: the splitter under the repositories changes their largest height', 
   assert.equal(el('.pane-repos').style.maxHeight, '45%');
 });
 
+test('theme: the class Orca puts on the root wins over the background', async () => {
+  const root = panel.document.documentElement;
+  root.classList.add('light');
+  await panel.click(toggle('repos'));
+  assert.equal(root.dataset.theme, 'light');
+  root.classList.replace('light', 'dark');
+  await panel.click(toggle('repos'));
+  assert.equal(root.dataset.theme, 'dark');
+});
+
 test('panes: the list and tree buttons are offered only while the list shows', async () => {
   const buttons = (): number => el('.pane-repos > .pane-head').querySelectorAll('.ico-btn').length;
   assert.equal(buttons(), 2);

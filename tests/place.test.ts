@@ -1,7 +1,16 @@
+import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dragPane, menuPosition, pointMenuPosition, stepPane, themeOf, tipPosition } from '../core/panel/place';
+import {
+  dragPane,
+  menuPosition,
+  pointMenuPosition,
+  stepPane,
+  themeOf,
+  themeOfClasses,
+  tipPosition,
+} from '../core/panel/place';
 
 const view = { width: 300, height: 400 };
 const size = { width: 120, height: 60 };
@@ -42,4 +51,19 @@ test('themeOf: judged from the background luminance', () => {
   assert.equal(themeOf('rgb(10, 10, 10)'), 'dark');
   assert.equal(themeOf('rgba(250 250 250 / 1)'), 'light');
   assert.equal(themeOf('transparent'), undefined);
+});
+
+test('themeOfClasses: reads the class Orca puts on the root, among any other classes', () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.string().filter((c) => c !== 'dark' && c !== 'light')),
+      fc.constantFrom('dark', 'light'),
+      fc.nat(),
+      (others, theme, at) => {
+        assert.equal(themeOfClasses(others), undefined);
+        const i = at % (others.length + 1);
+        assert.equal(themeOfClasses([...others.slice(0, i), theme, ...others.slice(i)]), theme);
+      },
+    ),
+  );
 });

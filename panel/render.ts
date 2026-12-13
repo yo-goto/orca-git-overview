@@ -1,5 +1,5 @@
 import { paneLayout, type PaneLayout } from '../core/panel/panes';
-import { themeOf } from '../core/panel/place';
+import { themeOf, themeOfClasses } from '../core/panel/place';
 import { isReadable } from '../core/repo/summary';
 
 import { type Child, h } from './dom';
@@ -16,13 +16,17 @@ export const probe = h('div', { style: 'display:none' });
 const isTextField = (el: unknown): el is HTMLInputElement | HTMLTextAreaElement =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 
-/** Tells the frame whether the theme is dark or light (scrollbars, selects and checkboxes of the system): inferred from the luminance of the background. */
-export const applyColorScheme = (): void => {
+/** Without the class of Orca (the preview), the luminance of the background tells. */
+const inferredTheme = (): 'dark' | 'light' | undefined => {
   probe.style.background = 'var(--orca-background)'; // the body uses color-mix: the computed value is not a plain rgb()
-  const theme = themeOf(getComputedStyle(probe).backgroundColor);
-  if (!theme) return;
+  return themeOf(getComputedStyle(probe).backgroundColor);
+};
+
+/** Tells the frame whether the theme is dark or light (scrollbars, selects and checkboxes of the system). */
+export const applyColorScheme = (): void => {
   const root = document.documentElement;
-  if (root.dataset.theme === theme) return; // avoids re-triggering the observer below
+  const theme = themeOfClasses([...root.classList]) ?? inferredTheme();
+  if (!theme || root.dataset.theme === theme) return; // avoids re-triggering the observer below
   root.style.colorScheme = theme;
   root.dataset.theme = theme;
 };
