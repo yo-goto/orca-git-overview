@@ -27,7 +27,7 @@ const doc = (): Document => panel.document;
 const tab = (label: string): Element | null => doc().querySelector(`button.tab[aria-label="${label}"]`);
 const search = (): HTMLInputElement | null => doc().querySelector('input.search');
 const toggle = (): HTMLElement | null => doc().querySelector('button[aria-label="Search the contents of the files"]');
-const body = (): Element | null | undefined => doc().querySelector('.tabs')?.nextElementSibling;
+const body = (): Element | null | undefined => doc().querySelector('.pane-repo > .pane-body');
 const names = (): string[] => [...(body()?.querySelectorAll('.item .fname') ?? [])].map((e) => e.textContent ?? '');
 const hitTexts = (): string[] => [...(body()?.querySelectorAll('.hit') ?? [])].map((e) => e.textContent ?? '');
 const marks = (): string[] => [...(body()?.querySelectorAll('.hit mark') ?? [])].map((e) => e.textContent ?? '');

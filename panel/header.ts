@@ -6,10 +6,9 @@ import { lastSegment } from '../core/repo/repotree';
 import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 
 import { pool } from './async';
-import { type Child, h, iconBtn, checkbox, viewToggle, statusClass } from './dom';
+import { type Child, h, iconBtn, statusClass } from './dom';
 import { refresh } from './loaders';
-import { saveView, setPref } from './persist';
-import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
+import { SKIP_KEYS, dismissSkipped, trustBtn } from './repo-list';
 import { req } from './rpc';
 import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
 
@@ -57,30 +56,7 @@ const fetchAll = async (): Promise<void> => {
   await refresh();
 };
 
-const dismissSkipped = (): void => {
-  dispatch({ type: 'skippedClose' });
-  void orca.storage.set('skipSeen', [...S.skipSeen]);
-  render();
-};
-
-/** Stays while repos are skipped, so that the dismissed notice can be opened again. */
-const skippedCounter = (open: boolean): HTMLElement =>
-  h(
-    'button',
-    {
-      class: 'btn skip-btn st-warn',
-      title: t('tipShowSkipped'),
-      'aria-expanded': String(open),
-      onclick: () => {
-        if (open) return dismissSkipped();
-        dispatch({ type: 'skippedOpen' });
-        render();
-      },
-    },
-    t('skippedCount', { n: S.skipped.length }),
-  );
-
-export const viewHeader = (hiddenN: number): Child[] => {
+export const viewHeader = (): Child[] => {
   const skippedOpen = noticeOpen(S);
   return [
     S.root &&
@@ -106,35 +82,6 @@ export const viewHeader = (hiddenN: number): Child[] => {
           title: t('tipFetch', { group: groupName(), n: activeRepos().length }),
           onclick: () => void fetchAll(),
         }),
-      ),
-    ),
-    h(
-      'div',
-      { class: 'row between' },
-      checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
-        setPref('onlyDirty', on);
-        render();
-      }),
-      h(
-        'span',
-        { class: 'row' },
-        S.skipped.length > 0 && skippedCounter(skippedOpen),
-        hiddenN > 0 &&
-          h(
-            'button',
-            {
-              class: 'btn' + (S.showHidden ? ' primary' : ''),
-              title: t('tipShowHidden'),
-              onclick: () => {
-                const before = S.selected;
-                dispatch({ type: 'showHidden', on: !S.showHidden });
-                if (S.selected !== before) saveView();
-                render();
-              },
-            },
-            t('hiddenCount', { n: hiddenN }),
-          ),
-        ...viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
       ),
     ),
     S.failure !== undefined && h('div', { class: 'note err' }, S.failure),

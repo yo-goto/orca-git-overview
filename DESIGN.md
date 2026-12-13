@@ -10,10 +10,14 @@ Guidelines for the look and interaction of the Repo Deck panel (`panel/`) and th
 
 ## Principles
 
+- The words for the parts of the panel are in `GLOSSARY.md`
+- The panel is a fixed header over panes. Each pane scrolls on its own, so that a long repo list never pushes the selected repo out of sight. Which panes there are and how tall they are is decided in `core/panel/panes.ts`
+- A pane header stays visible and collapses its pane. Do not scroll the panel as a whole, and give every new scroll container a `data-scroll` key so that a render keeps its position
 - Pack information densely. Choose text sizes from `--text-*` and corner radii from `--radius*` in `panel/style.ts` (stylelint rejects other `font-size` and `border-radius` values). Use `--radius-pill` for chips and badges. When none fits, add a token instead of writing the value inline
 - Choose colors by the meaning of the state: success `--c-ok`, warning `--c-warn`, info `--c-info`, danger `--c-danger`, conflict `--c-conflict`. Override the light values in `:root[data-theme='light']`
 - Name the meaning of a state in `core/` with `SemanticStatus` (`core/status.ts`). Only the panel turns it into a class name, with `statusClass`
-- Build surfaces and lines from Orca's `--orca-background` and `--orca-foreground` with `color-mix` (`--surface`, `--line`, `--hover`, `--sel`, `--dim`). They follow the theme automatically
+- Build surfaces and lines from Orca's `--orca-background` and `--orca-foreground` with `color-mix` (`--surface`, `--line`, `--hover`, `--sel`, `--dim`). They follow the theme automatically. Orca's `--orca-card`, `--orca-border` and `--orca-muted-foreground` are not used, so that there is one way to build them
+- Make the background of a notice from its state color (`--bg-*`)
 - Leave the accent (`--accent`) to Orca's `--orca-primary`. In the default theme it is black and white, so the panel looks like Orca's own UI. Do not pin it to a custom blue or similar
 - Use `--radius` (6px) for corners, not Orca's `--orca-radius` (10px by default), which is too round for dense rows and small buttons
 - A view that loads data tells loading, failure and empty apart. Hold the state in `Remote<T>` from `core/remote.ts` and render it with `remoteView`

@@ -17,12 +17,7 @@ beforeAll(async () => {
 });
 afterAll(() => panel.close());
 
-const tabBody = (): string => {
-  let text = '';
-  for (let el = panel.document.querySelector('.tabs')?.nextElementSibling; el; el = el.nextElementSibling)
-    text += el.textContent ?? '';
-  return text;
-};
+const tabBody = (): string => panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
 
 test('branches: a failed branch list shows the error in the tab', async () => {
   mode = 'fail';

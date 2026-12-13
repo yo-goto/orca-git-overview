@@ -70,14 +70,14 @@ test('panel: a selected commit stays selected while the reload still has it', as
   await panel.click(row('docs: describe the session lifetime'));
   await refresh();
   assert.equal(row('docs: describe the session lifetime')?.classList.contains('cur'), true);
-  assert.ok($('.gdetail'));
+  assert.ok($('.pane-commit'));
 });
 
 test('panel: the commit detail closes when the commit disappears', async () => {
   await panel.click(row('docs: describe the session lifetime'));
   commits = graph.commits.filter((c) => c.hash !== 'c6');
   await refresh();
-  assert.equal($('.gdetail'), null);
+  assert.equal($('.pane-commit'), null);
 });
 
 test('panel: a selected repo that disappears is deselected', async () => {

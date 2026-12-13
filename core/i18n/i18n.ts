@@ -205,7 +205,9 @@ const en = {
   graphErr: 'Graph: {msg}',
   commitErr: 'Commit: {msg}',
   tipCloseDetail: 'Close detail',
-  tipSplitter: 'Drag to resize list and detail',
+  tipSplitter: 'Drag to resize the panes',
+  paneRepos: 'Repositories',
+  paneCommit: 'Commit {hash}',
   tipDismiss: 'Click to dismiss',
   // diff editor
   diffInvalid: 'Invalid file',

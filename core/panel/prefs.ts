@@ -24,9 +24,11 @@ export type StoredPrefs = {
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
   readonly sort: Sorts;
+  readonly reposR: number;
   readonly paneR: number;
   readonly selected: string | undefined;
   readonly scroll: number | undefined;
+  readonly reposScroll: number | undefined;
   readonly closed: readonly string[];
 };
 
@@ -36,12 +38,14 @@ export type ViewSettings = {
   readonly fileIcons: boolean;
 };
 
+const share = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && v >= PANE_MIN && v <= PANE_MAX ? v : fallback;
+
 const strings = (v: unknown): readonly string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs => {
   const view = isRecord(raw.view) ? raw.view : {};
-  const pane = raw.paneR;
   return {
     onlyDirty: raw.onlyDirty === true,
     hidden: strings(raw.hidden),
@@ -53,9 +57,11 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
     bookmarks: parseBookmarks(raw.bookmarks),
     bookmarksChanged: raw.bookmarksChanged === true,
     sort: parseSorts(raw.sort),
-    paneR: typeof pane === 'number' && pane >= PANE_MIN && pane <= PANE_MAX ? pane : 0.55,
+    reposR: share(raw.reposR, 0.4),
+    paneR: share(raw.paneR, 0.55),
     selected: typeof view.selected === 'string' && view.selected ? view.selected : undefined,
     scroll: typeof view.scroll === 'number' ? view.scroll : undefined,
+    reposScroll: typeof view.reposScroll === 'number' ? view.reposScroll : undefined,
     closed: strings(view.closed),
   };
 };

@@ -28,7 +28,7 @@ afterAll(() => panel.close());
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 };
-const body = (): Element => panel.document.querySelector('.tabs')!.nextElementSibling!;
+const body = (): Element => panel.document.querySelector('.pane-repo > .pane-body')!;
 const tab = (label: string) => panel.click(panel.document.querySelector(`button.tab[aria-label="${label}"]`));
 const row = (name: string): Element =>
   [...body().querySelectorAll('.item')].find((i) => i.querySelector('.fname')?.textContent === name)!;

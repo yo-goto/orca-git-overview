@@ -1,6 +1,7 @@
 import { type GraphCommit, type ReadableRepo } from '../../protocol/protocol';
 
 import { CURRENT_BRANCH, graphRows, layoutGraph, type GraphLayout } from '../../core/graph/layout';
+import { PANE_KEYS } from '../../core/panel/panes';
 import { dirtyCount } from '../../core/repo/summary';
 
 import { renderGraphSvg } from '../../dom/graph-svg';
@@ -10,10 +11,9 @@ import { fmtDate } from '../format';
 import { loadGraph } from '../loaders';
 import { setPref } from '../persist';
 import { req } from '../rpc';
-import { splitter } from '../splitter';
 import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg, render } from '../state';
 
-import { refChip, viewCommitDetail } from './commit-detail';
+import { refChip } from './commit-detail';
 
 const GRAPH_MAX_WIDTH = 120;
 
@@ -28,6 +28,7 @@ const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => 
   const session = S.graph?.session;
   if (session === undefined) return;
   dispatch({ type: 'commitOpen', hash: c.hash });
+  dispatch({ type: 'section', key: PANE_KEYS.commit, closed: false });
   render();
   try {
     const detail = await req('commit.detail', { path: repoPath, hash: c.hash });
@@ -147,7 +148,7 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
   }
   const list = h(
     'div',
-    { class: 'gscroll', style: `flex:${G.commit ? S.paneR : 1} 1 0` },
+    { class: 'gscroll', 'data-scroll': `graph:${repo.path}:${G.branch}` },
     h('div', { class: 'ginner' }, svgBox, ...items),
   );
   root.append(list);
@@ -155,13 +156,5 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
     root.append(
       btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, G.limit + GRAPH_PAGE) }),
     );
-  if (G.commit) {
-    const detail = h(
-      'div',
-      { class: 'gdetail', style: `flex:${1 - S.paneR} 1 0` },
-      viewCommitDetail(repo, G, G.commit),
-    );
-    root.append(splitter(list, detail), detail);
-  }
   return root;
 };
