@@ -71,6 +71,20 @@ test('explorer: typing does not search, Enter does, once, with the query', async
   assert.deepEqual(greps(), [{ path: '/Users/dev/work/api', query: 'token' }]);
 });
 
+test('explorer: before Enter the whole tree stays, under a hint', async () => {
+  await open('Explorer');
+  await panel.type(search(), 'auth');
+  assert.deepEqual(names(), ['package.json', 'README.md', 'tsconfig.json'], 'not filtered by path either');
+  assert.match(body()?.textContent ?? '', /Press Enter to search the contents/);
+});
+
+test('bookmarks: before Enter every bookmark stays, under a hint', async () => {
+  await open('Bookmarks');
+  await panel.type(search(), 'readme');
+  assert.deepEqual(names(), ['README.md', 'refresh.ts', 'session.ts', 'token.test.ts', 'src/gone.ts']);
+  assert.match(body()?.textContent ?? '', /Press Enter to search the contents/);
+});
+
 test('explorer: shows the files found in their folders, each with its lines and the words highlighted', async () => {
   await open('Explorer');
   await panel.type(search(), 'token');

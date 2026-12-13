@@ -4,7 +4,7 @@ import { filterDirs, filterFiles, sortFiles } from '../../core/panel/listquery';
 import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
 import { allFiles, buildTree, type TreeNode } from '../../core/repo/filetree';
 
-import { contentView, searchingContents, type HitRows } from '../content-search';
+import { contentHint, contentView, pathQuery, searchingContents, type HitRows } from '../content-search';
 import { h } from '../dom';
 import { addEntryBtn, entryMenu } from '../entry-menu';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
@@ -41,7 +41,7 @@ const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
     return h('div', { class: 'stack' }, listTools('explorer'), contentView('explorer', repo, foundTree(repo)));
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
-  const query = S.query.explorer;
+  const query = pathQuery('explorer');
   const shown = sortFiles(filterFiles(files, query), S.sort.explorer);
   const dirs = filterDirs(tree.dirs, query);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
@@ -56,6 +56,7 @@ const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
     'div',
     { class: 'stack' },
     listTools('explorer'),
+    contentHint('explorer'),
     shown.length || dirs.length || !query.trim()
       ? h(
           'div',

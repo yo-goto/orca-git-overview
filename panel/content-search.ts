@@ -9,9 +9,19 @@ import { h, muted } from './dom';
 import { remoteView } from './file-list';
 import { t, S } from './state';
 
-/** The tab shows the result of a content search instead of its list. */
+/** The tab shows the result of a content search (run with Enter) instead of its list. */
 export const searchingContents = (tab: SearchTab): boolean =>
-  S.searchMode[tab] === 'content' && S.query[tab].trim() !== '';
+  S.searchMode[tab] === 'content' && S.grep[tab] !== undefined;
+
+/** The query that filters the list by path: none while the box searches the contents. */
+export const pathQuery = (tab: SearchTab): string => (S.searchMode[tab] === 'content' ? '' : S.query[tab]);
+
+/** Asks for Enter while the box holds a query not searched yet. */
+export const contentHint = (tab: SearchTab): HTMLElement | false => {
+  const query = S.query[tab].trim();
+  if (S.searchMode[tab] !== 'content' || query === '' || S.grep[tab]?.query === query) return false;
+  return muted(t(isSearchable(query) ? 'grepHint' : 'grepTooShort'));
+};
 
 type FileHits = {
   readonly repo: RepoStatus;
@@ -55,11 +65,9 @@ export type HitRows = {
  * or `found` with the files found.
  */
 export const contentView = (tab: SearchTab, repo: RepoStatus, found: (rows: HitRows) => Node): HTMLElement => {
-  const query = S.query[tab].trim();
   const g = S.grep[tab];
-  const hint = (g === undefined || g.query !== query) && muted(t(isSearchable(query) ? 'grepHint' : 'grepTooShort'));
   const result = (r: GrepResult): HTMLElement => {
-    if (!g || r.files.length === 0) return muted(t('grepNoMatch', { q: g?.query ?? query }));
+    if (!g || r.files.length === 0) return muted(t('grepNoMatch', { q: g?.query ?? '' }));
     const byPath = new Map(r.files.map((f) => [f.path, f.hits]));
     const below = (f: ExplorerFile): Node | undefined => {
       const hits = byPath.get(f.path);
@@ -68,5 +76,5 @@ export const contentView = (tab: SearchTab, repo: RepoStatus, found: (rows: HitR
     const rows = found({ paths: r.files.map((f) => f.path), below });
     return h('div', { class: 'stack' }, rows, r.truncated && muted(t('grepCapped')));
   };
-  return h('div', { class: 'stack' }, hint, g && remoteView(g.result, result));
+  return h('div', { class: 'stack' }, contentHint(tab), g && remoteView(g.result, result));
 };
