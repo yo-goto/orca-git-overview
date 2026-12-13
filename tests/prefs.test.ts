@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { DEFAULT_SORTS } from '../core/panel/listquery';
 import { parsePrefs, parseViewSettings, usesTree } from '../core/panel/prefs';

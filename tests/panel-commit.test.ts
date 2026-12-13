@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { SCENARIOS } from '../tools/preview/fixtures';
 
@@ -24,7 +24,7 @@ const settle = async (): Promise<void> => {
 };
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repo.commit': async () => {
       await commitGate?.wait;
@@ -37,7 +37,7 @@ before(async () => {
     },
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const commitButton = (): HTMLButtonElement | null => panel.document.querySelector('.commit-box button');
 const commitBox = (): HTMLTextAreaElement | null => panel.document.querySelector('#commit-msg');

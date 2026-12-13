@@ -1,12 +1,12 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let fail = true;
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'explorer', {
     'repo.tree': () => {
       if (fail) throw new Error('git ls-files failed');
@@ -14,7 +14,7 @@ before(async () => {
     },
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const tabBody = (): string => panel.document.querySelector('.tabs')?.nextElementSibling?.textContent ?? '';
 const tab = (label: string): Element | null => panel.document.querySelector(`button.tab[aria-label="${label}"]`);

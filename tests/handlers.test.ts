@@ -13,8 +13,8 @@ import {
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { after, mock, test } from 'node:test';
 import { mockHost, mountWorker } from 'orca/testing';
+import { afterAll, test, vi } from 'vitest';
 
 Object.assign(process.env, {
   GIT_CONFIG_GLOBAL: '/dev/null',
@@ -24,11 +24,11 @@ Object.assign(process.env, {
   GIT_COMMITTER_NAME: 't',
   GIT_COMMITTER_EMAIL: 't@example.invalid',
 });
-mock.timers.enable({ apis: ['setInterval'] });
+vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
 const worker = await import('../worker/main');
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-handlers-')));
-after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
+afterAll(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 

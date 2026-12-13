@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 
 const win = new Window();
 const g = globalThis as Record<string, unknown>;
@@ -32,7 +32,7 @@ g.orca = {
 };
 
 await import('../editor/diff');
-after(() => win.happyDOM.close());
+afterAll(() => win.happyDOM.close());
 
 const head = (): string => document.body.querySelector('b')?.textContent ?? '';
 const text = (): string => document.body.textContent ?? '';
