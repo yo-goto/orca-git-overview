@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 const manifest: { contributes: { settings: { key: string }[] } } = JSON.parse(
   readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'),

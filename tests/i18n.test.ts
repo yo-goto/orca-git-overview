@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { DICTIONARY, t, type Key } from '../core/i18n/i18n';
 

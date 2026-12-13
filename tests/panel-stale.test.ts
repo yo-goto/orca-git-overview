@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
@@ -14,7 +14,7 @@ let branchLists: Answer[] = [];
 const held = (queue: Answer[]) => new Promise((resolve) => queue.push(resolve));
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     // Both repos list the same files
     'repo.files': () => ({ files: [{ path: FILE, code: 'M', group: 'unstaged' }], total: 1 }),
@@ -26,7 +26,7 @@ beforeEach(() => {
   logs = [];
   branchLists = [];
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const tab = (name: string): Element | null =>
   [...panel.document.querySelectorAll('.tab')].find((t) => t.textContent?.startsWith(name)) ?? null;

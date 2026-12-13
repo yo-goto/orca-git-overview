@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, sep } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 const EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mts', '.mjs'];

@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
@@ -8,7 +8,7 @@ const ROOT = '/Users/dev/work';
 const API = `${ROOT}/api`;
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'file.stage': () => ({ ok: true }),
     'repo.commit': () => ({ ok: true }),
@@ -17,7 +17,7 @@ before(async () => {
 beforeEach(() => {
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const commitButton = (): HTMLButtonElement | null => panel.document.querySelector('.commit-box button');
 const commitBox = (): HTMLTextAreaElement | null => panel.document.querySelector('#commit-msg');

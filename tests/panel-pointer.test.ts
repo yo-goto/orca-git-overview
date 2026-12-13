@@ -1,18 +1,18 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let panel: MountedPanel;
 let win: typeof globalThis;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'graph');
   win = panel.document.defaultView as unknown as typeof globalThis;
   await panel.pick('api');
   await panel.click(panel.document.querySelector('.grow:not(.unc)'));
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const el = (selector: string): HTMLElement => {
   const found = panel.document.querySelector<HTMLElement>(selector);

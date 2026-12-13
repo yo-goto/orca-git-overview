@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
@@ -8,7 +8,7 @@ const API = '/Users/dev/work/api';
 
 let refuse = false;
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'branches', {
     'repo.switch': () =>
       refuse ? { ok: false, message: 'local changes would be overwritten' } : { ok: true, message: 'Now on main' },
@@ -18,7 +18,7 @@ beforeEach(async () => {
   await panel.pick('api');
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const text = (): string => panel.document.body.textContent ?? '';
 const branch = (name: string): Element | null =>

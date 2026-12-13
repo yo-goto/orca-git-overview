@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 
 import { clampDepth } from '../core/git/args';
 import type { RepoDir } from '../core/git/types';
@@ -19,7 +19,7 @@ import {
 } from '../worker/scan';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-test-')));
-after(() => rmSync(base, { recursive: true, force: true }));
+afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 const trusted = join(base, 'trusted');
 const outside = join(base, 'outside');

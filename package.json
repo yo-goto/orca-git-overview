@@ -6,7 +6,7 @@
   "scripts": {
     "types": "orca plugin types .",
     "typecheck": "pnpm run types && tsc -p tsconfig.json && tsc -p core/tsconfig.json",
-    "test": "orca plugin test .",
+    "test": "vitest run",
     "validate": "orca plugin validate .",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:functional": "eslint --no-error-on-unmatched-pattern --report-unused-disable-directives --max-warnings 0 core",
@@ -16,10 +16,10 @@
   "devDependencies": {
     "@pierre/diffs": "1.7.2",
     "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/tap-runner": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-functional": "^10.0.1",
     "fast-check": "4.11.0",

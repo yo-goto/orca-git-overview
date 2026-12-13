@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { DARK, LIGHT, SVG } from '../core/fileicon/data';
 import { fileIconName, folderIconName } from '../core/fileicon/fileicon';

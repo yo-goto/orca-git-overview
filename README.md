@@ -170,9 +170,9 @@ The explicit **Fetch**, **Switch**, **Stage**, **Unstage**, **Discard** and **Co
 
 ```sh
 orca plugin validate .
-orca plugin test .          # parsers, layout, validation, diff editor DOM (happy-dom)
 orca plugin dev watch .     # load into Orca with logs
 pnpm install && pnpm run typecheck # also writes the API typings into .orca/
+pnpm test                   # Vitest: parsers, layout, validation, panel and editor DOM (happy-dom)
 pnpm run lint               # Oxlint with type-aware rules
 pnpm run format             # Oxfmt (format:check only reports)
 ```

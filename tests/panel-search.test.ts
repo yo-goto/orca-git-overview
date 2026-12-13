@@ -1,14 +1,14 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'bookmarks');
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const tab = (label: string): Element | null => panel.document.querySelector(`button.tab[aria-label="${label}"]`);
 const search = (): HTMLInputElement | null => panel.document.querySelector('input[aria-label="Filter by path"]');

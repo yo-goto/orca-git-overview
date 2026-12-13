@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { commitDiffArgs, diffArgs, discardArgs, isHash, isRelPath, MAX_FILES, stageArgs } from '../core/git/args';
 

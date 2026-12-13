@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import type { WriteOutcome } from '../protocol/protocol';
 
@@ -12,7 +12,7 @@ const API = '/Users/dev/work/api';
 let result: WriteOutcome = { ok: true };
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   const files = SCENARIOS.changes.handlers['repo.files']!;
   panel = await mountPanel(Window, 'changes', {
     'file.discard': () => result,
@@ -29,7 +29,7 @@ beforeEach(async () => {
   panel.calls.length = 0;
   result = { ok: true };
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];
 const item = (name: string): HTMLElement => $$('.item').find((i) => i.querySelector('.fname')?.textContent === name)!;

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 const OXLINT = join(ROOT, 'node_modules', '.bin', 'oxlint');

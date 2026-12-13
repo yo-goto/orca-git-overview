@@ -1,8 +1,8 @@
 // Unchecked strings must not reach git(): this is a promise of the types, so it is tested with the compiler.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { test } from 'node:test';
 import ts from 'typescript';
+import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 const PROBE = join(ROOT, 'tests/git-types.probe.ts');
