@@ -4,6 +4,7 @@ export const STYLE = `
   --accent:var(--orca-primary, #2f6feb); --on-accent:var(--orca-primary-foreground, #fff);
   --popup:var(--orca-popover, var(--orca-background)); --on-popup:var(--orca-popover-foreground, var(--orca-foreground)); --ring:var(--orca-ring, var(--c-info));
   --bg-err:rgb(248 81 73 / 20%); --bg-warn:rgb(210 153 34 / 20%); --bg-ok:rgb(63 185 80 / 20%);
+  --hit:color-mix(in srgb, var(--c-warn) 35%, transparent);
   --surface: color-mix(in srgb, var(--orca-foreground) 6%, var(--orca-background));
   --line: color-mix(in srgb, var(--orca-foreground) 16%, transparent); --hover: color-mix(in srgb, var(--orca-foreground) 8%, transparent);
   --sel: color-mix(in srgb, var(--orca-foreground) 15%, transparent); --dim: color-mix(in srgb, var(--orca-foreground) 62%, transparent);
@@ -129,6 +130,12 @@ details:not(.dir) > .list { padding-left:12px }
 .list-tools > .search:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .select { position:relative; display:inline-flex }
 .list-tools > .select { flex:none }
+.hits { margin:0 0 2px 22px }
+.hit { display:flex; gap:6px; padding:1px 8px 1px 4px; cursor:pointer; font-size:var(--text-xs); border-radius:var(--radius-sm) } .hit:hover { background:var(--hover) }
+.hit-ln { flex:none; min-width:2.5em; text-align:right; color:var(--dim); font-family:var(--font-mono) }
+.hit-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--font-mono) }
+.hit-text mark { color:inherit; background:var(--hit); border-radius:var(--radius-sm) }
+.hits > .hit-more { padding:1px 8px 1px 4px; font-size:var(--text-2xs) }
 .select > select { appearance:none; min-width:0; max-width:100%; padding-right:26px; text-overflow:ellipsis }
 .select::after { content:''; position:absolute; right:10px; top:50%; width:5px; height:5px; border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none }
 `;

@@ -12,6 +12,8 @@ export type Scenario = {
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
   click?: string;
+  /** Typed into the search box after `click`, then Enter. */
+  search?: string;
 };
 
 const ROOT = '/Users/dev/work';
@@ -103,6 +105,21 @@ const TREE = [
   'src/legacy/cookie.ts',
 ];
 
+const hit = (line: number, text: string) => ({ line, text, cutStart: false, cutEnd: false });
+
+// The answer to any content search: the fake data does not depend on the query.
+const GREP = {
+  files: [
+    { path: 'README.md', hits: [hit(3, 'Sign in with a token: see docs/auth.md')] },
+    {
+      path: 'src/auth/refresh.ts',
+      hits: [hit(4, 'export const refreshToken = async (token: Token) => {'), hit(12, 'return renew(token);')],
+    },
+    { path: 'src/routes/login.ts', hits: [hit(8, 'const token = await signIn(req.body);')] },
+  ],
+  truncated: false,
+};
+
 const BRANCHES: Branch[] = [
   {
     name: 'feat/auth-refresh',
@@ -170,6 +187,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
     return { files, total: files.length };
   },
   'repo.tree': () => ({ paths: TREE, dirs: ['assets/', 'src/legacy/old/'], total: TREE.length }),
+  'repo.grep': () => GREP,
   'repo.branches': () => ({ branches: BRANCHES }),
   'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
   'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),
@@ -238,6 +256,24 @@ export const SCENARIOS = {
     }),
     settings: {},
     handlers: base(REPOS),
+  },
+  'content-search': {
+    title: 'Explorer searching the contents of the files',
+    storage: selected('api', 'explorer'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search the contents of the files"]',
+    search: 'token',
+  },
+  'content-search-bookmarks': {
+    title: 'Bookmarks searching the contents of the files',
+    storage: selected('api', 'bookmarks', {
+      bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search the contents of the files"]',
+    search: 'token',
   },
   loading: {
     title: 'Explorer still loading',
