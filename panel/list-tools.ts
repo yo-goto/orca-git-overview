@@ -68,6 +68,7 @@ export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
   return h(
     'div',
     { class: 'row list-tools' },
+    isSearchTab(tab) && contentsToggle(tab),
     h('input', {
       id: `q-${tab}`,
       class: 'search',
@@ -79,7 +80,6 @@ export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
       oncompositionend: (e: Event) => setQuery(tab, e),
       onkeydown: (e: KeyboardEvent) => onKey(tab, e),
     }),
-    isSearchTab(tab) && contentsToggle(tab),
     sortSelect(tab),
     ...extra,
   );
