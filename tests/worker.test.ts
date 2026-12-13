@@ -123,6 +123,7 @@ test('clampLimit clamps and falls back to the default', () => {
   assert.equal(clampLimit(0), 1);
   assert.equal(clampLimit(1e9), 5000);
   assert.equal(clampLimit('x'), 300);
+  assert.equal(clampLimit('x', 100), 100);
 });
 
 test('gitErrorLine: takes the fatal line, not the last line of the hint', () => {
