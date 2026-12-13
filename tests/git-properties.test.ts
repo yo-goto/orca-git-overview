@@ -136,7 +136,7 @@ test('diffArgs: the file is the last argument, after a fixed list of options', (
 
 test('clampLimit and clampDepth: always an integer in range', () => {
   fc.assert(
-    fc.property(fc.anything(), fc.integer({ min: 300, max: 1_000_000 }), (v, max) => {
+    fc.property(fc.anything(), fc.integer({ min: 1, max: 1_000_000 }), (v, max) => {
       const limit = clampLimit(v, max);
       assert.ok(Number.isInteger(limit) && limit >= 1 && limit <= max);
       const depth = clampDepth(v);

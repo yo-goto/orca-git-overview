@@ -51,7 +51,7 @@ const toNumber = (value: unknown): number =>
 
 export const clampLimit = (limit: unknown, max = 5000): number => {
   const n = toNumber(limit);
-  return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : 300;
+  return Number.isInteger(n) ? Math.min(Math.max(n, 1), max) : Math.min(300, max);
 };
 
 export const clampDepth = (value: unknown): number => {
