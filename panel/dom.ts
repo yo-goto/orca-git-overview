@@ -1,15 +1,17 @@
-// ---- DOM helper
-export type Child = Node | string | null | false | undefined;
+import type { SemanticStatus } from '../core/status';
+
+// ---- DOM helpers
+export type Child = Node | string | false | undefined;
 
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 
 const isListener = (v: unknown): v is EventListener => typeof v === 'function';
 
-export function h<K extends keyof HTMLElementTagNameMap>(
+export const h = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Record<string, unknown> = {},
   ...children: Child[]
-): HTMLElementTagNameMap[K] {
+): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') el.className = String(v);
@@ -17,31 +19,39 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     else if (v === true) el.setAttribute(k, '');
     else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
-  // Righe e voci cliccabili (div/span): focus da tastiera e attivazione con Invio/Spazio.
+  // Clickable rows and entries (div/span): keyboard focus and activation with Enter/Space.
   if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
     el.tabIndex = 0;
     const target: HTMLElement = el;
     target.addEventListener('keydown', (ev) => {
-      // Solo se il focus è sull'elemento stesso: un pulsante interno gestisce i propri tasti.
+      // Only if the focus is on the element itself: an inner button handles its own keys.
       if (ev.target !== el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
       ev.preventDefault();
       el.click();
     });
   }
-  for (const c of children) if (c) el.append(c);
+  for (const c of children) if (c !== false && c !== undefined && c !== '') el.append(c);
   return el;
-}
+};
 
-export const btn = (label: string, onclick: () => void, cls = '', title?: string) =>
+type TextButton = {
+  readonly label: string;
+  readonly onclick: () => void;
+  readonly cls?: string;
+  readonly title?: string;
+};
+
+export const btn = ({ label, onclick, cls = '', title }: TextButton): HTMLButtonElement =>
   h('button', { class: 'btn ' + cls, onclick, title }, label);
 
-// Icone (tratti stile Lucide, ISC): un solo <path> per icona, costanti fidate.
+// Icons (Lucide-style strokes, ISC): one <path> per icon, trusted constants.
 export const ICONS = {
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   external: 'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  sort: 'M3 6h12M3 12h8M3 18h4M18 4v16M14 16l4 4 4-4',
   tree: 'M3 3h6v5H3zM6 8v10M6 12h7M6 18h7M15 10h6v4h-6zM15 16h6v4h-6z',
   close: 'M18 6L6 18M6 6l12 12',
   split: 'M3 5h7v14H3zM14 5h7v14h-7z',
@@ -58,38 +68,40 @@ export const ICONS = {
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
   filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
   branch: 'M6 3v12M18 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 9a9 9 0 0 1-9 9',
+  fileText: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M16 13H8M16 17H8M10 9H8',
   star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
 
 const lineIcon = (name: keyof typeof ICONS): string =>
   `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
 
-export function svgIcon(name: keyof typeof ICONS, cls: string): HTMLElement {
+export const svgIcon = (name: keyof typeof ICONS, cls: string): HTMLElement => {
   const el = h('span', { class: cls });
   el.innerHTML = lineIcon(name);
   return el;
-}
+};
 
-/** Pulsante solo icona: il testo vive nel tooltip (`title`) e in `aria-label`. */
-export function iconBtn(name: keyof typeof ICONS, title: string, onclick: () => void, active = false): HTMLElement {
+export type IconButton = {
+  readonly icon: keyof typeof ICONS;
+  readonly title: string;
+  readonly onclick: () => void;
+  readonly active?: boolean;
+};
+
+/** Icon-only button: the text lives in the tooltip (`title`) and in `aria-label`. */
+export const iconBtn = ({ icon, title, onclick, active = false }: IconButton): HTMLElement => {
   const b = h('button', {
     class: 'btn ico-btn' + (active ? ' primary' : ''),
     title,
     'aria-label': title,
     onclick,
   });
-  b.innerHTML = lineIcon(name);
+  b.innerHTML = lineIcon(icon);
   return b;
-}
+};
 
-export function rowBtn(
-  name: keyof typeof ICONS,
-  title: string,
-  onclick: () => void,
-  cls: string,
-  active = false,
-): HTMLElement {
-  const b = iconBtn(name, title, onclick, active);
+export const rowBtn = (button: IconButton, cls: string): HTMLElement => {
+  const b = iconBtn(button);
   b.classList.add('row-btn', cls);
   b.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -97,11 +109,17 @@ export function rowBtn(
   });
   b.addEventListener('keydown', (e) => e.stopPropagation());
   return b;
-}
+};
 
-// ---- viste
-export const pill = (label: string, cls: string, title: string): HTMLElement =>
-  h('span', { class: `pill ${cls}`, title }, label);
+// ---- views
+// The class names that panel/style.ts colors by status: chip, pill, dot and file text.
+export const statusClass = <P extends 'c' | 'p' | 'd' | 'st'>(
+  prefix: P,
+  status: SemanticStatus,
+): `${P}-${SemanticStatus}` => `${prefix}-${status}`;
+
+export const pill = (label: string, status: SemanticStatus | undefined, title: string): HTMLElement =>
+  h('span', { class: `pill ${status ? statusClass('p', status) : 'p-dim'}`, title }, label);
 
 export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'muted' }, ...children);
 
@@ -115,6 +133,6 @@ export const viewToggle = (
   [flat, tree]: [string, string],
   pick: (view: 'flat' | 'tree') => void,
 ): [HTMLElement, HTMLElement] => [
-  iconBtn('list', flat, () => pick('flat'), current === 'flat'),
-  iconBtn('tree', tree, () => pick('tree'), current === 'tree'),
+  iconBtn({ icon: 'list', title: flat, onclick: () => pick('flat'), active: current === 'flat' }),
+  iconBtn({ icon: 'tree', title: tree, onclick: () => pick('tree'), active: current === 'tree' }),
 ];

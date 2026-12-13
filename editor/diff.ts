@@ -1,21 +1,22 @@
-// Editor di sola lettura per i file `.gitdiff` generati dal worker: diff affiancato.
-// Il file contiene JSON { title, file, diff } con `diff` in formato unified (contesto completo).
-import { DIFF_CSS, parsePayload, type DiffPayload } from '../shared/diff';
-import { makeT } from '../shared/i18n';
-import { renderWithPierre } from '../shared/pierre';
+import { parsePayload, type DiffPayload } from '../core/diff/diff';
+import { t } from '../core/i18n/i18n';
+
+// Read-only editor for the `.gitdiff` files the worker generates: side-by-side diff.
+// The file holds JSON { title, file, diff } with `diff` in unified format (full context).
+import { DIFF_CSS } from '../dom/diff';
+import { renderWithPierre } from '../dom/pierre';
 
 declare const orca: {
   document?: {
-    session<T>(options?: { merge?: (base: T, outside: T, mine: T) => T }): Promise<{
+    session: <T>(options?: { merge?: (base: T, outside: T, mine: T) => T }) => Promise<{
       value: T;
       readOnly: boolean;
-      onReplace(cb: (v: T) => void): void;
+      onReplace: (cb: (v: T) => void) => void;
     }>;
   };
 };
 
-const parse = (text: string): DiffPayload =>
-  parsePayload(text) ?? { title: makeT('en')('diffInvalid'), file: '', diff: '' };
+const parse = (text: string): DiffPayload => parsePayload(text) ?? { title: t('diffInvalid'), file: '', diff: '' };
 
 const style = document.createElement('style');
 style.textContent = DIFF_CSS;

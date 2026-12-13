@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { type BookmarkView } from '../shared/bookmarks';
+import { test } from 'vitest';
+
 import {
   DEFAULT_SORTS,
   filterDirs,
   filterFiles,
   matchesQuery,
   parseSorts,
+  bookmarksWithHits,
   refineBookmarks,
   sortFiles,
-} from '../shared/listquery';
+} from '../core/panel/listquery';
+import { type BookmarkView } from '../core/repo/bookmarks';
 
-const file = (path: string, code: string | null = null) => ({ path, code });
-const paths = (list: { path: string }[]): string[] => list.map((f) => f.path);
+const file = (path: string, code?: string) => ({ path, code });
+const paths = (list: readonly { path: string }[]): string[] => list.map((f) => f.path);
 
 test('matchesQuery: matches any part of the path, ignoring case', () => {
   assert.equal(matchesQuery('src/Auth/refresh.ts', 'auth'), true);
@@ -75,11 +77,7 @@ test('parseSorts: keeps known keys per tab and falls back for the rest', () => {
   assert.deepEqual(parseSorts(null), DEFAULT_SORTS);
 });
 
-const view = (
-  path: string,
-  list: { path: string; code: string | null }[],
-  code: string | null = null,
-): BookmarkView => ({
+const view = (path: string, list: { path: string; code: string | undefined }[], code?: string): BookmarkView => ({
   path,
   dir: path.endsWith('/'),
   missing: list.length === 0,
@@ -112,4 +110,11 @@ test('refineBookmarks: a missing bookmark stays only when its path matches', () 
 
 test('refineBookmarks: by status puts changed bookmarks first', () => {
   assert.deepEqual(paths(refineBookmarks(views, '', 'status')), ['docs/', 'src/', 'gone.ts', 'README.md']);
+});
+
+test('bookmarksWithHits: keeps the files found and the bookmarks holding one', () => {
+  const out = bookmarksWithHits(views, new Set(['src/z.ts', 'README.md', 'other.ts']), 'path');
+  assert.deepEqual(paths(out), ['README.md', 'src/']);
+  assert.deepEqual(paths(out[1]!.files), ['src/z.ts']);
+  assert.deepEqual(bookmarksWithHits(views, new Set(), 'path'), []);
 });

@@ -1,18 +1,22 @@
-# Git Overview
+# Repo Deck
 
-> Hardened fork of [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview).
+Every repo in your workspace, on one deck.
+
+Orca's Source Control shows one repository at a time. Repo Deck shows them all, in one right-sidebar
+panel of [Orca](https://github.com/stablyai/orca). It is for a project folder that holds several
+repositories with no common `.git` (for example `project/api`, `project/web`, `project/docs`).
+
+- **See the whole deck**: changes, ahead/behind, branch and stash of every repository, grouped by
+  folder, with a single **Fetch** for all of them.
+- **Pick a card**: diffs, commit graph, file history, explorer and bookmarks for the repository you
+  select, plus stage and commit.
+- **Play it safe**: only the workspace and the folders you trust are scanned, repositories whose own
+  config can run commands are skipped, and the panel never discards your changes.
+
+> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview) as a hardened fork.
 > Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
 > folder of a single-repository workspace is no longer scanned, and repositories whose own config can
 > run commands are skipped.
-
-Orca's Source Control shows one repository at a time. If your project is a folder with several
-repositories and no common `.git` (for example `project/api`, `project/web`, `project/docs`), you
-end up opening each one to find out which has pending work, which is behind its remote and which
-is on the wrong branch.
-
-This plugin puts **every repository inside the active workspace folder** in one right-sidebar panel
-of [Orca](https://github.com/stablyai/orca): status at a glance, a summary ("3 with changes",
-"on 2 different branches") and a single **Fetch** for all of them.
 
 ## What it covers, and what it does not
 
@@ -39,7 +43,7 @@ and unstage single files, discard the changes of a file, a folder or a whole sec
 - **Hiding**: the eye button on a repository or folder row hides it from the list, the summary and Fetch. "N hidden" shows hidden repositories again so they can be restored. The choice is kept per repository path.
 - **Changes**: file list (flat or tree) with status letters. Clicking a file opens its diff in a central tab. Hovering a file shows its actions: native diff, open file, file history (opens under the row), stage (`+`) or unstage (`-`), and discard for changed and untracked files. Discard asks under the row first: a changed file goes back to its staged (or committed) content, an untracked file is deleted. Hovering a folder or a section header shows the same stage button for all of its files; hovering a folder or the header of a section with changes also shows discard for its changed and untracked files; the question, with the counts, opens at the top of that folder or section.
 - **Commit**: a message box at the top of Changes commits the staged files, with the button or ⌘/Ctrl+Enter. The button is disabled while nothing is staged. The draft message is kept per repository until the commit succeeds.
-- **Diff**: diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file), for working-tree changes, commits and file history. It shows the two versions side by side (split) or in one column (unified); by default it picks split only when the tab is wide enough and switches as the tab is resized (**Diff layout**, `diffLayout`). The **Split** / **Unified** buttons in the tab header switch the open tab. A native Orca diff is available too.
+- **Diff**: diff in an editor tab named after the file (`<file name>.gitdiff`, reused when you reopen the same file; with **Diff tabs** (`diffTabs`) set to one shared tab, every diff reuses `preview.gitdiff`), for working-tree changes, commits and file history. It shows the two versions side by side (split) or in one column (unified); by default it picks split only when the tab is wide enough and switches as the tab is resized (**Diff layout**, `diffLayout`). The **Split** / **Unified** buttons in the tab header switch the open tab. A native Orca diff is available too.
 - **File history**: commits that touched a file, following renames.
 - **Branches**: local and remote. Switch branch (never forced) and Fetch run only from an explicit button.
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
@@ -85,6 +89,8 @@ for approval again.
 After installing, the repository at the active workspace folder is scanned right away. Other
 repositories are listed as *not trusted yet*: press **Trust** next to one, or **Trust <folder>** to trust
 the whole workspace folder, or set **Trusted folders** in the plugin settings (see [Settings](#settings)).
+The list of skipped repositories can be dismissed: the **n skipped** button opens it again, and it comes
+back by itself when a repository is skipped that you have not dismissed, or for a new reason.
 
 ## How repositories are found
 
@@ -136,8 +142,8 @@ trusted, nested repositories included.
 | `autoTrustWorkspace` | Repositories of the active workspace scanned without a trusted folder: `off`, `root` (default, the workspace folder only) or `children` (also one level below). |
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |
 | `rootDir` | Absolute path of a folder searched for git repositories (fallback only, must be inside a trusted folder). |
-| `language` | Interface language: `auto` (system language), `en` or `it`. |
 | `changesLayout` | Sections of the Changes tab: `vscode` (default, Staged and Changes, with untracked files under Changes as in VS Code) or `split` (Staged, Changes and Untracked). |
+| `diffTabs` | Which tab a diff opens in: `per-file` (default, `<file name>.gitdiff`) or `single` (one shared `preview.gitdiff` tab, replaced on each click). Orca's native diff and opening a file are not affected. |
 | `diffLayout` | Layout of the Git Diff tab when it opens: `auto` (default, side by side when the tab is at least `diffSplitMinWidth` wide, one column otherwise), `split` or `unified`. The **Split** / **Unified** buttons in the tab header switch the open tab. |
 | `diffSplitMinWidth` | Narrowest tab width in pixels that still shows the split layout with `diffLayout` = `auto` (200-4000, default 800). |
 | `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
@@ -149,7 +155,7 @@ The plugin runs as a `trusted-worker`: its worker has your user's access and exe
 the native diff, the `orca` CLI). Every request is validated: repositories must be ones the last scan found
 and accepted, file paths must be relative without `..`, commit hashes must be hexadecimal, and untracked files
 cannot be read through symlinks that leave the repository. Temporary diff files are written to
-`.orca-overview/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.orca-overview/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
+`.repo-deck/` in the repository (excluded locally through `info/exclude` in the common git directory, never versioned) and overwritten at every preview. Git's local exclude is not a `.gitignore`: tools that only read `.gitignore` (`npm pack`, Docker build contexts, rsync, zip) will include the `.repo-deck/*.gitdiff` files, which hold the diffs you opened, so delete the folder before packaging a repository. It cannot live inside `.git`: Orca's file watcher ignores that folder, so an open diff tab would not refresh.
 
 **Trust model.** Background reads run `git` every 120 seconds even with the panel closed, so the plugin checks each repository before running anything else in it:
 
@@ -165,18 +171,18 @@ The explicit **Fetch**, **Switch**, **Stage**, **Unstage**, **Discard** and **Co
 
 ```sh
 orca plugin validate .
-orca plugin test .          # parsers, layout, validation, diff editor DOM (happy-dom)
 orca plugin dev watch .     # load into Orca with logs
 pnpm install && pnpm run typecheck # also writes the API typings into .orca/
+pnpm test                   # Vitest: parsers, layout, validation, panel and editor DOM (happy-dom)
 pnpm run lint               # Oxlint with type-aware rules
 pnpm run format             # Oxfmt (format:check only reports)
 ```
 
-`shared/fileicon-data.ts` is generated. To update the icons, run the generator on a checkout of
+`core/fileicon/data.ts` is generated. To update the icons, run the generator on a checkout of
 `plugins/material-icons` from [stablyai/orca-plugins](https://github.com/stablyai/orca-plugins), passing the commit:
 
 ```sh
-node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons shared/fileicon-data.ts <commit>
+node tools/gen-fileicons.mjs <orca-plugins>/plugins/material-icons core/fileicon/data.ts <commit>
 ```
 
 It fails if an SVG contains scripts, event handlers or external references.
@@ -186,23 +192,34 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 
 ## Known limitations
 
-- Interface languages: English and Italian (`shared/i18n.ts`). Orca has no translation API for plugins, so a language change needs a panel reload. So does a change of `changesLayout` or `fileIcons`.
+- The interface is English only (`core/i18n/i18n.ts`). A change of `changesLayout` or `fileIcons` needs a panel reload.
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
 - The Explorer and Bookmarks tabs list at most 5000 files (a bookmark beyond that shows as not found), and colors only the first 2000 changed files (the Changes tab limit).
 - Hidden repositories are left out of the panel only: the status bar item still counts them.
 - Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
 
+## Acknowledgements
+
+- [orca-git-overview](https://github.com/gino8080/orca-git-overview) by
+  [gino8080](https://github.com/gino8080): Repo Deck started as a fork of this plugin and builds on its
+  design and code. Thank you.
+- [Orca](https://github.com/stablyai/orca): the app and plugin API this runs on.
+- [Pierre Diffs](https://github.com/pierrecomputer/pierre): renders the diffs.
+- [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) and
+  [its Orca port](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons): the
+  optional file icons.
+
 ## License
 
-Git Overview is licensed under the [MIT License](LICENSE). Bundled third-party components
+Repo Deck is licensed under the [MIT License](LICENSE). Bundled third-party components
 retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.txt) for details.
 
 The diff renderer bundles Pierre Diffs and Highlights under Apache-2.0.
 [The diff bundle's third-party licenses](vendor/pierre-licenses/THIRD_PARTY.txt) contains the
 full license texts and notices for Pierre and its bundled dependencies.
 
-The file icons (`shared/fileicon-data.ts`) are copied from
+The file icons (`core/fileicon/data.ts`) are copied from
 [Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
 which takes them from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme).
 Both are MIT; their copyright and license text are in `THIRD_PARTY_NOTICES.txt`. Some icons are product logos,

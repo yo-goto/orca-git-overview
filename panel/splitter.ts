@@ -1,12 +1,23 @@
-import { dragPane, stepPane } from '../shared/place';
-import { t, S } from './state';
+import { dragPane, stepPane } from '../core/panel/place';
+
 import { h } from './dom';
 import { setPref } from './persist';
+import { t, S, dispatch } from './state';
 
 const MIN_PANE = 80;
 
-/** Divisore trascinabile: sposta la quota di altezza tra lista e dettaglio (somma costante); salva al rilascio. */
-export function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
+type Splitter = {
+  /** The share it moves: that of the pane above it. */
+  readonly pref: 'reposR' | 'paneR';
+  readonly upper: HTMLElement;
+  /** Height the share is taken of. */
+  readonly total: () => number;
+  /** Applies the current share to the panes. */
+  readonly resize: () => void;
+};
+
+/** Draggable boundary between two panes; saves on release. */
+export const splitter = ({ pref, upper, total, resize }: Splitter): HTMLElement => {
   const bar = h('div', {
     class: 'vsplit',
     title: t('tipSplitter'),
@@ -14,39 +25,35 @@ export function splitter(list: HTMLElement, detail: HTMLElement): HTMLElement {
     'aria-orientation': 'horizontal',
     tabindex: 0,
   });
-  const resize = (): void => {
-    list.style.flex = `${S.paneR} 1 0`;
-    detail.style.flex = `${1 - S.paneR} 1 0`;
-  };
   bar.addEventListener('keydown', (ev) => {
-    const next = stepPane(S.paneR, ev.key);
-    if (next === null) return;
+    const next = stepPane(S[pref], ev.key);
+    if (next === undefined) return;
     ev.preventDefault();
-    setPref('paneR', next);
+    setPref(pref, next);
     resize();
   });
   bar.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     bar.setPointerCapture(ev.pointerId);
     const y0 = ev.clientY;
-    const l0 = list.offsetHeight;
-    const total = l0 + detail.offsetHeight;
-    if (dragPane(l0, 0, total, MIN_PANE) === null) return;
+    const start = upper.offsetHeight;
+    const height = total();
+    if (dragPane({ start, moved: 0, total: height, minPx: MIN_PANE }) === undefined) return;
     const move = (e: PointerEvent) => {
-      const next = dragPane(l0, e.clientY - y0, total, MIN_PANE);
-      if (next === null) return;
-      S.paneR = next;
+      const next = dragPane({ start, moved: e.clientY - y0, total: height, minPx: MIN_PANE });
+      if (next === undefined) return;
+      dispatch({ type: 'pref', values: { [pref]: next } });
       resize();
     };
     const end = () => {
       bar.removeEventListener('pointermove', move);
       bar.removeEventListener('pointerup', end);
       bar.removeEventListener('pointercancel', end);
-      setPref('paneR', S.paneR);
+      setPref(pref, S[pref]);
     };
     bar.addEventListener('pointermove', move);
     bar.addEventListener('pointerup', end);
     bar.addEventListener('pointercancel', end);
   });
   return bar;
-}
+};

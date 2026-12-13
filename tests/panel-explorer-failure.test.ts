@@ -1,11 +1,12 @@
-import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, test } from 'vitest';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let fail = true;
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'explorer', {
     'repo.tree': () => {
       if (fail) throw new Error('git ls-files failed');
@@ -13,9 +14,9 @@ before(async () => {
     },
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
-const tabBody = (): string => panel.document.querySelector('.tabs')?.nextElementSibling?.textContent ?? '';
+const tabBody = (): string => panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
 const tab = (label: string): Element | null => panel.document.querySelector(`button.tab[aria-label="${label}"]`);
 
 test('explorer: a failed file list shows the error instead of loading', async () => {

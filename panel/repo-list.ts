@@ -1,25 +1,29 @@
-import { type Key } from '../shared/i18n';
+import { type ReadableRepo, type RepoStatus, type SkippedRepo } from '../protocol/protocol';
+
+import { type Key } from '../core/i18n/i18n';
+import { PANE_KEYS, type PaneSize } from '../core/panel/panes';
+import { repoCounts } from '../core/panel/present';
+import { noticeOpen } from '../core/panel/skipped';
 import {
   emptyReason,
   groupRepos,
   lastSegment,
   leafName,
-  losesSelection,
   repoState,
   repoTree,
   shownRepos,
   type RepoGroup,
-} from '../shared/repotree';
-import { repoCounts } from '../shared/present';
-import { dirtyCount } from '../shared/summary';
-import { type RepoStatus, type SkippedRepo } from '../src/protocol';
-import { call } from './rpc';
+} from '../core/repo/repotree';
+import { dirtyCount } from '../core/repo/summary';
+
 import { noteError } from './actions';
-import { t, S, render } from './state';
-import { h, rowBtn, pill } from './dom';
+import { h, rowBtn, pill, statusClass, viewToggle, checkbox } from './dom';
+import { refresh, select } from './loaders';
+import { viewPane } from './pane';
 import { saveView, setPref } from './persist';
+import { call } from './rpc';
 import { dirSection } from './section';
-import { refresh, resetDetail, select } from './loaders';
+import { t, S, dispatch, render } from './state';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'outside-trusted': 'skipOutsideTrusted',
@@ -29,49 +33,47 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'config-error': 'skipConfigError',
 };
 
-/** Contatori delle modifiche del repo come pillole (S = staged, M = modificati, ? = non tracciati, ! = conflitti). */
-const repoPills = (r: RepoStatus): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
+/** The repo's change counters as pills (S = staged, M = modified, ? = untracked, ! = conflicts). */
+const repoPills = (r: ReadableRepo): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.status, t(c.title)));
 
-function setHidden(paths: string[], hide: boolean): void {
-  for (const p of paths) {
-    if (hide) S.hidden.add(p);
-    else S.hidden.delete(p);
-  }
+const setHidden = (paths: readonly string[], hide: boolean): void => {
+  const before = S.selected;
+  dispatch({ type: 'hide', paths, hide });
   void orca.storage.set('hidden', [...S.hidden]);
-  if (losesSelection(S.selected, S.hidden, S.showHidden)) {
-    resetDetail(null);
-    saveView();
-  }
+  if (S.selected !== before) saveView();
   render();
-}
+};
 
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
-  rowBtn(hidden ? 'eye' : 'eyeOff', title, () => setHidden(paths, !hidden), 'hide-btn');
+  rowBtn({ icon: hidden ? 'eye' : 'eyeOff', title, onclick: () => setHidden(paths, !hidden) }, 'hide-btn');
 
-function repoRow(r: RepoStatus, tree = false): HTMLElement {
+const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   const state = repoState(r);
   const hidden = S.hidden.has(r.path);
   const arrows =
-    !r.error &&
+    r.error === undefined &&
     r.ahead + r.behind > 0 &&
     h('span', { class: 'arrows', title: r.upstream ?? '' }, `↑${r.ahead} ↓${r.behind}`);
   return h(
     'div',
     {
       class: 'item repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
-      onclick: () => void select(r.path),
+      onclick: () => {
+        dispatch({ type: 'section', key: PANE_KEYS.repo, closed: false });
+        void select(r.path);
+      },
     },
     h(
       'div',
       { class: 'title frow' },
       S.fetching.has(r.path)
         ? h('span', { class: 'spin', title: t('fetchRunning') })
-        : h('span', { class: `dot d-${state}` }),
+        : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
       h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
       arrows,
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
-    r.error
+    r.error !== undefined
       ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] ?? '' }))
       : h(
           'div',
@@ -82,13 +84,13 @@ function repoRow(r: RepoStatus, tree = false): HTMLElement {
             r.detached ? t('detached') : r.branch,
           ),
           ...repoPills(r),
-          !r.upstream && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
+          r.upstream === undefined && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
           r.stash > 0 && h('span', { class: 'dim' }, `stash ${r.stash}`),
         ),
   );
-}
+};
 
-function repoGroupNodes(g: RepoGroup): Node[] {
+const repoGroupNodes = (g: RepoGroup): Node[] => {
   const out: Node[] = [];
   for (const sub of g.groups) {
     const all = groupRepos(sub);
@@ -97,47 +99,123 @@ function repoGroupNodes(g: RepoGroup): Node[] {
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
     const vars = { n: paths.length, group: sub.path };
     out.push(
-      dirSection('r:' + sub.path, sub.name, h('div', { class: 'tree' }, ...repoGroupNodes(sub)), true, all.length, [
-        dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
-        hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
-      ]),
+      dirSection({
+        key: 'r:' + sub.path,
+        title: sub.name,
+        content: h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
+        count: all.length,
+        extra: [
+          dirty > 0 && pill(String(dirty), 'warn', t('sumDirty', { n: dirty })),
+          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
+        ],
+      }),
     );
   }
   out.push(...g.repos.map((r) => repoRow(r, true)));
   return out;
-}
+};
 
-export function viewRepos(): HTMLElement {
+/** The open notice has its own button: the empty list offers one only when nothing else does. */
+const offersRootTrust = (): boolean =>
+  S.blocked !== '' || (S.repos.length === 0 && emptyReason(S) === 'noTrustedRepos' && !noticeOpen(S));
+
+const viewRepos = (): HTMLElement => {
   const shown = shownRepos(S.repos, S);
   if (shown.length === 0)
     return h(
       'div',
       { class: 'muted' },
       t(emptyReason(S), { root: S.root }),
-      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
+      offersRootTrust() && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
     );
   return h(
     'div',
     { class: 'list repos' },
     ...(S.repoView === 'tree' ? repoGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
   );
-}
+};
 
-export function setRepoView(v: 'flat' | 'tree'): void {
+const setRepoView = (v: 'flat' | 'tree'): void => {
   setPref('repoView', v);
   render();
-}
+};
 
-async function trustDir(path: string): Promise<void> {
-  const r = await call(t('lblTrust'), 'trust.add', { path });
-  if (r?.error) noteError('lblTrust', r.error);
+const trustDir = async (path: string): Promise<void> => {
+  const r = await call('trust.add', { path }, { label: t('lblTrust') });
+  if (r && !r.ok) noteError('lblTrust', r.error);
   await refresh();
-}
+};
 
-export function trustBtn(path: string, label: string): HTMLElement {
+export const dismissSkipped = (): void => {
+  dispatch({ type: 'skippedClose' });
+  void orca.storage.set('skipSeen', [...S.skipSeen]);
+  render();
+};
+
+/** Stays while repos are skipped, so that the dismissed notice can be opened again. */
+const skippedCounter = (open: boolean): HTMLElement =>
+  h(
+    'button',
+    {
+      class: 'btn skip-btn st-warn',
+      title: t('tipShowSkipped'),
+      'aria-expanded': String(open),
+      onclick: () => {
+        if (open) return dismissSkipped();
+        dispatch({ type: 'skippedOpen' });
+        render();
+      },
+    },
+    t('skippedCount', { n: S.skipped.length }),
+  );
+
+/** The filters above the repo list: only with changes, skipped and hidden repos. */
+const viewRepoFilters = (hiddenN: number): HTMLElement =>
+  h(
+    'div',
+    { class: 'row between' },
+    checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
+      setPref('onlyDirty', on);
+      render();
+    }),
+    h(
+      'span',
+      { class: 'row' },
+      S.skipped.length > 0 && skippedCounter(noticeOpen(S)),
+      hiddenN > 0 &&
+        h(
+          'button',
+          {
+            class: 'btn' + (S.showHidden ? ' primary' : ''),
+            title: t('tipShowHidden'),
+            onclick: () => {
+              const before = S.selected;
+              dispatch({ type: 'showHidden', on: !S.showHidden });
+              if (S.selected !== before) saveView();
+              render();
+            },
+          },
+          t('hiddenCount', { n: hiddenN }),
+        ),
+    ),
+  );
+
+export const viewReposPane = (size: PaneSize, hiddenN: number): HTMLElement =>
+  viewPane({
+    id: 'repos',
+    size,
+    title: t('paneRepos'),
+    count: shownRepos(S.repos, S).length,
+    actions: size.type === 'collapsed' ? [] : viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
+    lead: () => [viewRepoFilters(hiddenN)],
+    body: viewRepos,
+    scrollKey: 'repos',
+  });
+
+export const trustBtn = (path: string, label: string): HTMLElement => {
   return h(
     'button',
     { class: 'btn trust-btn', title: t('tipTrust', { path }), onclick: () => void trustDir(path) },
     label,
   );
-}
+};

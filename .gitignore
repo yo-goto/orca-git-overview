@@ -1,3 +1,5 @@
 node_modules/
 .orca/
 tools/preview/out/
+# Mutation testing (scripts/mutate.nu)
+.mutator/

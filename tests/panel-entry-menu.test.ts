@@ -1,17 +1,21 @@
-import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 const API = '/Users/dev/work/api';
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'bookmarks', {
     'file.create': (input) =>
-      (input as { file: string }).file.endsWith('taken.ts') ? { error: 'taken.ts already exists' } : {},
+      (input as { file: string }).file.endsWith('taken.ts')
+        ? { ok: false, error: 'taken.ts already exists' }
+        : { ok: true },
     'file.open': () => ({ opened: true }),
-    'file.trash': (input) => ((input as { file: string }).file === 'tsconfig.json' ? { error: 'locked' } : {}),
+    'file.trash': (input) =>
+      (input as { file: string }).file === 'tsconfig.json' ? { ok: false, error: 'locked' } : { ok: true },
   });
 });
 beforeEach(async () => {
@@ -19,12 +23,12 @@ beforeEach(async () => {
   await panel.pick('api');
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 };
-const body = (): Element => panel.document.querySelector('.tabs')!.nextElementSibling!;
+const body = (): Element => panel.document.querySelector('.pane-repo > .pane-body')!;
 const tab = (label: string) => panel.click(panel.document.querySelector(`button.tab[aria-label="${label}"]`));
 const row = (name: string): Element =>
   [...body().querySelectorAll('.item')].find((i) => i.querySelector('.fname')?.textContent === name)!;
@@ -35,22 +39,22 @@ const folder = (name: string): Element =>
 const menu = (): HTMLElement | null => panel.document.querySelector('.menu');
 const input = (): HTMLInputElement => panel.document.querySelector('.menu-input')!;
 
-async function rightClick(el: Element): Promise<void> {
+const rightClick = async (el: Element): Promise<void> => {
   const MouseEvent = panel.document.defaultView!.MouseEvent;
   el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }));
   await settle();
-}
+};
 
-async function choose(label: string): Promise<void> {
+const choose = async (label: string): Promise<void> => {
   const item = [...menu()!.querySelectorAll('.menu-item')].find((b) => b.textContent === label);
   await panel.click(item ?? null);
-}
+};
 
-async function enter(name: string): Promise<void> {
+const enter = async (name: string): Promise<void> => {
   await panel.type(input(), name);
   input().dispatchEvent(new panel.document.defaultView!.KeyboardEvent('keydown', { key: 'Enter' }));
   await settle();
-}
+};
 
 test('explorer: a new file from a file row goes next to it, then opens', async () => {
   await tab('Explorer');

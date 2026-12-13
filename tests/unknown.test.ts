@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { errorMessage, errorText, only } from '../shared/unknown';
+import { test } from 'vitest';
+
+import { errorMessage, errorText, only } from '../core/unknown';
 
 test('errorMessage: the message of an error, otherwise the value as text', () => {
   assert.equal(errorMessage(new Error('boom')), 'boom');
@@ -17,6 +18,6 @@ test('errorText: only string fields of an object', () => {
 
 test('only: the single element of a list of one', () => {
   assert.equal(only(['a']), 'a');
-  assert.equal(only([]), null);
-  assert.equal(only(['a', 'b']), null);
+  assert.equal(only([]), undefined);
+  assert.equal(only(['a', 'b']), undefined);
 });

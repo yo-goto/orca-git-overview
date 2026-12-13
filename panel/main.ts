@@ -1,17 +1,17 @@
-// Pannello HTML (DOM) di Git Overview: repo, modifiche con diff affiancato, branch, storico.
-import { resolveLang } from '../shared/i18n';
-import { parsePrefs, parseViewSettings } from '../shared/prefs';
-import { setLang, S, activeRepos, render, setRenderer } from './state';
+// HTML panel (DOM) of Repo Deck: repos, changes with side-by-side diff, branches, history.
+import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
+
 import { h } from './dom';
-import { app, saveView } from './persist';
-import { tip } from './tooltip';
 import { refresh, select } from './loaders';
+import { app, paneBody, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
+import { S, dispatch, activeRepos, render, setRenderer } from './state';
 import { STYLE } from './style';
+import { tip } from './tooltip';
 
 document.body.append(app, probe, tip);
 setRenderer(draw);
-// Orca cambia le variabili del tema sul frame già aperto: si rilegge senza aspettare un render.
+// Orca changes the theme variables on the frame that is already open: re-read without waiting for a render.
 new MutationObserver(() => {
   const before = document.documentElement.dataset.theme;
   applyColorScheme();
@@ -22,19 +22,20 @@ new MutationObserver(() => {
 });
 document.head.append(h('style', {}, STYLE));
 
-// avvio: preferenze salvate, primo caricamento, eventi, auto-refresh
+// startup: saved preferences, first load, events, auto-refresh
 void (async () => {
   const read = async (get: (key: string) => Promise<unknown>, keys: string[]): Promise<Record<string, unknown>> => {
     const values: Record<string, unknown> = {};
     for (const key of keys) values[key] = await get(key);
     return values;
   };
-  const { hidden, selected, scroll, closed, ...prefs } = parsePrefs(
+  const { hidden, skipSeen, selected, scroll, reposScroll, closed, ...prefs } = parsePrefs(
     await read(
       (k) => orca.storage.get(k),
       [
         'onlyDirty',
         'hidden',
+        'skipSeen',
         'repoView',
         'tab',
         'bookmarks',
@@ -42,21 +43,33 @@ void (async () => {
         'sort',
         'graphRemotes',
         'fileView',
+        'reposR',
         'paneR',
         'view',
       ],
     ),
   );
-  const settings = await read((k) => orca.settings.get(k), ['language', 'changesLayout', 'changesClick', 'fileIcons']);
-  setLang(resolveLang(settings.language, navigator.language));
-  Object.assign(S, prefs, parseViewSettings(settings), { hidden: new Set(hidden), closed: new Set(closed) });
+  const settings = await read((k) => orca.settings.get(k), ['changesLayout', 'changesClick', 'fileIcons']);
+  dispatch({
+    type: 'start',
+    values: {
+      ...prefs,
+      ...parseViewSettings(settings),
+      hidden: new Set(hidden),
+      skipSeen: new Set(skipSeen),
+      closed: new Set(closed),
+    },
+  });
   render();
   await refresh();
-  if (selected && activeRepos().some((r) => r.path === selected)) {
-    S.restoreScroll = scroll;
+  const repos = paneBody('repos');
+  if (repos && reposScroll !== undefined) repos.scrollTop = reposScroll;
+  if (selected !== undefined && activeRepos().some((r) => r.path === selected)) {
+    dispatch({ type: 'restoreScroll', scroll });
     await select(selected);
   }
-  app.addEventListener('scroll', saveView);
+  // Capture: the panes scroll, and scroll events do not bubble.
+  app.addEventListener('scroll', saveView, true);
   let debounce: ReturnType<typeof setTimeout> | undefined;
   orca.on('workspace.changed', () => {
     clearTimeout(debounce);
@@ -64,7 +77,7 @@ void (async () => {
   });
   const sec = await orca.settings.get('refreshSeconds');
   if (typeof sec === 'number' && sec > 0) {
-    // setTimeout riarmato a fine giro: se un giro dura più dell'intervallo non si sovrappongono.
+    // setTimeout re-armed at the end of each round: if a round lasts longer than the interval they do not overlap.
     const tick = (): void => {
       void refresh().finally(() => setTimeout(tick, sec * 1000));
     };

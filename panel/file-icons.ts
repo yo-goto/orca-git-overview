@@ -1,14 +1,19 @@
-import { fileIconName, folderIconName } from '../shared/fileicon';
-import { DARK, LIGHT, SVG } from '../shared/fileicon-data';
-import { type Key } from '../shared/i18n';
+import { DARK, LIGHT, SVG } from '../core/fileicon/data';
+import { fileIconName, folderIconName } from '../core/fileicon/fileicon';
+import { type Key } from '../core/i18n/i18n';
+import { statusOfCode } from '../core/status';
+
+import { type Child, h, svgIcon, statusClass } from './dom';
 import { t, S } from './state';
-import { type Child, h, svgIcon } from './dom';
 
-export const stCls = (code: string): string => `st-${code === '?' ? 'q' : code}`;
+export const stCls = (code: string): string => {
+  const status = statusOfCode(code);
+  return status ? statusClass('st', status) : '';
+};
 
-function fileIcon(cls: string): HTMLElement {
+const fileIcon = (cls: string): HTMLElement => {
   return svgIcon('file', `ficon ${cls}`);
-}
+};
 
 const iconTheme = () => (document.documentElement.dataset.theme === 'light' ? LIGHT : DARK);
 
@@ -18,12 +23,12 @@ const themeIcon = (name: string, cls = 'ticon'): HTMLElement =>
 export const rowIcon = (path: string, cls: string): HTMLElement =>
   S.fileIcons ? themeIcon(fileIconName(iconTheme(), path)) : fileIcon(cls);
 
-export function dirTitle(name: string, title: Child): Child {
+export const dirTitle = (name: string, title: Child): Child => {
   if (!S.fileIcons) return title;
   const theme = iconTheme();
   const icon = (open: boolean) => themeIcon(folderIconName(theme, name, open), open ? 'ticon opened' : 'ticon closed');
   return h('span', {}, icon(false), icon(true), title);
-}
+};
 
 export const statusCode = (code: string): HTMLElement => {
   const key = STATUS_KEY[code];
@@ -41,5 +46,5 @@ const STATUS_KEY: Record<string, Key> = {
   '?': 'stQ',
 };
 
-export const codedDirTitle = (name: string, code: string | null | undefined): Child =>
-  dirTitle(name, code ? h('span', { class: stCls(code) }, name) : name);
+export const codedDirTitle = (name: string, code: string | undefined): Child =>
+  dirTitle(name, code !== undefined ? h('span', { class: stCls(code) }, name) : name);

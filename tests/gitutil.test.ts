@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { createLimiter, unquoteC } from '../shared/gitutil';
-import { parseFiles, parseNameStatus } from '../src/worker';
+import { test } from 'vitest';
 
-test('unquoteC lascia stare i percorsi non quotati', () => {
+import { parseFiles, parseNameStatus } from '../core/git/parse';
+import { unquoteC } from '../core/git/quote';
+
+import { createLimiter } from '../worker/limiter';
+
+test('unquoteC leaves unquoted paths alone', () => {
   assert.equal(unquoteC('src/a.ts'), 'src/a.ts');
   assert.equal(unquoteC('"'), '"');
 });
 
-test('unquoteC decodifica escape, virgolette e ottali UTF-8', () => {
+test('unquoteC decodes escapes, quotes and UTF-8 octals', () => {
   assert.equal(unquoteC('"a\\"b.txt"'), 'a"b.txt');
   assert.equal(unquoteC('"tab\\tname"'), 'tab\tname');
   assert.equal(unquoteC('"nl\\nname"'), 'nl\nname');
@@ -16,7 +19,7 @@ test('unquoteC decodifica escape, virgolette e ottali UTF-8', () => {
   assert.equal(unquoteC('"caff\\303\\250"'), 'caffè');
 });
 
-test('parseFiles e parseNameStatus decodificano i percorsi quotati', () => {
+test('parseFiles and parseNameStatus decode quoted paths', () => {
   const st = '? "a\\"b.txt"\n';
   assert.equal(parseFiles(st)[0]!.path, 'a"b.txt');
   const ns = 'R100\t"old\\tname"\t"new\\tname"\n';
@@ -25,7 +28,7 @@ test('parseFiles e parseNameStatus decodificano i percorsi quotati', () => {
   assert.equal(f!.origPath, 'old\tname');
 });
 
-test('createLimiter: mai oltre il massimo, ordine FIFO, slot liberato se il lavoro fallisce', async () => {
+test('createLimiter: never above the maximum, FIFO order, slot freed if the job fails', async () => {
   const limited = createLimiter(2);
   let running = 0;
   let peak = 0;
@@ -44,6 +47,6 @@ test('createLimiter: mai oltre il massimo, ordine FIFO, slot liberato se il lavo
   assert.equal(peak, 2);
   assert.deepEqual(order, [0, 1, 2, 3, 4]);
   assert.equal(res.filter((r) => r.status === 'rejected').length, 1);
-  // Lo stato torna pulito: un nuovo lavoro parte subito.
+  // The state is clean again: a new job starts right away.
   assert.equal(await job(9), 9);
 });

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
+
+import type { ChangedFile, FileGroup } from '../protocol/protocol';
+
 import {
   changeSections,
   discardDirPrompt,
@@ -10,14 +13,13 @@ import {
   opensFile,
   stageRequest,
   stageable,
-} from '../shared/changes';
-import type { ChangedFile, FileGroup } from '../src/protocol';
+} from '../core/repo/changes';
 
 const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({
   path,
   group,
   code,
-  ...(origPath ? { origPath } : {}),
+  ...(origPath !== undefined ? { origPath } : {}),
 });
 
 const files = [
@@ -122,7 +124,7 @@ test('discardDirPrompt: counts the files and warns only when untracked ones woul
     { key: 'confirmDiscardDir', vars: { n: 2, dir: 'd/' } },
     { key: 'confirmDeleteDir', vars: { n: 1 } },
   ]);
-  assert.deepEqual(discardDirPrompt([file('a', 'unstaged'), file('b', 'unstaged')], null), [
+  assert.deepEqual(discardDirPrompt([file('a', 'unstaged'), file('b', 'unstaged')], undefined), [
     { key: 'confirmDiscardAll', vars: { n: 2 } },
   ]);
 });

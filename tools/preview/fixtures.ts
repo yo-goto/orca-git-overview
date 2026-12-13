@@ -1,29 +1,30 @@
-import type { Branch, ChangedFile, GraphCommit, RepoStatus, SkippedRepo } from '../../src/protocol';
+import type { PluginRequests as Requests } from 'orca';
 
-type Requests = import('orca').PluginRequests;
+import type { Branch, ChangedFile, GraphCommit, ReadableRepo, RepoStatus, SkippedRepo } from '../../protocol/protocol';
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
 type AsyncHandlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> | Promise<Output<K>> };
 
-export interface Scenario {
+export type Scenario = {
   title: string;
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
   click?: string;
-}
+  /** Typed into the search box after `click`, then Enter. */
+  search?: string;
+};
 
 const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);
 const HOUR = 3_600_000;
 
-const repo = (name: string, over: Partial<RepoStatus> = {}): RepoStatus => ({
+const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,
   path: `${ROOT}/${name}`,
   branch: 'main',
   detached: false,
-  upstream: 'origin/main',
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -47,8 +48,13 @@ const REPOS: RepoStatus[] = [
     stash: 1,
     lastCommitSubject: 'feat: refresh tokens before they expire',
   }),
-  repo('web', { behind: 4, lastCommitAt: NOW - 30 * HOUR, lastCommitSubject: 'fix: keep the sidebar open on reload' }),
-  repo('docs', { lastCommitAt: NOW - 400 * HOUR }),
+  repo('web', {
+    upstream: 'origin/main',
+    behind: 4,
+    lastCommitAt: NOW - 30 * HOUR,
+    lastCommitSubject: 'fix: keep the sidebar open on reload',
+  }),
+  repo('docs', { upstream: 'origin/main', lastCommitAt: NOW - 400 * HOUR }),
   repo('infra', {
     branch: 'release/2026-12',
     upstream: 'origin/release/2026-12',
@@ -59,11 +65,10 @@ const REPOS: RepoStatus[] = [
   repo('packages/ui', {
     branch: 'a1b2c3d',
     detached: true,
-    upstream: null,
     lastCommitSubject: 'refactor: split the button styles',
   }),
-  repo('packages/cli', { upstream: null, ahead: 0, lastCommitSubject: 'feat: add the init command' }),
-  repo('legacy', { error: 'fatal: bad object HEAD', lastCommitAt: null, lastCommitSubject: '' }),
+  repo('packages/cli', { ahead: 0, lastCommitSubject: 'feat: add the init command' }),
+  { name: 'legacy', path: `${ROOT}/legacy`, error: 'fatal: bad object HEAD' },
 ];
 
 const SKIPPED: SkippedRepo[] = [
@@ -100,6 +105,21 @@ const TREE = [
   'src/legacy/cookie.ts',
 ];
 
+const hit = (line: number, text: string) => ({ line, text, cutStart: false, cutEnd: false });
+
+// The answer to any content search: the fake data does not depend on the query.
+const GREP = {
+  files: [
+    { path: 'README.md', hits: [hit(3, 'Sign in with a token: see docs/auth.md')] },
+    {
+      path: 'src/auth/refresh.ts',
+      hits: [hit(4, 'export const refreshToken = async (token: Token) => {'), hit(12, 'return renew(token);')],
+    },
+    { path: 'src/routes/login.ts', hits: [hit(8, 'const token = await signIn(req.body);')] },
+  ],
+  truncated: false,
+};
+
 const BRANCHES: Branch[] = [
   {
     name: 'feat/auth-refresh',
@@ -110,9 +130,15 @@ const BRANCHES: Branch[] = [
     at: NOW - 5 * HOUR,
   },
   { name: 'main', remote: false, current: false, upstream: 'origin/main', track: '[behind 3]', at: NOW - 50 * HOUR },
-  { name: 'fix/login-redirect', remote: false, current: false, upstream: null, track: '', at: NOW - 200 * HOUR },
-  { name: 'origin/feat/auth-refresh', remote: true, current: false, upstream: null, track: '', at: NOW - 30 * HOUR },
-  { name: 'origin/main', remote: true, current: false, upstream: null, track: '', at: NOW - 20 * HOUR },
+  { name: 'fix/login-redirect', remote: false, current: false, track: '', at: NOW - 200 * HOUR },
+  {
+    name: 'origin/feat/auth-refresh',
+    remote: true,
+    current: false,
+    track: '',
+    at: NOW - 30 * HOUR,
+  },
+  { name: 'origin/main', remote: true, current: false, track: '', at: NOW - 20 * HOUR },
 ];
 
 const commit = (
@@ -151,11 +177,17 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
     tookMs: 42,
     ...over,
   }),
+  'repo.status': ({ path }) => {
+    const found = repos.find((r) => r.path === path);
+    if (!found) throw new Error(`preview: no repo ${path}`);
+    return found;
+  },
   'repo.files': ({ path }) => {
     const files = path.endsWith('/api') ? FILES : path.endsWith('/infra') ? CONFLICT_FILES : [];
     return { files, total: files.length };
   },
   'repo.tree': () => ({ paths: TREE, dirs: ['assets/', 'src/legacy/old/'], total: TREE.length }),
+  'repo.grep': () => GREP,
   'repo.branches': () => ({ branches: BRANCHES }),
   'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
   'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),
@@ -179,12 +211,37 @@ const many: RepoStatus[] = Array.from({ length: 24 }, (_, i) =>
   }),
 );
 
+const summaryCrowded: RepoStatus[] = Array.from({ length: 300 }, (_, i) =>
+  i < 100
+    ? { name: `unreadable-${i}`, path: `${ROOT}/unreadable-${i}`, error: 'fatal: bad object HEAD' }
+    : repo(`repo-${i}`, { conflicts: i < 200 ? 3 : 0 }),
+);
+
 export const SCENARIOS = {
+  summaryCrowded: {
+    title: 'Three-digit repo total and exception counts',
+    storage: {},
+    settings: {},
+    handlers: base(summaryCrowded),
+  },
+  summaryClean: {
+    title: 'Repo total without exception chips',
+    storage: {},
+    settings: {},
+    handlers: base([repo('docs')]),
+  },
   changes: {
     title: 'Changes of a dirty repo',
     storage: selected('api', 'changes'),
     settings: {},
     handlers: base(REPOS, { skipped: SKIPPED }),
+  },
+  skippedDismissed: {
+    title: 'Skipped repos, notice dismissed',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS, { skipped: SKIPPED }),
+    click: '.note.warn button[aria-label="Dismiss"]',
   },
   conflict: {
     title: 'Repo with conflicts, flat lists',
@@ -217,6 +274,45 @@ export const SCENARIOS = {
     }),
     settings: {},
     handlers: base(REPOS),
+  },
+  'sort-explorer': {
+    title: 'Explorer sorted by status',
+    storage: selected('api', 'explorer', { sort: { explorer: 'status' } }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-bookmarks': {
+    title: 'Bookmarks sorted by status',
+    storage: selected('api', 'bookmarks', {
+      sort: { bookmarks: 'status' },
+      bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-changes': {
+    title: 'Changes sorted by status',
+    storage: selected('api', 'changes', { sort: { changes: 'status' } }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'content-search': {
+    title: 'Explorer searching the contents of the files',
+    storage: selected('api', 'explorer'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search the contents of the files"]',
+    search: 'token',
+  },
+  'content-search-bookmarks': {
+    title: 'Bookmarks searching the contents of the files',
+    storage: selected('api', 'bookmarks', {
+      bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search the contents of the files"]',
+    search: 'token',
   },
   loading: {
     title: 'Explorer still loading',
@@ -308,6 +404,21 @@ export const SCENARIOS = {
     storage: {},
     settings: {},
     handlers: base(many),
+  },
+  manyCommit: {
+    title: 'Many repos, a commit selected',
+    storage: selected('apps/project-01', 'graph'),
+    settings: {},
+    handlers: base(many),
+    click: '.grow:not(.unc)',
+  },
+  reposCollapsed: {
+    title: 'Repositories pane collapsed',
+    storage: selected('api', 'changes', {
+      view: { selected: `${ROOT}/api`, scroll: 0, closed: ['pane:repos'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
   },
   blocked: {
     title: 'No trusted folders',

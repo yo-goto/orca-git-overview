@@ -1,11 +1,12 @@
-import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, test } from 'vitest';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let fail = true;
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repo.files': () => {
       if (fail) throw new Error('git status failed');
@@ -13,14 +14,9 @@ before(async () => {
     },
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
-const tabBody = (): string => {
-  let text = '';
-  for (let el = panel.document.querySelector('.tabs')?.nextElementSibling; el; el = el.nextElementSibling)
-    text += el.textContent ?? '';
-  return text;
-};
+const tabBody = (): string => panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
 const rescan = (): Promise<void> => panel.click(panel.document.querySelector('.ico-btn[aria-label^="Refresh"]'));
 
 test('changes: a failed file list shows the error instead of "No changes"', async () => {

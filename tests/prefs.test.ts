@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { DEFAULT_SORTS } from '../shared/listquery';
-import { parsePrefs, parseViewSettings, usesTree } from '../shared/prefs';
+import { test } from 'vitest';
+
+import { DEFAULT_SORTS } from '../core/panel/listquery';
+import { parsePrefs, parseViewSettings, usesTree } from '../core/panel/prefs';
 
 const defaults = {
   onlyDirty: false,
   hidden: [],
+  skipSeen: [],
   repoView: 'tree',
   fileView: 'tree',
   tab: 'changes',
@@ -13,9 +15,11 @@ const defaults = {
   bookmarks: {},
   bookmarksChanged: false,
   sort: DEFAULT_SORTS,
+  reposR: 0.4,
   paneR: 0.55,
-  selected: null,
-  scroll: null,
+  selected: undefined,
+  scroll: undefined,
+  reposScroll: undefined,
   closed: [],
 };
 
@@ -27,15 +31,17 @@ test('parsePrefs: restores what was saved', () => {
   const saved = {
     onlyDirty: true,
     hidden: ['/a'],
+    skipSeen: ['k'],
     repoView: 'flat',
     fileView: 'flat',
     tab: 'graph',
     graphRemotes: false,
     bookmarks: { '/b': ['src/'] },
     bookmarksChanged: true,
+    reposR: 0.2,
     paneR: 0.3,
     sort: { changes: 'status', explorer: 'name', bookmarks: 'ext' },
-    view: { selected: '/b', scroll: 12, closed: ['g:staged'] },
+    view: { selected: '/b', scroll: 12, reposScroll: 7, closed: ['g:staged'] },
   };
   const { view, ...rest } = saved;
   assert.deepEqual(parsePrefs(saved), { ...rest, ...view });
@@ -47,7 +53,9 @@ test('parsePrefs: ignores values of the wrong shape', () => {
     bookmarksChanged: 'yes',
     onlyDirty: 'yes',
     hidden: [1],
+    skipSeen: 'k',
     tab: 'nope',
+    reposR: 0,
     paneR: 5,
     view: { scroll: '1', closed: 'x' },
   };
@@ -74,5 +82,5 @@ test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
 
 test('parsePrefs: ignores stored view values of the wrong type', () => {
   const p = parsePrefs({ tab: 'nope', view: { selected: 5, scroll: '3', closed: ['a', 1, null] } });
-  assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', null, null, ['a']]);
+  assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', undefined, undefined, ['a']]);
 });

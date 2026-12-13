@@ -1,14 +1,18 @@
-import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
+
+import type { WriteOutcome } from '../protocol/protocol';
+
 import { SCENARIOS } from '../tools/preview/fixtures';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 const API = '/Users/dev/work/api';
-let result: { error?: string } = {};
+let result: WriteOutcome = { ok: true };
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   const files = SCENARIOS.changes.handlers['repo.files']!;
   panel = await mountPanel(Window, 'changes', {
     'file.discard': () => result,
@@ -23,9 +27,9 @@ before(async () => {
 beforeEach(async () => {
   await panel.pick('api');
   panel.calls.length = 0;
-  result = {};
+  result = { ok: true };
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];
 const item = (name: string): HTMLElement => $$('.item').find((i) => i.querySelector('.fname')?.textContent === name)!;
@@ -34,7 +38,7 @@ const confirmRow = () => panel.document.querySelector('.confirm');
 const prompt = () => confirmRow()?.querySelector('.confirm-text')?.textContent ?? null;
 const confirmBtn = (label: string) =>
   [...(confirmRow()?.querySelectorAll('button') ?? [])].find((b) => b.textContent === label) ?? null;
-const text = () => panel.document.querySelector('#app')!.textContent!;
+const text = () => panel.document.querySelector('#app')!.textContent;
 const folderDiscard = (section: string, name: string): Element | null => {
   const sec = $$('details:not(.dir)').find(
     (d) => d.querySelector(':scope > summary > .stitle')?.textContent === section,
@@ -72,11 +76,13 @@ test('panel: discarding asks first, and cancel sends nothing', async () => {
   assert.deepEqual(panel.requests('file.discard'), []);
 });
 
-test('panel: confirming discards that file, then rescans', async () => {
+test('panel: confirming discards that file, then rereads only that repo', async () => {
   await panel.click(discardBtn('session.ts'));
   await panel.click(confirmBtn('Discard'));
   assert.deepEqual(panel.requests('file.discard'), [{ path: API, files: ['src/auth/session.ts'], group: 'unstaged' }]);
-  assert.ok(panel.requests('repo.files').length > 0);
+  assert.deepEqual(panel.requests('repo.status'), [{ path: API }]);
+  assert.deepEqual(panel.requests('repo.files'), [{ path: API }]);
+  assert.deepEqual(panel.requests('repos.list'), []);
   assert.equal(confirmRow(), null);
 });
 
@@ -88,7 +94,7 @@ test('panel: an untracked file warns that it will be deleted', async () => {
 });
 
 test('panel: a failed discard says why', async () => {
-  result = { error: 'permission denied' };
+  result = { ok: false, error: 'permission denied' };
   await panel.click(discardBtn('session.ts'));
   await panel.click(confirmBtn('Discard'));
   assert.match(text(), /Discard: permission denied/);
@@ -136,7 +142,7 @@ test('panel: confirming a folder restores its changed files, then removes its un
 });
 
 test('panel: a failed folder discard stops before removing untracked files', async () => {
-  result = { error: 'permission denied' };
+  result = { ok: false, error: 'permission denied' };
   await panel.click(folderDiscard('Changes', 'src'));
   await panel.click(confirmBtn('Discard'));
   assert.equal(panel.requests('file.discard').length, 1);

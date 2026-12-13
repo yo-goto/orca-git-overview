@@ -1,7 +1,9 @@
-import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
+
 import { SCENARIOS } from '../tools/preview/fixtures';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 const API = '/Users/dev/work/api';
@@ -13,12 +15,12 @@ let commits = graph.commits;
 let repos = scan.repos;
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'graph', {
     'repos.list': () => ({ ...scan, repos }),
     'repo.graph': () => ({ ...graph, commits, hasMore: true }),
     'file.diff.open': () => ({ opened: false, reason: 'no-workspace' }),
-    'file.open': () => ({ opened: false }),
+    'file.open': () => ({ opened: false, reason: 'no-workspace' }),
     'repo.switch': () => {
       throw new Error('worker timed out');
     },
@@ -29,7 +31,7 @@ beforeEach(() => {
   repos = scan.repos;
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const $ = (selector: string): HTMLElement | null => panel.document.querySelector(selector);
 const refresh = () => panel.click($('button[aria-label="Refresh"]'));
@@ -39,7 +41,7 @@ const row = (subject: string): Element | null =>
 const names = () => panel.calls.map((c) => c.name);
 
 test('panel: rescan reloads the files and the graph at its current size', async () => {
-  await panel.click([...panel.document.querySelectorAll('button')].find((b) => /more/i.test(b.textContent!)) ?? null);
+  await panel.click([...panel.document.querySelectorAll('button')].find((b) => /more/i.test(b.textContent)) ?? null);
   panel.calls.length = 0;
   await refresh();
   assert.deepEqual(names().sort(), ['repo.files', 'repo.graph', 'repos.list']);
@@ -67,15 +69,15 @@ test('panel: the explorer reads the tree, and the graph is not read twice', asyn
 test('panel: a selected commit stays selected while the reload still has it', async () => {
   await panel.click(row('docs: describe the session lifetime'));
   await refresh();
-  assert.ok(row('docs: describe the session lifetime')?.classList.contains('cur'));
-  assert.ok($('.gdetail'));
+  assert.equal(row('docs: describe the session lifetime')?.classList.contains('cur'), true);
+  assert.ok($('.pane-commit'));
 });
 
 test('panel: the commit detail closes when the commit disappears', async () => {
   await panel.click(row('docs: describe the session lifetime'));
   commits = graph.commits.filter((c) => c.hash !== 'c6');
   await refresh();
-  assert.equal($('.gdetail'), null);
+  assert.equal($('.pane-commit'), null);
 });
 
 test('panel: a selected repo that disappears is deselected', async () => {
@@ -125,10 +127,10 @@ test('panel: picking a branch asks to switch, picking the current one cancels', 
   await tab('Branches');
   await panel.click(item('main'));
   assert.match(text(), /Switch to main\?/);
-  assert.ok(item('main')?.classList.contains('cur'));
+  assert.equal(item('main')?.classList.contains('cur'), true);
   await panel.click(item('feat/auth-refresh'));
   assert.doesNotMatch(text(), /Switch to main\?/);
-  assert.ok(!item('main')?.classList.contains('cur'));
+  assert.notEqual(item('main')?.classList.contains('cur'), true);
 });
 
 test('panel: a switch request that fails leaves no "Switching..." behind', async () => {

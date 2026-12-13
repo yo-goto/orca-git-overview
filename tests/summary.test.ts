@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { makeT } from '../shared/i18n';
-import { branchGroups, fetchReport, statusBarState, summarize } from '../shared/summary';
-import type { RepoStatus } from '../src/protocol';
+import { test } from 'vitest';
 
-const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({
+import type { ReadableRepo, UnreadableRepo } from '../protocol/protocol';
+
+import { t } from '../core/i18n/i18n';
+import { branchGroups, fetchReport, statusBarState, summarize } from '../core/repo/summary';
+
+const broken = (error: string, name = 'r'): UnreadableRepo => ({ name, path: `/${name}`, error });
+
+const repo = (over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name: 'r',
   path: '/r',
   branch: 'main',
@@ -17,18 +21,17 @@ const repo = (over: Partial<RepoStatus> = {}): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: null,
   lastCommitSubject: '',
   ...over,
 });
 
-test('summarize: conta repo sporchi, indietro, avanti, conflitti ed errori', () => {
+test('summarize: counts dirty, behind, ahead, conflicted and failed repos', () => {
   const s = summarize([
     repo(),
     repo({ unstaged: 2, ahead: 1 }),
     repo({ behind: 3, untracked: 1 }),
     repo({ conflicts: 1, staged: 1 }),
-    repo({ error: 'not a git repository' }),
+    broken('not a git repository'),
   ]);
   assert.deepEqual(s, {
     total: 5,
@@ -41,8 +44,7 @@ test('summarize: conta repo sporchi, indietro, avanti, conflitti ed errori', () 
   });
 });
 
-test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
-  const t = makeT('en');
+test('statusBarState: clean, to look at, in error, empty', () => {
   assert.deepEqual(statusBarState(summarize([repo(), repo()]), t), {
     text: '2 repos clean',
     tone: 'success',
@@ -51,7 +53,7 @@ test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
     text: '1 with changes · 1 behind',
     tone: 'warning',
   });
-  assert.equal(statusBarState(summarize([repo({ error: 'x' })]), t).tone, 'danger');
+  assert.equal(statusBarState(summarize([broken('x')]), t).tone, 'danger');
   assert.deepEqual(statusBarState(summarize([]), t), {
     text: 'no repos',
     tone: 'neutral',
@@ -59,7 +61,7 @@ test('statusBarState: pulito, da guardare, in errore, vuoto', () => {
   assert.equal(statusBarState(summarize([repo()]), t).text, '1 repo clean');
 });
 
-test('statusBarState: testo entro i 64 caratteri di Orca', () => {
+test('statusBarState: text within the 64 characters Orca allows', () => {
   const s = {
     total: 999,
     dirty: 999,
@@ -69,16 +71,16 @@ test('statusBarState: testo entro i 64 caratteri di Orca', () => {
     errors: 999,
     branches: 1,
   };
-  assert.ok(statusBarState(s, makeT('it')).text.length <= 64);
+  assert.ok(statusBarState(s, t).text.length <= 64);
 });
 
-test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi', () => {
+test('branchGroups: groups by branch, detached HEAD apart, failed repos excluded', () => {
   const groups = branchGroups([
     repo({ name: 'a' }),
     repo({ name: 'b', branch: 'develop' }),
     repo({ name: 'c' }),
     repo({ name: 'd', branch: 'main', detached: true }),
-    repo({ name: 'e', branch: 'x', error: 'boom' }),
+    broken('boom', 'e'),
   ]);
   assert.deepEqual(groups, [
     { branch: 'main', detached: false, repos: ['a', 'c'] },
@@ -89,11 +91,27 @@ test('branchGroups: raggruppa per branch, HEAD staccato a parte, errori esclusi'
   assert.equal(summarize([repo(), repo({ name: 'b' })]).branches, 1);
 });
 
-test('fetchReport: una riga per repo, con esito e errore', () => {
-  const t = makeT('en');
-  assert.equal(fetchReport([{ name: 'a' }, { name: 'b' }], 12, t), 'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b');
+test('fetchReport: one line per repo, with outcome and error', () => {
   assert.equal(
-    fetchReport([{ name: 'a' }, { name: 'b', error: 'no remote' }], 5, t),
+    fetchReport(
+      [
+        { name: 'a', outcome: { ok: true } },
+        { name: 'b', outcome: { ok: true } },
+      ],
+      12,
+      t,
+    ),
+    'Fetch ok on 2 repos in 12 ms\n✓ a\n✓ b',
+  );
+  assert.equal(
+    fetchReport(
+      [
+        { name: 'a', outcome: { ok: true } },
+        { name: 'b', outcome: { ok: false, error: 'no remote' } },
+      ],
+      5,
+      t,
+    ),
     'Fetch failed on 1 of 2\n✓ a\n✗ b: no remote',
   );
 });

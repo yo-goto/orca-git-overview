@@ -1,6 +1,16 @@
+import fc from 'fast-check';
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { dragPane, menuPosition, pointMenuPosition, stepPane, themeOf, tipPosition } from '../shared/place';
+import { test } from 'vitest';
+
+import {
+  dragPane,
+  menuPosition,
+  pointMenuPosition,
+  stepPane,
+  themeOf,
+  themeOfClasses,
+  tipPosition,
+} from '../core/panel/place';
 
 const view = { width: 300, height: 400 };
 const size = { width: 120, height: 60 };
@@ -11,14 +21,14 @@ test('stepPane: arrows move the split within its limits, other keys do nothing',
   assert.equal(stepPane(0.5, 'ArrowDown'), 0.55);
   assert.equal(stepPane(0.1, 'ArrowUp'), 0.1);
   assert.equal(stepPane(0.9, 'ArrowDown'), 0.9);
-  assert.equal(stepPane(0.5, 'Enter'), null);
+  assert.equal(stepPane(0.5, 'Enter'), undefined);
 });
 
 test('dragPane: keeps both panes at least the minimum height', () => {
-  assert.equal(dragPane(200, 100, 400, 80), 0.75);
-  assert.equal(dragPane(200, -500, 400, 80), 0.2);
-  assert.equal(dragPane(200, 500, 400, 80), 0.8);
-  assert.equal(dragPane(80, 0, 160, 80), null);
+  assert.equal(dragPane({ start: 200, moved: 100, total: 400, minPx: 80 }), 0.75);
+  assert.equal(dragPane({ start: 200, moved: -500, total: 400, minPx: 80 }), 0.2);
+  assert.equal(dragPane({ start: 200, moved: 500, total: 400, minPx: 80 }), 0.8);
+  assert.equal(dragPane({ start: 80, moved: 0, total: 160, minPx: 80 }), undefined);
 });
 
 test('menuPosition: below the anchor, or above it when there is no room, inside the view', () => {
@@ -40,5 +50,20 @@ test('tipPosition: below the anchor, or above it when there is no room, inside t
 test('themeOf: judged from the background luminance', () => {
   assert.equal(themeOf('rgb(10, 10, 10)'), 'dark');
   assert.equal(themeOf('rgba(250 250 250 / 1)'), 'light');
-  assert.equal(themeOf('transparent'), null);
+  assert.equal(themeOf('transparent'), undefined);
+});
+
+test('themeOfClasses: reads the class Orca puts on the root, among any other classes', () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.string().filter((c) => c !== 'dark' && c !== 'light')),
+      fc.constantFrom('dark', 'light'),
+      fc.nat(),
+      (others, theme, at) => {
+        assert.equal(themeOfClasses(others), undefined);
+        const i = at % (others.length + 1);
+        assert.equal(themeOfClasses([...others.slice(0, i), theme, ...others.slice(i)]), theme);
+      },
+    ),
+  );
 });

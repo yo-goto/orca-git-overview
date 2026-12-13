@@ -1,3 +1,7 @@
+import { type ChangedFile, type ReadableRepo, type RepoStatus } from '../../protocol/protocol';
+
+import { filterFiles } from '../../core/panel/listquery';
+import { bulkTip, openOutcomeNote } from '../../core/panel/present';
 import {
   changeSections,
   discardable,
@@ -10,152 +14,170 @@ import {
   sameFile,
   stageRequest,
   stageable,
-} from '../../shared/changes';
-import { filterFiles } from '../../shared/listquery';
-import { bulkTip, openNote, openFailureKey } from '../../shared/present';
-import { type ChangedFile, type RepoStatus } from '../../src/protocol';
-import { call } from '../rpc';
-import { t, S, render } from '../state';
-import { type Child, btn, h, rowBtn, muted } from '../dom';
-import { section } from '../section';
-import { fileList, fileViewToggle, remoteView } from '../file-list';
+} from '../../core/repo/changes';
+
 import { previewDiff, openFile, noteError } from '../actions';
-import { refresh } from '../loaders';
+import { type Child, btn, h, rowBtn, muted } from '../dom';
+import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
+import { refreshRepo } from '../loaders';
+import { call } from '../rpc';
+import { section } from '../section';
+import { t, S, dispatch, render } from '../state';
+
 import { viewCommitBox } from './commit-box';
 import { toggleHistory, viewHistory } from './history';
 
 const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
-function showDiff(repo: RepoStatus, f: ChangedFile): void {
-  S.selFile = { path: f.path, group: f.group };
-  if (S.hist?.file !== f.path) S.hist = null;
+const showDiff = (repo: RepoStatus, f: ChangedFile): void => {
+  dispatch({ type: 'showDiff', file: { path: f.path, group: f.group } });
   void previewDiff(repo, { file: f.path, group: f.group });
-}
+};
 
-async function openDiff(repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> {
-  const r = await call(t('lblDiff'), 'file.diff.open', {
-    path: repo.path,
-    file: f.path,
-    group: f.group,
-    engine,
-  });
+const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> => {
+  const r = await call(
+    'file.diff.open',
+    {
+      path: repo.path,
+      file: f.path,
+      group: f.group,
+      engine,
+    },
+    { label: t('lblDiff') },
+  );
   if (r) {
-    S.note = openNote(r.opened, openFailureKey(r.reason), repo.path, t);
+    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
     render();
   }
-}
+};
 
-async function stageFiles(repo: RepoStatus, list: ChangedFile[]): Promise<void> {
+const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> => {
   const { op, files } = stageRequest(list);
-  const r = await call(t('lblStage'), 'file.stage', { path: repo.path, files, op });
-  if (r?.error) noteError('lblStage', r.error);
-  await refresh();
-}
+  const r = await call('file.stage', { path: repo.path, files, op }, { label: t('lblStage') });
+  if (r && !r.ok) noteError('lblStage', r.error);
+  await refreshRepo(repo.path);
+};
 
-function askDiscard(f: ChangedFile): void {
-  S.discard = sameFile(S.discard, f) ? null : { path: f.path, group: f.group };
-  S.discardDir = null;
+const askDiscard = (f: ChangedFile): void => {
+  dispatch({ type: 'discardAsk', file: { path: f.path, group: f.group } });
   render();
-}
+};
 
-function askDiscardDir(key: string, sectionKey: string): void {
-  S.discardDir = S.discardDir === key ? null : key;
-  S.discard = null;
-  if (S.discardDir) S.closed.delete(sectionKey);
+const askDiscardDir = (key: string, sectionKey: string): void => {
+  dispatch({ type: 'discardAskDir', key, section: sectionKey });
   render();
-}
+};
 
-async function discardFiles(repo: RepoStatus, files: ChangedFile[]): Promise<void> {
-  S.discard = null;
-  S.discardDir = null;
+const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> => {
+  dispatch({ type: 'discardClear' });
   for (const { group, files: list } of discardRequests(files)) {
-    const r = await call(t('lblDiscard'), 'file.discard', { path: repo.path, files: list, group });
-    if (r?.error) noteError('lblDiscard', r.error);
-    if (!r || r.error) break;
+    const r = await call('file.discard', { path: repo.path, files: list, group }, { label: t('lblDiscard') });
+    if (r && !r.ok) noteError('lblDiscard', r.error);
+    if (r === undefined || !r.ok) break;
   }
-  await refresh();
-}
+  await refreshRepo(repo.path);
+};
 
 const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void): HTMLElement =>
   h(
     'div',
     { class: 'confirm stack-confirm' },
     h('div', { class: 'confirm-text' }, ...text),
-    h('div', { class: 'row end' }, btn(t('lblDiscard'), onDiscard, 'danger'), btn(t('cancel'), onCancel)),
+    h(
+      'div',
+      { class: 'row end' },
+      btn({ label: t('lblDiscard'), onclick: onDiscard, cls: 'danger' }),
+      btn({ label: t('cancel'), onclick: onCancel }),
+    ),
   );
 
-function viewDiscard(repo: RepoStatus, f: ChangedFile): HTMLElement | null {
-  if (!sameFile(S.discard, f)) return null;
+const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined => {
+  if (!sameFile(S.discard, f)) return undefined;
   return confirmRow(
     [t(discardPrompt(f), { file: f.path })],
     () => void discardFiles(repo, [f]),
     () => askDiscard(f),
   );
-}
+};
 
-/** Discard for a folder (`dir`) or a whole section (`dir` null); `open` is the `S.closed` key of what holds the confirm. */
-function bulkDiscardBtn(key: string, open: string, files: ChangedFile[], dir: string | null): Child {
+type DiscardScope = {
+  readonly key: string;
+  readonly open: string;
+  readonly files: readonly ChangedFile[];
+  readonly dir: string | undefined;
+};
+
+/** Discard for a folder (`dir`) or a whole section (`dir` undefined); `open` is the `S.closed` key of what holds the confirm. */
+const bulkDiscardBtn = ({ key, open, files, dir }: DiscardScope): Child => {
   if (!files.some(discardable)) return false;
-  const tip = dir === null ? 'tipDiscardAll' : 'tipDiscardFolder';
-  return rowBtn('undo', t(tip), () => askDiscardDir(key, open), 'sum-btn', S.discardDir === key);
-}
+  const tip = dir === undefined ? 'tipDiscardAll' : 'tipDiscardFolder';
+  return rowBtn(
+    { icon: 'undo', title: t(tip), onclick: () => askDiscardDir(key, open), active: S.discardDir === key },
+    'sum-btn',
+  );
+};
 
-function viewDiscardDir(
-  repo: RepoStatus,
-  key: string,
-  open: string,
-  files: ChangedFile[],
-  dir: string | null,
-): HTMLElement | null {
+const viewDiscardDir = (repo: RepoStatus, { key, open, files, dir }: DiscardScope): HTMLElement | undefined => {
   const list = files.filter(discardable);
-  if (S.discardDir !== key || list.length === 0) return null;
+  if (S.discardDir !== key || list.length === 0) return undefined;
   return confirmRow(
     discardDirPrompt(list, dir).map(({ key: k, vars }) => h('span', { class: 'confirm-line' }, t(k, vars))),
     () => void discardFiles(repo, list),
     () => askDiscardDir(key, open),
   );
-}
+};
 
-function bulkStageBtn(repo: RepoStatus, files: ChangedFile[], scope: 'folder' | 'all'): Child {
+const bulkStageBtn = (repo: RepoStatus, files: readonly ChangedFile[], scope: 'folder' | 'all'): Child => {
   const list = stageable(files);
   if (list.length === 0) return false;
   const unstage = list[0]?.group === 'staged';
   const tip = bulkTip(unstage, scope);
-  return rowBtn(unstage ? 'minus' : 'plus', t(tip), () => void stageFiles(repo, list), 'sum-btn');
-}
+  return rowBtn(
+    { icon: unstage ? 'minus' : 'plus', title: t(tip), onclick: () => void stageFiles(repo, list) },
+    'sum-btn',
+  );
+};
 
-function clickChanged(repo: RepoStatus, f: ChangedFile): void {
+const clickChanged = (repo: RepoStatus, f: ChangedFile): void => {
   if (opensFile(f, S.clickOpens)) void openFile(repo, f);
   else showDiff(repo, f);
-}
+};
 
-function fileActions(repo: RepoStatus, f: ChangedFile): Child[] {
+const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   const histOpen = historyShown(S.hist, S.selFile, f);
   return [
-    rowBtn('split', t('tipNativeDiff'), () => void openDiff(repo, f, 'native'), 'act-btn'),
+    rowBtn({ icon: 'split', title: t('tipNativeDiff'), onclick: () => void openDiff(repo, f, 'native') }, 'act-btn'),
     opensFile(f, S.clickOpens)
-      ? rowBtn('diff', t('tipShowDiff'), () => showDiff(repo, f), 'act-btn')
-      : rowBtn('file', t('tipOpenFile'), () => void openFile(repo, f), 'act-btn'),
-    hasHistory(f) && rowBtn('history', t('tipHistory'), () => toggleHistory(repo, f), 'act-btn', histOpen),
-    discardable(f) && rowBtn('undo', t('tipDiscard'), () => askDiscard(f), 'act-btn', sameFile(S.discard, f)),
+      ? rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => showDiff(repo, f) }, 'act-btn')
+      : rowBtn({ icon: 'file', title: t('tipOpenFile'), onclick: () => void openFile(repo, f) }, 'act-btn'),
+    hasHistory(f) &&
+      rowBtn(
+        { icon: 'history', title: t('tipHistory'), onclick: () => toggleHistory(repo, f), active: histOpen },
+        'act-btn',
+      ),
+    discardable(f) &&
+      rowBtn(
+        { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), active: sameFile(S.discard, f) },
+        'act-btn',
+      ),
     f.group !== 'conflict' &&
       (f.group === 'staged'
-        ? rowBtn('minus', t('tipUnstage'), () => void stageFiles(repo, [f]), 'act-btn')
-        : rowBtn('plus', t('tipStage'), () => void stageFiles(repo, [f]), 'act-btn')),
+        ? rowBtn({ icon: 'minus', title: t('tipUnstage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')
+        : rowBtn({ icon: 'plus', title: t('tipStage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')),
   ];
-}
+};
 
-export function viewChanges(repo: RepoStatus): HTMLElement {
+export const viewChanges = (repo: ReadableRepo): HTMLElement => {
   return h(
     'div',
     { class: 'stack' },
     viewCommitBox(repo),
     ...[remoteView(S.files, ({ files, total }) => changesList(repo, files, total))].flat(),
   );
-}
+};
 
-function changesList(repo: RepoStatus, files: ChangedFile[], total: number): Node[] {
+const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: number): Node[] => {
   if (files.length === 0) return [muted(t('noChanges'))];
   const nodes: Node[] = [
     h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
@@ -167,30 +189,35 @@ function changesList(repo: RepoStatus, files: ChangedFile[], total: number): Nod
     const scope = `${repo.path}:${key}`;
     const dirKey = (dir: string): string => `${scope}:${dir}`;
     const body = document.createDocumentFragment();
-    const all = viewDiscardDir(repo, dirKey(''), 'g:' + key, items, null);
+    const all = viewDiscardDir(repo, { key: dirKey(''), open: 'g:' + key, files: items, dir: undefined });
     if (all) body.append(all);
     body.append(
-      fileList(
-        items,
+      fileList(items, {
         scope,
-        isSelFile,
-        (f) => clickChanged(repo, f),
-        (f) => fileActions(repo, f),
-        (f) => viewDiscard(repo, f) ?? viewHistory(repo, f),
-        (files, dir) => [
-          bulkDiscardBtn(dirKey(dir), `t:${scope}:${dir}`, files, dir),
+        isSelected: isSelFile,
+        onSelect: (f) => clickChanged(repo, f),
+        actions: (f) => fileActions(repo, f),
+        below: (f) => viewDiscard(repo, f) ?? viewHistory(repo, f),
+        dirActions: (files, dir) => [
+          bulkDiscardBtn({ key: dirKey(dir), open: `t:${scope}:${dir}`, files, dir }),
           bulkStageBtn(repo, files, 'folder'),
         ],
-        (files, dir) => viewDiscardDir(repo, dirKey(dir), `t:${scope}:${dir}`, files, dir),
-      ),
+        dirBelow: (files, dir) => viewDiscardDir(repo, { key: dirKey(dir), open: `t:${scope}:${dir}`, files, dir }),
+      }),
     );
     nodes.push(
-      section('g:' + key, t(title), body, true, items.length, [
-        bulkDiscardBtn(dirKey(''), 'g:' + key, items, null),
-        bulkStageBtn(repo, items, 'all'),
-      ]),
+      section({
+        key: 'g:' + key,
+        title: t(title),
+        content: body,
+        count: items.length,
+        extra: [
+          bulkDiscardBtn({ key: dirKey(''), open: 'g:' + key, files: items, dir: undefined }),
+          bulkStageBtn(repo, items, 'all'),
+        ],
+      }),
     );
   }
   if (total > files.length) nodes.push(muted(t('filesCapped', { n: files.length, total })));
   return nodes;
-}
+};

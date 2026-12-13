@@ -1,27 +1,40 @@
-import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, test } from 'vitest';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'bookmarks');
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const tab = (label: string): Element | null => panel.document.querySelector(`button.tab[aria-label="${label}"]`);
 const search = (): HTMLInputElement | null => panel.document.querySelector('input[aria-label="Filter by path"]');
 const sortMenu = (): HTMLSelectElement | null => panel.document.querySelector('select[aria-label="Sort by"]');
-const body = (): Element | null | undefined => panel.document.querySelector('.tabs')?.nextElementSibling;
+const body = (): Element | null | undefined => panel.document.querySelector('.pane-repo > .pane-body');
 const folders = (): string[] =>
   [...(body()?.querySelectorAll('details.dir > summary .stitle') ?? [])].map((e) => e.textContent ?? '');
 const names = (): string[] => [...(body()?.querySelectorAll('.item .fname') ?? [])].map((e) => e.textContent ?? '');
 
-async function open(label: string): Promise<void> {
+const open = async (label: string): Promise<void> => {
   await panel.pick('api');
   await panel.click(tab(label));
-  if (search()?.value) await panel.type(search(), '');
-}
+  if ((search()?.value ?? '') !== '') await panel.type(search(), '');
+};
+
+test('every file list has a decorative sort icon and an accessible sort menu', async () => {
+  for (const name of ['Explorer', 'Bookmarks', 'Changes']) {
+    await open(name);
+    const select = sortMenu();
+    assert.ok(select);
+    assert.equal(select.getAttribute('aria-label'), 'Sort by');
+    assert.equal(select.title, 'Sort by');
+    assert.ok(select.parentElement?.querySelector('[aria-hidden="true"] svg'), `${name} has a decorative sort icon`);
+    assert.equal(select.labels?.length, 0);
+  }
+});
 
 test('explorer: typing a query shows only matching files, with their folders opened', async () => {
   await open('Explorer');

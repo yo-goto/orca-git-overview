@@ -1,119 +1,44 @@
-import { type Bookmarks } from '../shared/bookmarks';
-import { latest } from '../shared/async';
-import { type ChangesLayout } from '../shared/changes';
-import { type GraphLayout } from '../shared/graph';
-import { type GraphData } from '../shared/graphstate';
-import { DEFAULT_SORTS, type ListTab } from '../shared/listquery';
-import { makeT, type Lang, type Translate } from '../shared/i18n';
-import { lastSegment } from '../shared/repotree';
-import { type Tab } from '../shared/prefs';
-import { LOADING, type Remote } from '../shared/remote';
+import { type Branch, type ChangedFile, type RepoStatus } from '../protocol/protocol';
+
 import {
-  type Branch,
-  type ChangedFile,
-  type FileCommit,
-  type FileGroup,
-  type RepoStatus,
-  type SkippedRepo,
-} from '../src/protocol';
-import { errorMessage } from '../shared/unknown';
+  activeRepos as activeOf,
+  changedFiles as changedOf,
+  initialState,
+  knownBranches as branchesOf,
+  selectedRepo as selectedOf,
+  update,
+  type Msg,
+  type PanelState,
+} from '../core/panel/model';
+import { lastSegment } from '../core/repo/repotree';
+import { errorMessage } from '../core/unknown';
 
-// Lingua e traduttore: si impostano all'avvio dal setting `language`.
-export let lang: Lang = 'en';
+export { GRAPH_PAGE, type FileTree, type GraphView } from '../core/panel/model';
 
-export let t: Translate = makeT(lang);
+export { t } from '../core/i18n/i18n';
 
-export function setLang(next: Lang): void {
-  lang = next;
-  t = makeT(next);
-}
+/** Panel state: changed only with `dispatch`, which goes through `update`. */
+export let S: PanelState = initialState;
 
-export interface GraphState extends GraphData {
-  layout: GraphLayout | null;
-  layoutKey: string;
-  /** SVG già costruito per `layout`: si riusa finché il layout non cambia. */
-  svg: Node | null;
-  /** Un ticket per caricamento: scarta le risposte di caricamenti superati. */
-  ticket: ReturnType<typeof latest>;
-}
-
-export const GRAPH_PAGE = 300;
-
-export interface FileTree {
-  paths: string[];
-  dirs: string[];
-  total: number;
-}
-
-// ---- stato
-export const S = {
-  repos: [] as RepoStatus[],
-  root: '',
-  source: '',
-  workspacePath: '',
-  blocked: '' as string,
-  skipped: [] as SkippedRepo[],
-  tookMs: 0,
-  failure: null as string | null,
-  note: '',
-  /** Percorsi dei repo con un fetch in corso (spinner sulla riga). */
-  fetching: new Set<string>(),
-  onlyDirty: false,
-  hidden: new Set<string>(),
-  showHidden: false,
-  repoView: 'tree' as 'flat' | 'tree',
-  tab: 'changes' as Tab,
-  selected: null as string | null,
-  files: LOADING as Remote<{ files: ChangedFile[]; total: number }>,
-  selFile: null as { path: string; group: FileGroup } | null,
-  discard: null as { path: string; group: FileGroup } | null,
-  discardDir: null as string | null,
-  branches: LOADING as Remote<Branch[]>,
-  target: null as Branch | null,
-  switchNote: null as { ok: boolean; message: string } | null,
-  graph: null as null | GraphState,
-  graphRemotes: true,
-  tree: LOADING as Remote<FileTree>,
-  fileView: 'tree' as 'flat' | 'tree',
-  bookmarks: {} as Bookmarks,
-  bookmarksChanged: false,
-  sort: DEFAULT_SORTS,
-  query: { changes: '', explorer: '', bookmarks: '' } as Record<ListTab, string>,
-  changesLayout: 'vscode' as ChangesLayout,
-  clickOpens: false,
-  fileIcons: false,
-  commitMsg: new Map<string, string>(),
-  commitHeight: '',
-  committing: false,
-  hist: null as null | {
-    file: string;
-    commits: FileCommit[];
-    truncated: boolean;
-    sel: string | null;
-    note: string;
-  },
-  /** Altezze (px) della lista del grafo e del dettaglio commit, regolabili dal divisore e salvate. */
-  /** Quota di altezza della lista commit nel grafo (il dettaglio prende il resto). */
-  paneR: 0.55,
-  restoreScroll: null as number | null,
-  closed: new Set<string>(), // sezioni <details> cambiate dall'utente
+export const dispatch = (m: Msg): void => {
+  S = update(S, m);
 };
 
 export const msg = errorMessage;
 
-export const changedFiles = (): ChangedFile[] => (S.files.type === 'ready' ? S.files.value.files : []);
+export const changedFiles = (): readonly ChangedFile[] => changedOf(S);
 
-export const knownBranches = (): Branch[] => (S.branches.type === 'ready' ? S.branches.value : []);
+export const knownBranches = (): readonly Branch[] => branchesOf(S);
 
-export const activeRepos = (): RepoStatus[] => S.repos.filter((r) => !S.hidden.has(r.path));
+export const activeRepos = (): readonly RepoStatus[] => activeOf(S);
 
-export const selectedRepo = (): RepoStatus | null => S.repos.find((r) => r.path === S.selected) ?? null;
+export const selectedRepo = (): RepoStatus | undefined => selectedOf(S);
 
-/** Nome della cartella-gruppo mostrata (ultimo segmento di `root`). */
+/** Name of the group folder shown (last segment of `root`). */
 export const groupName = (): string => lastSegment(S.root);
 
 let renderer = (): void => {};
 export const render = (): void => renderer();
-export function setRenderer(next: () => void): void {
+export const setRenderer = (next: () => void): void => {
   renderer = next;
-}
+};

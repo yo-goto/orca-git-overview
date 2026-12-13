@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { rolldown } from 'rolldown';
 import { fileURLToPath } from 'node:url';
+import { rolldown } from 'rolldown';
+
 import { collectLicenses } from './licenses.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -10,13 +11,27 @@ const themeFile = /(@shikijs\/themes|@pierre\/theme|@pierre\/highlights\/dist\/t
 const trim = {
   name: 'trim',
   resolveId(id) {
-    return /^(shiki(\/.*)?|@shikijs\/.*)$/.test(id) ? '\0empty' : null;
+    return /^(shiki(\/.*)?|@shikijs\/.*)$/.test(id) ? '\0empty' : undefined;
   },
   load(id) {
     if (id === '\0empty') return { code: 'module.exports = {};', moduleType: 'js' };
     if (themeFile.test(id) && !keptThemes.test(id)) return 'export default {};';
-    return null;
+    return;
   },
+};
+
+const reportSize = (chunk) => {
+  console.log('total', Math.round(Buffer.byteLength(chunk.code) / 1024), 'KB');
+  const by = {};
+  for (const [f, m] of Object.entries(chunk.modules)) {
+    const parts = f.split('node_modules/').pop().split('/');
+    const k = parts.slice(0, parts[0].startsWith('@') ? 2 : 1).join('/');
+    by[k] = (by[k] ?? 0) + m.renderedLength;
+  }
+  for (const [k, v] of Object.entries(by)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8))
+    console.log(Math.round(v / 1024), k);
 };
 
 const bundle = await rolldown({ input: here('entry.js'), platform: 'browser', plugins: [trim] });
@@ -36,18 +51,4 @@ try {
   reportSize(output[0]);
 } finally {
   await bundle.close();
-}
-
-function reportSize(chunk) {
-  console.log('total', Math.round(Buffer.byteLength(chunk.code) / 1024), 'KB');
-  const by = {};
-  for (const [f, m] of Object.entries(chunk.modules)) {
-    const parts = f.split('node_modules/').pop().split('/');
-    const k = parts.slice(0, parts[0].startsWith('@') ? 2 : 1).join('/');
-    by[k] = (by[k] ?? 0) + m.renderedLength;
-  }
-  for (const [k, v] of Object.entries(by)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8))
-    console.log(Math.round(v / 1024), k);
 }

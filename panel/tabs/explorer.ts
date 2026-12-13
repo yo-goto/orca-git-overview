@@ -1,23 +1,47 @@
-import { explorerFiles, folderCodes, type ExplorerFile } from '../../shared/explorer';
-import { buildTree, type TreeNode } from '../../shared/filetree';
-import { filterDirs, filterFiles, sortFiles } from '../../shared/listquery';
-import { type RepoStatus } from '../../src/protocol';
-import { changedFiles, S, type FileTree } from '../state';
+import { type RepoStatus } from '../../protocol/protocol';
+
+import { filterDirs, filterFiles, sortFiles } from '../../core/panel/listquery';
+import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
+import { allFiles, buildTree, type TreeNode } from '../../core/repo/filetree';
+
+import { contentHint, contentView, pathQuery, searchingContents, type HitRows } from '../content-search';
 import { h } from '../dom';
+import { addEntryBtn, entryMenu } from '../entry-menu';
+import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
-import { bookmarkBtn, explorerRow } from '../explorer-row';
-import { addEntryBtn, entryMenu } from '../entry-menu';
 import { listTools, noMatch, searchScope } from '../list-tools';
+import { changedFiles, S, type FileTree } from '../state';
 
-export function viewExplorer(repo: RepoStatus): HTMLElement {
+export const viewExplorer = (repo: RepoStatus): HTMLElement => {
   return remoteView(S.tree, (tree) => explorerList(repo, tree));
-}
+};
 
-function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
+/** The files holding the words, in a tree with their folders opened, each with the lines found. */
+const foundTree =
+  (repo: RepoStatus) =>
+  ({ paths, below }: HitRows): HTMLElement => {
+    const files = sortFiles(explorerFiles(paths, changedFiles()), S.sort.explorer);
+    const codes = folderCodes(files);
+    const look = (n: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
+      open: true,
+      title: codedDirTitle(name, codes.get(path.slice(0, -1))),
+      count: allFiles(n).length,
+      menu: entryMenu(repo, path),
+    });
+    const row = (f: ExplorerFile): Node[] => {
+      const lines = below(f);
+      return lines ? [explorerRow(repo, f), lines] : [explorerRow(repo, f)];
+    };
+    return h('div', { class: 'list' }, ...treeNodes(buildTree(files), { scope: `${repo.path}:explorer?`, row, look }));
+  };
+
+const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
+  if (searchingContents('explorer'))
+    return h('div', { class: 'stack' }, listTools('explorer'), contentView('explorer', repo, foundTree(repo)));
   const files = explorerFiles(tree.paths, changedFiles());
   const codes = folderCodes(files);
-  const query = S.query.explorer;
+  const query = pathQuery('explorer');
   const shown = sortFiles(filterFiles(files, query), S.sort.explorer);
   const dirs = filterDirs(tree.dirs, query);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
@@ -32,18 +56,18 @@ function explorerList(repo: RepoStatus, tree: FileTree): HTMLElement {
     'div',
     { class: 'stack' },
     listTools('explorer'),
+    contentHint('explorer'),
     shown.length || dirs.length || !query.trim()
       ? h(
           'div',
           { class: 'list', oncontextmenu: entryMenu(repo, '') },
-          ...treeNodes(
-            buildTree(shown, dirs),
-            searchScope('explorer', `${repo.path}:explorer`),
-            (f) => [explorerRow(repo, f)],
+          ...treeNodes(buildTree(shown, dirs), {
+            scope: searchScope('explorer', `${repo.path}:explorer`),
+            row: (f) => [explorerRow(repo, f)],
             look,
-          ),
+          }),
         )
       : noMatch('explorer'),
     treeCapped(tree),
   );
-}
+};

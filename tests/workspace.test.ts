@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { byWorkspaceId, pickWorkspace } from '../shared/workspace';
+import { test } from 'vitest';
 
-const ws = (name: string, path: string, branch: string | null = 'develop') => ({
+import { byWorkspaceId, pickWorkspace } from '../core/repo/workspace';
+
+const ws = (name: string, path: string, branch: string | undefined = 'develop') => ({
   name,
   path,
   branch,
 });
 const ctx = { displayName: 'develop', branch: 'develop' };
 
-test('pickWorkspace: un solo candidato', () => {
+test('pickWorkspace: a single candidate', () => {
   const list = [ws('develop', '/a/CORE-PDF'), ws('main', '/a/x', 'main')];
   assert.deepEqual(pickWorkspace(list, ctx, []), { kind: 'found', ws: list[0] });
 });
 
-test('pickWorkspace: nessun candidato', () => {
+test('pickWorkspace: no candidate', () => {
   assert.deepEqual(pickWorkspace([ws('main', '/a', 'main')], ctx, []), { kind: 'none' });
 });
 
-test('pickWorkspace: omonimi risolti dal terminale', () => {
+test('pickWorkspace: same-named workspaces resolved by the terminal', () => {
   const list = [ws('develop', '/a/CORE-PDF'), ws('develop', '/a/aily-instruments')];
   assert.deepEqual(pickWorkspace(list, ctx, ['/a/aily-instruments']), {
     kind: 'found',
@@ -26,7 +27,7 @@ test('pickWorkspace: omonimi risolti dal terminale', () => {
   });
 });
 
-test('pickWorkspace: terminale in una sottocartella, vince il più profondo', () => {
+test('pickWorkspace: terminal in a subfolder, the deepest wins', () => {
   const list = [ws('develop', '/a'), ws('develop', '/a/b')];
   assert.deepEqual(pickWorkspace(list, ctx, ['/a/b/src']), {
     kind: 'found',
@@ -34,7 +35,7 @@ test('pickWorkspace: terminale in una sottocartella, vince il più profondo', ()
   });
 });
 
-test('pickWorkspace: omonimi senza terminali = ambiguo', () => {
+test('pickWorkspace: same-named workspaces without terminals = ambiguous', () => {
   const list = [ws('develop', '/a/CORE-PDF'), ws('develop', '/a/aily-instruments')];
   assert.deepEqual(pickWorkspace(list, ctx, []), {
     kind: 'ambiguous',
@@ -42,7 +43,7 @@ test('pickWorkspace: omonimi senza terminali = ambiguo', () => {
   });
 });
 
-test('pickWorkspace: /ab non è dentro /a', () => {
+test('pickWorkspace: /ab is not inside /a', () => {
   const list = [ws('develop', '/a'), ws('develop', '/ab')];
   assert.deepEqual(pickWorkspace(list, ctx, ['/ab/x']), { kind: 'found', ws: list[1] });
 });
@@ -63,8 +64,8 @@ test('byWorkspaceId: exact id, then the path after ::', () => {
   ];
   assert.equal(byWorkspaceId(list, 'y'), list[1]);
   assert.equal(byWorkspaceId(list, 'repo::/a/main'), list[0]);
-  assert.equal(byWorkspaceId(list, 'folder:abc'), null);
-  assert.equal(byWorkspaceId(list, 'repo::/c'), null);
+  assert.equal(byWorkspaceId(list, 'folder:abc'), undefined);
+  assert.equal(byWorkspaceId(list, 'repo::/c'), undefined);
 });
 
 test('pickWorkspace: unknown workspaceId falls back to name and branch', () => {

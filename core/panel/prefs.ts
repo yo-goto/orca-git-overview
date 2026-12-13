@@ -1,0 +1,77 @@
+import { parseBookmarks, type Bookmarks } from '../repo/bookmarks';
+import type { ChangesLayout } from '../repo/changes';
+import { isRecord } from '../unknown';
+
+import { parseSorts, type Sorts } from './listquery';
+
+const TABS = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'] as const;
+export type Tab = (typeof TABS)[number];
+export type ListView = 'flat' | 'tree';
+
+export const PANE_MIN = 0.1;
+export const PANE_MAX = 0.9;
+
+const listView = (v: unknown): ListView => (v === 'flat' ? 'flat' : 'tree');
+
+export type StoredPrefs = {
+  readonly onlyDirty: boolean;
+  readonly hidden: readonly string[];
+  readonly skipSeen: readonly string[];
+  readonly repoView: ListView;
+  readonly fileView: ListView;
+  readonly tab: Tab;
+  readonly graphRemotes: boolean;
+  readonly bookmarks: Bookmarks;
+  readonly bookmarksChanged: boolean;
+  readonly sort: Sorts;
+  readonly reposR: number;
+  readonly paneR: number;
+  readonly selected: string | undefined;
+  readonly scroll: number | undefined;
+  readonly reposScroll: number | undefined;
+  readonly closed: readonly string[];
+};
+
+export type ViewSettings = {
+  readonly changesLayout: ChangesLayout;
+  readonly clickOpens: boolean;
+  readonly fileIcons: boolean;
+};
+
+const share = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && v >= PANE_MIN && v <= PANE_MAX ? v : fallback;
+
+const strings = (v: unknown): readonly string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs => {
+  const view = isRecord(raw.view) ? raw.view : {};
+  return {
+    onlyDirty: raw.onlyDirty === true,
+    hidden: strings(raw.hidden),
+    skipSeen: strings(raw.skipSeen),
+    repoView: listView(raw.repoView),
+    fileView: listView(raw.fileView),
+    tab: TABS.find((tab) => tab === raw.tab) ?? 'changes',
+    graphRemotes: raw.graphRemotes !== false,
+    bookmarks: parseBookmarks(raw.bookmarks),
+    bookmarksChanged: raw.bookmarksChanged === true,
+    sort: parseSorts(raw.sort),
+    reposR: share(raw.reposR, 0.4),
+    paneR: share(raw.paneR, 0.55),
+    selected: typeof view.selected === 'string' && view.selected ? view.selected : undefined,
+    scroll: typeof view.scroll === 'number' ? view.scroll : undefined,
+    reposScroll: typeof view.reposScroll === 'number' ? view.reposScroll : undefined,
+    closed: strings(view.closed),
+  };
+};
+
+export const parseViewSettings = (raw: Readonly<Record<string, unknown>>): ViewSettings => {
+  return {
+    changesLayout: raw.changesLayout === 'split' ? 'split' : 'vscode',
+    clickOpens: raw.changesClick === 'open',
+    fileIcons: raw.fileIcons === 'material',
+  };
+};
+
+export const usesTree = (tab: Tab): boolean => tab === 'explorer' || tab === 'bookmarks';

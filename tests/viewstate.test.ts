@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { historyShown } from '../shared/changes';
-import { makeT } from '../shared/i18n';
-import { isShownBranch, openNote, rowDir } from '../shared/present';
+import { test } from 'vitest';
 
-test('openNote: empty when it opened, otherwise the reason with the path', () => {
-  const t = makeT('en');
-  assert.equal(openNote(true, 'reasonNoWorkspace', '/w/a', t), '');
-  assert.equal(openNote(false, 'reasonNoWorkspace', '/w/a', t), 'No Orca workspace registered for /w/a');
+import { t } from '../core/i18n/i18n';
+import { isShownBranch, openOutcomeNote, rowDir } from '../core/panel/present';
+import { historyShown } from '../core/repo/changes';
+
+test('openOutcomeNote: empty when it opened, otherwise the text of the reason with the path', () => {
+  assert.equal(openOutcomeNote({ opened: true }, '/w/a', t), '');
+  assert.equal(
+    openOutcomeNote({ opened: false, reason: 'no-workspace' }, '/w/a', t),
+    'No Orca workspace registered for /w/a',
+  );
+  assert.equal(
+    openOutcomeNote({ opened: false, reason: 'preview-dir-unsafe' }, '/w/a', t),
+    '.repo-deck is a symlink or not a folder: preview refused',
+  );
 });
 
 test('historyShown: only for the selected entry of the file whose history is open', () => {
@@ -15,13 +22,13 @@ test('historyShown: only for the selected entry of the file whose history is ope
   assert.equal(historyShown({ file: 'a' }, f, f), true);
   assert.equal(historyShown({ file: 'b' }, f, f), false);
   assert.equal(historyShown({ file: 'a' }, { path: 'a', group: 'staged' }, f), false);
-  assert.equal(historyShown(null, f, f), false);
+  assert.equal(historyShown(undefined, f, f), false);
 });
 
 test('isShownBranch: the current branch and the one waiting for confirmation', () => {
   const b = { name: 'main', remote: false, current: false };
-  assert.equal(isShownBranch({ ...b, current: true }, null), true);
-  assert.equal(isShownBranch(b, null), false);
+  assert.equal(isShownBranch({ ...b, current: true }, undefined), true);
+  assert.equal(isShownBranch(b, undefined), false);
   assert.equal(isShownBranch(b, b), true);
   assert.equal(isShownBranch(b, { ...b, remote: true }), false);
 });

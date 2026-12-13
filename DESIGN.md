@@ -1,47 +1,54 @@
 # DESIGN
 
-Git Overview のパネル（`panel/`）と diff エディタ（`editor/`）の見た目と操作の方針。型やテストで確かめられることはそちらに任せ、ここにはコードから読み取りにくい意図だけを書く。
+Guidelines for the look and interaction of the Repo Deck panel (`panel/`) and the diff editor (`editor/`). Anything that types or tests can verify is left to them; this file records only the intent that is hard to read from the code.
 
-## 前提
+## Context
 
-- パネルは Orca の右サイドバーに出る。幅は 300〜400px ほどで、高さも他のパネルと分け合う
-- 一度に見たいのは「どの repo に何が起きているか」。1行に repo やファイル1つを置き、状態は小さなバッジと色で示す
-- dark と light の両方で使う。Orca のテーマが変わると、パネルは読み直されずに CSS 変数だけが置き換わる
+- The panel lives in Orca's right sidebar. It is roughly 300–400px wide and shares its height with other panels
+- The question to answer at a glance is "which repository has something going on". Put one repository or file on each row, and show its state with a small badge and a color
+- It is used in both dark and light themes. When the Orca theme changes, the panel is not reloaded: only the CSS variables are replaced
 
-## 原則
+## Principles
 
-- 情報を詰める。余白や文字の大きさは `panel/style.ts` の `--text-*`・`--radius*` から選び、新しい値を足さない
-- 色は状態の意味で選ぶ。成功 `--c-ok`、注意 `--c-warn`、情報 `--c-info`、危険 `--c-danger`、衝突 `--c-conflict`。light 用の値は `:root[data-theme='light']` で上書きする
-- 面と線は Orca の `--orca-background`・`--orca-foreground` から `color-mix` で作る（`--surface`、`--line`、`--hover`、`--sel`、`--dim`）。テーマに合わせて自動で変わる
-- アクセント（`--accent`）は Orca の `--orca-primary` に任せる。既定のテーマでは白黒で、Orca 自身の UI と同じ見え方になる。独自の青などに固定しない
-- 角丸は `--radius`（6px）を使い、Orca の `--orca-radius`（既定 10px）は使わない。詰めた行や小さいボタンには丸すぎるため
-- データを読む画面は、読み込み中・失敗・空を区別して見せる。状態は `shared/remote.ts` の `Remote<T>` で持ち、`remoteView` で描く
-  - 再読み込みの間は前の内容を出し続ける（ちらつかせない）
-  - 最初の読み込みの失敗はタブの中に、再読み込みの失敗はヘッダーに出す
-- 操作の結果はその場で見せる。失敗したら理由を文で出し、黙って何もしない状態にしない
+- The words for the parts of the panel are in `GLOSSARY.md`
+- The panel is a fixed header over panes. Each pane scrolls on its own, so that a long repo list never pushes the selected repo out of sight. Which panes there are and how tall they are is decided in `core/panel/panes.ts`
+- A pane header stays visible and collapses its pane. Do not scroll the panel as a whole, and give every new scroll container a `data-scroll` key so that a render keeps its position
+- The Repo pane is labeled `Details:` followed by the selected repo's path relative to the root. Color the path with `--c-info`, keep it visible when collapsed, and preserve its end when space is short. Its tooltip shows the absolute path
+- The Commit pane is labeled `Commit:` followed by the first ten characters of the hash, in monospace and `--c-purple`. The tooltip shows the full hash, and the header stays the same when collapsed
+- Pack information densely. Choose text sizes from `--text-*` and corner radii from `--radius*` in `panel/style.ts` (stylelint rejects other `font-size` and `border-radius` values). Use `--radius-pill` for chips and badges. When none fits, add a token instead of writing the value inline
+- Choose colors by the meaning of the state: success `--c-ok`, warning `--c-warn`, info `--c-info`, danger `--c-danger`, conflict `--c-conflict`. Override the light values in `:root[data-theme='light']`
+- Name the meaning of a state in `core/` with `SemanticStatus` (`core/status.ts`). Only the panel turns it into a class name, with `statusClass`
+- Build surfaces and lines from Orca's `--orca-background` and `--orca-foreground` with `color-mix` (`--surface`, `--line`, `--hover`, `--sel`, `--dim`). They follow the theme automatically. Orca's `--orca-card`, `--orca-border` and `--orca-muted-foreground` are not used, so that there is one way to build them
+- Make the background of a notice from its state color (`--bg-*`)
+- Leave the accent (`--accent`) to Orca's `--orca-primary`. In the default theme it is black and white, so the panel looks like Orca's own UI. Do not pin it to a custom blue or similar
+- Use `--radius` (6px) for corners, not Orca's `--orca-radius` (10px by default), which is too round for dense rows and small buttons
+- A view that loads data tells loading, failure and empty apart. Hold the state in `Remote<T>` from `core/remote.ts` and render it with `remoteView`
+  - Keep showing the previous content during a reload, so the view does not flicker
+  - Show a failure of the first load inside the tab, and a failure of a reload in the header
+- Show the result of an action in place. When it fails, say why in a sentence; never leave the panel silently doing nothing
 
-## 操作とアクセシビリティ
+## Interaction and accessibility
 
-- アイコンだけのボタンは `iconBtn`（行の中は `rowBtn`）で作る。`title` と `aria-label` に同じ説明が入る
-- クリックできる行は `h` に `onclick` を渡して作る。`role="button"`、`tabIndex`、Enter と Space での操作が付く
-- tooltip は `title` 属性で書く。Orca のパネルでは標準の `title` が出ないので、`panel/tooltip.ts` が拾って表示する
+- Build icon-only buttons with `iconBtn` (`rowBtn` inside a row). The same description goes into `title` and `aria-label`
+- Build a clickable row by passing `onclick` to `h`. It gets `role="button"`, `tabIndex`, and Enter and Space handling
+- Write tooltips with the `title` attribute. Orca's panels do not show the native `title`, so `panel/tooltip.ts` picks it up and displays it
 
 ## Do / Don't
 
 | Do | Don't |
 |---|---|
-| 色はトークン（`var(--c-ok)` など）で書く | `color:#f00` のように直接書く（`tests/tokens.test.ts` が落ちる） |
-| 新しい色が要るなら `:root` に意味の名前で足し、light の値も決める | dark だけを見て決める |
-| tooltip は `title` 属性で付ける | 独自の tooltip の仕組みを別に作る |
-| 新しい状態の画面を作ったら、プレビューのシナリオ（`tools/preview/fixtures.ts`）を足す | 正常系の画面だけを見て終える |
-| オブジェクト型を含むユニオンは1行に1メンバーで書く（lint の `local/multiline-union`） | 状態を複数のフラグの組み合わせで持つ |
+| Write colors as tokens (`var(--c-ok)` and so on) | Write them directly, such as `color:#f00` (`tests/style.test.ts` and `tests/tokens.test.ts` fail) |
+| When a new color is needed, add it to `:root` under a name that says what it means, and decide its light value too | Decide it by looking at the dark theme only |
+| Add tooltips with the `title` attribute | Build a separate tooltip mechanism |
+| When you add a screen for a new state, add a preview scenario (`tools/preview/fixtures.ts`) | Stop after looking at the happy path |
+| Write a union that contains object types with one member per line (lint rule `local/multiline-union`) | Hold the state as a combination of several flags |
 
-## 例外
+## Exceptions
 
-- グラフの線の配色（`shared/graph.ts`）とファイルアイコンの配色（`shared/fileicon-data.ts`）は、色そのものがデータなのでトークンにしない
+- The line colors of the graph (`core/graph/layout.ts`) and the colors of the file icons (`core/fileicon/data.ts`) are not tokens, because the color itself is the data
 
-## 確認のしかた
+## How to check
 
-- 見た目は `nu scripts/preview.nu <worktree名> --shots <dir>` で dark / light を撮って見る
-- 見た目を変えない変更は、前後の `--styles` が一致することを確かめる
-- Orca のテーマ変数を使う変更は、プレビューに加えて実物の Orca でも見る（`tools/preview/fake-orca.ts` の値は、パネルが使う変数だけ Orca の既定のテーマに合わせてある）
+- For the look, capture dark and light with `nu scripts/preview.nu <worktree name> --shots <dir>` and look at them
+- For a change that must not alter the look, confirm that `--styles` is identical before and after
+- For a change that uses Orca's theme variables, check the real Orca as well as the preview (the values in `tools/preview/fake-orca.ts` match Orca's default theme only for the variables the panel uses)

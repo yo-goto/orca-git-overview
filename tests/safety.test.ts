@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
+
 import {
   appendTrustedDir,
   autoTrusts,
@@ -10,13 +11,23 @@ import {
   parseTrustedDirs,
   parseWorktreesZ,
   riskyConfigKeys,
-} from '../shared/safety';
+} from '../core/git/safety';
 
 test('isInside: same folder and children only', () => {
   assert.equal(isInside('/a/b', '/a/b'), true);
   assert.equal(isInside('/a/b/c', '/a/b/'), true);
   assert.equal(isInside('/a/bc', '/a/b'), false);
   assert.equal(isInside('/a', '/a/b'), false);
+});
+
+test('isInside: the filesystem root contains every absolute path only', () => {
+  assert.equal(isInside('/a', '/'), true);
+  assert.equal(isInside('a/', '/'), false);
+});
+
+test('isInside: a backslash also separates folders', () => {
+  assert.equal(isInside('C:\\a\\b', 'C:\\a'), true);
+  assert.equal(isInside('C:\\ab', 'C:\\a'), false);
 });
 
 const parseCases: [string, string, string[]][] = [
@@ -42,6 +53,10 @@ test('parseTrustedDirs: Windows paths split on ; and new lines', () => {
   assert.deepEqual(parseTrustedDirs('C:\\a;D:/b\r\nE:\\c', ';', 'C:\\Users\\u'), ['C:\\a', 'D:/b', 'E:\\c']);
 });
 
+test('parseTrustedDirs: a drive letter inside a relative path does not make it absolute', () => {
+  assert.deepEqual(parseTrustedDirs('prefixC:/dir;./D:/dir;rel\\E:\\dir;C:/ok', ';', 'C:/Users/u'), ['C:/ok']);
+});
+
 test('parseTrustedDirs: empty, blank or non-string values', () => {
   for (const raw of [undefined, null, 42, '', '\n\n', '  \r\n  '])
     assert.deepEqual(parseTrustedDirs(raw, ':', '/h'), []);
@@ -51,7 +66,7 @@ test('parseAutoTrust: root by default, children is one level, off disables', () 
   assert.equal(parseAutoTrust(undefined), 0);
   assert.equal(parseAutoTrust('root'), 0);
   assert.equal(parseAutoTrust('children'), 1);
-  assert.equal(parseAutoTrust('off'), null);
+  assert.equal(parseAutoTrust('off'), undefined);
 });
 
 test('autoTrusts: workspace folder, and direct children only at depth 1', () => {
@@ -63,7 +78,7 @@ test('autoTrusts: workspace folder, and direct children only at depth 1', () => 
   assert.equal(autoTrusts(kids, '/w/a'), true);
   assert.equal(autoTrusts(kids, '/w/a/b'), false);
   assert.equal(autoTrusts(kids, '/wx'), false);
-  assert.equal(autoTrusts(null, '/w'), false);
+  assert.equal(autoTrusts(undefined, '/w'), false);
 });
 
 const appendCases: [string, string, string][] = [
@@ -93,13 +108,13 @@ test('appendTrustedDir: result reads back as the same folders plus the new one',
   }
 });
 
-const cfg = (...rows: [string, string, string | null][]): string =>
-  rows.map(([s, k, v]) => `${s}\0${v === null ? k : `${k}\n${v}`}\0`).join('');
+const cfg = (...rows: [string, string, string | undefined][]): string =>
+  rows.map(([s, k, v]) => `${s}\0${v === undefined ? k : `${k}\n${v}`}\0`).join('');
 
 test('parseConfigZ: scope, key, value and valueless keys', () => {
-  assert.deepEqual(parseConfigZ(cfg(['local', 'core.bare', 'false'], ['local', 'x.y', null])), [
+  assert.deepEqual(parseConfigZ(cfg(['local', 'core.bare', 'false'], ['local', 'x.y', undefined])), [
     { scope: 'local', key: 'core.bare', value: 'false' },
-    { scope: 'local', key: 'x.y', value: null },
+    { scope: 'local', key: 'x.y', value: undefined },
   ]);
   assert.deepEqual(parseConfigZ(cfg(['local', 'a.b', 'line1\nline2'])), [
     { scope: 'local', key: 'a.b', value: 'line1\nline2' },
@@ -161,6 +176,33 @@ test('riskyConfigKeys: boolean fsmonitor and standard git-lfs filters are allowe
   assert.deepEqual(riskyConfigKeys(bad), ['core.fsmonitor', 'filter.lfs.clean']);
 });
 
+test('riskyConfigKeys: fsmonitor boolean values are case insensitive', () => {
+  const values = ['TRUE', 'FALSE', 'YES', 'NO', 'ON', 'OFF', 'True', 'False'];
+  const entries = values.map((value) => ({ scope: 'local', key: 'core.fsmonitor', value }));
+  assert.deepEqual(riskyConfigKeys(entries), []);
+});
+
+test('riskyConfigKeys: keys that only resemble a risky key are allowed', () => {
+  const keys = [
+    'filter.a.clean',
+    'core.sshcommand',
+    'credential.helper',
+    'gpg.program',
+    'diff.external',
+    'diff.a.textconv',
+    'merge.a.driver',
+    'remote.a.uploadpack',
+    'protocol.allow',
+    'uploadpack.packobjectshook',
+  ].flatMap((key) => [`x${key}`, `${key}x`]);
+  const entries = keys.map((key) => ({ scope: 'local', key, value: 'x' }));
+  assert.deepEqual(riskyConfigKeys(entries), []);
+});
+
+test('riskyConfigKeys: fsmonitor without a value means true', () => {
+  assert.deepEqual(riskyConfigKeys(parseConfigZ('local\0core.fsmonitor\0')), []);
+});
+
 test('parseWorktreesZ: bare, prunable and normal entries', () => {
   const out = [
     'worktree /p/.bare',
@@ -187,5 +229,6 @@ test('parseWorktreesZ: bare, prunable and normal entries', () => {
 test('parseGitFile', () => {
   assert.equal(parseGitFile('gitdir: /p/.bare/worktrees/a\n'), '/p/.bare/worktrees/a');
   assert.equal(parseGitFile('gitdir: ../.git/worktrees/a'), '../.git/worktrees/a');
-  assert.equal(parseGitFile('nonsense'), null);
+  assert.equal(parseGitFile('nonsense'), undefined);
+  assert.equal(parseGitFile('not a gitdir: /x'), undefined);
 });

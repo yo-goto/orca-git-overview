@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { CURRENT_BRANCH, graphRows, splitMessage } from '../shared/graph';
+import { test } from 'vitest';
+
+import { CURRENT_BRANCH, graphRows, splitMessage } from '../core/graph/layout';
 
 const commits = [
   { hash: 'b', parents: ['a'] },
@@ -25,7 +26,7 @@ test('graphRows: no uncommitted row when clean, filtered to a branch, or without
   for (const [head, opts] of [
     ['b', { branch: '', dirty: false }],
     ['b', { branch: 'main', dirty: true }],
-    [null, { branch: '', dirty: true }],
+    [undefined, { branch: '', dirty: true }],
   ] as const) {
     const g = graphRows(commits, head, opts);
     assert.equal(g.uncommitted, false);

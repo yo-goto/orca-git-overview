@@ -1,9 +1,23 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import"],
-  "jsPlugins": ["./tools/oxlint/multiline-union.mjs"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import"
+  ],
+  "jsPlugins": [
+    "./tools/oxlint/local.mjs"
+  ],
   "rules": {
     "local/multiline-union": "error",
+    "local/no-inline-param-type": "error",
+    "max-params": [
+      "error",
+      {
+        "max": 3
+      }
+    ],
     "import/no-cycle": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/no-explicit-any": "error",
@@ -12,23 +26,86 @@
     "typescript/no-misused-promises": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/no-unsafe-type-assertion": "error",
-    "typescript/no-unnecessary-condition": "error"
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/method-signature-style": [
+      "error",
+      "property"
+    ],
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/explicit-module-boundary-types": "error",
+    "eqeqeq": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "unicorn/no-array-for-each": "error",
+    "typescript/consistent-type-definitions": [
+      "error",
+      "type"
+    ],
+    "func-style": [
+      "error",
+      "expression"
+    ],
+    "unicorn/no-null": "error",
+    "unicorn/no-useless-undefined": [
+      "error",
+      {
+        "checkArguments": false,
+        "checkArrowFunctionBody": false
+      }
+    ],
+    "typescript/strict-boolean-expressions": "error"
   },
-  "ignorePatterns": [".orca/**", "vendor/**"],
+  "ignorePatterns": [
+    ".orca/**",
+    "vendor/**"
+  ],
   "overrides": [
     {
-      "files": ["tests/**"],
+      "files": [
+        "tests/**"
+      ],
       "rules": {
-        "typescript/no-floating-promises": "off"
+        "typescript/no-floating-promises": "off",
+        "unicorn/no-null": "off"
       }
     },
     {
-      "files": ["tests/**", "tools/**", "eslint.config.mjs"],
+      "files": [
+        "tests/**",
+        "tools/**",
+        "eslint.config.mjs"
+      ],
       "rules": {
         "typescript/no-non-null-assertion": "off",
         "typescript/no-unnecessary-condition": "off",
         "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-type-assertion": "off"
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-return": "off",
+        "local/no-inline-param-type": "off",
+        "max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "protocol/requests.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-definitions": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.mjs"
+      ],
+      "rules": {
+        "typescript/strict-boolean-expressions": "off"
       }
     }
   ]

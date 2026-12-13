@@ -1,6 +1,6 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { test } from 'vitest';
 
 const win = new Window();
 const g = globalThis as Record<string, unknown>;
@@ -32,14 +32,15 @@ g.ResizeObserver = class {
   }
 };
 
-const { parsePayload, renderDiff } = await import('../shared/diff');
-const { renderWithPierre } = await import('../shared/pierre');
+const { parsePayload } = await import('../core/diff/diff');
+const { renderDiff } = await import('../dom/diff');
+const { renderWithPierre } = await import('../dom/pierre');
 
 const DIFF = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three'].join(
   '\n',
 );
 
-function mountRoot(width: number): HTMLElement {
+const mountRoot = (width: number): HTMLElement => {
   const root = document.createElement('div');
   let w = width;
   Object.defineProperty(root, 'clientWidth', {
@@ -50,12 +51,12 @@ function mountRoot(width: number): HTMLElement {
   });
   document.body.append(root);
   return root;
-}
+};
 
-function resize(root: HTMLElement, width: number): void {
+const resize = (root: HTMLElement, width: number): void => {
   (root as unknown as { clientWidth: number }).clientWidth = width;
   for (const o of observers) if (o.targets.has(root)) o.cb();
-}
+};
 
 const settle = () => new Promise((r) => setTimeout(r, 100));
 const pressed = (root: HTMLElement) =>
@@ -69,12 +70,12 @@ const click = (root: HTMLElement, mode: string) =>
 
 test('renderDiff: split rows have both sides, unified rows one column', () => {
   const root = mountRoot(1000);
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'split');
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'split' });
   assert.deepEqual(
     [...root.querySelectorAll('tbody tr')].map((tr) => tr.children.length),
     [4, 4, 4],
   );
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'unified');
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'unified' });
   assert.deepEqual(
     [...root.querySelectorAll('tbody tr')].map((tr) => tr.className),
     ['ctx', 'del', 'add', 'ctx'],
@@ -84,7 +85,7 @@ test('renderDiff: split rows have both sides, unified rows one column', () => {
 test('renderDiff: layout buttons mark the current mode and report clicks', () => {
   const root = mountRoot(1000);
   const picked: string[] = [];
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'unified', (m) => picked.push(m));
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'unified', onMode: (m) => picked.push(m) });
   assert.equal(pressed(root), 'unified');
   click(root, 'split');
   assert.deepEqual(picked, ['split']);
@@ -92,9 +93,13 @@ test('renderDiff: layout buttons mark the current mode and report clicks', () =>
 
 test('renderDiff: no layout buttons without a callback or for binary files', () => {
   const root = mountRoot(1000);
-  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, 'split');
+  renderDiff(root, { title: 't', file: 'x', diff: DIFF }, { mode: 'split' });
   assert.equal(root.querySelector('.dl'), null);
-  renderDiff(root, { title: 't', file: 'x', diff: 'Binary files a/x and b/x differ' }, 'split', () => undefined);
+  renderDiff(
+    root,
+    { title: 't', file: 'x', diff: 'Binary files a/x and b/x differ' },
+    { mode: 'split', onMode: () => undefined },
+  );
   assert.equal(root.querySelector('.dl'), null);
 });
 
@@ -145,5 +150,6 @@ test('renderWithPierre: a button choice overrides auto and survives resizes and 
 test('parsePayload: rejects text that is not a diff payload', () => {
   const payload = { title: 'staged', file: 'a.ts', diff: '' };
   assert.deepEqual(parsePayload(JSON.stringify(payload)), payload);
-  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}']) assert.equal(parsePayload(text), null);
+  for (const text of ['not json', 'null', '[]', '{"title":"x","file":"a.ts"}'])
+    assert.equal(parsePayload(text), undefined);
 });

@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { groupRepos, leafName, repoTree, type RepoGroup } from '../shared/repotree';
-import type { RepoStatus } from '../src/protocol';
+import { test } from 'vitest';
+
+import type { RepoStatus } from '../protocol/protocol';
+
+import { groupRepos, leafName, repoTree, type RepoGroup } from '../core/repo/repotree';
 
 const repo = (name: string, unstaged = 0): RepoStatus => ({
   name,
   path: '/w/' + name,
   branch: 'main',
   detached: false,
-  upstream: null,
   ahead: 0,
   behind: 0,
   staged: 0,
@@ -16,7 +17,6 @@ const repo = (name: string, unstaged = 0): RepoStatus => ({
   untracked: 0,
   conflicts: 0,
   stash: 0,
-  lastCommitAt: null,
   lastCommitSubject: '',
 });
 

@@ -58,12 +58,30 @@ root.style.setProperty('--orca-font-mono', 'ui-monospace, Menlo, monospace');
 
 Object.assign(globalThis, { orca: fakeOrca(scenario).orca });
 
+const query = scenario.search;
+const typeQuery = (): void => {
+  const box = document.querySelector<HTMLInputElement>('input.search');
+  if (query === undefined) return;
+  if (!box) {
+    setTimeout(typeQuery, 50);
+    return;
+  }
+  box.value = query;
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  // The panel draws the box again on input: press Enter in the new one.
+  document.querySelector('input.search')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+};
+
 const target = scenario.click;
-if (target) {
+if (target !== undefined) {
   const press = (): void => {
     const el = document.querySelector<HTMLElement>(target);
-    if (el) el.click();
-    else setTimeout(press, 50);
+    if (!el) {
+      setTimeout(press, 50);
+      return;
+    }
+    el.click();
+    setTimeout(typeQuery, 0);
   };
   setTimeout(press, 0);
-}
+} else setTimeout(typeQuery, 0);

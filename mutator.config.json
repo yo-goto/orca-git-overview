@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@mizchi/mutator/schema/mutator.config.schema.json",
+  "include": ["core/**/*.ts"],
+  "runner": "vitest",
+  "vitestConfig": "vitest.mutation.config.mts",
+  "concurrency": 4,
+  "typecheck": true,
+  "reporters": ["text", "json"]
+}

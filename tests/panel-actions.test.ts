@@ -1,16 +1,19 @@
-import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
+
 import { SCENARIOS } from '../tools/preview/fixtures';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 const ROOT = '/Users/dev/work';
 const API = `${ROOT}/api`;
 const scan = SCENARIOS.changes.handlers['repos.list']!();
 let agents: { terminalId: string; title: string; agent: string }[] = [];
+let fetchFailsFor: string | undefined;
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repos.list': () => scan,
     'agents.targets': () => ({ agents, chats: 0 }),
@@ -18,16 +21,19 @@ before(async () => {
     'file.reveal': () => ({ opened: true }),
     'file.sendToAgent': () => ({ accepted: true }),
     'file.diff.open': () => ({ opened: true }),
-    'file.stage': () => ({}),
+    'file.stage': () => ({ ok: true }),
     'repo.open': () => ({ opened: true }),
-    'repo.fetch': () => ({}),
-    'trust.add': () => ({}),
+    'repo.fetch': (input) =>
+      fetchFailsFor !== undefined && (input as { path: string }).path.endsWith(fetchFailsFor)
+        ? { ok: false, error: 'no remote' }
+        : { ok: true },
+    'trust.add': () => ({ ok: true }),
   });
 });
 beforeEach(() => {
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const $ = (selector: string, root: ParentNode = panel.document): HTMLElement | null => root.querySelector(selector);
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];
@@ -37,7 +43,7 @@ const item = (name: string): HTMLElement =>
   $$('.item').find((i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name)!;
 const folder = (name: string): HTMLElement =>
   $$('details.dir > summary').find((s) => s.querySelector('.stitle')?.textContent === name)!;
-const text = () => $('#app')!.textContent!;
+const text = () => $('#app')!.textContent;
 const fire = async (el: Element, type: string, props: Record<string, unknown> = {}): Promise<void> => {
   const event = new panel.document.defaultView!.Event(type);
   Object.assign(event, props);
@@ -113,8 +119,8 @@ test('panel: bookmarks can be added, listed, filtered and removed', async () => 
   await panel.click(button('Bookmark: show it in the Bookmarks tab', folder('src')));
   assert.deepEqual(panel.storage.get('bookmarks'), { [API]: ['README.md', 'src/'] });
   await tab('Bookmarks');
-  assert.ok(folder('src'));
-  assert.ok(item('README.md'));
+  assert.notEqual(folder('src'), undefined);
+  assert.notEqual(item('README.md'), undefined);
   await panel.click(button('Only with changes'));
   assert.equal(panel.storage.get('bookmarksChanged'), true);
   assert.equal(item('README.md'), undefined);
@@ -127,7 +133,7 @@ test('panel: bookmarks can be added, listed, filtered and removed', async () => 
 
 test('panel: a graph file opens its diff at that commit', async () => {
   await tab('Graph');
-  await panel.click($$('.grow').find((r) => r.textContent!.includes('describe the session lifetime'))!);
+  await panel.click($$('.grow').find((r) => r.textContent.includes('describe the session lifetime'))!);
   await panel.click(item('refresh.ts'));
   assert.deepEqual(panel.requests('file.diff.open'), [
     { path: API, engine: 'plugin', file: 'src/auth/refresh.ts', group: 'unstaged', hash: 'c6' },
@@ -135,10 +141,10 @@ test('panel: a graph file opens its diff at that commit', async () => {
 });
 
 test('panel: the splitter keys resize the commit list and are remembered', async () => {
-  await fire($('.vsplit')!, 'keydown', { key: 'ArrowDown' });
+  await fire($('.pane-repo + .vsplit')!, 'keydown', { key: 'ArrowDown' });
   const share = panel.storage.get('paneR') as number;
   assert.ok(share > 0.55);
-  assert.equal(parseFloat($('.gscroll')!.style.flex), Number(share.toFixed(2)));
+  assert.equal(parseFloat($('.pane-repo')!.style.flex), Number(share.toFixed(2)));
 });
 
 test('panel: the branch filter and the remotes box reload the graph', async () => {
@@ -162,7 +168,7 @@ test('panel: hiding a repo is remembered and can be shown again', async () => {
   await panel.click(item('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), [`${ROOT}/docs`]);
   assert.equal(item('docs'), undefined);
-  await panel.click($$('button').find((b) => /hidden/i.test(b.textContent!))!);
+  await panel.click($$('button').find((b) => /hidden/i.test(b.textContent))!);
   assert.ok(item('docs').classList.contains('hidden'));
   await panel.click(item('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), []);
@@ -173,7 +179,7 @@ test('panel: "only with changes" hides clean repos', async () => {
   assert.equal(panel.storage.get('onlyDirty'), true);
   assert.equal(item('docs'), undefined);
   await panel.click($('#app input[type="checkbox"]'));
-  assert.ok(item('docs'));
+  assert.notEqual(item('docs'), undefined);
 });
 
 test('panel: trusting a skipped folder adds it and rescans', async () => {
@@ -187,4 +193,35 @@ test('panel: fetch all fetches each visible repo once, then rescans', async () =
   const paths = (panel.requests('repo.fetch') as { path: string }[]).map((i) => i.path);
   assert.deepEqual(paths.sort(), scan.repos.map((r) => r.path).sort());
   assert.equal(panel.requests('repos.list').length, 1);
+});
+
+const NOTE_EXPIRY_MS = 8_000;
+
+const fetchAllCountingNoteTimers = async (): Promise<number> => {
+  const real = globalThis.setTimeout;
+  let scheduled = 0;
+  globalThis.setTimeout = ((fn: () => void, ms?: number, ...args: unknown[]) => {
+    if (ms !== NOTE_EXPIRY_MS) return real(fn, ms, ...args);
+    scheduled++;
+    return real(() => undefined, 0);
+  }) as typeof setTimeout;
+  try {
+    await panel.click($('.ico-btn[aria-label^="Fetch"]'));
+  } finally {
+    globalThis.setTimeout = real;
+  }
+  return scheduled;
+};
+
+test('panel: the fetch note goes away by itself only when every repo succeeded', async () => {
+  assert.equal(await fetchAllCountingNoteTimers(), 1);
+
+  fetchFailsFor = '/api';
+  try {
+    assert.equal(await fetchAllCountingNoteTimers(), 0);
+    assert.match(text(), /Fetch failed on 1 of/);
+    assert.match(text(), /api: no remote/);
+  } finally {
+    fetchFailsFor = undefined;
+  }
 });

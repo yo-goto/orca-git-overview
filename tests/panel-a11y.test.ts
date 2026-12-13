@@ -1,21 +1,25 @@
-import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
 import { Window } from 'happy-dom';
+import assert from 'node:assert/strict';
+import { afterAll, beforeAll, test } from 'vitest';
+
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'explorer');
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const CONTROLS = 'button, [role="button"], [tabindex], a[href], input:not([type="hidden"]), select, textarea';
 
 const accessibleName = (el: Element): string =>
   (
     el.getAttribute('aria-label') ??
-    (el.getAttribute('aria-labelledby') &&
-      panel.document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent) ??
+    (el.getAttribute('aria-labelledby') === null
+      ? undefined
+      : el.getAttribute('aria-labelledby') === ''
+        ? ''
+        : panel.document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent) ??
     (el.matches('input, select, textarea') ? (el.closest('label')?.textContent ?? '') : el.textContent) ??
     ''
   ).trim() || (el.getAttribute('placeholder') ?? el.getAttribute('title') ?? '').trim();

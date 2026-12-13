@@ -2,5 +2,14 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
   "singleQuote": true,
-  "semi": true
+  "semi": true,
+  "sortImports": {
+    "newlinesBetween": true,
+    "customGroups": [
+      { "groupName": "layer-protocol", "elementNamePattern": ["**/protocol/**"] },
+      { "groupName": "layer-core", "elementNamePattern": ["**/core/**"] },
+      { "groupName": "layer-dom", "elementNamePattern": ["**/dom/**"] }
+    ],
+    "groups": [["builtin", "external"], "layer-protocol", "layer-core", "layer-dom", "parent", ["sibling", "index"]]
+  }
 }

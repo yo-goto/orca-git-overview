@@ -1,65 +1,63 @@
-import { pool } from '../shared/async';
-import { lastSegment } from '../shared/repotree';
-import { sourceText, summaryChips } from '../shared/present';
-import { branchGroups, fetchReport, summarize } from '../shared/summary';
-import { type FetchResult, type RepoStatus } from '../src/protocol';
-import { req } from './rpc';
-import { t, S, msg, activeRepos, groupName, render } from './state';
-import { type Child, h, iconBtn, checkbox, viewToggle } from './dom';
-import { setPref } from './persist';
-import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
-import { refresh } from './loaders';
+import { type FetchResult, type RepoStatus } from '../protocol/protocol';
 
-/** Fetch contemporanei (come la coda del worker) e tetto per singolo repo: il timer parte solo a fetch avviato. */
+import { sourceText, summaryChips } from '../core/panel/present';
+import { noticeOpen } from '../core/panel/skipped';
+import { lastSegment } from '../core/repo/repotree';
+import { fetchReport, summarize } from '../core/repo/summary';
+
+import { pool } from './async';
+import { type Child, h, iconBtn, statusClass } from './dom';
+import { refresh } from './loaders';
+import { SKIP_KEYS, dismissSkipped, trustBtn } from './repo-list';
+import { req } from './rpc';
+import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
+
+/** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
 const FETCH_PARALLEL = 3;
 
 const NOTE_OK_MS = 8_000;
 
 const FETCH_TIMEOUT_MS = 130_000;
 
-async function fetchAll(): Promise<void> {
+const fetchAll = async (): Promise<void> => {
   if (S.fetching.size) return;
   const repos = activeRepos();
   const t0 = Date.now();
   const results: FetchResult[] = [];
-  S.note = t('fetchRunning');
-  S.fetching = new Set();
+  dispatch({ type: 'fetchStart', note: t('fetchRunning') });
   render();
   const fetchOne = async (r: RepoStatus): Promise<void> => {
-    S.fetching.add(r.path);
+    dispatch({ type: 'fetchRepo', path: r.path, running: true });
     render();
     try {
       const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
-      results.push({ name: r.name, ...(o.error === undefined ? {} : { error: o.error }) });
+      results.push({ name: r.name, outcome: o });
     } catch (e) {
-      results.push({ name: r.name, error: msg(e) });
+      results.push({ name: r.name, outcome: { ok: false, error: msg(e) } });
     } finally {
-      S.fetching.delete(r.path);
+      dispatch({ type: 'fetchRepo', path: r.path, running: false });
       render();
     }
   };
   try {
     await pool(repos, FETCH_PARALLEL, fetchOne);
     const report = fetchReport(results, Date.now() - t0, t);
-    S.note = report;
-    // Esito tutto ok: sparisce da solo; con errori resta finché non si clicca.
-    if (!results.some((x) => x.error)) {
+    dispatch({ type: 'fetchDone', note: report });
+    // Everything ok: it goes away by itself; with errors it stays until clicked.
+    if (results.every((x) => x.outcome.ok)) {
       setTimeout(() => {
-        if (S.note === report) {
-          S.note = '';
-          render();
-        }
+        dispatch({ type: 'noteExpired', note: report });
+        render();
       }, NOTE_OK_MS);
     }
   } catch (e) {
-    S.note = `Fetch: ${msg(e)}`;
-  } finally {
-    S.fetching = new Set();
+    dispatch({ type: 'fetchDone', note: `Fetch: ${msg(e)}` });
   }
   await refresh();
-}
+};
 
-export function viewHeader(hiddenN: number): Child[] {
+export const viewHeader = (): Child[] => {
+  const skippedOpen = noticeOpen(S);
   return [
     S.root &&
       h(
@@ -78,38 +76,16 @@ export function viewHeader(hiddenN: number): Child[] {
       h(
         'span',
         { class: 'row' },
-        iconBtn('refresh', t('tipRefresh'), () => void refresh()),
-        iconBtn('download', t('tipFetch', { group: groupName(), n: activeRepos().length }), () => void fetchAll()),
+        iconBtn({ icon: 'refresh', title: t('tipRefresh'), onclick: () => void refresh() }),
+        iconBtn({
+          icon: 'download',
+          title: t('tipFetch', { group: groupName(), n: activeRepos().length }),
+          onclick: () => void fetchAll(),
+        }),
       ),
     ),
-    h(
-      'div',
-      { class: 'row between' },
-      checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
-        setPref('onlyDirty', on);
-        render();
-      }),
-      h(
-        'span',
-        { class: 'row' },
-        hiddenN > 0 &&
-          h(
-            'button',
-            {
-              class: 'btn' + (S.showHidden ? ' primary' : ''),
-              title: t('tipShowHidden'),
-              onclick: () => {
-                S.showHidden = !S.showHidden;
-                render();
-              },
-            },
-            t('hiddenCount', { n: hiddenN }),
-          ),
-        ...viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
-      ),
-    ),
-    S.failure && h('div', { class: 'note err' }, S.failure),
-    S.skipped.length > 0 &&
+    S.failure !== undefined && h('div', { class: 'note err' }, S.failure),
+    skippedOpen &&
       h(
         'div',
         { class: 'note warn' },
@@ -120,6 +96,7 @@ export function viewHeader(hiddenN: number): Child[] {
           S.root &&
             S.skipped.some((r) => r.reason === 'outside-trusted') &&
             trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) })),
+          iconBtn({ icon: 'close', title: t('tipDismissSkipped'), onclick: dismissSkipped }),
         ),
         ...S.skipped.map((r) =>
           h(
@@ -141,29 +118,24 @@ export function viewHeader(hiddenN: number): Child[] {
           class: 'note warn',
           title: t('tipDismiss'),
           onclick: () => {
-            S.note = '';
+            dispatch({ type: 'note', note: '' });
             render();
           },
         },
         S.note,
       ),
   ];
-}
+};
 
-/** Barra di riepilogo del gruppo: quanti repo, quanti da guardare. */
-function viewSummary(): HTMLElement {
+/** Repo total and counts of unreadable or conflicted repos. */
+const viewSummary = (): HTMLElement => {
   const repos = activeRepos();
   const s = summarize(repos);
   const chips = summaryChips(s).map((c) =>
     h(
       'span',
       {
-        class: c.cls ? `chip ${c.cls}` : 'chip',
-        title:
-          c.key === 'sumBranches' &&
-          branchGroups(repos)
-            .map((g) => `${g.detached ? t('detached') : g.branch}: ${g.repos.join(', ')}`)
-            .join('\n'),
+        class: `chip ${statusClass('c', c.status)}`,
       },
       t(c.key, { n: c.n }),
     ),
@@ -171,9 +143,10 @@ function viewSummary(): HTMLElement {
   return h(
     'div',
     {
-      class: 'chips',
+      class: 'summary',
       title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
     },
+    h('span', { class: 'summary-total' }, t(s.total === 1 ? 'sumRepos1' : 'sumRepos', { n: s.total })),
     ...chips,
   );
-}
+};
