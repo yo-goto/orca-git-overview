@@ -1,12 +1,12 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let mode: 'fail' | 'empty' | 'hang' = 'fail';
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'branches', {
     'repo.branches': () => {
       if (mode === 'fail') throw new Error('git branch failed');
@@ -15,7 +15,7 @@ before(async () => {
     },
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const tabBody = (): string => {
   let text = '';

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { allFiles, buildTree, childDirs, emptyDirs, subtree, type TreeNode } from '../core/repo/filetree';
 

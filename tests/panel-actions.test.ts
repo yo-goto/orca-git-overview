@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import { SCENARIOS } from '../tools/preview/fixtures';
 
@@ -13,7 +13,7 @@ let agents: { terminalId: string; title: string; agent: string }[] = [];
 let fetchFailsFor: string | undefined;
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repos.list': () => scan,
     'agents.targets': () => ({ agents, chats: 0 }),
@@ -33,7 +33,7 @@ before(async () => {
 beforeEach(() => {
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const $ = (selector: string, root: ParentNode = panel.document): HTMLElement | null => root.querySelector(selector);
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];

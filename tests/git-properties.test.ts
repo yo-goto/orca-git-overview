@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { posix, win32 } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import {
   clampDepth,

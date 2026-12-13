@@ -1,12 +1,12 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let mode: 'fail' | 'pending' = 'fail';
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'graph', {
     'commit.detail': () => {
       if (mode === 'pending') return new Promise(() => {});
@@ -14,7 +14,7 @@ before(async () => {
     },
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const text = (): string => panel.document.body.textContent ?? '';
 const firstCommit = (): Element | null => panel.document.querySelector('.grow:not(.unc)');

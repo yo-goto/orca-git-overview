@@ -1,14 +1,14 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'explorer');
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const CONTROLS = 'button, [role="button"], [tabindex], a[href], input:not([type="hidden"]), select, textarea';
 

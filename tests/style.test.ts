@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { test } from 'node:test';
 import stylelint from 'stylelint';
+import { test } from 'vitest';
 
 import type { ReadableRepo } from '../protocol/protocol';
 

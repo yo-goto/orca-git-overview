@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { test } from 'node:test';
 import ts from 'typescript';
+import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 // projectService は実在するファイルしか扱えないので、中身だけを差し替える
