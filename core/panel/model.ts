@@ -113,7 +113,8 @@ export type PanelState = {
   readonly commitHeight: string;
   readonly committing: boolean;
   readonly hist: History | undefined;
-  /** Share of the graph height taken by the commit list (the detail takes the rest). */
+  /** See `PaneInput` in `panes.ts`. */
+  readonly reposR: number;
   readonly paneR: number;
   readonly restoreScroll: number | undefined;
   /** `<details>` sections the user toggled away from their default. */
@@ -166,6 +167,7 @@ export const initialState: PanelState = {
   commitHeight: '',
   committing: false,
   hist: undefined,
+  reposR: 0.4,
   paneR: 0.55,
   restoreScroll: undefined,
   closed: new Set(),
@@ -182,6 +184,7 @@ export type Pref =
   | 'bookmarksChanged'
   | 'graphRemotes'
   | 'fileView'
+  | 'reposR'
   | 'paneR'
   | 'sort';
 
@@ -199,6 +202,7 @@ type Startup = Pick<
   | 'bookmarks'
   | 'bookmarksChanged'
   | 'sort'
+  | 'reposR'
   | 'paneR'
   | 'closed'
   | 'changesLayout'
@@ -241,7 +245,6 @@ export type Msg =
   | { readonly type: 'skippedOpen' }
   | { readonly type: 'skippedClose' }
   | { readonly type: 'section'; readonly key: string; readonly closed: boolean }
-  | { readonly type: 'pane'; readonly ratio: number }
   | { readonly type: 'restoreScroll'; readonly scroll: number | undefined }
   | { readonly type: 'bookmark'; readonly repo: string; readonly path: string }
   | { readonly type: 'historyOpen'; readonly file: string; readonly note: string }
@@ -394,8 +397,6 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return { ...s, skippedOpen: false, skipSeen: new Set([...s.skipSeen, ...s.skipped.map(skipKey)]) };
     case 'section':
       return { ...s, closed: withItem(s.closed, msg.key, msg.closed) };
-    case 'pane':
-      return { ...s, paneR: msg.ratio };
     case 'restoreScroll':
       return { ...s, restoreScroll: msg.scroll };
     case 'bookmark':

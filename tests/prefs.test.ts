@@ -15,9 +15,11 @@ const defaults = {
   bookmarks: {},
   bookmarksChanged: false,
   sort: DEFAULT_SORTS,
+  reposR: 0.4,
   paneR: 0.55,
   selected: undefined,
   scroll: undefined,
+  reposScroll: undefined,
   closed: [],
 };
 
@@ -36,9 +38,10 @@ test('parsePrefs: restores what was saved', () => {
     graphRemotes: false,
     bookmarks: { '/b': ['src/'] },
     bookmarksChanged: true,
+    reposR: 0.2,
     paneR: 0.3,
     sort: { changes: 'status', explorer: 'name', bookmarks: 'ext' },
-    view: { selected: '/b', scroll: 12, closed: ['g:staged'] },
+    view: { selected: '/b', scroll: 12, reposScroll: 7, closed: ['g:staged'] },
   };
   const { view, ...rest } = saved;
   assert.deepEqual(parsePrefs(saved), { ...rest, ...view });
@@ -52,6 +55,7 @@ test('parsePrefs: ignores values of the wrong shape', () => {
     hidden: [1],
     skipSeen: 'k',
     tab: 'nope',
+    reposR: 0,
     paneR: 5,
     view: { scroll: '1', closed: 'x' },
   };

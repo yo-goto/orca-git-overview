@@ -16,12 +16,7 @@ before(async () => {
 });
 after(() => panel.close());
 
-const tabBody = (): string => {
-  let text = '';
-  for (let el = panel.document.querySelector('.tabs')?.nextElementSibling; el; el = el.nextElementSibling)
-    text += el.textContent ?? '';
-  return text;
-};
+const tabBody = (): string => panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
 const rescan = (): Promise<void> => panel.click(panel.document.querySelector('.ico-btn[aria-label^="Refresh"]'));
 
 test('changes: a failed file list shows the error instead of "No changes"', async () => {

@@ -26,8 +26,8 @@ const paneRatio = (): number => Number(panel.storage.get('paneR'));
 const near = (actual: number, expected: number): void => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual}`);
 
 test('splitter: the arrow keys move the divider and remember it', () => {
-  const bar = el('.vsplit');
-  const list = el('.gscroll');
+  const bar = el('.pane-repo + .vsplit');
+  const list = el('.pane-repo');
   fire(bar, new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   const down = paneRatio();
   near(Number(list.style.flexGrow), down);
@@ -36,9 +36,9 @@ test('splitter: the arrow keys move the divider and remember it', () => {
 });
 
 test('splitter: dragging resizes list and detail, and saves on release', () => {
-  const bar = el('.vsplit');
-  const list = el('.gscroll');
-  const detail = el('.gdetail');
+  const bar = el('.pane-repo + .vsplit');
+  const list = el('.pane-repo');
+  const detail = el('.pane-commit');
   for (const pane of [list, detail]) Object.defineProperty(pane, 'offsetHeight', { value: 300 });
   Object.defineProperty(bar, 'setPointerCapture', { value: () => undefined });
   const saved = paneRatio();
@@ -56,7 +56,7 @@ test('splitter: dragging resizes list and detail, and saves on release', () => {
 });
 
 test('tooltip: hovering a control shows its title after a moment, and leaving hides it', async () => {
-  const bar = el('.vsplit');
+  const bar = el('.pane-repo + .vsplit');
   const label = bar.getAttribute('title');
   const tip = el('.tip');
   fire(bar, new win.MouseEvent('mouseover', { bubbles: true }));

@@ -330,6 +330,21 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(many),
   },
+  manyCommit: {
+    title: 'Many repos, a commit selected',
+    storage: selected('apps/project-01', 'graph'),
+    settings: {},
+    handlers: base(many),
+    click: '.grow:not(.unc)',
+  },
+  reposCollapsed: {
+    title: 'Repositories pane collapsed',
+    storage: selected('api', 'changes', {
+      view: { selected: `${ROOT}/api`, scroll: 0, closed: ['pane:repos'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
   blocked: {
     title: 'No trusted folders',
     storage: {},

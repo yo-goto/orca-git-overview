@@ -141,10 +141,10 @@ test('panel: a graph file opens its diff at that commit', async () => {
 });
 
 test('panel: the splitter keys resize the commit list and are remembered', async () => {
-  await fire($('.vsplit')!, 'keydown', { key: 'ArrowDown' });
+  await fire($('.pane-repo + .vsplit')!, 'keydown', { key: 'ArrowDown' });
   const share = panel.storage.get('paneR') as number;
   assert.ok(share > 0.55);
-  assert.equal(parseFloat($('.gscroll')!.style.flex), Number(share.toFixed(2)));
+  assert.equal(parseFloat($('.pane-repo')!.style.flex), Number(share.toFixed(2)));
 });
 
 test('panel: the branch filter and the remotes box reload the graph', async () => {

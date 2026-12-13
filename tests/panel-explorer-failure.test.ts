@@ -16,7 +16,7 @@ before(async () => {
 });
 after(() => panel.close());
 
-const tabBody = (): string => panel.document.querySelector('.tabs')?.nextElementSibling?.textContent ?? '';
+const tabBody = (): string => panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
 const tab = (label: string): Element | null => panel.document.querySelector(`button.tab[aria-label="${label}"]`);
 
 test('explorer: a failed file list shows the error instead of loading', async () => {

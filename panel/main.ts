@@ -3,7 +3,7 @@ import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
 
 import { h } from './dom';
 import { refresh, select } from './loaders';
-import { app, saveView } from './persist';
+import { app, paneBody, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
 import { S, dispatch, activeRepos, render, setRenderer } from './state';
 import { STYLE } from './style';
@@ -29,7 +29,7 @@ void (async () => {
     for (const key of keys) values[key] = await get(key);
     return values;
   };
-  const { hidden, skipSeen, selected, scroll, closed, ...prefs } = parsePrefs(
+  const { hidden, skipSeen, selected, scroll, reposScroll, closed, ...prefs } = parsePrefs(
     await read(
       (k) => orca.storage.get(k),
       [
@@ -43,6 +43,7 @@ void (async () => {
         'sort',
         'graphRemotes',
         'fileView',
+        'reposR',
         'paneR',
         'view',
       ],
@@ -61,11 +62,14 @@ void (async () => {
   });
   render();
   await refresh();
+  const repos = paneBody('repos');
+  if (repos && reposScroll !== undefined) repos.scrollTop = reposScroll;
   if (selected !== undefined && activeRepos().some((r) => r.path === selected)) {
     dispatch({ type: 'restoreScroll', scroll });
     await select(selected);
   }
-  app.addEventListener('scroll', saveView);
+  // Capture: the panes scroll, and scroll events do not bubble.
+  app.addEventListener('scroll', saveView, true);
   let debounce: ReturnType<typeof setTimeout> | undefined;
   orca.on('workspace.changed', () => {
     clearTimeout(debounce);

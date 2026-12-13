@@ -198,8 +198,12 @@ test('update: a commit is picked only in an open history', () => {
 });
 
 test('update: the splitter ratio and the commit box height are remembered', () => {
-  const s = run(initialState, { type: 'pane', ratio: 0.3 }, { type: 'commitHeight', height: '120px' });
-  assert.equal(s.paneR, 0.3);
+  const s = run(
+    initialState,
+    { type: 'pref', values: { paneR: 0.3, reposR: 0.2 } },
+    { type: 'commitHeight', height: '120px' },
+  );
+  assert.deepEqual([s.paneR, s.reposR], [0.3, 0.2]);
   assert.equal(s.commitHeight, '120px');
 });
 
