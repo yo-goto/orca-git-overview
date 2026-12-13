@@ -24,14 +24,15 @@ const open = async (label: string): Promise<void> => {
   if ((search()?.value ?? '') !== '') await panel.type(search(), '');
 };
 
-test('every file list has a visible Sort label associated with its sort menu', async () => {
+test('every file list has a decorative sort icon and an accessible sort menu', async () => {
   for (const name of ['Explorer', 'Bookmarks', 'Changes']) {
     await open(name);
     const select = sortMenu();
     assert.ok(select);
-    const label = [...(select.labels ?? [])].find((el) => el.textContent === 'Sort');
-    assert.ok(label, `${name} has a Sort label`);
-    assert.equal(label.control, select);
+    assert.equal(select.getAttribute('aria-label'), 'Sort by');
+    assert.equal(select.title, 'Sort by');
+    assert.ok(select.parentElement?.querySelector('[aria-hidden="true"] svg'), `${name} has a decorative sort icon`);
+    assert.equal(select.labels?.length, 0);
   }
 });
 

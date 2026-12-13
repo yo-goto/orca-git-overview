@@ -145,8 +145,8 @@ details:not(.dir) > .list { padding-left:12px }
 .list-tools > .search { flex:1; min-width:0; font:inherit; font-size:var(--text-sm); padding:3px 8px; border-radius:var(--radius); color:inherit; background:transparent; border:1px solid var(--line) }
 .list-tools > .search:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .select { position:relative; display:inline-flex }
-.sort-control { display:inline-flex; align-items:center; gap:4px; margin-left:4px; flex:none }
-.sort-control > label { font-size:var(--text-sm); color:var(--dim) }
+.list-tools > .sort-control { flex:none }
+.sort-icon { position:absolute; left:7px; top:50%; transform:translateY(-50%); display:inline-flex; color:var(--dim); pointer-events:none }
 .hits { margin:0 0 2px 22px }
 .hit { display:flex; gap:6px; padding:1px 8px 1px 4px; cursor:pointer; font-size:var(--text-xs); border-radius:var(--radius-sm) } .hit:hover { background:var(--hover) }
 .hit-ln { flex:none; min-width:2.5em; text-align:right; color:var(--dim); font-family:var(--font-mono) }
@@ -154,5 +154,6 @@ details:not(.dir) > .list { padding-left:12px }
 .hit-text mark { color:inherit; background:var(--hit); border-radius:var(--radius-sm) }
 .hits > .hit-more { padding:1px 8px 1px 4px; font-size:var(--text-2xs) }
 .select > select { appearance:none; min-width:0; max-width:100%; padding-right:26px; text-overflow:ellipsis }
+.select.sort-control > select { padding-left:26px; padding-right:22px }
 .select::after { content:''; position:absolute; right:10px; top:50%; width:5px; height:5px; border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none }
 `;

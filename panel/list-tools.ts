@@ -1,7 +1,7 @@
 import { type Key } from '../core/i18n/i18n';
 import { SORT_KEYS, type ListTab, type SearchTab, type SortKey } from '../core/panel/listquery';
 
-import { type Child, h, iconBtn, muted } from './dom';
+import { type Child, h, iconBtn, muted, svgIcon } from './dom';
 import { searchContents } from './loaders';
 import { setPref } from './persist';
 import { t, S, dispatch, render } from './state';
@@ -17,7 +17,6 @@ const sortSelect = (tab: ListTab): HTMLElement => {
   const select: HTMLSelectElement = h(
     'select',
     {
-      id: `sort-${tab}`,
       class: 'btn',
       title: t('sortBy'),
       'aria-label': t('sortBy'),
@@ -30,12 +29,9 @@ const sortSelect = (tab: ListTab): HTMLElement => {
     },
     ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
   );
-  return h(
-    'span',
-    { class: 'sort-control' },
-    h('label', { for: `sort-${tab}` }, t('sortLabel')),
-    h('span', { class: 'select' }, select),
-  );
+  const icon = svgIcon('sort', 'sort-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  return h('span', { class: 'select sort-control' }, select, icon);
 };
 
 const isSearchTab = (tab: ListTab): tab is SearchTab => tab !== 'changes';
