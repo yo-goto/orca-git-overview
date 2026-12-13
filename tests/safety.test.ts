@@ -20,6 +20,16 @@ test('isInside: same folder and children only', () => {
   assert.equal(isInside('/a', '/a/b'), false);
 });
 
+test('isInside: the filesystem root contains every absolute path only', () => {
+  assert.equal(isInside('/a', '/'), true);
+  assert.equal(isInside('a/', '/'), false);
+});
+
+test('isInside: a backslash also separates folders', () => {
+  assert.equal(isInside('C:\\a\\b', 'C:\\a'), true);
+  assert.equal(isInside('C:\\ab', 'C:\\a'), false);
+});
+
 const parseCases: [string, string, string[]][] = [
   ['one path per line', '/a\n/b\n/c', ['/a', '/b', '/c']],
   ['trailing new line', '/a\n/b\n', ['/a', '/b']],
@@ -162,6 +172,27 @@ test('riskyConfigKeys: boolean fsmonitor and standard git-lfs filters are allowe
   assert.deepEqual(riskyConfigKeys(bad), ['core.fsmonitor', 'filter.lfs.clean']);
 });
 
+test('riskyConfigKeys: keys that only resemble a risky key are allowed', () => {
+  const keys = [
+    'filter.a.clean',
+    'core.sshcommand',
+    'credential.helper',
+    'gpg.program',
+    'diff.external',
+    'diff.a.textconv',
+    'merge.a.driver',
+    'remote.a.uploadpack',
+    'protocol.allow',
+    'uploadpack.packobjectshook',
+  ].flatMap((key) => [`x${key}`, `${key}x`]);
+  const entries = keys.map((key) => ({ scope: 'local', key, value: 'x' }));
+  assert.deepEqual(riskyConfigKeys(entries), []);
+});
+
+test('riskyConfigKeys: fsmonitor without a value means true', () => {
+  assert.deepEqual(riskyConfigKeys(parseConfigZ('local\0core.fsmonitor\0')), []);
+});
+
 test('parseWorktreesZ: bare, prunable and normal entries', () => {
   const out = [
     'worktree /p/.bare',
@@ -189,4 +220,5 @@ test('parseGitFile', () => {
   assert.equal(parseGitFile('gitdir: /p/.bare/worktrees/a\n'), '/p/.bare/worktrees/a');
   assert.equal(parseGitFile('gitdir: ../.git/worktrees/a'), '../.git/worktrees/a');
   assert.equal(parseGitFile('nonsense'), undefined);
+  assert.equal(parseGitFile('not a gitdir: /x'), undefined);
 });

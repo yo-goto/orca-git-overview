@@ -15,6 +15,9 @@
   },
   "devDependencies": {
     "@pierre/diffs": "1.7.2",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
     "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
     "eslint-plugin-functional": "^10.0.1",

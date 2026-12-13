@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
 import { test } from 'node:test';
 
-import { commitDiffArgs, discardArgs, isHash, isRelPath, MAX_FILES, stageArgs } from '../core/git/args';
+import { commitDiffArgs, diffArgs, discardArgs, isHash, isRelPath, MAX_FILES, stageArgs } from '../core/git/args';
 
 test('stageArgs: returns the arguments or the reason, without throwing', () => {
   assert.deepEqual(stageArgs('stage', ['a b.txt'], isAbsolute), {
@@ -51,4 +51,36 @@ test('isHash and commitDiffArgs: a rename shows both paths after the hash', () =
   assert.equal(isHash('-x'), false);
   assert.deepEqual(commitDiffArgs('abc1', 'new', 'old').slice(-4), ['abc1', '--', 'old', 'new']);
   assert.deepEqual(commitDiffArgs('abc1', 'same', 'same').slice(-3), ['abc1', '--', 'same']);
+});
+
+// External diff and textconv programs come from the repo's config, so every diff must disable them.
+test('diffArgs: full context without external programs, compared by group', () => {
+  const safe = ['diff', '--no-ext-diff', '--no-textconv'];
+  const tracked = [...safe, '--ignore-submodules=all'];
+  const againstEmpty = [...safe, '--no-index', '-U1000000', '--', '/dev/null', 'f'];
+  assert.deepEqual(diffArgs('f', 'staged'), [...tracked, '--cached', '-U1000000', '--', 'f']);
+  assert.deepEqual(diffArgs('f', 'unstaged'), [...tracked, '-U1000000', '--', 'f']);
+  assert.deepEqual(diffArgs('f', 'untracked'), againstEmpty);
+  assert.deepEqual(diffArgs('f', 'conflict'), againstEmpty);
+});
+
+test('commitDiffArgs: one commit against its first parent, without external programs', () => {
+  const options = [
+    'show',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--ignore-submodules=all',
+    '-m',
+    '--first-parent',
+    '--format=',
+    '-M',
+    '-U1000000',
+  ];
+  assert.deepEqual(commitDiffArgs('abc1', 'f'), [...options, 'abc1', '--', 'f']);
+  assert.deepEqual(commitDiffArgs('abc1', 'f', ''), [...options, 'abc1', '--', 'f']);
+});
+
+test('stageArgs: exactly MAX_FILES files are accepted', () => {
+  const files = Array.from({ length: MAX_FILES }, () => 'a');
+  assert.equal(stageArgs('stage', files, isAbsolute).ok, true);
 });
