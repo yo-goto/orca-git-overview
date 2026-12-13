@@ -5,17 +5,12 @@ import type { OrcaWorkerApi } from 'orca/worker';
 import type { OpenOutcome } from '../protocol/protocol';
 
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
-import { isStaleTmp, previewsToPrune } from '../core/diff/preview';
+import { isStaleTmp, parseDiffTabs, previewName, previewsToPrune } from '../core/diff/preview';
 import type { RepoDir } from '../core/git/types';
 
 import { git } from './git';
 import { inWorkspace, type WsMatch } from './workspace';
 
-/**
- * Orca titles the tab with the file name: `<file-name>.gitdiff`, so the tab says which file is
- * being viewed. The same file name in the repo reuses (and updates) the tab; different files open different tabs.
- */
-const previewName = (file: string): string => `${basename(file)}.gitdiff`;
 const PREVIEW_DIR = '.repo-deck';
 
 /** Adds `pattern` to `.git/info/exclude` (local only, never versioned) if missing. */
@@ -60,7 +55,7 @@ export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Pre
     const st = await lstat(join(dir, f)).catch(() => undefined);
     if (st && isStaleTmp(f, Date.now() - st.mtimeMs)) await rm(join(dir, f), { force: true });
   }
-  const name = previewName(payload.file);
+  const name = previewName(basename(payload.file), parseDiffTabs(await orca.settings.get('diffTabs')));
   const file = join(dir, name);
   const fileStat = await lstat(file).catch(() => undefined);
   if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };

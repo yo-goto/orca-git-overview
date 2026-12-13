@@ -86,6 +86,15 @@
         "default": "diff"
       },
       {
+        "key": "diffTabs",
+        "title": "Diff tabs",
+        "description": "Which tab a Git Diff opens in. One tab per file name keeps each diff you opened, and the tab says which file it shows. One shared tab replaces its contents on each click, like a preview tab, so looking through many files does not pile up tabs. Does not affect Orca's native diff or opening a file. Applies to diffs opened after the change.",
+        "type": "string",
+        "enum": ["per-file", "single"],
+        "enumLabels": ["One tab per file name", "One shared tab"],
+        "default": "per-file"
+      },
+      {
         "key": "diffLayout",
         "title": "Diff layout",
         "description": "How the Git Diff tab shows a diff at first. Auto shows the two versions side by side when the tab is at least as wide as Split diff minimum width, and in one column otherwise, switching as the tab is resized. The Split and Unified buttons in the tab header switch the open tab. Applies to diffs opened after the change.",
