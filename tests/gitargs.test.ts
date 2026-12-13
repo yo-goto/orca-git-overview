@@ -49,6 +49,9 @@ test('isRelPath: uses the given notion of an absolute path', () => {
 test('isHash and commitDiffArgs: a rename shows both paths after the hash', () => {
   assert.equal(isHash('abc1'), true);
   assert.equal(isHash('-x'), false);
-  assert.deepEqual(commitDiffArgs('abc1', 'new', 'old').slice(-4), ['abc1', '--', 'old', 'new']);
-  assert.deepEqual(commitDiffArgs('abc1', 'same', 'same').slice(-3), ['abc1', '--', 'same']);
+  const [hash, newer, old, same] = ['abc1', 'new', 'old', 'same'];
+  const isRel = (p: unknown) => isRelPath(p, isAbsolute);
+  assert.ok(isHash(hash) && isRel(newer) && isRel(old) && isRel(same));
+  assert.deepEqual(commitDiffArgs(hash, newer, old).slice(-4), ['abc1', '--', 'old', 'new']);
+  assert.deepEqual(commitDiffArgs(hash, same, same).slice(-3), ['abc1', '--', 'same']);
 });

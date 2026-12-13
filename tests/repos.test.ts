@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { clampDepth } from '../core/git/args';
+import type { RepoDir } from '../core/git/types';
 
 import {
   collectRepos,
@@ -55,9 +56,15 @@ const filtered = (dir: string, marker: string): string => {
   return dir;
 };
 
+const vetted = async (dir: string): Promise<RepoDir> => {
+  const v = await vetRepo(dir, [trusted]);
+  assert.ok(v.ok);
+  return v.value;
+};
+
 test('clean repository passes', async () => {
   const r = repo(join(trusted, 'clean'));
-  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true, value: undefined });
+  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true, value: r });
 });
 
 test('filter command is skipped and never runs', async () => {
@@ -90,7 +97,7 @@ test('hooksPath and standard git-lfs filters are allowed', async () => {
   const r = repo(join(trusted, 'husky'));
   sh(r, 'config', 'core.hooksPath', '.husky');
   sh(r, 'config', 'filter.lfs.process', 'git-lfs filter-process');
-  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true, value: undefined });
+  assert.deepEqual(await vetRepo(r, [trusted]), { ok: true, value: r });
 });
 
 test('repository outside the trusted folders is skipped', async () => {
@@ -108,7 +115,7 @@ test('worktree whose git directory is outside is skipped', async () => {
   const v = await vetRepo(wt, [trusted]);
   assert.equal(v.ok, false);
   assert.equal(!v.ok && v.error.reason, 'gitdir-outside');
-  assert.deepEqual(await vetRepo(wt, [trusted, outside]), { ok: true, value: undefined });
+  assert.deepEqual(await vetRepo(wt, [trusted, outside]), { ok: true, value: wt });
 });
 
 test('bare repository with worktrees', async () => {
@@ -118,9 +125,9 @@ test('bare repository with worktrees', async () => {
   sh(proj, 'clone', '-q', '--bare', src, '.bare');
   sh(join(proj, '.bare'), 'worktree', 'add', '-q', '../main', 'main');
   sh(join(proj, '.bare'), 'worktree', 'add', '-q', '../feat', '-b', 'feat');
-  const list = await worktreeCandidates(join(proj, 'main'));
+  const list = await worktreeCandidates(await vetted(join(proj, 'main')));
   assert.deepEqual(list.map((c) => c.name).sort(), ['feat', 'main']);
-  for (const c of list) assert.deepEqual(await vetRepo(c.path, [trusted]), { ok: true, value: undefined });
+  for (const c of list) assert.deepEqual(await vetRepo(c.path, [trusted]), { ok: true, value: c.path });
 
   sh(join(proj, '.bare'), 'config', 'core.sshCommand', 'evil');
   assert.equal((await vetRepo(join(proj, 'feat'), [trusted])).ok, false);
@@ -200,16 +207,17 @@ test('status does not enter submodules', async () => {
   sh(sup, 'commit', '-q', '-m', 'sub');
   sh(join(sup, 'sub'), 'config', 'filter.x.clean', `touch ${marker}`);
   writeFileSync(join(sup, 'sub', 'a.txt'), 'dirty\n');
-  assert.deepEqual(await vetRepo(sup, [trusted]), { ok: true, value: undefined });
-  const st = await repoStatus({ name: 'super', path: sup });
+  const st = await repoStatus({ name: 'super', path: await vetted(sup) });
   assert.equal(st.error, undefined);
   assert.equal(existsSync(marker), false);
 });
 
 test('repoStatus: an unreadable repo carries only its name, path and error', async () => {
-  const dir = join(outside, 'not-a-repo');
-  mkdirSync(dir, { recursive: true });
-  const st = await repoStatus({ name: 'plain', path: dir });
+  // vetted first, then broken: repoStatus takes only vetted folders
+  const dir = repo(join(trusted, 'broken'));
+  const path = await vetted(dir);
+  rmSync(join(dir, '.git'), { recursive: true });
+  const st = await repoStatus({ name: 'plain', path });
   assert.deepEqual(Object.keys(st).sort(), ['error', 'name', 'path']);
   assert.equal(typeof st.error, 'string');
 });
@@ -219,9 +227,9 @@ test('auto trust: workspace repo scanned without trusted folders, nested ones by
   const kid = repo(join(ws, 'kid'));
   const deep = repo(join(ws, 'kid', 'deep'));
   assert.equal((await vetRepo(ws, [])).ok, false);
-  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true, value: undefined });
+  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true, value: ws });
   assert.equal((await vetRepo(kid, [], { root: ws, depth: 0 })).ok, false);
-  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true, value: undefined });
+  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true, value: kid });
   assert.equal((await vetRepo(deep, [], { root: ws, depth: 1 })).ok, false);
   const { repos, skipped } = await collectRepos(ws, 3, { trusted: [], auto: { root: ws, depth: 0 } });
   assert.deepEqual(

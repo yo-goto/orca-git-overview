@@ -50,18 +50,18 @@ export const registerOpening = ({ orca, registry }: HandlerContext): void => {
   });
 
   orca.panels.handle('file.diff.open', async ({ path, file, group, engine, hash, origFile }): Promise<OpenOutcome> => {
-    await assertRepo(path);
+    const repo = await assertRepo(path);
     assertRel(file);
     const ws = await findWorkspace(orca, path);
     if (!ws) return { opened: false, reason: 'no-workspace' };
     if (hash !== undefined && hash !== '') {
-      const { diff, truncated } = await cappedDiff(path, commitDiffArgs(hash, file, origFile));
-      return showPreview(orca, { path, m: ws, payload: { title: hash.slice(0, 10), file, diff, truncated } });
+      const { diff, truncated } = await cappedDiff(repo, commitDiffArgs(hash, file, origFile));
+      return showPreview(orca, { path: repo, m: ws, payload: { title: hash.slice(0, 10), file, diff, truncated } });
     }
     if (engine === 'native' && (await nativeDiff(path, file, group)) === 'ok') return { opened: true };
     if (group === 'untracked') await assertInside(path, file);
-    const { diff, truncated } = await cappedDiff(path, diffArgs(file, group));
-    return showPreview(orca, { path, m: ws, payload: { title: group, file, diff, truncated } });
+    const { diff, truncated } = await cappedDiff(repo, diffArgs(file, group));
+    return showPreview(orca, { path: repo, m: ws, payload: { title: group, file, diff, truncated } });
   });
 
   orca.panels.handle('file.sendToAgent', async ({ repoPath, file, terminalId }) => {

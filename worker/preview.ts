@@ -6,6 +6,7 @@ import type { OpenOutcome } from '../protocol/protocol';
 
 import { parseLayout, parseSplitMinWidth, type DiffPayload } from '../core/diff/diff';
 import { isStaleTmp, previewsToPrune } from '../core/diff/preview';
+import type { RepoDir } from '../core/git/types';
 
 import { git } from './git';
 import { inWorkspace, type WsMatch } from './workspace';
@@ -38,7 +39,7 @@ const pruneOldPreviews = async (dir: string): Promise<void> => {
 };
 
 type Preview = {
-  readonly path: string;
+  readonly path: RepoDir;
   readonly m: WsMatch;
   readonly payload: Omit<DiffPayload, 'layout' | 'splitMinWidth'>;
 };
