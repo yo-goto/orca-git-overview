@@ -81,7 +81,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .ticon { flex:none; width:14px; height:14px } .stitle .ticon { vertical-align:text-bottom; margin-right:6px }
 details[open] > summary .ticon.closed, details:not([open]) > summary .ticon.opened { display:none }
 .code { flex:none; width:14px; text-align:right; font:700 var(--text-2xs) var(--font-mono) }
-.st-M { color:var(--c-warn) } .st-A, .st-q { color:var(--c-ok) } .st-D { color:var(--c-danger) } .st-R, .st-C { color:var(--c-info) } .st-U { color:var(--c-conflict) } .st-T { color:var(--c-purple) }
+.st-warn { color:var(--c-warn) } .st-ok { color:var(--c-ok) } .st-danger { color:var(--c-danger) } .st-info { color:var(--c-info) } .st-conflict { color:var(--c-conflict) } .st-retyped { color:var(--c-purple) }
 .frow { display:flex; align-items:center; gap:6px } .fname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
 .item.missing .fname { text-decoration:line-through; color:var(--dim) }
 summary { cursor:pointer; display:flex; align-items:center; gap:6px; padding:3px 0; list-style:none; user-select:none }

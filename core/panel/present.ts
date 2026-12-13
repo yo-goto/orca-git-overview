@@ -2,6 +2,7 @@ import type { AgentTarget, OpenFailure, OpenOutcome, ReadableRepo } from '../../
 
 import type { Key, Translate } from '../i18n/i18n';
 import type { Summary } from '../repo/summary';
+import type { SemanticStatus } from '../status';
 
 const OPEN_FAILURE_KEY: Readonly<Record<OpenFailure, Key>> = {
   'no-workspace': 'reasonNoWorkspace',
@@ -16,32 +17,32 @@ export const sourceText = (source: string, t: Translate): string => {
   return t(source === 'ambiguous' ? 'sourceAmbiguous' : 'sourceSetting');
 };
 
-type Chip = { readonly key: Key; readonly n: number; readonly cls: string };
+type Chip = { readonly key: Key; readonly n: number; readonly status?: SemanticStatus };
 
 export const summaryChips = (s: Summary): readonly Chip[] => {
   const chip = (show: boolean, c: Chip): readonly Chip[] => (show ? [c] : []);
   return [
-    { key: s.total === 1 ? 'sumRepos1' : 'sumRepos', n: s.total, cls: '' },
-    ...chip(s.errors > 0, { key: 'sumErrors', n: s.errors, cls: 'c-danger' }),
-    ...chip(s.conflicts > 0, { key: 'sumConflicts', n: s.conflicts, cls: 'c-danger' }),
-    ...chip(s.dirty > 0, { key: 'sumDirty', n: s.dirty, cls: 'c-warn' }),
-    ...chip(s.behind > 0, { key: 'sumBehind', n: s.behind, cls: 'c-info' }),
-    ...chip(s.ahead > 0, { key: 'sumAhead', n: s.ahead, cls: '' }),
-    ...chip(s.branches > 1, { key: 'sumBranches', n: s.branches, cls: 'c-info' }),
-    ...chip(s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind, { key: 'sumClean', n: 0, cls: 'c-ok' }),
+    { key: s.total === 1 ? 'sumRepos1' : 'sumRepos', n: s.total },
+    ...chip(s.errors > 0, { key: 'sumErrors', n: s.errors, status: 'danger' }),
+    ...chip(s.conflicts > 0, { key: 'sumConflicts', n: s.conflicts, status: 'danger' }),
+    ...chip(s.dirty > 0, { key: 'sumDirty', n: s.dirty, status: 'warn' }),
+    ...chip(s.behind > 0, { key: 'sumBehind', n: s.behind, status: 'info' }),
+    ...chip(s.ahead > 0, { key: 'sumAhead', n: s.ahead }),
+    ...chip(s.branches > 1, { key: 'sumBranches', n: s.branches, status: 'info' }),
+    ...chip(s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind, { key: 'sumClean', n: 0, status: 'ok' }),
   ];
 };
 
-export const repoCounts = (
-  r: ReadableRepo,
-): readonly { readonly label: string; readonly cls: string; readonly title: Key }[] => {
-  const counts: readonly (readonly [number, string, string, Key])[] = [
-    [r.conflicts, '!', 'p-danger', 'groupConflicts'],
-    [r.staged, 'S', 'p-ok', 'groupStaged'],
-    [r.unstaged, 'M', 'p-warn', 'groupChanges'],
-    [r.untracked, '?', 'p-dim', 'groupUntracked'],
+type Count = { readonly label: string; readonly status: SemanticStatus | undefined; readonly title: Key };
+
+export const repoCounts = (r: ReadableRepo): readonly Count[] => {
+  const counts: readonly (readonly [number, string, SemanticStatus | undefined, Key])[] = [
+    [r.conflicts, '!', 'danger', 'groupConflicts'],
+    [r.staged, 'S', 'ok', 'groupStaged'],
+    [r.unstaged, 'M', 'warn', 'groupChanges'],
+    [r.untracked, '?', undefined, 'groupUntracked'],
   ];
-  return counts.flatMap(([n, mark, cls, title]) => (n ? [{ label: `${n} ${mark}`, cls, title }] : []));
+  return counts.flatMap(([n, mark, status, title]) => (n ? [{ label: `${n} ${mark}`, status, title }] : []));
 };
 
 export const bulkTip = (unstage: boolean, scope: 'folder' | 'all'): Key => {

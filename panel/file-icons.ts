@@ -1,11 +1,15 @@
 import { DARK, LIGHT, SVG } from '../core/fileicon/data';
 import { fileIconName, folderIconName } from '../core/fileicon/fileicon';
 import { type Key } from '../core/i18n/i18n';
+import { statusOfCode } from '../core/status';
 
-import { type Child, h, svgIcon } from './dom';
+import { type Child, h, svgIcon, statusClass } from './dom';
 import { t, S } from './state';
 
-export const stCls = (code: string): string => `st-${code === '?' ? 'q' : code}`;
+export const stCls = (code: string): string => {
+  const status = statusOfCode(code);
+  return status ? statusClass('st', status) : '';
+};
 
 const fileIcon = (cls: string): HTMLElement => {
   return svgIcon('file', `ficon ${cls}`);
