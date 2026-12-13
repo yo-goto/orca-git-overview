@@ -85,4 +85,8 @@ export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
 
 export const noMatch = (tab: ListTab): HTMLElement => muted(t('noMatch', { q: S.query[tab].trim() }));
 
-export const searchScope = (tab: ListTab, scope: string): string => (S.query[tab].trim() ? `${scope}?` : scope);
+export const searchScope = (tab: ListTab, scope: string): string => {
+  const filtered =
+    isSearchTab(tab) && S.searchMode[tab] === 'content' ? S.grep[tab] !== undefined : S.query[tab].trim() !== '';
+  return filtered ? `${scope}?` : scope;
+};

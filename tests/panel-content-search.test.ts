@@ -85,6 +85,51 @@ test('bookmarks: before Enter every bookmark stays, under a hint', async () => {
   assert.match(body()?.textContent ?? '', /Press Enter to search the contents/);
 });
 
+test('explorer: typing and committing a conversion preserve the expanded folders', async () => {
+  await open('Explorer');
+  const PanelEvent = doc().defaultView!.Event;
+  const folder = (name: string): HTMLDetailsElement | undefined =>
+    [...doc().querySelectorAll<HTMLDetailsElement>('details.dir')].find(
+      (d) => d.querySelector('summary .stitle')?.textContent === name,
+    );
+  const src = folder('src');
+  assert.ok(src);
+  src.open = true;
+  src.dispatchEvent(new PanelEvent('toggle'));
+  await settle();
+  const auth = folder('auth');
+  assert.ok(auth);
+  auth.open = true;
+  auth.dispatchEvent(new PanelEvent('toggle'));
+  await settle();
+  const before = names();
+  await panel.type(search(), 'にほんご');
+  assert.equal(folder('src')?.open, true);
+  assert.equal(folder('auth')?.open, true);
+  assert.deepEqual(names(), before);
+  const input = search();
+  assert.ok(input);
+  input.value = '日本語';
+  input.dispatchEvent(new PanelEvent('compositionend', { bubbles: true }));
+  await settle();
+  assert.equal(folder('src')?.open, true);
+  assert.equal(folder('auth')?.open, true);
+  assert.equal(folder('docs')?.open, false);
+  assert.deepEqual(names(), before);
+  assert.deepEqual(greps(), []);
+  await press('Escape');
+  assert.equal(folder('src')?.open, true);
+  assert.equal(folder('auth')?.open, true);
+  assert.deepEqual(names(), before);
+  for (const name of ['auth', 'src']) {
+    const d = folder(name);
+    assert.ok(d);
+    d.open = false;
+    d.dispatchEvent(new PanelEvent('toggle'));
+    await settle();
+  }
+});
+
 test('explorer: shows the files found in their folders, each with its lines and the words highlighted', async () => {
   await open('Explorer');
   await panel.type(search(), 'token');
