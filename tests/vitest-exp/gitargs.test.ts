@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { isAbsolute } from 'node:path';
+import { test } from 'vitest';
+
+import { commitDiffArgs, diffArgs, discardArgs, isHash, isRelPath, MAX_FILES, stageArgs } from '../../core/git/args';
+
+test('stageArgs: returns the arguments or the reason, without throwing', () => {
+  assert.deepEqual(stageArgs('stage', ['a b.txt'], isAbsolute), {
+    ok: true,
+    value: ['--literal-pathspecs', 'add', '--', 'a b.txt'],
+  });
+  assert.deepEqual(stageArgs('stage', ['../x'], isAbsolute), { ok: false, error: 'invalid-path' });
+  assert.deepEqual(stageArgs('stage', [], isAbsolute), { ok: false, error: 'invalid-path' });
+  assert.deepEqual(stageArgs('rm', ['a'], isAbsolute), { ok: false, error: 'invalid-operation' });
+  assert.deepEqual(
+    stageArgs(
+      'stage',
+      Array.from({ length: MAX_FILES + 1 }, () => 'a'),
+      isAbsolute,
+    ).ok,
+    false,
+  );
+});
+
+test('discardArgs: an unknown group is reported before the paths', () => {
+  assert.deepEqual(discardArgs('staged', ['/abs'], isAbsolute), { ok: false, error: 'invalid-operation' });
+  assert.deepEqual(discardArgs('untracked', ['/abs'], isAbsolute), { ok: false, error: 'invalid-path' });
+});
+
+test('isRelPath: uses the given notion of an absolute path', () => {
+  assert.equal(
+    isRelPath('C:x', () => false),
+    true,
+  );
+  assert.equal(
+    isRelPath('C:x', (p) => /^[A-Za-z]:/.test(p)),
+    false,
+  );
+  assert.equal(
+    isRelPath('a\0b', () => false),
+    false,
+  );
+  assert.equal(
+    isRelPath(3, () => false),
+    false,
+  );
+});
+
+test('isHash and commitDiffArgs: a rename shows both paths after the hash', () => {
+  assert.equal(isHash('abc1'), true);
+  assert.equal(isHash('-x'), false);
+  assert.deepEqual(commitDiffArgs('abc1', 'new', 'old').slice(-4), ['abc1', '--', 'old', 'new']);
+  assert.deepEqual(commitDiffArgs('abc1', 'same', 'same').slice(-3), ['abc1', '--', 'same']);
+});
+
+// External diff and textconv programs come from the repo's config, so every diff must disable them.
+test('diffArgs: full context without external programs, compared by group', () => {
+  const safe = ['diff', '--no-ext-diff', '--no-textconv'];
+  const tracked = [...safe, '--ignore-submodules=all'];
+  const againstEmpty = [...safe, '--no-index', '-U1000000', '--', '/dev/null', 'f'];
+  assert.deepEqual(diffArgs('f', 'staged'), [...tracked, '--cached', '-U1000000', '--', 'f']);
+  assert.deepEqual(diffArgs('f', 'unstaged'), [...tracked, '-U1000000', '--', 'f']);
+  assert.deepEqual(diffArgs('f', 'untracked'), againstEmpty);
+  assert.deepEqual(diffArgs('f', 'conflict'), againstEmpty);
+});
+
+test('commitDiffArgs: one commit against its first parent, without external programs', () => {
+  const options = [
+    'show',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--ignore-submodules=all',
+    '-m',
+    '--first-parent',
+    '--format=',
+    '-M',
+    '-U1000000',
+  ];
+  assert.deepEqual(commitDiffArgs('abc1', 'f'), [...options, 'abc1', '--', 'f']);
+  assert.deepEqual(commitDiffArgs('abc1', 'f', ''), [...options, 'abc1', '--', 'f']);
+});
+
+test('stageArgs: exactly MAX_FILES files are accepted', () => {
+  const files = Array.from({ length: MAX_FILES }, () => 'a');
+  assert.equal(stageArgs('stage', files, isAbsolute).ok, true);
+});
