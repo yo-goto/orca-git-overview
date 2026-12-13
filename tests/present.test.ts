@@ -16,6 +16,7 @@ import {
 import { keepSelected } from '../core/repo/changes';
 import { lastSegment, losesSelection } from '../core/repo/repotree';
 import type { Summary } from '../core/repo/summary';
+import { statusOfCode } from '../core/status';
 
 const summary = (over: Partial<Summary>): Summary => ({
   total: 2,
@@ -49,6 +50,43 @@ test('repoCounts: one mark per kind of change, conflicts first', () => {
     repoCounts(repo).map((c) => c.label),
     ['1 !', '2 M', '3 ?'],
   );
+});
+
+test('summaryChips: each chip carries the status that picks its color', () => {
+  const statuses = (over: Partial<Summary>) =>
+    Object.fromEntries(summaryChips(summary(over)).map((c) => [c.key, c.status]));
+  assert.deepEqual(statuses({ errors: 1, conflicts: 1, dirty: 1, behind: 1, ahead: 1, branches: 2 }), {
+    sumRepos: undefined,
+    sumErrors: 'danger',
+    sumConflicts: 'danger',
+    sumDirty: 'warn',
+    sumBehind: 'info',
+    sumAhead: undefined,
+    sumBranches: 'info',
+  });
+  assert.equal(statuses({}).sumClean, 'ok');
+});
+
+test('repoCounts: the status follows the kind of change, untracked has none', () => {
+  const repo = { conflicts: 1, staged: 1, unstaged: 1, untracked: 1 } as ReadableRepo;
+  assert.deepEqual(
+    repoCounts(repo).map((c) => c.status),
+    ['danger', 'ok', 'warn', undefined],
+  );
+});
+
+test('statusOfCode: maps git status codes, and only those', () => {
+  assert.deepEqual(['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map(statusOfCode), [
+    'warn',
+    'ok',
+    'ok',
+    'danger',
+    'info',
+    'info',
+    'conflict',
+    'retyped',
+  ]);
+  assert.deepEqual(['', 'X', 'm', 'constructor'].map(statusOfCode), [undefined, undefined, undefined, undefined]);
 });
 
 test('sourceText: names the workspace', () => {

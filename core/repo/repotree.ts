@@ -1,6 +1,7 @@
 import type { RepoStatus } from '../../protocol/protocol';
 
 import { groupBy } from '../group';
+import type { SemanticStatus } from '../status';
 
 import { dirtyCount } from './summary';
 
@@ -95,7 +96,7 @@ export const emptyReason = (
   return scan.skipped.some((r) => r.reason === 'outside-trusted') ? 'noTrustedRepos' : 'noRepos';
 };
 
-export type RepoState = 'err' | 'danger' | 'warn' | 'info' | 'ok';
+export type RepoState = 'err' | Extract<SemanticStatus, 'danger' | 'warn' | 'info' | 'ok'>;
 
 export const repoState = (r: RepoStatus): RepoState =>
   r.error !== undefined ? 'err' : r.conflicts ? 'danger' : dirtyCount(r) ? 'warn' : r.behind ? 'info' : 'ok';

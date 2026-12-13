@@ -5,7 +5,7 @@ import { lastSegment } from '../core/repo/repotree';
 import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
 
 import { pool } from './async';
-import { type Child, h, iconBtn, checkbox, viewToggle } from './dom';
+import { type Child, h, iconBtn, checkbox, viewToggle, statusClass } from './dom';
 import { refresh } from './loaders';
 import { saveView, setPref } from './persist';
 import { SKIP_KEYS, setRepoView, trustBtn } from './repo-list';
@@ -161,7 +161,7 @@ const viewSummary = (): HTMLElement => {
     h(
       'span',
       {
-        class: c.cls ? `chip ${c.cls}` : 'chip',
+        class: c.status ? `chip ${statusClass('c', c.status)}` : 'chip',
         title:
           c.key === 'sumBranches' &&
           branchGroups(repos)

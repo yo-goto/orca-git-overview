@@ -15,7 +15,7 @@ import {
 import { dirtyCount } from '../core/repo/summary';
 
 import { noteError } from './actions';
-import { h, rowBtn, pill } from './dom';
+import { h, rowBtn, pill, statusClass } from './dom';
 import { refresh, select } from './loaders';
 import { saveView, setPref } from './persist';
 import { call } from './rpc';
@@ -31,7 +31,7 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
 };
 
 /** The repo's change counters as pills (S = staged, M = modified, ? = untracked, ! = conflicts). */
-const repoPills = (r: ReadableRepo): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.cls, t(c.title)));
+const repoPills = (r: ReadableRepo): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.status, t(c.title)));
 
 const setHidden = (paths: readonly string[], hide: boolean): void => {
   const before = S.selected;
@@ -62,7 +62,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
       { class: 'title frow' },
       S.fetching.has(r.path)
         ? h('span', { class: 'spin', title: t('fetchRunning') })
-        : h('span', { class: `dot d-${state}` }),
+        : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
       h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
       arrows,
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
@@ -99,7 +99,7 @@ const repoGroupNodes = (g: RepoGroup): Node[] => {
         content: h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
         count: all.length,
         extra: [
-          dirty > 0 && pill(String(dirty), 'p-warn', t('sumDirty', { n: dirty })),
+          dirty > 0 && pill(String(dirty), 'warn', t('sumDirty', { n: dirty })),
           hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
         ],
       }),

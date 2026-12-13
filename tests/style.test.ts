@@ -3,6 +3,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import stylelint from 'stylelint';
 
+import type { ReadableRepo } from '../protocol/protocol';
+
+import { summaryChips, repoCounts } from '../core/panel/present';
+import { statusOfCode } from '../core/status';
+
 import { STYLE } from '../panel/style';
 
 const CONFIG = join(import.meta.dirname, '..', '.stylelintrc.json');
@@ -43,7 +48,25 @@ test('corner radii and font sizes come from the tokens', async () => {
   assert.notDeepEqual(await rulesReportedFor('.a {\n  font-size: 14px;\n}\n'), []);
 });
 
-test('git status code classes are allowed, other camelCase classes are not', async () => {
-  assert.deepEqual(await rulesReportedFor('.st-M {\n  color: inherit;\n}\n'), []);
+test('classes are kebab-case, without exceptions for git status codes', async () => {
+  assert.deepEqual(await rulesReportedFor('.st-warn {\n  color: inherit;\n}\n'), []);
+  assert.deepEqual(await rulesReportedFor('.st-M {\n  color: inherit;\n}\n'), ['selector-class-pattern']);
   assert.deepEqual(await rulesReportedFor('.fooBar {\n  color: inherit;\n}\n'), ['selector-class-pattern']);
+});
+
+test('every status the panel can show has a color for the place that shows it', () => {
+  const everything = { total: 2, dirty: 1, behind: 1, ahead: 1, conflicts: 1, errors: 1, branches: 2 };
+  const nothing = { total: 2, dirty: 0, behind: 0, ahead: 0, conflicts: 0, errors: 0, branches: 1 };
+  const repo = { conflicts: 1, staged: 1, unstaged: 1, untracked: 1 } as ReadableRepo;
+  const classes = [
+    ...[...summaryChips(everything), ...summaryChips(nothing)].map((c) => c.status && `.chip.c-${c.status}`),
+    ...repoCounts(repo).map((c) => c.status && `.p-${c.status}`),
+    ...['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map((code) => `.st-${statusOfCode(code)}`),
+    // The values of RepoState other than 'err', which has its own .d-err.
+    ...['danger', 'warn', 'info', 'ok'].map((state) => `.d-${state}`),
+  ].filter((c) => c !== undefined);
+  assert.deepEqual(
+    classes.filter((c) => !new RegExp(`\\${c}(?![\\w-])`).test(STYLE)),
+    [],
+  );
 });

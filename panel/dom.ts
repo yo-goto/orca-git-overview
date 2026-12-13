@@ -1,3 +1,5 @@
+import type { SemanticStatus } from '../core/status';
+
 // ---- DOM helpers
 export type Child = Node | string | false | undefined;
 
@@ -108,8 +110,14 @@ export const rowBtn = (button: IconButton, cls: string): HTMLElement => {
 };
 
 // ---- views
-export const pill = (label: string, cls: string, title: string): HTMLElement =>
-  h('span', { class: `pill ${cls}`, title }, label);
+// The class names that panel/style.ts colors by status: chip, pill, dot and file text.
+export const statusClass = <P extends 'c' | 'p' | 'd' | 'st'>(
+  prefix: P,
+  status: SemanticStatus,
+): `${P}-${SemanticStatus}` => `${prefix}-${status}`;
+
+export const pill = (label: string, status: SemanticStatus | undefined, title: string): HTMLElement =>
+  h('span', { class: `pill ${status ? statusClass('p', status) : 'p-dim'}`, title }, label);
 
 export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'muted' }, ...children);
 

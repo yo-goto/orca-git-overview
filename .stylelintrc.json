@@ -1,10 +1,7 @@
 {
   "extends": ["stylelint-config-standard"],
   "rules": {
-    "selector-class-pattern": [
-      "^([a-z][a-z0-9]*)(-[a-z0-9]+)*$|^st-[A-Za-z]$",
-      { "message": "Expected a kebab-case class, or st-<git status code>" }
-    ],
+    "selector-class-pattern": ["^([a-z][a-z0-9]*)(-[a-z0-9]+)*$", { "message": "Expected a kebab-case class" }],
     "color-named": "never",
     "declaration-property-value-allowed-list": {
       "border-radius": ["/^var\\(--radius(-sm|-pill)?\\)$/", "0", "50%"],
