@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
 import { test } from 'node:test';
 
+import type { HitFile } from '../protocol/protocol';
+
 import {
   clipLine,
   grepArgs,
-  type HitFile,
   matchRanges,
   MAX_HIT_TEXT,
   MAX_HITS,

@@ -1,3 +1,5 @@
+import type { GrepResult, Hit, HitFile } from '../../protocol/protocol';
+
 import { err, ok, type Result } from '../result';
 
 import { isRelPath, MAX_FILES } from './args';
@@ -8,23 +10,6 @@ export const MAX_HITS_PER_FILE = 20;
 export const MAX_HITS = 1000;
 export const MAX_HIT_TEXT = 200;
 const BEFORE_MATCH = 40;
-
-export type Hit = {
-  readonly line: number;
-  readonly text: string;
-  readonly cutStart: boolean;
-  readonly cutEnd: boolean;
-};
-
-export type HitFile = {
-  readonly path: string;
-  readonly hits: readonly Hit[];
-};
-
-export type GrepResult = {
-  readonly files: readonly HitFile[];
-  readonly truncated: boolean;
-};
 
 export type GrepError = 'invalid-query' | 'invalid-path';
 
@@ -102,9 +87,10 @@ const merge = (ranges: readonly Range[], r: Range): readonly Range[] => {
 /** Where the words occur in `text`, case ignored: sorted, overlaps merged. */
 export const matchRanges = (text: string, terms: readonly string[]): readonly Range[] => {
   const found = terms.filter(Boolean).flatMap((term) =>
-    [...text.matchAll(new RegExp(escapeRegExp(term), 'giu'))].map((m) => ({
+    // A lookahead also finds the occurrences that overlap (`..` twice in `...`).
+    [...text.matchAll(new RegExp(`(?=(${escapeRegExp(term)}))`, 'giu'))].map((m) => ({
       start: m.index,
-      end: m.index + m[0].length,
+      end: m.index + (m[1] ?? '').length,
     })),
   );
   return [...found].sort((a, b) => a.start - b.start || b.end - a.end).reduce(merge, []);

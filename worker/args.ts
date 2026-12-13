@@ -12,6 +12,7 @@ import {
   stageArgs as coreStageArgs,
   type ArgsError,
 } from '../core/git/args';
+import { grepArgs as coreGrepArgs, type GrepError } from '../core/git/grep';
 import type { GitArg, Hash, RefName, RelPath } from '../core/git/types';
 import type { Result } from '../core/result';
 
@@ -56,4 +57,15 @@ export const commitDiffArgs = (hash: string, file: string, origFile?: string): r
   const orig = origFile !== undefined && origFile !== '' && origFile !== file ? assertRel(origFile) : undefined;
   const rel = assertRel(file);
   return coreCommitDiffArgs(assertHash(hash), rel, orig);
+};
+
+const GREP_ERROR_MESSAGE: Readonly<Record<GrepError, string>> = {
+  'invalid-query': 'invalid search query',
+  'invalid-path': 'invalid path',
+};
+
+export const grepArgs = (query: string, paths: readonly string[] | undefined): readonly GitArg[] => {
+  const result = coreGrepArgs(query, paths, isAbsolute);
+  if (!result.ok) throw new Error(GREP_ERROR_MESSAGE[result.error]);
+  return result.value;
 };

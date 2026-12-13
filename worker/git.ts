@@ -36,6 +36,7 @@ type GitOptions = {
   readonly timeout?: number;
   readonly slot?: ReturnType<typeof createLimiter>;
   readonly mode?: 'read' | 'write';
+  readonly maxBuffer?: number;
 };
 
 /**
@@ -45,7 +46,7 @@ type GitOptions = {
 const exec = async (
   cwd: TrustedDir,
   args: readonly GitArg[],
-  { timeout = 15_000, slot = readSlot, mode = 'read' }: GitOptions = {},
+  { timeout = 15_000, slot = readSlot, mode = 'read', maxBuffer = 8 << 20 }: GitOptions = {},
 ): Promise<string> => {
   try {
     const base = ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never'];
@@ -55,7 +56,7 @@ const exec = async (
         cwd,
         timeout,
         killSignal: 'SIGKILL' as const,
-        maxBuffer: 8 << 20,
+        maxBuffer,
         env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: dirname(cwd) },
       }),
     );
@@ -93,4 +94,20 @@ export const cappedDiff = async (
   args: readonly GitArg[],
 ): Promise<{ diff: string; truncated: boolean }> => {
   return capDiff(await gitDiff(cwd, ['-c', 'core.quotepath=false', ...args]));
+};
+
+/** Enough for MAX_HITS lines of usual length: past it git is stopped and the answer says so. */
+const GREP_BUFFER = 1 << 20;
+
+/** `git grep`: exit code 1 means no match, a full buffer that git was stopped early. */
+export const gitGrep = async (cwd: RepoDir, args: readonly GitArg[]): Promise<{ out: string; cut: boolean }> => {
+  try {
+    return { out: await git(cwd, args, { maxBuffer: GREP_BUFFER }), cut: false };
+  } catch (e) {
+    const code = errorField(e, 'code');
+    const stdout = errorText(e, 'stdout') ?? '';
+    if (code === 1) return { out: stdout, cut: false };
+    if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return { out: stdout, cut: true };
+    throw e;
+  }
 };

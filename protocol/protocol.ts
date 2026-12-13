@@ -104,3 +104,22 @@ export type GraphCommit = Commit & {
   readonly parents: readonly string[];
   readonly refs: readonly GraphRef[];
 };
+
+/** A line found by the content search; a long one is cut around its first match. */
+export type Hit = {
+  readonly line: number;
+  readonly text: string;
+  readonly cutStart: boolean;
+  readonly cutEnd: boolean;
+};
+
+export type HitFile = {
+  readonly path: string;
+  readonly hits: readonly Hit[];
+};
+
+/** `truncated`: lines are missing past the cap or because git was stopped. */
+export type GrepResult = {
+  readonly files: readonly HitFile[];
+  readonly truncated: boolean;
+};

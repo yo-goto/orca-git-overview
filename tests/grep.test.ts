@@ -98,6 +98,7 @@ test('matchRanges: finds every occurrence, case ignored, words taken literally',
   ]);
   assert.deepEqual(matchRanges('a.b axb', ['.']), [{ start: 1, end: 2 }]);
   assert.deepEqual(matchRanges('abcd', ['ab', 'bc']), [{ start: 0, end: 3 }]);
+  assert.deepEqual(matchRanges('a...b', ['..']), [{ start: 1, end: 4 }]);
   assert.deepEqual(matchRanges('日本語の検索', ['検索']), [{ start: 4, end: 6 }]);
   assert.deepEqual(matchRanges('none', ['x']), []);
 });

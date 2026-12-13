@@ -1,11 +1,12 @@
 import { clampLimit, graphScope, MAX_FILES } from '../../core/git/args';
+import { parseGrep, searchTerms } from '../../core/git/grep';
 import { parseBranches, parseCommitShow, parseFileLog, parseFiles, parseGraphLog } from '../../core/git/parse';
 import type { GitArg } from '../../core/git/types';
 import { capChanges } from '../../core/repo/changes';
 import { emptyDirs } from '../../core/repo/filetree';
 
-import { assertHash, assertRefName, assertRel, commitDiffArgs, diffArgs } from '../args';
-import { cappedDiff, git } from '../git';
+import { assertHash, assertRefName, assertRel, commitDiffArgs, diffArgs, grepArgs } from '../args';
+import { cappedDiff, git, gitGrep } from '../git';
 import { assertInside } from '../paths';
 
 import type { HandlerContext } from './context';
@@ -40,6 +41,12 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     const untracked = await list(['--others', '--exclude-standard', '--directory']);
     const dirs = emptyDirs(untracked, paths);
     return { paths: paths.slice(0, MAX_TREE), dirs: dirs.slice(0, MAX_TREE), total: paths.length };
+  });
+
+  orca.panels.handle('repo.grep', async ({ path, query, paths }) => {
+    const repo = await assertRepo(path);
+    const { out, cut } = await gitGrep(repo, grepArgs(query, paths));
+    return parseGrep(out, searchTerms(query), cut);
   });
 
   orca.panels.handle('file.diff', async ({ path, file, group }) => {

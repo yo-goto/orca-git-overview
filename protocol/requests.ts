@@ -10,6 +10,7 @@ import type {
   Branch,
   FileCommit,
   GraphCommit,
+  GrepResult,
 } from './protocol';
 
 declare module 'orca' {
@@ -37,6 +38,11 @@ declare module 'orca' {
     'repo.tree': {
       input: { path: string };
       output: { paths: readonly string[]; dirs: readonly string[]; total: number };
+    };
+    /** Files holding every word of `query` (fixed strings, case ignored), optionally only under `paths`. */
+    'repo.grep': {
+      input: { path: string; query: string; paths?: readonly string[] };
+      output: GrepResult;
     };
     'file.open': {
       input: { repoPath: string; file: string };
