@@ -10,6 +10,7 @@ Guidelines for the look and interaction of the Repo Deck panel (`panel/`) and th
 
 ## Principles
 
+- The words for the parts of the panel are in `GLOSSARY.md`
 - Pack information densely. Choose text sizes from `--text-*` and corner radii from `--radius*` in `panel/style.ts` (stylelint rejects other `font-size` and `border-radius` values). Use `--radius-pill` for chips and badges. When none fits, add a token instead of writing the value inline
 - Choose colors by the meaning of the state: success `--c-ok`, warning `--c-warn`, info `--c-info`, danger `--c-danger`, conflict `--c-conflict`. Override the light values in `:root[data-theme='light']`
 - Name the meaning of a state in `core/` with `SemanticStatus` (`core/status.ts`). Only the panel turns it into a class name, with `statusClass`

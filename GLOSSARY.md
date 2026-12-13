@@ -1,0 +1,103 @@
+# Repo Deck
+
+The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `DESIGN.md` covers how the parts look and behave.
+
+## Domain
+
+**Root**:
+The folder whose repos the panel lists.
+_Avoid_: group, group folder
+
+**Repo**:
+A git working directory found under the root and listed by the panel.
+_Avoid_: project, package
+
+**Workspace**:
+A folder opened in Orca. It is not a git worktree.
+_Avoid_: project
+
+**Worktree**:
+A git worktree, never an Orca workspace.
+
+**Folder group**:
+A folder between the root and some repos, shown as one level of the repo tree.
+_Avoid_: group, directory section
+
+**Change**:
+One file of a repo that differs from the last commit.
+
+**Change group**:
+The kind of a change: staged, unstaged, untracked or conflict.
+_Avoid_: group, status
+
+**Status**:
+What a state means to the reader (success, warning, information, danger, conflict or retyped). It chooses the color.
+_Avoid_: severity, level
+
+**Hidden repo**:
+A repo the user took out of the list.
+_Avoid_: ignored, skipped
+
+**Skipped repo**:
+A repo the panel does not read because doing so is not safe.
+_Avoid_: hidden, blocked
+
+## Screen
+
+**Panel**:
+The whole view of the plugin in Orca's right sidebar.
+_Avoid_: sidebar, screen
+
+**Header**:
+The fixed top of the panel: root name, summary chips, panel-wide actions and notices.
+
+**Pane**:
+A vertical part of the panel that can be collapsed and scrolls on its own. There are three: the Repositories pane, the Repo pane (the selected repo) and the Commit pane (the selected commit).
+_Avoid_: section, area, detail
+
+**Pane header**:
+The title row of a pane. It stays visible while the pane's content scrolls, and collapses the pane.
+
+**Splitter**:
+The draggable boundary between two panes.
+_Avoid_: sash, divider
+
+**Tab**:
+One of the views of the Repo pane: Explorer, Bookmarks, Changes, Branches or Graph.
+
+**Section**:
+A collapsible group of rows inside a pane, such as the staged changes.
+_Avoid_: group, pane
+
+**Row**:
+One line of a list, such as a repo, a file or a commit.
+_Avoid_: item, entry
+
+**Notice**:
+A message block that reports a result or a problem.
+_Avoid_: note, banner, alert
+
+## Markers
+
+**Status dot**:
+The colored dot before a repo name.
+
+**Status letter**:
+The one-letter state of a changed file.
+_Avoid_: code
+
+**Summary chip**:
+A bordered total in the header, such as the number of repos behind.
+_Avoid_: badge, pill
+
+**Count pill**:
+A filled counter on a repo row, such as the number of modified files.
+_Avoid_: badge, chip
+
+**Ref label**:
+The name of a branch or tag shown on a commit.
+_Avoid_: ref chip, badge
+
+**Section count**:
+The number of rows in a section or pane, at the end of its title.
+_Avoid_: badge
