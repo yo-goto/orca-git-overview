@@ -3,7 +3,7 @@ import { type FetchResult, type RepoStatus } from '../protocol/protocol';
 import { sourceText, summaryChips } from '../core/panel/present';
 import { noticeOpen } from '../core/panel/skipped';
 import { lastSegment } from '../core/repo/repotree';
-import { branchGroups, fetchReport, summarize } from '../core/repo/summary';
+import { fetchReport, summarize } from '../core/repo/summary';
 
 import { pool } from './async';
 import { type Child, h, iconBtn, statusClass } from './dom';
@@ -127,7 +127,7 @@ export const viewHeader = (): Child[] => {
   ];
 };
 
-/** Summary bar of the group: how many repos, how many to look at. */
+/** Repo total and counts of unreadable or conflicted repos. */
 const viewSummary = (): HTMLElement => {
   const repos = activeRepos();
   const s = summarize(repos);
@@ -135,12 +135,7 @@ const viewSummary = (): HTMLElement => {
     h(
       'span',
       {
-        class: c.status ? `chip ${statusClass('c', c.status)}` : 'chip',
-        title:
-          c.key === 'sumBranches' &&
-          branchGroups(repos)
-            .map((g) => `${g.detached ? t('detached') : g.branch}: ${g.repos.join(', ')}`)
-            .join('\n'),
+        class: `chip ${statusClass('c', c.status)}`,
       },
       t(c.key, { n: c.n }),
     ),
@@ -148,9 +143,10 @@ const viewSummary = (): HTMLElement => {
   return h(
     'div',
     {
-      class: 'chips',
+      class: 'summary',
       title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
     },
+    h('span', { class: 'summary-total' }, t(s.total === 1 ? 'sumRepos1' : 'sumRepos', { n: s.total })),
     ...chips,
   );
 };
