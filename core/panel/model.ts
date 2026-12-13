@@ -28,6 +28,7 @@ import { losesSelection } from '../repo/repotree';
 import { DEFAULT_SORTS, type ListTab, type Sorts } from './listquery';
 import { type ListView, type Tab } from './prefs';
 import { afterScan } from './selection';
+import { skipKey } from './skipped';
 
 export const GRAPH_PAGE = 300;
 
@@ -73,6 +74,10 @@ export type PanelState = {
   readonly workspacePath: string;
   readonly blocked: string;
   readonly skipped: readonly SkippedRepo[];
+  /** Keys (`skipKey`) of the skipped repos whose notice was dismissed. */
+  readonly skipSeen: ReadonlySet<string>;
+  /** The dismissed notice was opened again from its counter. */
+  readonly skippedOpen: boolean;
   readonly tookMs: number;
   readonly failure: string | undefined;
   readonly note: string;
@@ -124,6 +129,8 @@ export const initialState: PanelState = {
   workspacePath: '',
   blocked: '',
   skipped: [],
+  skipSeen: new Set(),
+  skippedOpen: false,
   tookMs: 0,
   failure: undefined,
   note: '',
@@ -180,6 +187,7 @@ type Startup = Pick<
   PanelState,
   | 'onlyDirty'
   | 'hidden'
+  | 'skipSeen'
   | 'repoView'
   | 'fileView'
   | 'tab'
@@ -225,6 +233,8 @@ export type Msg =
   | { readonly type: 'fetchDone'; readonly note: string }
   | { readonly type: 'showHidden'; readonly on: boolean }
   | { readonly type: 'hide'; readonly paths: readonly string[]; readonly hide: boolean }
+  | { readonly type: 'skippedOpen' }
+  | { readonly type: 'skippedClose' }
   | { readonly type: 'section'; readonly key: string; readonly closed: boolean }
   | { readonly type: 'pane'; readonly ratio: number }
   | { readonly type: 'restoreScroll'; readonly scroll: number | undefined }
@@ -371,6 +381,10 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const next = { ...s, hidden };
       return losesSelection(s.selected, hidden, s.showHidden) ? resetDetail(next, undefined) : next;
     }
+    case 'skippedOpen':
+      return { ...s, skippedOpen: true };
+    case 'skippedClose':
+      return { ...s, skippedOpen: false, skipSeen: new Set([...s.skipSeen, ...s.skipped.map(skipKey)]) };
     case 'section':
       return { ...s, closed: withItem(s.closed, msg.key, msg.closed) };
     case 'pane':

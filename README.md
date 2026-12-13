@@ -89,6 +89,8 @@ for approval again.
 After installing, the repository at the active workspace folder is scanned right away. Other
 repositories are listed as *not trusted yet*: press **Trust** next to one, or **Trust <folder>** to trust
 the whole workspace folder, or set **Trusted folders** in the plugin settings (see [Settings](#settings)).
+The list of skipped repositories can be dismissed: the **n skipped** button opens it again, and it comes
+back by itself when a repository is skipped that you have not dismissed, or for a new reason.
 
 ## How repositories are found
 
