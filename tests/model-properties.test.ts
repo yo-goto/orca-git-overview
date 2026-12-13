@@ -61,6 +61,8 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fileSel.map((file): Msg => ({ type: 'discardAsk', file })),
   fc.constantFrom('a', 'b').map((key): Msg => ({ type: 'discardAskDir', key, section: 'changes' })),
   fc.constant<Msg>({ type: 'discardClear' }),
+  fc.constant<Msg>({ type: 'skippedOpen' }),
+  fc.constant<Msg>({ type: 'skippedClose' }),
   fc.constantFrom('h1', 'h2').map((hash): Msg => ({ type: 'commitOpen', hash })),
   fc.constant<Msg>({ type: 'commitClose' }),
   path.map((p): Msg => ({ type: 'branchesLoaded', path: p, branches: [] })),

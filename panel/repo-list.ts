@@ -2,6 +2,7 @@ import { type ReadableRepo, type RepoStatus, type SkippedRepo } from '../protoco
 
 import { type Key } from '../core/i18n/i18n';
 import { repoCounts } from '../core/panel/present';
+import { noticeOpen } from '../core/panel/skipped';
 import {
   emptyReason,
   groupRepos,
@@ -109,6 +110,10 @@ const repoGroupNodes = (g: RepoGroup): Node[] => {
   return out;
 };
 
+/** The open notice has its own button: the empty list offers one only when nothing else does. */
+const offersRootTrust = (): boolean =>
+  S.blocked !== '' || (S.repos.length === 0 && emptyReason(S) === 'noTrustedRepos' && !noticeOpen(S));
+
 export const viewRepos = (): HTMLElement => {
   const shown = shownRepos(S.repos, S);
   if (shown.length === 0)
@@ -116,7 +121,7 @@ export const viewRepos = (): HTMLElement => {
       'div',
       { class: 'muted' },
       t(emptyReason(S), { root: S.root }),
-      S.blocked && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
+      offersRootTrust() && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
     );
   return h(
     'div',
