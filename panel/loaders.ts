@@ -72,14 +72,16 @@ const loadTree = async (path: string): Promise<void> => {
 
 export const select = async (path: string): Promise<void> => {
   resetDetail(path);
+  dispatch({ type: 'branchesLoading' });
+  const load = S.branchesLoad;
   saveView();
   render();
   runLoads(path, loadsFor('select', S.tab, false));
   try {
     const b = await req('repo.branches', { path });
-    dispatch({ type: 'branchesLoaded', path, branches: b.branches });
+    dispatch({ type: 'branchesLoaded', path, load, branches: b.branches });
   } catch (e) {
-    dispatch({ type: 'branchesFailed', path, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
+    dispatch({ type: 'branchesFailed', path, load, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
   }
   render();
 };

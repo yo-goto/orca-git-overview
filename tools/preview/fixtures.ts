@@ -200,6 +200,13 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS, { skipped: SKIPPED }),
   },
+  skippedDismissed: {
+    title: 'Skipped repos, notice dismissed',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS, { skipped: SKIPPED }),
+    click: '.note.warn button[aria-label="Dismiss"]',
+  },
   conflict: {
     title: 'Repo with conflicts, flat lists',
     storage: selected('infra', 'changes', { repoView: 'flat', fileView: 'flat' }),
