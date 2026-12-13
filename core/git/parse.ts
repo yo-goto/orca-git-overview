@@ -93,18 +93,23 @@ export const capDiff = (full: string): { readonly diff: string; readonly truncat
   return { diff: truncated ? full.slice(0, MAX_DIFF) : full, truncated };
 };
 
+export const REMOTE_REFS = 'refs/remotes/';
+
 export const parseBranches = (out: string): readonly Branch[] => {
   return out
     .split('\n')
     .filter(Boolean)
     .flatMap((line) => {
-      const [ref = '', name = '', upstream, track, ct, head, symref] = line.split('\t');
+      const [ref = '', short = '', upstream, track, ct, head, symref] = line.split('\t');
       if (nonEmpty(symref) !== undefined) return [];
+      const remote = ref.startsWith(REMOTE_REFS);
+      // git's short name is not the branch name for remote refs: `origin/x/HEAD` becomes `origin/x`
+      const name = remote ? ref.slice(REMOTE_REFS.length) : short;
       const tracked = nonEmpty(upstream);
       return [
         {
           name,
-          remote: ref.startsWith('refs/remotes/'),
+          remote,
           current: head === '*',
           ...(tracked === undefined ? {} : { upstream: tracked }),
           track: track ?? '',

@@ -498,6 +498,36 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
   assert.equal((await w.request('repo.fetch', { path: ws })).ok, false);
 });
 
+test('repo.branches and repo.switch: a remote branch keeps its full name', async () => {
+  const root = folder();
+  const origin = repo(join(root, 'origin'));
+  git(origin, 'branch', 'x/HEAD');
+  git(origin, 'branch', 'topic');
+  const ws = join(root, 'ws');
+  git(root, 'clone', '-q', origin, ws);
+  // local branches that make the short names of the remote ones ambiguous
+  git(ws, 'branch', 'origin/topic');
+  const w = await mount(ws);
+
+  const { branches } = await w.request('repo.branches', { path: ws });
+  assert.deepEqual(
+    branches
+      .filter((b) => b.remote)
+      .map((b) => b.name)
+      .sort(),
+    ['origin/main', 'origin/topic', 'origin/x/HEAD'],
+  );
+
+  for (const [name, local] of [
+    ['origin/x/HEAD', 'x/HEAD'],
+    ['origin/topic', 'topic'],
+  ] as const) {
+    assert.equal((await w.request('repo.switch', { path: ws, branch: name, remote: true })).ok, true);
+    assert.equal(git(ws, 'branch', '--show-current'), local);
+    assert.equal(git(ws, 'rev-parse', '--symbolic-full-name', '@{upstream}'), `refs/remotes/${name}`);
+  }
+});
+
 test('repo.graph: the current branch lists only the history of HEAD, also when detached', async () => {
   const ws = repo(join(folder(), 'ws'));
   git(ws, 'switch', '-q', '-c', 'side');
