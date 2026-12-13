@@ -10,6 +10,8 @@ export type RepoDir = TrustedDir & Brand<'repo-dir'>;
 export type RelPath = Brand<'rel-path'>;
 export type Hash = Brand<'hash'>;
 export type RefName = Brand<'ref-name'>;
+/** A search word given to `git grep` right after `-e`. */
+export type GrepPattern = Brand<'grep-pattern'>;
 
 type GitWord =
   | 'add'
@@ -18,6 +20,7 @@ type GitWord =
   | 'config'
   | 'diff'
   | 'fetch'
+  | 'grep'
   | 'for-each-ref'
   | 'list'
   | 'log'
@@ -38,4 +41,4 @@ type GitWord =
   | 'core.quotepath=false';
 
 /** One argument of git: a fixed word, an option written in the code, or a checked value. */
-export type GitArg = GitWord | `-${string}` | `refs/remotes/${string}` | RelPath | Hash | RefName;
+export type GitArg = GitWord | `-${string}` | `refs/remotes/${string}` | RelPath | Hash | RefName | GrepPattern;
