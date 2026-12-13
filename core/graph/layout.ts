@@ -2,10 +2,12 @@
 //
 // Algorithm: the commits are scanned in topological order (children before parents), keeping a list
 // of lanes; each lane "waits for" the hash of the next commit that crosses it. For each row:
-//  1. the commit goes into the first lane that waits for it (or a free one, if it is a branch tip);
-//  2. the other lanes that were waiting for it converge on it and become free;
+//  1. the commit goes into the lane that waits for it (or a free one, if it is a branch tip);
+//  2. the lane's incoming links end on the commit and the lane becomes free;
 //  3. the first parent inherits the commit's lane, the others take a free one
 //     (or attach to the one where the parent is already expected).
+// Because of the attaching in 3, at most one lane waits for a given hash, so a merge is drawn
+// as links attached to the parent's lane, not as separate lanes converging on it.
 // Each link between a row and the next becomes a segment (straight or curved).
 
 export type GraphInput = {
@@ -126,33 +128,24 @@ const freeLane = (lanes: Lanes): number => {
   return i >= 0 ? i : lanes.length;
 };
 
-type RowNode = { readonly hash: string | undefined; readonly lane: number };
-
-/** Segments from row `row - 1` to row `row`; `node.hash` = hash of the commit of the row (undefined = past the end). */
+/** Segments from row `row - 1` to row `row`; each lane keeps going straight from there. */
 const flushIncoming = (
   lanes: Lanes,
   row: number,
-  { hash: target, lane: nodeLane }: RowNode,
-): { readonly lanes: Lanes; readonly segments: readonly Segment[] } => {
-  const to = (lane: Lane, x: number): number => (lane.hash === target ? nodeLane : x);
-  return {
-    segments: lanes.flatMap((lane, x) =>
-      lane
-        ? lane.incoming.map((inc) => ({
-            x1: inc.from,
-            x2: to(lane, x),
-            row: row - 1,
-            colour: lane.colour,
-            committed: inc.committed,
-          }))
-        : [],
-    ),
-    // the lane that converges on the commit becomes free
-    lanes: lanes.map((lane, x) =>
-      lane && to(lane, x) === x ? { ...lane, incoming: [{ from: x, committed: true }] } : undefined,
-    ),
-  };
-};
+): { readonly lanes: Lanes; readonly segments: readonly Segment[] } => ({
+  segments: lanes.flatMap((lane, x) =>
+    lane
+      ? lane.incoming.map((inc) => ({
+          x1: inc.from,
+          x2: x,
+          row: row - 1,
+          colour: lane.colour,
+          committed: inc.committed,
+        }))
+      : [],
+  ),
+  lanes: lanes.map((lane, x) => lane && { ...lane, incoming: [{ from: x, committed: true }] }),
+});
 
 type ScanContext = { readonly headHash: string | undefined; readonly grid: GraphGrid };
 
@@ -162,10 +155,10 @@ const scanRow =
     // 1. lane of the commit
     const found = lanes.findIndex((l) => l?.hash === c.hash);
     const lane = found < 0 ? freeLane(lanes) : found;
-    // 2. incoming segments (the lanes that were waiting for this commit converge here)
+    // 2. incoming segments
     const waiting = found < 0 ? undefined : lanes[lane];
     const colour = waiting ? waiting.colour : freeColour(lanes);
-    const flushed = flushIncoming(lanes, row, { hash: c.hash, lane });
+    const flushed = flushIncoming(lanes, row);
     const committed = c.uncommitted !== true;
     const node = {
       row,
@@ -213,10 +206,7 @@ export const layoutGraph = (
     rows: [],
   });
   // Lanes still open continue to the bottom edge (history beyond the loaded page).
-  const segments = [
-    ...scan.rows.flatMap((r) => r.segments),
-    ...flushIncoming(scan.lanes, commits.length, { hash: undefined, lane: 0 }).segments,
-  ];
+  const segments = [...scan.rows.flatMap((r) => r.segments), ...flushIncoming(scan.lanes, commits.length).segments];
 
   // Consecutive straight segments on the same lane and color: a single stroke.
   const px = (x: number): number => x * grid.x + grid.offsetX;
