@@ -14,7 +14,7 @@ import {
   parseStatus,
 } from '../core/git/parse';
 
-import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/main';
+import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/args';
 
 test('parseStatus: branch, upstream, ahead/behind and counts', () => {
   const out = [
