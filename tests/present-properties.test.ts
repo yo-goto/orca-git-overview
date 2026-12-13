@@ -4,22 +4,19 @@ import { test } from 'vitest';
 
 import { summaryChips } from '../core/panel/present';
 
-const count = fc.nat(3);
+const count = fc.nat();
 
-test('summaryChips: an "ok" chip never appears next to a "warn" or "danger" chip', () => {
-  const summaries = fc.record({
-    total: count,
-    dirty: count,
-    behind: count,
-    ahead: count,
-    conflicts: count,
-    errors: count,
-    branches: count,
-  });
+test('summaryChips: routine state and total do not affect exception chips', () => {
   fc.assert(
-    fc.property(summaries, (s) => {
-      const statuses = new Set(summaryChips(s).map((c) => c.status));
-      assert.ok(!(statuses.has('ok') && (statuses.has('warn') || statuses.has('danger'))));
-    }),
+    fc.property(
+      fc.record({ total: count, dirty: count, behind: count, ahead: count, branches: count }),
+      count,
+      count,
+      (routine, errors, conflicts) => {
+        const exceptions = { errors, conflicts };
+        const baseline = { total: 0, dirty: 0, behind: 0, ahead: 0, branches: 0 };
+        assert.deepEqual(summaryChips({ ...routine, ...exceptions }), summaryChips({ ...baseline, ...exceptions }));
+      },
+    ),
   );
 });

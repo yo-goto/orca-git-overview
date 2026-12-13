@@ -49,7 +49,7 @@ The whole view of the plugin in Orca's right sidebar.
 _Avoid_: sidebar, screen
 
 **Header**:
-The fixed top of the panel: root name, summary chips, panel-wide actions and notices.
+The fixed top of the panel: root name, repo total, summary chips, panel-wide actions and notices.
 
 **Pane**:
 A vertical part of the panel that can be collapsed and scrolls on its own. There are three: the Repositories pane, the Repo pane (labeled Details, for the selected repo) and the Commit pane (the selected commit).
@@ -87,7 +87,7 @@ The one-letter state of a changed file.
 _Avoid_: code
 
 **Summary chip**:
-A bordered total in the header, such as the number of repos behind.
+A bordered count of unreadable or conflicted repos in the header. The repo total is plain text.
 _Avoid_: badge, pill
 
 **Count pill**:

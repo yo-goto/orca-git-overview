@@ -70,10 +70,10 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
 .commit-msg:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .group { display:flex; flex-direction:column; gap:1px; min-width:0 } .group b { font-size:var(--text-base) }
-.chips { display:flex; flex-wrap:wrap; gap:4px; min-width:0 }
-.chip { font-size:var(--text-2xs); padding:1px 8px; border-radius:var(--radius-pill); border:1px solid var(--line); color:var(--dim) }
-.chip.c-warn { color:var(--c-warn); border-color:color-mix(in srgb, var(--c-warn) 45%, transparent) } .chip.c-danger { color:var(--c-danger); border-color:color-mix(in srgb, var(--c-danger) 50%, transparent) }
-.chip.c-info { color:var(--c-info); border-color:color-mix(in srgb, var(--c-info) 45%, transparent) } .chip.c-ok { color:var(--c-ok); border-color:color-mix(in srgb, var(--c-ok) 45%, transparent) }
+.summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0 }
+.summary-total { font-size:var(--text-2xs); color:var(--dim); white-space:nowrap }
+.chip { font-size:var(--text-2xs); padding:1px 8px; border-radius:var(--radius-pill); border:1px solid var(--line); color:var(--dim); white-space:nowrap }
+.chip.c-danger { color:var(--c-danger); border-color:color-mix(in srgb, var(--c-danger) 50%, transparent) }
 .list { display:flex; flex-direction:column }
 .item { padding:4px 8px; cursor:pointer } .item:hover { background:var(--hover) }
 .item.cur { background:var(--sel) }

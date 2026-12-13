@@ -211,7 +211,25 @@ const many: RepoStatus[] = Array.from({ length: 24 }, (_, i) =>
   }),
 );
 
+const summaryCrowded: RepoStatus[] = Array.from({ length: 300 }, (_, i) =>
+  i < 100
+    ? { name: `unreadable-${i}`, path: `${ROOT}/unreadable-${i}`, error: 'fatal: bad object HEAD' }
+    : repo(`repo-${i}`, { conflicts: i < 200 ? 3 : 0 }),
+);
+
 export const SCENARIOS = {
+  summaryCrowded: {
+    title: 'Three-digit repo total and exception counts',
+    storage: {},
+    settings: {},
+    handlers: base(summaryCrowded),
+  },
+  summaryClean: {
+    title: 'Repo total without exception chips',
+    storage: {},
+    settings: {},
+    handlers: base([repo('docs')]),
+  },
   changes: {
     title: 'Changes of a dirty repo',
     storage: selected('api', 'changes'),
