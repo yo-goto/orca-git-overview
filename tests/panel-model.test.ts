@@ -159,6 +159,41 @@ test('update: history answers apply only to the file still shown', () => {
   assert.equal(late.hist?.note, '…');
 });
 
+test('update: a failed scan keeps the listed repos and reports the failure', () => {
+  const s = update(initialState, { type: 'scanned', scan: scan('/w/a') });
+  const failed = update(s, { type: 'scanFailed', failure: 'boom' });
+  assert.equal(failed.failure, 'boom');
+  assert.deepEqual(failed.repos, s.repos);
+});
+
+test('update: a failed graph load stops loading and shows the note, unless a newer load replaced it', () => {
+  const first = update(initialState, { type: 'graphLoading', limit: 300, branch: '' });
+  const second = update(first, { type: 'graphLoading', limit: 600, branch: '' });
+  assert.ok(first.graph && second.graph);
+  assert.equal(update(second, { type: 'graphFailed', load: first.graph.load, note: 'late' }), second);
+  const failed = update(second, { type: 'graphFailed', load: second.graph.load, note: 'boom' });
+  assert.equal(failed.graph?.loading, false);
+  assert.equal(failed.graph?.note, 'boom');
+});
+
+test('update: a failed history load shows the note on the history of that file only', () => {
+  const s = update(initialState, { type: 'historyOpen', file: 'b', note: '…' });
+  assert.equal(update(s, { type: 'historyFailed', file: 'a', note: 'boom' }).hist?.note, '…');
+  assert.equal(update(s, { type: 'historyFailed', file: 'b', note: 'boom' }).hist?.note, 'boom');
+});
+
+test('update: a commit is picked only in an open history', () => {
+  const s = update(initialState, { type: 'historyOpen', file: 'a', note: '' });
+  assert.equal(update(s, { type: 'historyCommit', hash: 'h1' }).hist?.sel, 'h1');
+  assert.equal(update(initialState, { type: 'historyCommit', hash: 'h1' }).hist, undefined);
+});
+
+test('update: the splitter ratio and the commit box height are remembered', () => {
+  const s = run(initialState, { type: 'pane', ratio: 0.3 }, { type: 'commitHeight', height: '120px' });
+  assert.equal(s.paneR, 0.3);
+  assert.equal(s.commitHeight, '120px');
+});
+
 test('update: the given state is never changed', () => {
   const s = run(initialState, { type: 'scanned', scan: scan('/w/a') }, { type: 'select', path: '/w/a' });
   const before = structuredClone(s);
