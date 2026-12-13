@@ -1,3 +1,6 @@
 node_modules/
 .orca/
 tools/preview/out/
+# Stryker (scripts/mutate.nu)
+.stryker-tmp/
+reports/

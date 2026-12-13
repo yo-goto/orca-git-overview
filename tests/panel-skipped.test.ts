@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { afterAll, beforeAll, test } from 'vitest';
 
 import type { SkippedRepo } from '../protocol/protocol';
 
@@ -12,13 +12,13 @@ const scan = SCENARIOS.changes.handlers['repos.list']!(undefined);
 let listed = scan;
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repos.list': () => listed,
     'trust.add': () => ({ ok: true }),
   });
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const notice = (): Element | null => panel.document.querySelector('.note.warn');
 const chip = (): HTMLElement | null => panel.document.querySelector('.skip-btn');

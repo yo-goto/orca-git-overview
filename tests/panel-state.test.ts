@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import { SCENARIOS } from '../tools/preview/fixtures';
 
@@ -15,7 +15,7 @@ let commits = graph.commits;
 let repos = scan.repos;
 
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'graph', {
     'repos.list': () => ({ ...scan, repos }),
     'repo.graph': () => ({ ...graph, commits, hasMore: true }),
@@ -31,7 +31,7 @@ beforeEach(() => {
   repos = scan.repos;
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const $ = (selector: string): HTMLElement | null => panel.document.querySelector(selector);
 const refresh = () => panel.click($('button[aria-label="Refresh"]'));

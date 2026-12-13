@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
@@ -9,7 +9,7 @@ const FILE = 'src/auth/session.ts';
 
 let mode: 'commits' | 'empty' | 'fail' = 'commits';
 let panel: MountedPanel;
-before(async () => {
+beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'file.log': () => {
       if (mode === 'fail') throw new Error('git log failed');
@@ -29,7 +29,7 @@ beforeEach(async () => {
   await panel.pick('api');
   panel.calls.length = 0;
 });
-after(() => panel.close());
+afterAll(() => panel.close());
 
 const text = (): string => panel.document.body.textContent ?? '';
 const historyButton = (file: string): Element | null =>

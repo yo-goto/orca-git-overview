@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import type { ChangedFile, ReadableRepo, RepoStatus } from '../protocol/protocol';
 
@@ -68,6 +68,7 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constant<Msg>({ type: 'skippedClose' }),
   fc.constantFrom('h1', 'h2').map((hash): Msg => ({ type: 'commitOpen', hash })),
   fc.constant<Msg>({ type: 'commitClose' }),
+  fc.constant<Msg>({ type: 'scanFailed', failure: 'f' }),
 );
 
 // Messages that change which repos are listed, often enough to meet in one run
@@ -89,23 +90,34 @@ type Step =
   | { readonly kind: 'branchesFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'historyLoaded'; readonly which: Which }
   | { readonly kind: 'historyFailed'; readonly which: Which }
-  | { readonly kind: 'graphLoaded'; readonly which: Which }
+  | { readonly kind: 'treeFailed'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'graphLoaded'; readonly which: Which; readonly hashes: readonly string[] }
   | { readonly kind: 'graphFailed'; readonly which: Which }
-  | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string };
+  | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string }
+  | { readonly kind: 'commitFailed'; readonly current: boolean; readonly hash: string };
 
-const step: fc.Arbitrary<Step> = fc.oneof(
-  { arbitrary: plainMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 4 },
-  { arbitrary: visibilityMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 2 },
+const hash = fc.constantFrom('h1', 'h2');
+
+// Answers to the loads of the selected repo
+const loadAnswer: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('filesLoaded' as const), path, which, value: files }),
   fc.record({ kind: fc.constant('filesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('treeLoaded' as const), path, which }),
+  fc.record({ kind: fc.constant('treeFailed' as const), path, which }),
   fc.record({ kind: fc.constant('branchesLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('branchesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('historyLoaded' as const), which }),
   fc.record({ kind: fc.constant('historyFailed' as const), which }),
-  fc.record({ kind: fc.constant('graphLoaded' as const), which }),
+  fc.record({ kind: fc.constant('graphLoaded' as const), which, hashes: fc.subarray(['h1', 'h2']) }),
   fc.record({ kind: fc.constant('graphFailed' as const), which }),
-  fc.record({ kind: fc.constant('commitLoaded' as const), current: fc.boolean(), hash: fc.constantFrom('h1', 'h2') }),
+  fc.record({ kind: fc.constant('commitLoaded' as const), current: fc.boolean(), hash }),
+  fc.record({ kind: fc.constant('commitFailed' as const), current: fc.boolean(), hash }),
+);
+
+const step: fc.Arbitrary<Step> = fc.oneof(
+  { arbitrary: plainMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 4 },
+  { arbitrary: visibilityMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 2 },
+  { arbitrary: loadAnswer, weight: 6 },
 );
 
 // The reference model: the panel hands out one number per load request, across all kinds of load
@@ -145,6 +157,8 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         load: loadNumber(r.tree, st.which),
         value: { paths: [], dirs: [], total: 0 },
       };
+    case 'treeFailed':
+      return { type: 'treeFailed', path: st.path, load: loadNumber(r.tree, st.which), failure: 'f', message: 'm' };
     case 'branchesLoaded':
       return { type: 'branchesLoaded', path: st.path, load: loadNumber(r.branches, st.which), branches: [] };
     case 'branchesFailed':
@@ -169,7 +183,10 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
       return {
         type: 'graphLoaded',
         load: loadNumber(r.graph, st.which),
-        page: { commits: [], hasMore: false },
+        page: {
+          commits: st.hashes.map((h) => ({ hash: h, parents: [], refs: [], author: 'a', at: 0, subject: h })),
+          hasMore: false,
+        },
       };
     case 'graphFailed':
       return { type: 'graphFailed', load: loadNumber(r.graph, st.which), note: 'n' };
@@ -179,6 +196,13 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         session: st.current ? (s.graph?.session ?? -1) : -1,
         hash: st.hash,
         detail: { body: '', files: [] },
+      };
+    case 'commitFailed':
+      return {
+        type: 'commitFailed',
+        session: st.current ? (s.graph?.session ?? -1) : -1,
+        hash: st.hash,
+        error: 'e',
       };
   }
 };
@@ -231,17 +255,18 @@ const reachable = (s: PanelState, msg: Msg) =>
 
 type Check = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) => void;
 
-const replay = (steps: readonly Step[], check: Check = () => {}): PanelState =>
-  steps.reduce(
-    ({ s, r }, st) => {
-      const msg = toMsg(s, r, st);
-      if (!reachable(s, msg)) return { s, r };
-      const next = update(s, msg);
-      check(s, next, r, msg);
-      return { s: next, r: requested(r, msg) };
-    },
-    { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0, branches: 0, history: 0 } },
-  ).s;
+type Run = { readonly s: PanelState; readonly r: Requests };
+
+const START: Run = { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0, branches: 0, history: 0 } };
+
+const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = START): Run =>
+  steps.reduce(({ s, r }, st) => {
+    const msg = toMsg(s, r, st);
+    if (!reachable(s, msg)) return { s, r };
+    const next = update(s, msg);
+    check(s, next, r, msg);
+    return { s: next, r: requested(r, msg) };
+  }, from);
 
 const steps = fc.array(step, { maxLength: 40, size: 'large' });
 
@@ -272,7 +297,7 @@ test('update: invariants hold, and only answers to the latest request for the se
 test('update: reading one repo again ends where a rescan that finds only that repo changed ends', () => {
   fc.assert(
     fc.property(steps, readRepo, (list, read) => {
-      const s = replay(list);
+      const { s } = replay(list);
       // The panel selects only listed repos; a selection without a scan is not a state it reaches
       fc.pre(s.selected === undefined || s.repos.some((x) => x.path === s.selected));
       const { root, source, workspacePath, blocked, skipped, tookMs } = s;
@@ -284,5 +309,97 @@ test('update: reading one repo again ends where a rescan that finds only that re
       assert.deepEqual({ ...update(s, { type: 'repoRead', repo: read }), failure: undefined }, rescanned);
     }),
     { numRuns: 300 },
+  );
+});
+
+// The data each response reads; only responses about different data may arrive in either order
+const DATA: Partial<Record<Msg['type'], string>> = {
+  filesLoaded: 'files',
+  filesFailed: 'files',
+  treeLoaded: 'tree',
+  treeFailed: 'tree',
+  branchesLoaded: 'branches',
+  branchesFailed: 'branches',
+  historyLoaded: 'history',
+  historyFailed: 'history',
+  graphLoaded: 'graph',
+  graphFailed: 'graph',
+  commitLoaded: 'commit',
+  commitFailed: 'commit',
+  scanned: 'repos',
+  scanFailed: 'repos',
+  repoRead: 'repos',
+};
+
+const dataOf = (st: Step) => DATA[st.kind === 'msg' ? st.msg.type : st.kind];
+
+const response: fc.Arbitrary<Step> = fc.oneof(
+  { arbitrary: loadAnswer, weight: 6 },
+  plainMsg
+    .filter((msg) => msg.type === 'scanned' || msg.type === 'scanFailed' || msg.type === 'repoRead')
+    .map((msg): Step => ({ kind: 'msg', msg })),
+);
+
+// Random answers rarely match the selected repo and the latest request, so most are pointed at them
+const aimed = fc.oneof({ arbitrary: fc.constant(true), weight: 4 }, { arbitrary: fc.constant(false), weight: 1 });
+const answer = fc.record({ st: response, aimed });
+type Answer = { readonly st: Step; readonly aimed: boolean };
+
+const aim = (s: PanelState, { st, aimed: on }: Answer): Step => {
+  if (!on || st.kind === 'msg') return st;
+  if (st.kind === 'commitLoaded' || st.kind === 'commitFailed')
+    return { ...st, current: true, hash: s.graph?.commit?.hash ?? st.hash };
+  if ('path' in st) return { ...st, which: 'latest', path: s.selected ?? st.path };
+  return { ...st, which: 'latest' };
+};
+
+const asStep = (msg: Msg): Step => ({ kind: 'msg', msg });
+const loadings: readonly Msg[] = [
+  { type: 'filesLoading' },
+  { type: 'treeLoading' },
+  { type: 'branchesLoading' },
+  { type: 'graphLoading', limit: 300, branch: '' },
+];
+
+// A state with every view of a repo open: some already loaded, and some of those loading again
+const openState = fc
+  .record({
+    before: steps,
+    selected: path,
+    opened: hash,
+    first: fc.array(answer, { maxLength: 8, size: 'max' }),
+    again: fc.subarray([...loadings]),
+    after: fc.array(step, { maxLength: 5 }),
+  })
+  .map(({ before, selected, opened, first, again, after }) => {
+    const open: readonly Msg[] = [
+      { type: 'select', path: selected },
+      ...loadings,
+      { type: 'historyOpen', file: 'a', note: '' },
+      { type: 'commitOpen', hash: opened },
+    ];
+    const run = replay([...before, ...open.map(asStep)]);
+    const answered = replay(
+      first.map((a) => aim(run.s, a)),
+      undefined,
+      run,
+    );
+    return replay([...again.map(asStep), ...after], undefined, answered);
+  });
+
+test('update: responses about different data give the same state in either order', () => {
+  fc.assert(
+    fc.property(
+      openState,
+      fc.tuple(answer, answer).filter(([a, b]) => dataOf(a.st) !== dataOf(b.st)),
+      ({ s, r }, [a, b]) => {
+        const x = toMsg(s, r, aim(s, a));
+        const y = toMsg(s, r, aim(s, b));
+        // The banner holds one message, so the response that arrives last decides it
+        const apply = (first: Msg, second: Msg) => ({ ...update(update(s, first), second), failure: undefined });
+        assert.deepEqual(apply(x, y), apply(y, x));
+      },
+    ),
+    { numRuns: 1000 },
   );
 });

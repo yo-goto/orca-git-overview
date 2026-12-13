@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../core/repo/bookmarks';
 import type { ExplorerFile } from '../core/repo/explorer';
