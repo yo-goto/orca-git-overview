@@ -3,6 +3,9 @@ import { RANK } from '../repo/explorer';
 import { isRecord } from '../unknown';
 
 export type ListTab = 'changes' | 'explorer' | 'bookmarks';
+/** The tabs whose search box can also search the contents of the files. */
+export type SearchTab = Exclude<ListTab, 'changes'>;
+export type SearchMode = 'path' | 'content';
 export const SORT_KEYS = ['path', 'name', 'ext', 'status'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type Sorts = Readonly<Record<ListTab, SortKey>>;
@@ -57,16 +60,25 @@ const COMPARE: Readonly<Record<SortKey, (a: Sortable, b: Sortable) => number>> =
 export const sortFiles = <T extends Sortable>(files: readonly T[], key: SortKey): readonly T[] =>
   [...files].sort(COMPARE[key]);
 
-export const refineBookmarks = (
+const refine = (
   views: readonly BookmarkView[],
-  query: string,
+  match: ((path: string) => boolean) | undefined,
   key: SortKey,
 ): readonly BookmarkView[] => {
-  const searching = terms(query).length > 0;
   const refined = views.flatMap((b) => {
-    const files = sortFiles(filterFiles(b.files, query), key);
-    if (searching && (b.missing || !b.dir ? !matchesQuery(b.path, query) : files.length === 0)) return [];
+    const files = sortFiles(match ? b.files.filter((f) => match(f.path)) : b.files, key);
+    if (match && (b.missing || !b.dir ? !match(b.path) : files.length === 0)) return [];
     return [{ ...b, files }];
   });
   return sortFiles(refined, key);
 };
+
+export const refineBookmarks = (views: readonly BookmarkView[], query: string, key: SortKey): readonly BookmarkView[] =>
+  refine(views, terms(query).length ? (p) => matchesQuery(p, query) : undefined, key);
+
+/** Only the bookmarked files found by the content search, and the bookmarks holding one. */
+export const bookmarksWithHits = (
+  views: readonly BookmarkView[],
+  hits: ReadonlySet<string>,
+  key: SortKey,
+): readonly BookmarkView[] => refine(views, (p) => hits.has(p), key);
