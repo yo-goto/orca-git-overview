@@ -52,7 +52,7 @@ _Avoid_: sidebar, screen
 The fixed top of the panel: root name, summary chips, panel-wide actions and notices.
 
 **Pane**:
-A vertical part of the panel that can be collapsed and scrolls on its own. There are three: the Repositories pane, the Repo pane (the selected repo) and the Commit pane (the selected commit).
+A vertical part of the panel that can be collapsed and scrolls on its own. There are three: the Repositories pane, the Repo pane (labeled Details, for the selected repo) and the Commit pane (the selected commit).
 _Avoid_: section, area, detail
 
 **Pane header**:

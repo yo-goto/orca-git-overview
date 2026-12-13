@@ -207,7 +207,8 @@ const en = {
   tipCloseDetail: 'Close detail',
   tipSplitter: 'Drag to resize the panes',
   paneRepos: 'Repositories',
-  paneCommit: 'Commit {hash}',
+  paneDetails: 'Details',
+  paneCommit: 'Commit',
   tipDismiss: 'Click to dismiss',
   // diff editor
   diffInvalid: 'Invalid file',

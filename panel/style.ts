@@ -43,6 +43,10 @@ body { margin:0; padding:10px 0 0; height:100vh; box-sizing:border-box; display:
 .pane-toggle::before { content:'›'; flex:none; width:10px; font-size:var(--text-lg); line-height:1; color:var(--dim); transition:transform .1s }
 .pane-toggle[aria-expanded='true']::before { transform:rotate(90deg) }
 .pane-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
+.pane-context-title { display:flex; min-width:0 }
+.pane-label { flex:none; white-space:pre }
+.pane-path { min-width:0; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left; color:var(--c-info); font-weight:400 }
+.pane-hash { min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--c-purple); font-weight:400 }
 .pane-lead { flex:none; display:flex; flex-direction:column; gap:6px; padding:0 var(--pane-pad) 6px }
 .pane-body { flex:1; min-height:0; overflow:auto; padding:0 var(--pane-pad) 8px; scrollbar-gutter:stable }
 .gfill { height:100%; min-height:140px }
