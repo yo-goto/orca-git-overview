@@ -13,6 +13,8 @@ Guidelines for the look and interaction of the Repo Deck panel (`panel/`) and th
 - The words for the parts of the panel are in `GLOSSARY.md`
 - The panel is a fixed header over panes. Each pane scrolls on its own, so that a long repo list never pushes the selected repo out of sight. Which panes there are and how tall they are is decided in `core/panel/panes.ts`
 - A pane header stays visible and collapses its pane. Do not scroll the panel as a whole, and give every new scroll container a `data-scroll` key so that a render keeps its position
+- The Repo pane is labeled `Details:` followed by the selected repo's path relative to the root. Color the path with `--c-info`, keep it visible when collapsed, and preserve its end when space is short. Its tooltip shows the absolute path
+- The Commit pane is labeled `Commit:` followed by the first ten characters of the hash, in monospace and `--c-purple`. The tooltip shows the full hash, and the header stays the same when collapsed
 - Pack information densely. Choose text sizes from `--text-*` and corner radii from `--radius*` in `panel/style.ts` (stylelint rejects other `font-size` and `border-radius` values). Use `--radius-pill` for chips and badges. When none fits, add a token instead of writing the value inline
 - Choose colors by the meaning of the state: success `--c-ok`, warning `--c-warn`, info `--c-info`, danger `--c-danger`, conflict `--c-conflict`. Override the light values in `:root[data-theme='light']`
 - Name the meaning of a state in `core/` with `SemanticStatus` (`core/status.ts`). Only the panel turns it into a class name, with `statusClass`

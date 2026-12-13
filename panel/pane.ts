@@ -7,7 +7,7 @@ import { dispatch, render } from './state';
 export type Pane = {
   readonly id: PaneId;
   readonly size: PaneSize;
-  readonly title: string;
+  readonly title: string | HTMLElement;
   readonly count?: number;
   /** Buttons at the end of the pane header. */
   readonly actions?: readonly Child[];

@@ -72,7 +72,12 @@ export const viewRepoPane = (repo: RepoStatus, size: PaneSize): HTMLElement =>
   viewPane({
     id: 'repo',
     size,
-    title: repo.name,
+    title: h(
+      'span',
+      { class: 'pane-context-title' },
+      h('span', { class: 'pane-label' }, `${t('paneDetails')}: `),
+      h('span', { class: 'pane-path', title: repo.path }, h('bdi', { dir: 'ltr' }, repo.name)),
+    ),
     actions: [iconBtn({ icon: 'external', title: t('tipOpenWorkspace'), onclick: () => void openRepo(repo) })],
     lead: () => [viewTabs(repo)],
     body: () => viewTab(repo),
@@ -85,7 +90,12 @@ export const viewCommitPane = ({ repo, graph, open }: SelectedCommit, size: Pane
   viewPane({
     id: 'commit',
     size,
-    title: t('paneCommit', { hash: open.hash.slice(0, 10) }),
+    title: h(
+      'span',
+      { class: 'pane-context-title' },
+      h('span', { class: 'pane-label' }, `${t('paneCommit')}: `),
+      h('span', { class: 'pane-hash mono', title: open.hash }, open.hash.slice(0, 10)),
+    ),
     actions: [
       iconBtn({
         icon: 'close',

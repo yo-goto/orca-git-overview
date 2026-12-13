@@ -26,9 +26,10 @@ const saved = (): Promise<unknown> => new Promise((r) => setTimeout(r, 300));
 const commit = (): Element => el('.grow:not(.unc)');
 
 test('panes: the repositories and the selected repo, then the commit once one is picked', async () => {
-  assert.deepEqual(headers(), ['Repositories', 'api']);
+  assert.deepEqual(headers(), ['Repositories', 'Details: api']);
   await panel.click(commit());
-  assert.deepEqual(headers(), ['Repositories', 'api', 'Commit c9']);
+  assert.deepEqual(headers(), ['Repositories', 'Details: api', 'Commit: c9']);
+  assert.equal(el('.pane-commit .pane-hash').getAttribute('title'), 'c9');
 });
 
 test('panes: a header collapses its pane and remembers it, and opens it again', async () => {
@@ -46,10 +47,13 @@ test('panes: a header collapses its pane and remembers it, and opens it again', 
 test('panes: picking a commit or a repo opens its pane again', async () => {
   await panel.click(toggle('commit'));
   assert.equal($('.pane-commit > .pane-body'), null);
+  assert.equal(el('.pane-commit .pane-title').textContent, 'Commit: c9');
   await panel.click(commit());
   assert.ok($('.pane-commit > .pane-body'));
   await panel.click(toggle('repo'));
   assert.equal($('.tabs'), null);
+  assert.equal(el('.pane-repo .pane-title').textContent, 'Details: api');
+  assert.equal(el('.pane-repo .pane-path').getAttribute('title'), '/Users/dev/work/api');
   await panel.pick('api');
   assert.ok($('.tabs'));
 });
