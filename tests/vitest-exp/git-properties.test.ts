@@ -3,12 +3,23 @@ import assert from 'node:assert/strict';
 import { posix, win32 } from 'node:path';
 import { test } from 'vitest';
 
-import { clampDepth, clampLimit, commitDiffArgs, diffArgs, discardArgs, isHash, stageArgs } from '../../core/git/args';
+import {
+  clampDepth,
+  clampLimit,
+  commitDiffArgs,
+  diffArgs,
+  discardArgs,
+  isHash,
+  isRelPath,
+  stageArgs,
+} from '../../core/git/args';
 import { unquoteC } from '../../core/git/quote';
 import {
   appendTrustedDir,
   autoTrusts,
   isInside,
+  isTrustedDir,
+  locationFailure,
   parseConfigZ,
   parseTrustedDirs,
   parseWorktreesZ,
@@ -39,6 +50,12 @@ const safeName = fc.oneof(
   fc.stringMatching(/^[\w -]{1,10}$/),
 );
 const safePath = fc.array(safeName, { minLength: 1, maxLength: 3 }).map((s) => s.join('/'));
+
+const isRel = (p: string) => isRelPath(p, (q) => posix.isAbsolute(q));
+const relPath = anyPath.filter(isRel);
+const x = 'x';
+const zeros = '0000';
+assert.ok(isRel(x) && isHash(zeros));
 
 const STAGE_OPS = ['stage', 'unstage'];
 const DISCARD_GROUPS = ['unstaged', 'untracked'];
@@ -101,12 +118,12 @@ test('isHash: an accepted value is hexadecimal, so never an option', () => {
 });
 
 test('commitDiffArgs: the hash comes just before --, and only the given paths after it', () => {
-  const ref = commitDiffArgs('0000', 'x');
+  const ref = commitDiffArgs(zeros, x);
   fc.assert(
     fc.property(
-      fc.stringMatching(/^[0-9a-f]{4,64}$/),
-      anyPath,
-      fc.option(anyPath, { nil: undefined }),
+      fc.stringMatching(/^[0-9a-f]{4,64}$/).filter(isHash),
+      relPath,
+      fc.option(relPath, { nil: undefined }),
       (hash, file, orig) => {
         const args = commitDiffArgs(hash, file, orig);
         const sep = args.indexOf('--');
@@ -123,12 +140,12 @@ test('commitDiffArgs: the hash comes just before --, and only the given paths af
 test('diffArgs: the file is the last argument, after a fixed list of options', () => {
   fc.assert(
     fc.property(
-      anyPath,
+      relPath,
       fc.constantFrom('staged', 'unstaged', 'untracked', 'conflict') as fc.Arbitrary<'staged'>,
       (file, group) => {
         const args = diffArgs(file, group);
         assert.equal(args.at(-1), file);
-        assert.deepEqual(optionsBeforeSeparator(args), optionsBeforeSeparator(diffArgs('x', group)));
+        assert.deepEqual(optionsBeforeSeparator(args), optionsBeforeSeparator(diffArgs(x, group)));
       },
     ),
   );
@@ -315,4 +332,31 @@ test('unquoteC: undoes git quoting, and leaves unquoted paths alone', () => {
       if (!s.startsWith('"')) assert.equal(unquoteC(s), s);
     }),
   );
+});
+
+test('isTrustedDir: one git directory outside is enough to refuse, and trusting it accepts again', () => {
+  fc.assert(
+    fc.property(absDir, fc.array(name, { maxLength: 3 }), absDir, (root, rest, other) => {
+      fc.pre(!isInside(other, root));
+      const real = [root, ...rest].join('/');
+      const trust = { trusted: [root] };
+      assert.equal(isTrustedDir(real, { real, gitDirs: [real] }, trust), true);
+      const linked = { real, gitDirs: [real, other] };
+      assert.equal(isTrustedDir(real, linked, trust), false);
+      assert.deepEqual(locationFailure(linked, trust), { reason: 'gitdir-outside', detail: other });
+      assert.equal(isTrustedDir(real, linked, { trusted: [root, other] }), true);
+    }),
+  );
+});
+
+test('isTrustedDir: a folder that cannot be resolved or followed is refused with its reason', () => {
+  const trust = { trusted: ['/t'] };
+  for (const [location, reason] of [
+    [{ real: undefined, gitDirs: undefined }, 'outside-trusted'],
+    [{ real: '/o', gitDirs: ['/t/x'] }, 'outside-trusted'],
+    [{ real: '/t/x', gitDirs: undefined }, 'bad-git'],
+  ] as const) {
+    assert.equal(isTrustedDir('/t/x', location, trust), false);
+    assert.equal(locationFailure(location, trust).reason, reason);
+  }
 });

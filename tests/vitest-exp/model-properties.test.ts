@@ -54,6 +54,9 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.option(path, { nil: undefined }).map((p): Msg => ({ type: 'select', path: p })),
   fc.constant<Msg>({ type: 'filesLoading' }),
   fc.constant<Msg>({ type: 'treeLoading' }),
+  fc.constant<Msg>({ type: 'branchesLoading' }),
+  fc.constantFrom('a', 'b').map((file): Msg => ({ type: 'historyOpen', file, note: '' })),
+  fc.constant<Msg>({ type: 'historyClose' }),
   fc.constant<Msg>({ type: 'graphLoading', limit: 300, branch: '' }),
   fc.tuple(fc.subarray(PATHS), fc.boolean()).map(([paths, hide]): Msg => ({ type: 'hide', paths, hide })),
   fc.boolean().map((on): Msg => ({ type: 'showHidden', on })),
@@ -61,9 +64,10 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fileSel.map((file): Msg => ({ type: 'discardAsk', file })),
   fc.constantFrom('a', 'b').map((key): Msg => ({ type: 'discardAskDir', key, section: 'changes' })),
   fc.constant<Msg>({ type: 'discardClear' }),
+  fc.constant<Msg>({ type: 'skippedOpen' }),
+  fc.constant<Msg>({ type: 'skippedClose' }),
   fc.constantFrom('h1', 'h2').map((hash): Msg => ({ type: 'commitOpen', hash })),
   fc.constant<Msg>({ type: 'commitClose' }),
-  path.map((p): Msg => ({ type: 'branchesLoaded', path: p, branches: [] })),
 );
 
 // Messages that change which repos are listed, often enough to meet in one run
@@ -81,6 +85,10 @@ type Step =
   | { readonly kind: 'filesLoaded'; readonly path: string; readonly which: Which; readonly value: { readonly files: readonly ChangedFile[]; readonly total: number } }
   | { readonly kind: 'filesFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'treeLoaded'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'branchesLoaded'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'branchesFailed'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'historyLoaded'; readonly which: Which }
+  | { readonly kind: 'historyFailed'; readonly which: Which }
   | { readonly kind: 'graphLoaded'; readonly which: Which }
   | { readonly kind: 'graphFailed'; readonly which: Which }
   | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string };
@@ -91,19 +99,32 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('filesLoaded' as const), path, which, value: files }),
   fc.record({ kind: fc.constant('filesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('treeLoaded' as const), path, which }),
+  fc.record({ kind: fc.constant('branchesLoaded' as const), path, which }),
+  fc.record({ kind: fc.constant('branchesFailed' as const), path, which }),
+  fc.record({ kind: fc.constant('historyLoaded' as const), which }),
+  fc.record({ kind: fc.constant('historyFailed' as const), which }),
   fc.record({ kind: fc.constant('graphLoaded' as const), which }),
   fc.record({ kind: fc.constant('graphFailed' as const), which }),
   fc.record({ kind: fc.constant('commitLoaded' as const), current: fc.boolean(), hash: fc.constantFrom('h1', 'h2') }),
 );
 
-// The reference model: the panel hands out one number per load request, across files, tree and graph
-type Requests = { readonly last: number; readonly files: number; readonly tree: number; readonly graph: number };
+// The reference model: the panel hands out one number per load request, across all kinds of load
+type Requests = {
+  readonly last: number;
+  readonly files: number;
+  readonly tree: number;
+  readonly graph: number;
+  readonly branches: number;
+  readonly history: number;
+};
 
 const requested = (r: Requests, msg: Msg): Requests => {
   const id = r.last + 1;
   if (msg.type === 'filesLoading') return { ...r, last: id, files: id };
   if (msg.type === 'treeLoading') return { ...r, last: id, tree: id };
   if (msg.type === 'graphLoading') return { ...r, last: id, graph: id };
+  if (msg.type === 'branchesLoading') return { ...r, last: id, branches: id };
+  if (msg.type === 'historyOpen') return { ...r, last: id, history: id };
   return r;
 };
 
@@ -124,6 +145,26 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         load: loadNumber(r.tree, st.which),
         value: { paths: [], dirs: [], total: 0 },
       };
+    case 'branchesLoaded':
+      return { type: 'branchesLoaded', path: st.path, load: loadNumber(r.branches, st.which), branches: [] };
+    case 'branchesFailed':
+      return {
+        type: 'branchesFailed',
+        path: st.path,
+        load: loadNumber(r.branches, st.which),
+        failure: 'f',
+        message: 'm',
+      };
+    case 'historyLoaded':
+      return {
+        type: 'historyLoaded',
+        load: loadNumber(r.history, st.which),
+        commits: [],
+        truncated: false,
+        note: 'n',
+      };
+    case 'historyFailed':
+      return { type: 'historyFailed', load: loadNumber(r.history, st.which), note: 'n' };
     case 'graphLoaded':
       return {
         type: 'graphLoaded',
@@ -159,6 +200,17 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
   }
   if (msg.type === 'filesFailed' && (msg.path !== prev.selected || msg.load !== r.files)) assert.equal(next, prev);
   if (msg.type === 'treeLoaded' && (msg.path !== prev.selected || msg.load !== r.tree)) assert.equal(next, prev);
+  if (msg.type === 'branchesLoaded') {
+    if (msg.path === prev.selected && msg.load === r.branches)
+      assert.deepEqual(next.branches, { type: 'ready', value: msg.branches });
+    else assert.equal(next, prev);
+  }
+  if (msg.type === 'branchesFailed' && (msg.path !== prev.selected || msg.load !== r.branches))
+    assert.equal(next, prev);
+  if (msg.type === 'historyLoaded' || msg.type === 'historyFailed') {
+    if (prev.hist === undefined || msg.load !== r.history) assert.equal(next, prev);
+    else assert.equal(next.hist?.note, msg.note);
+  }
   if (msg.type === 'graphLoaded' || msg.type === 'graphFailed') {
     if (prev.graph === undefined || msg.load !== r.graph) assert.equal(next, prev);
     else assert.equal(next.graph?.loading, false);
@@ -188,7 +240,7 @@ const replay = (steps: readonly Step[], check: Check = () => {}): PanelState =>
       check(s, next, r, msg);
       return { s: next, r: requested(r, msg) };
     },
-    { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0 } },
+    { s: initialState, r: { last: 0, files: 0, tree: 0, graph: 0, branches: 0, history: 0 } },
   ).s;
 
 const steps = fc.array(step, { maxLength: 40, size: 'large' });

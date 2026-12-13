@@ -7,6 +7,7 @@ import { parsePrefs, parseViewSettings, usesTree } from '../../core/panel/prefs'
 const defaults = {
   onlyDirty: false,
   hidden: [],
+  skipSeen: [],
   repoView: 'tree',
   fileView: 'tree',
   tab: 'changes',
@@ -28,6 +29,7 @@ test('parsePrefs: restores what was saved', () => {
   const saved = {
     onlyDirty: true,
     hidden: ['/a'],
+    skipSeen: ['k'],
     repoView: 'flat',
     fileView: 'flat',
     tab: 'graph',
@@ -48,6 +50,7 @@ test('parsePrefs: ignores values of the wrong shape', () => {
     bookmarksChanged: 'yes',
     onlyDirty: 'yes',
     hidden: [1],
+    skipSeen: 'k',
     tab: 'nope',
     paneR: 5,
     view: { scroll: '1', closed: 'x' },

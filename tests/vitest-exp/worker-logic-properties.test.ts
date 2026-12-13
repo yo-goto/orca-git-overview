@@ -6,7 +6,7 @@ import { test } from 'vitest';
 import type { ChangedFile, FileGroup } from '../../protocol/protocol';
 
 import { isStaleTmp, MAX_PREVIEWS, previewsToPrune } from '../../core/diff/preview';
-import { graphScope, switchArgs, switchedName } from '../../core/git/args';
+import { graphScope, isRefName, switchArgs, switchedName } from '../../core/git/args';
 import { parseCommitShow, parseNameStatus } from '../../core/git/parse';
 import { agentTargetsOf, type ListedAgent } from '../../core/repo/agents';
 import { capChanges } from '../../core/repo/changes';
@@ -80,7 +80,7 @@ test('parseCommitShow: reads back the message and the files git joined', () => {
 
 test('switchArgs: the branch is always one argument after --, never an option', () => {
   fc.assert(
-    fc.property(fc.string({ minLength: 1 }), fc.boolean(), (branch, remote) => {
+    fc.property(fc.string().filter(isRefName), fc.boolean(), (branch, remote) => {
       const args = switchArgs(branch, remote);
       assert.equal(args.at(-2), '--');
       assert.equal(args.at(-1), remote ? `refs/remotes/${branch}` : branch);
@@ -102,9 +102,9 @@ test('switchedName: a remote branch loses only the name of its remote', () => {
 
 test('graphScope: a chosen branch is never read as an option, and remotes are listed only when asked', () => {
   fc.assert(
-    fc.property(fc.option(fc.string(), { nil: undefined }), fc.boolean(), (branch, remotes) => {
+    fc.property(fc.option(fc.string().filter(isRefName), { nil: undefined }), fc.boolean(), (branch, remotes) => {
       const scope = graphScope({ branch, remotes });
-      if (branch !== undefined && branch !== '') return assert.deepEqual(scope, ['--end-of-options', branch]);
+      if (branch !== undefined) return assert.deepEqual(scope, ['--end-of-options', branch]);
       assert.equal(scope.includes('--remotes'), remotes);
       assert.equal(scope.at(-1), 'HEAD');
     }),
@@ -134,4 +134,19 @@ test('isStaleTmp: only an old temporary file of a preview', () => {
       assert.equal(isStaleTmp(name, age), false);
     }),
   );
+});
+
+test('isRefName: an accepted name can never be read as an option or end an argument early', () => {
+  const candidate = fc.oneof(
+    fc.string(),
+    fc.string().map((s) => `-${s}`),
+    fc.string().map((s) => `a\0${s}`),
+  );
+  fc.assert(
+    fc.property(candidate, (name) => {
+      if (isRefName(name)) assert.ok(name.length > 0 && name[0] !== '-' && !name.includes('\0'));
+    }),
+  );
+  for (const name of ['HEAD', 'main', 'origin/x/HEAD', 'feat-1']) assert.equal(isRefName(name), true, name);
+  for (const name of ['', '-', '--detach', 'a\0b', undefined, 1]) assert.equal(isRefName(name), false, String(name));
 });
