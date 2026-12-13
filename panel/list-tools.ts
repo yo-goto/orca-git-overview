@@ -17,6 +17,7 @@ const sortSelect = (tab: ListTab): HTMLElement => {
   const select: HTMLSelectElement = h(
     'select',
     {
+      id: `sort-${tab}`,
       class: 'btn',
       title: t('sortBy'),
       'aria-label': t('sortBy'),
@@ -29,7 +30,12 @@ const sortSelect = (tab: ListTab): HTMLElement => {
     },
     ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
   );
-  return h('span', { class: 'select' }, select);
+  return h(
+    'span',
+    { class: 'sort-control' },
+    h('label', { for: `sort-${tab}` }, t('sortLabel')),
+    h('span', { class: 'select' }, select),
+  );
 };
 
 const isSearchTab = (tab: ListTab): tab is SearchTab => tab !== 'changes';

@@ -24,6 +24,17 @@ const open = async (label: string): Promise<void> => {
   if ((search()?.value ?? '') !== '') await panel.type(search(), '');
 };
 
+test('every file list has a visible Sort label associated with its sort menu', async () => {
+  for (const name of ['Explorer', 'Bookmarks', 'Changes']) {
+    await open(name);
+    const select = sortMenu();
+    assert.ok(select);
+    const label = [...(select.labels ?? [])].find((el) => el.textContent === 'Sort');
+    assert.ok(label, `${name} has a Sort label`);
+    assert.equal(label.control, select);
+  }
+});
+
 test('explorer: typing a query shows only matching files, with their folders opened', async () => {
   await open('Explorer');
   search()?.focus();

@@ -257,6 +257,27 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS),
   },
+  'sort-explorer': {
+    title: 'Explorer sorted by status',
+    storage: selected('api', 'explorer', { sort: { explorer: 'status' } }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-bookmarks': {
+    title: 'Bookmarks sorted by status',
+    storage: selected('api', 'bookmarks', {
+      sort: { bookmarks: 'status' },
+      bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-changes': {
+    title: 'Changes sorted by status',
+    storage: selected('api', 'changes', { sort: { changes: 'status' } }),
+    settings: {},
+    handlers: base(REPOS),
+  },
   'content-search': {
     title: 'Explorer searching the contents of the files',
     storage: selected('api', 'explorer'),

@@ -145,7 +145,8 @@ details:not(.dir) > .list { padding-left:12px }
 .list-tools > .search { flex:1; min-width:0; font:inherit; font-size:var(--text-sm); padding:3px 8px; border-radius:var(--radius); color:inherit; background:transparent; border:1px solid var(--line) }
 .list-tools > .search:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .select { position:relative; display:inline-flex }
-.list-tools > .select { flex:none }
+.sort-control { display:inline-flex; align-items:center; gap:4px; margin-left:4px; flex:none }
+.sort-control > label { font-size:var(--text-sm); color:var(--dim) }
 .hits { margin:0 0 2px 22px }
 .hit { display:flex; gap:6px; padding:1px 8px 1px 4px; cursor:pointer; font-size:var(--text-xs); border-radius:var(--radius-sm) } .hit:hover { background:var(--hover) }
 .hit-ln { flex:none; min-width:2.5em; text-align:right; color:var(--dim); font-family:var(--font-mono) }

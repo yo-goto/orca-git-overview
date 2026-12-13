@@ -161,6 +161,7 @@ const en = {
   grepMoreInFile: 'More lines in this file',
   grepErr: 'Content search failed: {msg}',
   sortBy: 'Sort by',
+  sortLabel: 'Sort',
   sortPath: 'Path',
   sortName: 'Name',
   sortExt: 'Type',
