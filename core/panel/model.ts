@@ -45,6 +45,8 @@ export type FileSelection = {
 
 export type History = {
   readonly file: string;
+  /** Number of the load that fills it; answers to another one are dropped. */
+  readonly load: number;
   readonly commits: readonly FileCommit[];
   readonly truncated: boolean;
   readonly sel: string | undefined;
@@ -116,9 +118,10 @@ export type PanelState = {
   readonly restoreScroll: number | undefined;
   /** `<details>` sections the user toggled away from their default. */
   readonly closed: ReadonlySet<string>;
-  /** Numbers of the latest file and tree loads, and the last number handed out. */
+  /** Numbers of the latest file, tree and branch loads, and the last number handed out. */
   readonly filesLoad: number;
   readonly treeLoad: number;
+  readonly branchesLoad: number;
   readonly lastId: number;
 };
 
@@ -168,6 +171,7 @@ export const initialState: PanelState = {
   closed: new Set(),
   filesLoad: 0,
   treeLoad: 0,
+  branchesLoad: 0,
   lastId: 0,
 };
 
@@ -216,8 +220,9 @@ export type Msg =
   | { readonly type: 'treeLoading' }
   | { readonly type: 'treeLoaded'; readonly path: string; readonly load: number; readonly value: FileTree }
   | { readonly type: 'treeFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
-  | { readonly type: 'branchesLoaded'; readonly path: string; readonly branches: readonly Branch[] }
-  | { readonly type: 'branchesFailed'; readonly path: string; readonly failure: string; readonly message: string }
+  | { readonly type: 'branchesLoading' }
+  | { readonly type: 'branchesLoaded'; readonly path: string; readonly load: number; readonly branches: readonly Branch[] }
+  | { readonly type: 'branchesFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
   | { readonly type: 'graphLoading'; readonly limit: number; readonly branch: string }
   | { readonly type: 'graphLoaded'; readonly load: number; readonly page: GraphPage }
   | { readonly type: 'graphFailed'; readonly load: number; readonly note: string }
@@ -240,8 +245,8 @@ export type Msg =
   | { readonly type: 'restoreScroll'; readonly scroll: number | undefined }
   | { readonly type: 'bookmark'; readonly repo: string; readonly path: string }
   | { readonly type: 'historyOpen'; readonly file: string; readonly note: string }
-  | { readonly type: 'historyLoaded'; readonly file: string; readonly commits: readonly FileCommit[]; readonly truncated: boolean; readonly note: string }
-  | { readonly type: 'historyFailed'; readonly file: string; readonly note: string }
+  | { readonly type: 'historyLoaded'; readonly load: number; readonly commits: readonly FileCommit[]; readonly truncated: boolean; readonly note: string }
+  | { readonly type: 'historyFailed'; readonly load: number; readonly note: string }
   | { readonly type: 'historyCommit'; readonly hash: string }
   | { readonly type: 'historyClose' }
   | { readonly type: 'selectFile'; readonly file: FileSelection }
@@ -288,8 +293,8 @@ const failedLoad = <T>(
 const withGraph = (s: PanelState, change: (g: GraphView) => GraphView): PanelState =>
   s.graph ? { ...s, graph: change(s.graph) } : s;
 
-const withHist = (s: PanelState, file: string, change: (h: History) => History): PanelState =>
-  s.hist?.file === file ? { ...s, hist: change(s.hist) } : s;
+const withHist = (s: PanelState, load: number, change: (h: History) => History): PanelState =>
+  s.hist?.load === load ? { ...s, hist: change(s.hist) } : s;
 
 const graphLoading = (s: PanelState, limit: number, branch: string): PanelState => {
   const load = s.lastId + 1;
@@ -339,10 +344,12 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const [failure, tree] = failedLoad(s, s.tree, msg);
       return { ...s, failure, tree };
     }
+    case 'branchesLoading':
+      return { ...s, branches: reloading(s.branches), branchesLoad: s.lastId + 1, lastId: s.lastId + 1 };
     case 'branchesLoaded':
-      return s.selected === msg.path ? { ...s, branches: loaded(msg.branches) } : s;
+      return s.selected === msg.path && s.branchesLoad === msg.load ? { ...s, branches: loaded(msg.branches) } : s;
     case 'branchesFailed': {
-      if (s.selected !== msg.path) return s;
+      if (s.selected !== msg.path || s.branchesLoad !== msg.load) return s;
       const [failure, branches] = failedLoad(s, s.branches, msg);
       return { ...s, failure, branches };
     }
@@ -393,12 +400,15 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return { ...s, restoreScroll: msg.scroll };
     case 'bookmark':
       return { ...s, bookmarks: toggleRepoBookmark(s.bookmarks, msg.repo, msg.path) };
-    case 'historyOpen':
-      return { ...s, hist: { file: msg.file, commits: [], truncated: false, sel: undefined, note: msg.note } };
+    case 'historyOpen': {
+      const load = s.lastId + 1;
+      const hist = { file: msg.file, load, commits: [], truncated: false, sel: undefined, note: msg.note };
+      return { ...s, lastId: load, hist };
+    }
     case 'historyLoaded':
-      return withHist(s, msg.file, (h) => ({ ...h, commits: msg.commits, truncated: msg.truncated, note: msg.note }));
+      return withHist(s, msg.load, (h) => ({ ...h, commits: msg.commits, truncated: msg.truncated, note: msg.note }));
     case 'historyFailed':
-      return withHist(s, msg.file, (h) => ({ ...h, note: msg.note }));
+      return withHist(s, msg.load, (h) => ({ ...h, note: msg.note }));
     case 'historyCommit':
       return s.hist ? { ...s, hist: { ...s.hist, sel: msg.hash } } : s;
     case 'historyClose':

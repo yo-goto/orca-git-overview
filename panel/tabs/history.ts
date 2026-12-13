@@ -10,14 +10,15 @@ import { t, S, dispatch, msg, render } from '../state';
 
 const loadHistory = async (repoPath: string, file: string): Promise<void> => {
   dispatch({ type: 'historyOpen', file, note: t('loadingHistory') });
+  const load = S.hist?.load ?? 0;
   render();
   try {
     const a = await req('file.log', { path: repoPath, file });
-    if (S.hist?.file !== file) return;
+    if (S.hist?.load !== load) return;
     const note = a.commits.length ? '' : t('noFileCommits');
-    dispatch({ type: 'historyLoaded', file, commits: a.commits, truncated: a.truncated, note });
+    dispatch({ type: 'historyLoaded', load, commits: a.commits, truncated: a.truncated, note });
   } catch (e) {
-    dispatch({ type: 'historyFailed', file, note: t('historyErr', { msg: msg(e) }) });
+    dispatch({ type: 'historyFailed', load, note: t('historyErr', { msg: msg(e) }) });
   }
   render();
 };
