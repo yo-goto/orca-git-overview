@@ -32,6 +32,7 @@ import {
   capDiff,
   gitErrorLine,
   parseBranches,
+  REMOTE_REFS,
   parseFileLog,
   parseFiles,
   parseGraphLog,
@@ -907,7 +908,8 @@ const activate = (orca: OrcaWorkerApi): void => {
   orca.panels.handle('repo.switch', async ({ path, branch, remote }) => {
     // Never --force/--discard-changes: if the working tree conflicts, git refuses and we report it.
     await assertRepo(path);
-    const args = remote ? ['switch', '--track', '--', branch] : ['switch', '--', branch];
+    // The full ref: a local branch with the same name would make the short one ambiguous.
+    const args = remote ? ['switch', '--track', '--', REMOTE_REFS + branch] : ['switch', '--', branch];
     try {
       await git(path, args, { mode: 'write' });
       return {

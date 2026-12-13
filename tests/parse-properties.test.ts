@@ -167,8 +167,7 @@ const refEntry: fc.Arbitrary<RefEntry> = fc.oneof(
   fc.record({
     kind: fc.constant('remote' as const),
     remote: remoteName,
-    // git shortens refs/remotes/origin/x/HEAD to `origin/x`, which this model does not follow
-    name: branchName.filter((b) => !b.endsWith('/HEAD')),
+    name: branchName,
     at: fc.option(unixTime, { nil: undefined }),
   }),
   fc.record({ kind: fc.constant('remoteHead' as const), remote: remoteName }),
@@ -182,7 +181,16 @@ const refLine = (e: RefEntry): string => {
         '\t',
       );
     case 'remote':
-      return [`refs/remotes/${e.remote}/${e.name}`, `${e.remote}/${e.name}`, '', '', at(e.at), ' ', ''].join('\t');
+      // git drops a trailing /HEAD from the short name of a remote-tracking ref
+      return [
+        `refs/remotes/${e.remote}/${e.name}`,
+        `${e.remote}/${e.name}`.replace(/\/HEAD$/, ''),
+        '',
+        '',
+        at(e.at),
+        ' ',
+        '',
+      ].join('\t');
     case 'remoteHead':
       return [
         `refs/remotes/${e.remote}/HEAD`,
