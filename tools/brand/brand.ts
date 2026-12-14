@@ -3,7 +3,12 @@ import { crc32 } from 'node:zlib';
 
 export const CANVAS = { width: 1600, height: 1000 } as const;
 const MARGIN = 40;
-const CORAL = '#e8613c';
+const BACKGROUND = '#ffb020';
+const INK = '#1d2340';
+const STAR = INK;
+const BACK_CARD = '#ffd98a';
+const MIDDLE_CARD = '#ffebbd';
+const ROW = '#c3c9d8';
 const STAMP_KEY = 'brand-source';
 const PNG_SIGNATURE_LENGTH = 8;
 
@@ -20,8 +25,8 @@ const escapeXml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt
 
 type Line = { readonly box: string; readonly y: number; readonly size: number; readonly value: string };
 
-const line = ({ box, y, size, value }: Line, attrs = 'fill="#fff"') =>
-  `<text data-box="${box}" x="100" y="${y}" font-family="Helvetica Neue, Helvetica, Arial" font-size="${size}" ${attrs}>${escapeXml(value)}</text>`;
+const line = ({ box, y, size, value }: Line, attrs = `fill="${INK}"`) =>
+  `<text data-box="${box}" x="90" y="${y}" font-family="Helvetica Neue, Helvetica, Arial" font-size="${size}" ${attrs}>${escapeXml(value)}</text>`;
 
 const star = (cx: number, cy: number, r: number) => {
   const points = Array.from({ length: 10 }, (_, i) => {
@@ -29,7 +34,7 @@ const star = (cx: number, cy: number, r: number) => {
     const q = i % 2 === 0 ? r : r * 0.52;
     return `${(cx + q * Math.cos(angle)).toFixed(1)},${(cy + q * Math.sin(angle)).toFixed(1)}`;
   }).join(' ');
-  return `<polygon points="${points}" fill="${CORAL}" stroke="${CORAL}" stroke-width="${(r * 0.22).toFixed(1)}" stroke-linejoin="round"/>`;
+  return `<polygon points="${points}" fill="${STAR}" stroke="${STAR}" stroke-width="${(r * 0.22).toFixed(1)}" stroke-linejoin="round"/>`;
 };
 
 type Deck = {
@@ -46,8 +51,8 @@ type Deck = {
 const cards = (deck: Deck, front: string) => {
   const { x, y, width, height, radius, stroke, pivotY } = deck;
   const card = (angle: number, fill: string, content = '') =>
-    `<g transform="rotate(${angle} ${x + width / 2} ${pivotY})"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" stroke="${CORAL}" stroke-width="${stroke}"/>${content}</g>`;
-  return card(-27, '#ffb899') + card(0, '#ffd9c8') + card(27, '#fff', front);
+    `<g transform="rotate(${angle} ${x + width / 2} ${pivotY})"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" stroke="${BACKGROUND}" stroke-width="${stroke}"/>${content}</g>`;
+  return card(-27, BACK_CARD) + card(0, MIDDLE_CARD) + card(27, '#fff', front);
 };
 
 // A card with a star and two rows of text, as on the icon.
@@ -56,15 +61,15 @@ const repoCard = (deck: Deck) => {
   const rows = [0.53, 0.715]
     .map(
       (k) =>
-        `<rect x="${x + width * 0.22}" y="${y + height * k}" width="${width * 0.56}" height="${height * 0.092}" rx="${height * 0.046}" fill="#f0a58c"/>`,
+        `<rect x="${x + width * 0.22}" y="${y + height * k}" width="${width * 0.56}" height="${height * 0.092}" rx="${height * 0.046}" fill="${ROW}"/>`,
     )
     .join('');
-  return cards(deck, star(x + width / 2, y + height * 0.3, width * 0.235) + rows);
+  return cards(deck, star(x + width / 2, y + height * 0.3, width * 0.256) + rows);
 };
 
-const ICON_DECK: Deck = { x: 166, y: 112, width: 180, height: 260, radius: 28, stroke: 14, pivotY: 440 };
+const ICON_DECK: Deck = { x: 138, y: 79, width: 212, height: 306, radius: 33, stroke: 16, pivotY: 466 };
 const TAB_DECK: Deck = { x: 148, y: 82, width: 216, height: 312, radius: 34, stroke: 22, pivotY: 460 };
-const COVER_DECK: Deck = { x: 1010, y: 280, width: 280, height: 404, radius: 42, stroke: 21, pivotY: 790 };
+const COVER_DECK: Deck = { x: 1022, y: 251, width: 300, height: 433, radius: 45, stroke: 22, pivotY: 796 };
 
 type Frame = Size & { readonly viewBox: Size };
 
@@ -78,23 +83,25 @@ const document = ({ width, height, viewBox }: Frame, body: readonly string[]) =>
 const SQUARE = { width: 512, height: 512 } as const;
 
 export const iconSvg = (): string =>
-  document({ ...SQUARE, viewBox: SQUARE }, [`<rect width="512" height="512" fill="${CORAL}"/>`, repoCard(ICON_DECK)]);
+  document({ ...SQUARE, viewBox: SQUARE }, [
+    `<rect width="512" height="512" fill="${BACKGROUND}"/>`,
+    repoCard(ICON_DECK),
+  ]);
 
 // Shown at tab size: rounded corners and a larger star without the rows.
 export const tabIconSvg = (): string =>
   document({ width: 128, height: 128, viewBox: SQUARE }, [
-    `<rect width="512" height="512" rx="112" fill="${CORAL}"/>`,
+    `<rect width="512" height="512" rx="112" fill="${BACKGROUND}"/>`,
     `<g transform="translate(256 256) scale(0.9) translate(-256 -256)">${cards(TAB_DECK, star(256, 208, 70))}</g>`,
   ]);
 
 export const coverSvg = (name: string): string =>
   document({ ...CANVAS, viewBox: CANVAS }, [
-    `<rect width="${CANVAS.width}" height="${CANVAS.height}" fill="${CORAL}"/>`,
+    `<rect width="${CANVAS.width}" height="${CANVAS.height}" fill="${BACKGROUND}"/>`,
     `<g data-box="cards">${repoCard(COVER_DECK)}</g>`,
-    line({ box: 'name', y: 430, size: 128, value: name }, 'font-weight="700" fill="#fff"'),
-    line({ box: 'tagline-1', y: 520, size: 46, value: 'Every repo in your workspace,' }),
-    line({ box: 'tagline-2', y: 578, size: 46, value: 'on one deck.' }),
-    line({ box: 'host', y: 700, size: 32, value: 'Plugin for Orca' }, 'fill="#ffd9c8"'),
+    line({ box: 'name', y: 450, size: 130, value: name }, `font-weight="800" fill="${INK}"`),
+    line({ box: 'tagline-1', y: 555, size: 60, value: 'Every repo in your' }),
+    line({ box: 'tagline-2', y: 630, size: 60, value: 'workspace, on one deck.' }),
   ]);
 
 export const stampOf = (svg: string): string => createHash('sha256').update(svg).digest('hex');

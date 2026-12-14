@@ -41,7 +41,9 @@ test('the icons keep their sizes', () => {
   assert.deepEqual(pngSize(read(manifest.contributes.customEditors[0]?.icon ?? '')), { width: 128, height: 128 });
 });
 
-const CORAL = [232, 97, 60, 255];
+const AMBER = [255, 176, 32, 255];
+const NAVY = [29, 35, 64, 255];
+const PALE_AMBER = [255, 217, 138, 255];
 const WHITE = [255, 255, 255, 255];
 const near = (actual: number[], expected: number[], where: string) =>
   assert.ok(
@@ -51,16 +53,17 @@ const near = (actual: number[], expected: number[], where: string) =>
 
 test('the icon draws the star on the front card', () => {
   const at = pixelsOf(read(manifest.icon));
-  near(at(5, 5), CORAL, 'corner');
-  near(at(370, 217), CORAL, 'star');
-  near(at(399, 159), WHITE, 'card above the star');
+  near(at(5, 5), AMBER, 'corner');
+  near(at(90, 250), PALE_AMBER, 'back card');
+  near(at(378, 203), NAVY, 'star');
+  near(at(413, 135), WHITE, 'card above the star');
 });
 
 test('the tab icon has transparent corners and a star on the front card', () => {
   const at = pixelsOf(read(manifest.contributes.customEditors[0]?.icon ?? ''));
   assert.equal(at(0, 0)[3], 0);
-  near(at(4, 64), CORAL, 'left edge');
-  near(at(90, 59), CORAL, 'star');
+  near(at(4, 64), AMBER, 'left edge');
+  near(at(90, 59), NAVY, 'star');
   near(at(100, 40), WHITE, 'card above the star');
 });
 
