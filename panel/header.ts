@@ -16,7 +16,7 @@ import { restoreTrustButton } from './trust-menu';
 /** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
 const FETCH_PARALLEL = 3;
 
-const NOTE_OK_MS = 8_000;
+const NOTICE_OK_MS = 8_000;
 
 const FETCH_TIMEOUT_MS = 130_000;
 
@@ -45,7 +45,7 @@ const fetchAll = async (): Promise<void> => {
     if (results.every((x) => x.outcome.ok)) {
       setTimeout(() => {
         dispatch({ type: 'noticeExpired', notice: report });
-      }, NOTE_OK_MS);
+      }, NOTICE_OK_MS);
     }
   } catch (e) {
     dispatch({ type: 'fetchDone', notice: `Fetch: ${msg(e)}` });

@@ -2,7 +2,7 @@ import { type ReadableRepo } from '../../protocol/protocol';
 
 import { commitChoice, isCommitShortcut } from '../../core/panel/present';
 
-import { noteError } from '../actions';
+import { noticeError } from '../actions';
 import { h } from '../dom';
 import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
@@ -25,7 +25,7 @@ const doCommit = async (repo: ReadableRepo): Promise<void> => {
     { path: repo.path, message: choice.message },
     { label: t('lblCommit'), timeoutMs: 130_000 },
   );
-  if (r && !r.ok) noteError('lblCommit', r.error);
+  if (r && !r.ok) noticeError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refreshRepo(repo.path);
   dispatch({ type: 'committing', on: false });
