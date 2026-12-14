@@ -10,7 +10,7 @@ import { section } from '../section';
 import { t, S, dispatch, render } from '../state';
 
 const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
-  dispatch({ type: 'switchNote', note: { ok: true, message: t('switchRunning') } });
+  dispatch({ type: 'switchNotice', notice: { ok: true, message: t('switchRunning') } });
   render();
   const r = await call(
     'repo.switch',
@@ -21,13 +21,13 @@ const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
     },
     { label: 'Switch' },
   );
-  dispatch({ type: 'switchNote', note: r });
+  dispatch({ type: 'switchNotice', notice: r });
   if (!r) return render();
   if (r.ok) {
     dispatch({ type: 'target', branch: undefined });
     await refresh();
     await select(repo.path);
-    dispatch({ type: 'switchNote', note: r }); // select() restarts from zero and clears the note
+    dispatch({ type: 'switchNotice', notice: r }); // select() restarts from zero and clears the notice
   }
   render();
 };
@@ -38,7 +38,7 @@ const branchItem = (b: Branch): HTMLElement => {
   return h(
     'div',
     {
-      class: 'item' + (cur ? ' cur' : ''),
+      class: 'row' + (cur ? ' cur' : ''),
       onclick: () => {
         dispatch({ type: 'target', branch: b.current ? undefined : b });
         render();
@@ -60,15 +60,15 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
   return h(
     'div',
     { class: 'stack' },
-    S.switchNote && h('div', { class: 'note ' + (S.switchNote.ok ? 'ok' : 'err') }, S.switchNote.message),
+    S.switchNotice && h('div', { class: 'notice ' + (S.switchNotice.ok ? 'ok' : 'err') }, S.switchNotice.message),
     tg &&
       h(
         'div',
-        { class: 'row between confirm' },
+        { class: 'hstack between confirm' },
         h('span', {}, t('switchTo', { name: tg.name })),
         h(
           'span',
-          { class: 'row' },
+          { class: 'hstack' },
           btn({ label: 'Switch', onclick: () => void doSwitch(repo, tg), cls: 'primary' }),
           btn({
             label: t('cancel'),

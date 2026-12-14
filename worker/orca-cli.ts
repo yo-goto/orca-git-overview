@@ -6,6 +6,7 @@ import type { FileGroup } from '../protocol/protocol';
 import { isRecord } from '../core/unknown';
 
 import { run } from './git';
+import { fsIO } from './operations';
 
 const ORCA_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Orca.app/Contents/Resources/bin'];
 
@@ -15,7 +16,7 @@ const orcaBin = async (): Promise<string | undefined> => {
   for (const d of dirs) {
     const b = join(d, process.platform === 'win32' ? 'orca.exe' : 'orca');
     try {
-      await stat(b);
+      await fsIO(() => stat(b));
       return b;
     } catch {
       /* next */

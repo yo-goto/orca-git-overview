@@ -42,6 +42,9 @@ _Avoid_: ignored, skipped
 A repo the panel does not read because doing so is not safe.
 _Avoid_: hidden, blocked
 
+**Revoked trust**:
+An explicit rule that prevents the plugin from using a repo, its nested repos, or all worktrees sharing its Git common directory. It overrides trusted folders and automatic workspace trust until explicitly restored.
+
 ## Screen
 
 **Panel**:
@@ -72,6 +75,10 @@ _Avoid_: group, pane
 **Row**:
 One line of a list, such as a repo, a file or a commit.
 _Avoid_: item, entry
+
+**Folder disclosure**:
+The collapsible line of a folder: a folder group, a folder in a file tree or a folder bookmark. It is built like a section but is not one.
+_Avoid_: directory section, folder section
 
 **Notice**:
 A message block that reports a result or a problem.

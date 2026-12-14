@@ -1,14 +1,14 @@
-import { execFile } from 'node:child_process';
 import { dirname } from 'node:path';
-import { promisify } from 'node:util';
 
 import { capDiff } from '../core/git/parse';
 import type { GitArg, RepoDir, TrustedDir } from '../core/git/types';
 import { errorField, errorText } from '../core/unknown';
 
 import { createLimiter } from './limiter';
+import { io } from './operations';
+import { run } from './process';
 
-export const run = promisify(execFile);
+export { run } from './process';
 
 const GIT_ENV = {
   ...process.env,
@@ -50,15 +50,17 @@ const exec = async (
 ): Promise<string> => {
   try {
     const base = ['-c', 'core.fsmonitor=false', '-c', 'color.ui=never'];
-    const { stdout } = await slot(() =>
-      // color.ui=never: with `always` in the user's config the diffs would arrive with ANSI codes.
-      run('git', [...base, ...(mode === 'read' ? READ_ONLY_CONFIG : []), ...args], {
-        cwd,
-        timeout,
-        killSignal: 'SIGKILL' as const,
-        maxBuffer,
-        env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: dirname(cwd) },
-      }),
+    const { stdout } = await io(() =>
+      slot(() =>
+        // color.ui=never: with `always` in the user's config the diffs would arrive with ANSI codes.
+        run('git', [...base, ...(mode === 'read' ? READ_ONLY_CONFIG : []), ...args], {
+          cwd,
+          timeout,
+          killSignal: 'SIGKILL' as const,
+          maxBuffer,
+          env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: dirname(cwd) },
+        }),
+      ),
     );
     return stdout;
   } catch (e) {

@@ -54,7 +54,7 @@ export type Trust = { readonly trusted: readonly string[]; readonly auto?: AutoT
 /** What the shell read about a repo folder. `gitDirs` is missing when `.git` could not be followed. */
 export type Location = { readonly real: string | undefined; readonly gitDirs: readonly string[] | undefined };
 
-export type SkipFailure = Pick<SkippedRepo, 'reason' | 'detail'>;
+export type SkipFailure = Pick<SkippedRepo, 'reason' | 'detail' | 'revocation'>;
 
 export const trustsPath = (real: string | undefined, { trusted, auto }: Trust): boolean =>
   real !== undefined && (insideAny(real, trusted) || autoTrusts(auto, real));

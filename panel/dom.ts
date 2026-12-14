@@ -47,10 +47,12 @@ export const btn = ({ label, onclick, cls = '', title }: TextButton): HTMLButton
 
 // Icons (Lucide-style strokes, ISC): one <path> per icon, trusted constants.
 export const ICONS = {
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   external: 'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  sort: 'M3 6h12M3 12h8M3 18h4M18 4v16M14 16l4 4 4-4',
   tree: 'M3 3h6v5H3zM6 8v10M6 12h7M6 18h7M15 10h6v4h-6zM15 16h6v4h-6z',
   close: 'M18 6L6 18M6 6l12 12',
   split: 'M3 5h7v14H3zM14 5h7v14h-7z',
@@ -124,7 +126,7 @@ export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'm
 
 export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement => {
   const input: HTMLInputElement = h('input', { type: 'checkbox', checked, onchange: () => onChange(input.checked) });
-  return h('label', { class: 'row' }, input, label);
+  return h('label', { class: 'hstack' }, input, label);
 };
 
 export const viewToggle = (

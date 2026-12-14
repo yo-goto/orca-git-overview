@@ -1,7 +1,7 @@
 import { type ChangedFile, type ReadableRepo, type RepoStatus } from '../../protocol/protocol';
 
 import { filterFiles } from '../../core/panel/listquery';
-import { bulkTip, openOutcomeNote } from '../../core/panel/present';
+import { bulkTip, openOutcomeNotice } from '../../core/panel/present';
 import {
   changeSections,
   discardable,
@@ -47,7 +47,7 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     { label: t('lblDiff') },
   );
   if (r) {
-    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
+    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
     render();
   }
 };
@@ -86,7 +86,7 @@ const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void):
     h('div', { class: 'confirm-text' }, ...text),
     h(
       'div',
-      { class: 'row end' },
+      { class: 'hstack end' },
       btn({ label: t('lblDiscard'), onclick: onDiscard, cls: 'danger' }),
       btn({ label: t('cancel'), onclick: onCancel }),
     ),
@@ -180,7 +180,7 @@ export const viewChanges = (repo: ReadableRepo): HTMLElement => {
 const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: number): Node[] => {
   if (files.length === 0) return [muted(t('noChanges'))];
   const nodes: Node[] = [
-    h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
+    h('div', { class: 'hstack between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
     listTools('changes'),
   ];
   const sections = changeSections(filterFiles(files, S.query.changes), S.changesLayout, S.sort.changes);

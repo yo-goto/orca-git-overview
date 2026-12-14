@@ -3,6 +3,7 @@ import type {
   AgentTarget,
   OpenOutcome,
   WriteOutcome,
+  RevokeOutcome,
   SkippedRepo,
   FileGroup,
   FileEntry,
@@ -12,8 +13,12 @@ import type {
   GraphCommit,
   GrepResult,
 } from './protocol';
+import type { Revocation, TrustScope } from './trust';
 
 declare module 'orca' {
+  interface PluginPanelEvents {
+    'trust.changed': { paths: readonly string[] };
+  }
   interface PluginRequests {
     'repos.list': {
       output: {
@@ -85,8 +90,12 @@ declare module 'orca' {
     };
     /** Appends a folder to the trustedDirs setting: only on an explicit user action. */
     'trust.add': {
-      input: { path: string };
+      input: { path: string; restore?: Revocation };
       output: WriteOutcome;
+    };
+    'trust.revoke': {
+      input: { path: string; scope: TrustScope };
+      output: RevokeOutcome;
     };
     /** Writes the index (git add / git reset): only on an explicit user action. */
     'file.stage': {

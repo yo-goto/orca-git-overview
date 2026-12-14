@@ -134,10 +134,28 @@ The **Trust** buttons append the folder to **Trusted folders** (after resolving 
 folder and paths containing `:`, `;` or a new line are refused. Everything below that folder is then
 trusted, nested repositories included.
 
+### Revoke trust
+
+Open a repository row's **Repository actions** menu and choose **Untrust…**. Choose **This repo only**,
+**This repo and nested repos**, or **All worktrees of this repository**. The last option follows the
+shared Git directory, including worktrees outside the workspace and worktrees added later.
+An individual worktree revocation leaves the other worktrees usable.
+
+Explicit revocations override Trusted folders and automatic workspace trust, persist across restarts,
+and apply to background polling as well as panel requests. Running operations are interrupted and queued
+operations cannot start. Files and existing commits are kept; changes already made by an interrupted
+operation are not rolled back. Already open editor tabs and agents previously sent a file remain open.
+
+Use **Trust again…** in the skipped list to remove the displayed revocation for its entire scope.
+Other revocations and the config safety checks still apply. Trusting a parent folder does not remove
+an explicit revocation. Rules for paths that no longer exist can be removed from **Revoked trust**
+in the plugin settings.
+
 ## Settings
 
 | Key | Meaning |
 | --- | --- |
+| `revokedTrust` | JSON rules managed by Untrust and Trust again. These override both forms of trust. |
 | `trustedDirs` | One absolute path per line (`~/` allowed; `:` also separates paths, `;` on Windows). The **Trust** buttons add a line. |
 | `autoTrustWorkspace` | Repositories of the active workspace scanned without a trusted folder: `off`, `root` (default, the workspace folder only) or `children` (also one level below). |
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |

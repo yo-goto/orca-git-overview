@@ -11,7 +11,7 @@ export type Scenario = {
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
-  click?: string;
+  click?: string | readonly string[];
   dragPreview?: string;
   dropTarget?: string;
   /** Typed into the search box after `click`, then Enter. */
@@ -243,7 +243,7 @@ export const SCENARIOS = {
     storage: selected('api', 'changes'),
     settings: {},
     handlers: base(REPOS, { skipped: SKIPPED }),
-    click: '.note.warn button[aria-label="Dismiss"]',
+    click: '.notice.warn button[aria-label="Dismiss"]',
   },
   conflict: {
     title: 'Repo with conflicts, flat lists',
@@ -306,6 +306,27 @@ export const SCENARIOS = {
     storage: selected('api', 'bookmarks', {
       bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
     }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-explorer': {
+    title: 'Explorer sorted by status',
+    storage: selected('api', 'explorer', { sort: { explorer: 'status' } }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-bookmarks': {
+    title: 'Bookmarks sorted by status',
+    storage: selected('api', 'bookmarks', {
+      sort: { bookmarks: 'status' },
+      bookmarks: { [`${ROOT}/api`]: ['src/auth/', 'README.md', 'src/gone.ts'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'sort-changes': {
+    title: 'Changes sorted by status',
+    storage: selected('api', 'changes', { sort: { changes: 'status' } }),
     settings: {},
     handlers: base(REPOS),
   },
@@ -432,6 +453,29 @@ export const SCENARIOS = {
     }),
     settings: {},
     handlers: base(REPOS),
+  },
+  untrust: {
+    title: 'Repository trust revocation confirmation',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: ['.trust-menu-btn', '.menu-item.danger'],
+  },
+  trustRevoked: {
+    title: 'Explicitly revoked trust can be restored',
+    storage: {},
+    settings: {},
+    handlers: base([], {
+      skipped: [
+        {
+          name: 'api',
+          path: ROOT + '/api',
+          reason: 'trust-revoked',
+          detail: ROOT + '/api',
+          revocation: { scope: 'tree', path: ROOT + '/api' },
+        },
+      ],
+    }),
   },
   blocked: {
     title: 'No trusted folders',

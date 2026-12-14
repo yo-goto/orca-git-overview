@@ -5,7 +5,7 @@ import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 import { openFile, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
-import { stCls, rowIcon, statusCode } from './file-icons';
+import { stCls, rowIcon, statusLetter } from './file-icons';
 import { t, S, dispatch, render } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
@@ -35,7 +35,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
   return h(
     'div',
     {
-      class: 'item',
+      class: 'row',
       draggable: 'true',
       onclick: () => void openFile(repo, f),
       oncontextmenu: entryMenu(repo, f.path),
@@ -53,7 +53,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
-      f.code !== undefined && statusCode(f.code),
+      f.code !== undefined && statusLetter(f.code),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );

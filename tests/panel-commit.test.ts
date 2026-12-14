@@ -42,7 +42,7 @@ afterAll(() => panel.close());
 const commitButton = (): HTMLButtonElement | null => panel.document.querySelector('.commit-box button');
 const commitBox = (): HTMLTextAreaElement | null => panel.document.querySelector('#commit-msg');
 const repoRow = (name: string): Element | undefined =>
-  [...panel.document.querySelectorAll('.item.repo')].find((r) => r.querySelector('.fname')?.textContent === name);
+  [...panel.document.querySelectorAll('.row.repo')].find((r) => r.querySelector('.fname')?.textContent === name);
 
 test('panel: the commit button is dimmed from the click until the repo is read again', async () => {
   await panel.pick('api');

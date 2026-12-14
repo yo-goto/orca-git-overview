@@ -4,8 +4,16 @@ import { loadsFor, type Load } from '../core/panel/selection';
 
 import { coalesce } from './async';
 import { saveView } from './persist';
-import { req } from './rpc';
+import { req, invalidateRequests } from './rpc';
 import { t, GRAPH_PAGE, S, dispatch, msg, render } from './state';
+
+export const trustChanged = (paths: readonly string[]): void => {
+  invalidateRequests();
+  dispatch({ type: 'trustRevoked', paths });
+  saveView();
+  render();
+  void refresh();
+};
 
 // ---- actions
 export const refresh = coalesce(() => refreshOnce());
@@ -125,7 +133,7 @@ export const loadGraph = async (
     if (S.graph?.load !== load) return;
     dispatch({ type: 'graphLoaded', load, page });
   } catch (e) {
-    dispatch({ type: 'graphFailed', load, note: t('graphErr', { msg: msg(e) }) });
+    dispatch({ type: 'graphFailed', load, notice: t('graphErr', { msg: msg(e) }) });
   }
   render();
 };

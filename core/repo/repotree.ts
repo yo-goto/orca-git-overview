@@ -89,10 +89,11 @@ type ScanOutcome = {
 
 export const emptyReason = (
   scan: ScanOutcome,
-): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'noRepos' => {
+): 'noTrustedDirs' | 'rootUntrusted' | 'sourceAmbiguous' | 'noTrustedRepos' | 'revokedRepos' | 'noRepos' => {
   if (scan.blocked === 'no-trusted-dirs') return 'noTrustedDirs';
   if (scan.blocked === 'root-untrusted') return 'rootUntrusted';
   if (!scan.root && scan.source === 'ambiguous') return 'sourceAmbiguous';
+  if (scan.skipped.some((r) => r.reason === 'trust-revoked')) return 'revokedRepos';
   return scan.skipped.some((r) => r.reason === 'outside-trusted') ? 'noTrustedRepos' : 'noRepos';
 };
 

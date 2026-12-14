@@ -30,9 +30,9 @@ export const dirTitle = (name: string, title: Child): Child => {
   return h('span', {}, icon(false), icon(true), title);
 };
 
-export const statusCode = (code: string): HTMLElement => {
+export const statusLetter = (code: string): HTMLElement => {
   const key = STATUS_KEY[code];
-  return h('span', { class: `code ${stCls(code)}`, title: key ? t(key) : code }, code);
+  return h('span', { class: `status-letter ${stCls(code)}`, title: key ? t(key) : code }, code);
 };
 
 const STATUS_KEY: Record<string, Key> = {
