@@ -7,13 +7,14 @@ import { subtree, type TreeNode } from '../../core/repo/filetree';
 
 import { contentHint, contentView, pathQuery, searchingContents, type HitRows } from '../content-search';
 import { h, iconBtn, muted } from '../dom';
-import { addEntryBtn, entryMenu } from '../entry-menu';
+import { addEntryBtn, entryMenu, missingMenu } from '../entry-menu';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { letteredDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
 import { setPref } from '../persist';
 import { folderDisclosure } from '../section';
+import { pathStageBtns } from '../stage';
 import { changedFiles, t, S, type FileTree } from '../state';
 
 export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
@@ -59,11 +60,14 @@ const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => 
   const files = explorerFiles(tree.paths, changedFiles());
   const statusLetters = folderStatusLetters(files);
   const query = hits ? '' : pathQuery('bookmarks');
+  // Content search shows only the files with hits, so a folder button would reach further than what is listed.
+  const folderStageBtns = (path: string): HTMLElement[] =>
+    hits ? [] : pathStageBtns(repo, path, { cls: 'sum-btn', query });
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
     open: S.bookmarksChanged || !!query.trim() || hits !== undefined,
     title: letteredDirTitle(name, statusLetters.get(path.slice(0, -1))),
     menu: entryMenu(repo, path),
-    extra: [addEntryBtn(repo, path)],
+    extra: [addEntryBtn(repo, path), ...folderStageBtns(path)],
   });
   const all = bookmarkViews(list, { files, dirs: tree.dirs }, S.bookmarksChanged);
   const views = hits
@@ -79,13 +83,14 @@ const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => 
       return [
         h(
           'div',
-          { class: 'row missing' },
+          { class: 'row missing', oncontextmenu: missingMenu(repo, b.path) },
           h(
             'div',
             { class: 'title frow' },
             h('span', { class: 'fname' }, b.path),
             h('span', { class: 'muted' }, t('bookmarkMissing')),
             bookmarkBtn(repo, b.path, 'act-btn'),
+            ...pathStageBtns(repo, b.path, { cls: 'act-btn' }),
           ),
         ),
       ];
@@ -103,7 +108,7 @@ const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => 
           ...treeNodes(node, { scope: searchScope('bookmarks', `${repo.path}:bm`), row: (f) => row(f), look }, b.path),
         ),
       count: b.files.length,
-      extra: [addEntryBtn(repo, b.path), bookmarkBtn(repo, b.path, 'sum-btn')],
+      extra: [addEntryBtn(repo, b.path), ...folderStageBtns(b.path), bookmarkBtn(repo, b.path, 'sum-btn')],
     });
     section.addEventListener('contextmenu', entryMenu(repo, b.path));
     return [section];

@@ -12,7 +12,6 @@ import {
   hasHistory,
   opensFile,
   sameFile,
-  stageRequest,
   stageable,
 } from '../../core/repo/changes';
 
@@ -24,6 +23,7 @@ import { listTools, noMatch } from '../list-tools';
 import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
 import { section } from '../section';
+import { stageFiles } from '../stage';
 import { t, S, dispatch } from '../state';
 
 import { viewCommitBox } from './commit-box';
@@ -50,13 +50,6 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
   if (r) {
     dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
   }
-};
-
-const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> => {
-  const { op, files } = stageRequest(list);
-  const r = await call('file.stage', { path: repo.path, files, op }, { label: t('lblStage') });
-  if (r && !r.ok) noticeError('lblStage', r.error);
-  await refreshRepo(repo.path);
 };
 
 const askDiscard = (f: ChangedFile): void => {

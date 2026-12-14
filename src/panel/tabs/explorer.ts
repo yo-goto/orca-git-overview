@@ -11,6 +11,7 @@ import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { letteredDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
+import { pathStageBtns } from '../stage';
 import { changedFiles, S, type FileTree } from '../state';
 
 export const viewExplorer = (repo: RepoStatus): HTMLElement => {
@@ -48,7 +49,11 @@ const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
     return {
       open: !!query.trim(),
       title: letteredDirTitle(name, statusLetters.get(path.slice(0, -1))),
-      extra: [addEntryBtn(repo, path), bookmarkBtn(repo, path, 'sum-btn')],
+      extra: [
+        addEntryBtn(repo, path),
+        ...pathStageBtns(repo, path, { cls: 'sum-btn', query }),
+        bookmarkBtn(repo, path, 'sum-btn'),
+      ],
       menu: entryMenu(repo, path),
     };
   };

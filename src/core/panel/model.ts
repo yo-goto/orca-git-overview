@@ -289,6 +289,7 @@ export type Msg =
   | { readonly type: 'discardAskDir'; readonly key: string; readonly section: string }
   | { readonly type: 'discardClear' }
   | { readonly type: 'query'; readonly tab: ListTab; readonly text: string }
+  | { readonly type: 'showInChanges'; readonly repo: string; readonly path: string }
   | { readonly type: 'searchMode'; readonly tab: SearchTab; readonly mode: SearchMode }
   | { readonly type: 'grepStart'; readonly tab: SearchTab }
   | { readonly type: 'grepLoaded'; readonly tab: SearchTab; readonly path: string; readonly load: number; readonly value: GrepResult }
@@ -296,6 +297,10 @@ export type Msg =
 
 const withItem = (set: ReadonlySet<string>, item: string, on: boolean): ReadonlySet<string> =>
   on ? new Set([...set, item]) : new Set([...set].filter((x) => x !== item));
+
+const isChangesFold = (key: string, repo: string): boolean =>
+  key.startsWith('g:') ||
+  ['conflict', 'staged', 'unstaged', 'untracked'].some((g) => key.startsWith(`t:${repo}:${g}:`));
 
 /** Detail of a newly selected repo (or none): everything loads again. */
 const resetRepoPane = (s: PanelState, path: string | undefined): PanelState => ({
@@ -526,6 +531,12 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const next = { ...s, query: { ...s.query, [msg.tab]: msg.text } };
       return isSearchTab(msg.tab) && msg.text.trim() === '' ? withGrep(next, msg.tab, undefined) : next;
     }
+    case 'showInChanges':
+      return {
+        ...s,
+        query: { ...s.query, changes: msg.path },
+        closed: new Set([...s.closed].filter((key) => !isChangesFold(key, msg.repo))),
+      };
     case 'searchMode':
       return withGrep({ ...s, searchMode: { ...s.searchMode, [msg.tab]: msg.mode } }, msg.tab, undefined);
     case 'grepStart':

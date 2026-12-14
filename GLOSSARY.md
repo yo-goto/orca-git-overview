@@ -103,6 +103,10 @@ The colored dot before a repo name.
 The one-letter state of a changed file.
 _Avoid_: code
 
+**Staged mark**:
+The `S` before the status letter of a file in the Explorer and Bookmarks tabs: its changes are staged. It is dimmed when more changes are not staged.
+_Avoid_: staged badge
+
 **Summary chip**:
 A bordered count of unreadable or conflicted repos in the header. The repo total is plain text.
 _Avoid_: badge, pill
