@@ -13,6 +13,7 @@ import {
   tabIconSvg,
   withStamp,
 } from '../../tools/brand/brand';
+import { SHOTS, shotHtml } from '../../tools/brand/shots';
 
 import { pixelsOf } from './png-pixels';
 
@@ -34,6 +35,32 @@ test('the committed images were rendered from the current source and manifest na
     [manifest.contributes.customEditors[0]?.icon ?? '', tabIconSvg()],
   ] as const)
     assert.equal(readStamp(read(path)), stampOf(svg), `${path}: run node tools/brand/render.mjs`);
+});
+
+test('the manifest lists the screenshots, at most six, each with an alt text and a caption', () => {
+  assert.deepEqual(
+    manifest.screenshots.map((s) => s.path),
+    SHOTS.map((s) => s.path),
+  );
+  assert.ok(manifest.screenshots.length <= 6);
+  for (const { path, alt, caption } of manifest.screenshots) assert.ok(alt && caption, path);
+});
+
+test('the screenshots are at least 1280x800', () => {
+  for (const { path } of manifest.screenshots) {
+    const { width, height } = pngSize(read(path));
+    assert.ok(width >= 1280 && height >= 800, `${path}: ${width}x${height}`);
+  }
+});
+
+// A change of the panel does not fail this: only the headline and the layout are part of the stamp.
+test('the screenshots were rendered from the current headlines and layout', () => {
+  for (const shot of SHOTS)
+    assert.equal(
+      readStamp(read(shot.path)),
+      stampOf(shotHtml(shot)),
+      `${shot.path}: run node tools/brand/screenshots.mjs`,
+    );
 });
 
 test('the icons keep their sizes', () => {

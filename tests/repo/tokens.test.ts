@@ -64,7 +64,7 @@ const ORCA_COLORS = [
 ];
 
 test('preview: the fake Orca sets every theme color Orca gives a panel, in both themes', () => {
-  const text = readFileSync(join(ROOT, 'tools/preview/fake-orca.ts'), 'utf8');
+  const text = readFileSync(join(ROOT, 'tools/preview/theme.ts'), 'utf8');
   for (const theme of ['DARK', 'LIGHT']) {
     const block = new RegExp(`const ${theme}[^{]*\\{([^}]*)\\}`).exec(text)?.[1] ?? '';
     const keys = [...block.matchAll(/^\s*'?([\w-]+)'?:/gm)].map((m) => m[1]);

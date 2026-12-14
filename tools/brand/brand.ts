@@ -3,8 +3,8 @@ import { crc32 } from 'node:zlib';
 
 export const CANVAS = { width: 1600, height: 1000 } as const;
 const MARGIN = 40;
-const BACKGROUND = '#ffb020';
-const INK = '#1d2340';
+export const BACKGROUND = '#ffb020';
+export const INK = '#1d2340';
 const STAR = INK;
 const BACK_CARD = '#ffd98a';
 const MIDDLE_CARD = '#ffebbd';
@@ -21,7 +21,8 @@ export type Box = {
 };
 type Size = { readonly width: number; readonly height: number };
 
-const escapeXml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+export const escapeXml = (s: string): string =>
+  s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 type Line = { readonly box: string; readonly y: number; readonly size: number; readonly value: string };
 

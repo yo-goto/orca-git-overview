@@ -25,11 +25,11 @@ export type Scenario = {
   search?: string;
 };
 
-const ROOT = '/Users/dev/work';
+export const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);
 const HOUR = 3_600_000;
 
-const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
+export const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,
   path: `${ROOT}/${name}`,
   branch: 'main',
@@ -150,7 +150,7 @@ const BRANCHES: Branch[] = [
   { name: 'origin/main', remote: true, current: false, track: '', at: NOW - 20 * HOUR },
 ];
 
-const commit = (
+export const commit = (
   hash: string,
   parents: string[],
   hoursAgo: number,
@@ -175,7 +175,7 @@ const GRAPH: GraphCommit[] = [
   commit('c1', [], 120, 'feat: initial commit'),
 ];
 
-const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Handlers => ({
+export const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Handlers => ({
   'repos.list': () => ({
     root: ROOT,
     source: 'workspace:work',
@@ -206,7 +206,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
 
 const pending = (): Promise<never> => new Promise(() => {});
 
-const selected = (name: string, tab: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+export const selected = (name: string, tab: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
   tab,
   view: { selected: `${ROOT}/${name}`, scroll: 0, closed: [] },
   ...over,
