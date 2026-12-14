@@ -15,7 +15,7 @@ Object.assign(process.env, {
   GIT_COMMITTER_EMAIL: 't@example.invalid',
 });
 vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-const worker = await import('../src/worker/main');
+const worker = await import('../../src/worker/main');
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-handlers-')));
 afterAll(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -215,7 +215,7 @@ test('revoked repositories are rejected before config commands, including after 
   const w = await mount(ws);
   await list(w);
   await w.request('trust.revoke', { path: ws, scope: 'repo' });
-  const runtime = await import('../src/worker/git');
+  const runtime = await import('../../src/worker/git');
   const config = vi.spyOn(runtime, 'readConfig');
   try {
     const restarted = await mount(ws, { revokedTrust: String(w.host.data().settings.revokedTrust) });

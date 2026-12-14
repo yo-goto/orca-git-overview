@@ -2,9 +2,9 @@ import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
-import type { WriteOutcome } from '../src/protocol/protocol';
+import type { WriteOutcome } from '../../src/protocol/protocol';
 
-import { SCENARIOS } from '../tools/preview/fixtures';
+import { SCENARIOS } from '../../tools/preview/fixtures';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 

@@ -2,9 +2,9 @@ import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, test } from 'vitest';
 
-import type { SkippedRepo } from '../src/protocol/protocol';
+import type { SkippedRepo } from '../../src/protocol/protocol';
 
-import { SCENARIOS } from '../tools/preview/fixtures';
+import { SCENARIOS } from '../../tools/preview/fixtures';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 

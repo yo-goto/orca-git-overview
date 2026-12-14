@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
 import { test } from 'vitest';
 
-import type { HitFile } from '../src/protocol/protocol';
+import type { HitFile } from '../../src/protocol/protocol';
 
 import {
   clipLine,
@@ -14,7 +14,7 @@ import {
   parseGrep,
   searchTerms,
   segments,
-} from '../src/core/git/grep';
+} from '../../src/core/git/grep';
 
 const RISKY = ['-O', '--open-files-in-pager', '--no-index', '--textconv', '--recurse-submodules', '-f'];
 

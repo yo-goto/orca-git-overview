@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { bookmarkedRepos } from '../src/core/repo/bookmarks';
+import { bookmarkedRepos } from '../../src/core/repo/bookmarks';
 
 const path = fc.constantFrom('/a', '/b', '/c', '/d');
 const repos = fc.uniqueArray(path).map((paths) => paths.map((p) => ({ path: p })));

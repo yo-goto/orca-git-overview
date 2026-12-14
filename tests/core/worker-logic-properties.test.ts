@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { posix } from 'node:path';
 import { test } from 'vitest';
 
-import type { ChangedFile, ChangeGroup } from '../src/protocol/protocol';
+import type { ChangedFile, ChangeGroup } from '../../src/protocol/protocol';
 
-import { isStaleTmp, MAX_PREVIEWS, parseDiffTabs, previewName, previewsToPrune } from '../src/core/diff/preview';
-import { graphScope, isRefName, switchArgs, switchedName } from '../src/core/git/args';
-import { parseCommitShow, parseNameStatus } from '../src/core/git/parse';
-import { agentTargetsOf, type ListedAgent } from '../src/core/repo/agents';
-import { capChanges } from '../src/core/repo/changes';
-import { deepestContaining, isWithin } from '../src/core/repo/workspace';
+import { isStaleTmp, MAX_PREVIEWS, parseDiffTabs, previewName, previewsToPrune } from '../../src/core/diff/preview';
+import { graphScope, isRefName, switchArgs, switchedName } from '../../src/core/git/args';
+import { parseCommitShow, parseNameStatus } from '../../src/core/git/parse';
+import { agentTargetsOf, type ListedAgent } from '../../src/core/repo/agents';
+import { capChanges } from '../../src/core/repo/changes';
+import { deepestContaining, isWithin } from '../../src/core/repo/workspace';
 
 const CHANGE_GROUPS: readonly ChangeGroup[] = ['conflict', 'staged', 'unstaged', 'untracked'];
 const changed = fc.record<ChangedFile>({

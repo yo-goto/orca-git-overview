@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'vitest';
 
-import { dispatch, dispatchQuietly, render, renderNow, setRenderer, S } from '../src/panel/state';
+import { dispatch, dispatchQuietly, render, renderNow, setRenderer, S } from '../../src/panel/state';
 
 let draws: string[] = [];
 beforeEach(async () => {

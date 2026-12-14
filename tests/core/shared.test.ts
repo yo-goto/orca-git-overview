@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { parseLayout, parseSplitMinWidth, parseUnified, resolveMode } from '../src/core/diff/diff';
-import { layoutGraph } from '../src/core/graph/layout';
+import { parseLayout, parseSplitMinWidth, parseUnified, resolveMode } from '../../src/core/diff/diff';
+import { layoutGraph } from '../../src/core/graph/layout';
 
 const c = (hash: string, ...parents: string[]) => ({ hash, parents });
 

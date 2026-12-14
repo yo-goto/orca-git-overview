@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { summaryChips } from '../src/core/panel/present';
+import { summaryChips } from '../../src/core/panel/present';
 
 const count = fc.nat();
 

@@ -2,7 +2,7 @@ import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
-import type { ChangedFile } from '../src/protocol/protocol';
+import type { ChangedFile } from '../../src/protocol/protocol';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 

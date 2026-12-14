@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { test } from 'vitest';
 
-const ROOT = join(import.meta.dirname, '..');
+const ROOT = join(import.meta.dirname, '..', '..');
 const SRC = join(ROOT, 'src');
 const LAYERS = ['core', 'protocol', 'worker', 'panel', 'editor', 'dom'];
 

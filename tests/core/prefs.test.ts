@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { DEFAULT_SORTS } from '../src/core/panel/listquery';
-import { parsePrefs, parseViewSettings, usesTree } from '../src/core/panel/prefs';
+import { DEFAULT_SORTS } from '../../src/core/panel/listquery';
+import { parsePrefs, parseViewSettings, usesTree } from '../../src/core/panel/prefs';
 
 const defaults = {
   onlyDirty: false,

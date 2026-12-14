@@ -2,9 +2,17 @@ import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
 import { test } from 'vitest';
 
-import { commitDiffArgs, diffArgs, discardArgs, isHash, isRelPath, MAX_FILES, stageArgs } from '../src/core/git/args';
+import {
+  commitDiffArgs,
+  diffArgs,
+  discardArgs,
+  isHash,
+  isRelPath,
+  MAX_FILES,
+  stageArgs,
+} from '../../src/core/git/args';
 
-import { commitDiffArgs as workerCommitDiffArgs } from '../src/worker/args';
+import { commitDiffArgs as workerCommitDiffArgs } from '../../src/worker/args';
 
 test('stageArgs: returns the arguments or the reason, without throwing', () => {
   assert.deepEqual(stageArgs('stage', ['a b.txt'], isAbsolute), {

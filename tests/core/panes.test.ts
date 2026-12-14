@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { PANE_KEYS, paneLayout, type PaneInput } from '../src/core/panel/panes';
+import { PANE_KEYS, paneLayout, type PaneInput } from '../../src/core/panel/panes';
 
 const input = (over: Partial<PaneInput> = {}): PaneInput => ({
   closed: new Set(),

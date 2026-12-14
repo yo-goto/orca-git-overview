@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { errorMessage, errorText, only } from '../src/core/unknown';
+import { errorMessage, errorText, only } from '../../src/core/unknown';
 
 test('errorMessage: the message of an error, otherwise the value as text', () => {
   assert.equal(errorMessage(new Error('boom')), 'boom');

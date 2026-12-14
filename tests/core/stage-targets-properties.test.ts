@@ -2,9 +2,9 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ChangedFile } from '../src/protocol/protocol';
+import type { ChangedFile } from '../../src/protocol/protocol';
 
-import { stagedState, stageTargets } from '../src/core/repo/changes';
+import { stagedState, stageTargets } from '../../src/core/repo/changes';
 
 const path = fc.constantFrom('a', 'ab', 'a/b', 'a/c/d', 'ab/e', 'x/a/b');
 const change: fc.Arbitrary<ChangedFile> = fc.record({

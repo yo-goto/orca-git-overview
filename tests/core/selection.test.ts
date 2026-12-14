@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { afterScan, loadsFor } from '../src/core/panel/selection';
+import { afterScan, loadsFor } from '../../src/core/panel/selection';
 
 test('loadsFor: picking a repo reads its files and what the open tab shows', () => {
   assert.deepEqual(loadsFor('select', 'changes', false), ['files']);

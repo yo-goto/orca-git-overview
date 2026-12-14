@@ -9,7 +9,7 @@ type Manifest = {
   };
 };
 
-const manifest: Manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'));
+const manifest: Manifest = JSON.parse(readFileSync(new URL('../../orca-plugin.json', import.meta.url), 'utf8'));
 
 test('the manifest offers no language setting, because the panel is English only', () => {
   assert.equal(
@@ -22,7 +22,7 @@ test('the manifest offers no language setting, because the panel is English only
 test('the diff editor tab has its own PNG icon with transparent corners', () => {
   const icon = manifest.contributes.customEditors.find((e) => e.id === 'gitdiff')?.icon;
   assert.equal(icon, 'assets/tab-icon.png');
-  const png = readFileSync(new URL(`../${icon}`, import.meta.url));
+  const png = readFileSync(new URL(`../../${icon}`, import.meta.url));
   assert.equal(png.toString('latin1', 1, 4), 'PNG');
   // IHDR colour type 6 is RGBA.
   assert.equal(png[25], 6);

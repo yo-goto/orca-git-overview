@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { Branch, ChangedFile, FileCommit, FileEntry, GraphCommit, GraphRef } from '../src/protocol/protocol';
+import type { Branch, ChangedFile, FileCommit, FileEntry, GraphCommit, GraphRef } from '../../src/protocol/protocol';
 
 import {
   capDiff,
@@ -14,7 +14,7 @@ import {
   parseGraphLog,
   parseNameStatus,
   parseStatus,
-} from '../src/core/git/parse';
+} from '../../src/core/git/parse';
 
 import { gitPath } from './git-quote';
 

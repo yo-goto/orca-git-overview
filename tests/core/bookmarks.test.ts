@@ -7,8 +7,8 @@ import {
   parseBookmarks,
   toggleBookmark,
   toggleRepoBookmark,
-} from '../src/core/repo/bookmarks';
-import type { ExplorerFile } from '../src/core/repo/explorer';
+} from '../../src/core/repo/bookmarks';
+import type { ExplorerFile } from '../../src/core/repo/explorer';
 
 const file = (path: string, statusLetter?: string): ExplorerFile => ({ path, statusLetter });
 

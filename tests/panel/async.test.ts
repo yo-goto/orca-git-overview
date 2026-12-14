@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { coalesce, latest, pool } from '../src/panel/async';
+import { coalesce, latest, pool } from '../../src/panel/async';
 
 const gate = () => {
   let open!: () => void;

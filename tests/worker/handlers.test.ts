@@ -25,7 +25,7 @@ Object.assign(process.env, {
   GIT_COMMITTER_EMAIL: 't@example.invalid',
 });
 vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-const worker = await import('../src/worker/main');
+const worker = await import('../../src/worker/main');
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-handlers-')));
 afterAll(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));

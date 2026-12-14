@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { allFiles, buildTree, childDirs, emptyDirs, subtree, type TreeNode } from '../src/core/repo/filetree';
+import { allFiles, buildTree, childDirs, emptyDirs, subtree, type TreeNode } from '../../src/core/repo/filetree';
 
 type File = { readonly path: string };
 

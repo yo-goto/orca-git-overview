@@ -2,12 +2,12 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ChangedFile, ReadableRepo, RepoStatus } from '../src/protocol/protocol';
+import type { ChangedFile, ReadableRepo, RepoStatus } from '../../src/protocol/protocol';
 
-import { isSearchable } from '../src/core/git/grep';
-import { initialState, update, type Msg, type PanelState } from '../src/core/panel/model';
-import { TABS } from '../src/core/panel/prefs';
-import { LOADING } from '../src/core/remote';
+import { isSearchable } from '../../src/core/git/grep';
+import { initialState, update, type Msg, type PanelState } from '../../src/core/panel/model';
+import { TABS } from '../../src/core/panel/prefs';
+import { LOADING } from '../../src/core/remote';
 
 const PATHS = ['/w/a', '/w/b', '/w/c'];
 const repo = (path: string): ReadableRepo => ({

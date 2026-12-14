@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { pathCandidates } from '../src/core/panel/pathfit';
+import { pathCandidates } from '../../src/core/panel/pathfit';
 
 const DEEP = 'packages/web-dashboard/src/components/invoice-table';
 const TWIN = 'packages/admin-console/src/components/invoice-table';

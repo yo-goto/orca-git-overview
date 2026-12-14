@@ -2,10 +2,10 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { SkippedRepo } from '../src/protocol/protocol';
+import type { SkippedRepo } from '../../src/protocol/protocol';
 
-import { initialState, update, type PanelState } from '../src/core/panel/model';
-import { noticeOpen, skipKey } from '../src/core/panel/skipped';
+import { initialState, update, type PanelState } from '../../src/core/panel/model';
+import { noticeOpen, skipKey } from '../../src/core/panel/skipped';
 
 // Few values, some equal to a reason, so that two entries often share their joined text
 const text = fc.oneof(fc.string(), fc.constantFrom('', 'bad-git'));

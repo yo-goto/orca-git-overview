@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { test } from 'vitest';
 
-const ROOT = join(import.meta.dirname, '..');
+const ROOT = join(import.meta.dirname, '..', '..');
 const SRC = join(ROOT, 'src');
 // projectService は実在するファイルしか扱えないので、中身だけを差し替える
 const PROBE = join(SRC, 'core/result.ts');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { allFiles, buildTree, childDirs, emptyDirs, subtree } from '../src/core/repo/filetree';
+import { allFiles, buildTree, childDirs, emptyDirs, subtree } from '../../src/core/repo/filetree';
 
 const tree = (...paths: string[]) => buildTree(paths.map((path) => ({ path })));
 

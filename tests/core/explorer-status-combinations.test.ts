@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, test } from 'vitest';
 
-import { parseFiles } from '../src/core/git/parse';
-import { changesUnder, stagedState } from '../src/core/repo/changes';
-import { explorerFiles } from '../src/core/repo/explorer';
-import { statusOfLetter } from '../src/core/status';
+import { parseFiles } from '../../src/core/git/parse';
+import { changesUnder, stagedState } from '../../src/core/repo/changes';
+import { explorerFiles } from '../../src/core/repo/explorer';
+import { statusOfLetter } from '../../src/core/status';
 
 // Every way a file row of the Explorer can look: status letter, color and Staged mark
 const LOOKS = [

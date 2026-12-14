@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ReadableRepo, UnreadableRepo } from '../src/protocol/protocol';
+import type { ReadableRepo, UnreadableRepo } from '../../src/protocol/protocol';
 
-import { t } from '../src/core/i18n/i18n';
-import { branchGroups, fetchReport, statusBarState, summarize } from '../src/core/repo/summary';
+import { t } from '../../src/core/i18n/i18n';
+import { branchGroups, fetchReport, statusBarState, summarize } from '../../src/core/repo/summary';
 
 const broken = (error: string, name = 'r'): UnreadableRepo => ({ name, path: `/${name}`, error });
 

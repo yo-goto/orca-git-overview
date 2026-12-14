@@ -1,7 +1,7 @@
 import type { Window } from 'happy-dom';
 
-import { SCENARIOS } from '../tools/preview/fixtures';
-import { fakeOrca, type FakeHost } from '../tools/preview/host';
+import { SCENARIOS } from '../../tools/preview/fixtures';
+import { fakeOrca, type FakeHost } from '../../tools/preview/host';
 
 export type MountedPanel = FakeHost & {
   document: Document;
@@ -44,7 +44,7 @@ export const mountPanel = async (
   const win = new Win({ url: 'https://panel.test/' });
   install(win);
   (globalThis as Record<string, unknown>).orca = host.orca;
-  await import('../src/panel/main');
+  await import('../../src/panel/main');
   await settle();
   const document = win.document as unknown as Document;
   const click = async (el: Element | null): Promise<void> => {

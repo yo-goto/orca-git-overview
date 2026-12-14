@@ -3,14 +3,14 @@ import { join } from 'node:path';
 import stylelint from 'stylelint';
 import { test } from 'vitest';
 
-import type { ReadableRepo } from '../src/protocol/protocol';
+import type { ReadableRepo } from '../../src/protocol/protocol';
 
-import { summaryChips, repoCounts } from '../src/core/panel/present';
-import { statusOfLetter } from '../src/core/status';
+import { summaryChips, repoCounts } from '../../src/core/panel/present';
+import { statusOfLetter } from '../../src/core/status';
 
-import { STYLE } from '../src/panel/style';
+import { STYLE } from '../../src/panel/style';
 
-const CONFIG = join(import.meta.dirname, '..', '.stylelintrc.json');
+const CONFIG = join(import.meta.dirname, '..', '..', '.stylelintrc.json');
 
 const rulesReportedFor = async (code: string): Promise<string[]> => {
   const { results } = await stylelint.lint({ code, configFile: CONFIG });

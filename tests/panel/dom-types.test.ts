@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { test } from 'vitest';
 
-const ROOT = join(import.meta.dirname, '..');
-const PROBE = join(ROOT, 'tests/dom-types.probe.ts');
+const ROOT = join(import.meta.dirname, '..', '..');
+const PROBE = join(ROOT, 'tests/panel/dom-types.probe.ts');
 
 const HEADER = `
-import { h } from '../src/panel/dom';
+import { h } from '../../src/panel/dom';
 declare const text: string | undefined;
 declare const flag: boolean;
 `;

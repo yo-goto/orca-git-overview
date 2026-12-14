@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 
-import manifest from '../orca-plugin.json' with { type: 'json' };
+import manifest from '../../orca-plugin.json' with { type: 'json' };
 import {
   coverSvg,
   iconSvg,
@@ -12,11 +12,11 @@ import {
   stampOf,
   tabIconSvg,
   withStamp,
-} from '../tools/brand/brand';
+} from '../../tools/brand/brand';
 
 import { pixelsOf } from './png-pixels';
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
+const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const png = read(manifest.cover.path);
 const canvas = { width: 1600, height: 1000 };
 const box = (name: string, x: number, y: number) => ({ name, x, y, width: 100, height: 50 });

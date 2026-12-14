@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { PATH_DISPLAYS, pathCandidates } from '../src/core/panel/pathfit';
+import { PATH_DISPLAYS, pathCandidates } from '../../src/core/panel/pathfit';
 
 // Few names with shared first letters, so that paths often look alike once shortened.
 const name = fc.constantFrom('a', 'ab', 'ac', 'b', 'ba', '.a');

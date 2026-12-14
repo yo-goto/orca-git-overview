@@ -10,8 +10,8 @@ import {
   bookmarksWithHits,
   refineBookmarks,
   sortFiles,
-} from '../src/core/panel/listquery';
-import { type BookmarkView } from '../src/core/repo/bookmarks';
+} from '../../src/core/panel/listquery';
+import { type BookmarkView } from '../../src/core/repo/bookmarks';
 
 const file = (path: string, statusLetter?: string) => ({ path, statusLetter });
 const paths = (list: readonly { path: string }[]): string[] => list.map((f) => f.path);

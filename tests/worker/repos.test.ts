@@ -5,8 +5,8 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, test } from 'vitest';
 
-import { clampDepth } from '../src/core/git/args';
-import type { RepoDir } from '../src/core/git/types';
+import { clampDepth } from '../../src/core/git/args';
+import type { RepoDir } from '../../src/core/git/types';
 
 import {
   collectRepos,
@@ -16,7 +16,7 @@ import {
   trustTarget,
   vetRepo,
   worktreeCandidates,
-} from '../src/worker/scan';
+} from '../../src/worker/scan';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-test-')));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
