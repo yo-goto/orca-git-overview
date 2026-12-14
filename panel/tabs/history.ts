@@ -25,7 +25,7 @@ const loadHistory = async (repoPath: string, file: string): Promise<void> => {
 
 const showCommitDiff = (repo: RepoStatus, c: FileCommit): void => {
   dispatch({ type: 'historyCommit', hash: c.hash });
-  void previewDiff(repo, { file: c.path, group: 'unstaged', hash: c.hash });
+  void previewDiff(repo, { file: c.path, changeGroup: 'unstaged', hash: c.hash });
 };
 
 export const toggleHistory = (repo: RepoStatus, f: ChangedFile): void => {
@@ -34,7 +34,7 @@ export const toggleHistory = (repo: RepoStatus, f: ChangedFile): void => {
     render();
     return;
   }
-  dispatch({ type: 'selectFile', file: { path: f.path, group: f.group } });
+  dispatch({ type: 'selectFile', file: { path: f.path, changeGroup: f.changeGroup } });
   void loadHistory(repo.path, f.path);
 };
 

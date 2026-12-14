@@ -1,22 +1,22 @@
-import type { ChangedFile, FileGroup } from '../../protocol/protocol';
+import type { ChangedFile, ChangeGroup } from '../../protocol/protocol';
 
 import type { Key } from '../i18n/i18n';
 import { sortFiles, type SortKey } from '../panel/listquery';
 
 export type ChangesLayout = 'split' | 'vscode';
 
-const GROUP_ORDER: Readonly<Record<FileGroup, number>> = { conflict: 0, staged: 1, unstaged: 2, untracked: 3 };
+const CHANGE_GROUP_ORDER: Readonly<Record<ChangeGroup, number>> = { conflict: 0, staged: 1, unstaged: 2, untracked: 3 };
 
-/** The files the panel gets: by group, at most `max` (tens of thousands of rows would block it). */
+/** The files the panel gets: by change group, at most `max` (tens of thousands of rows would block it). */
 export const capChanges = (
   files: readonly ChangedFile[],
   max: number,
 ): { readonly files: readonly ChangedFile[]; readonly total: number } => {
-  const sorted = [...files].sort((x, y) => GROUP_ORDER[x.group] - GROUP_ORDER[y.group]);
+  const sorted = [...files].sort((x, y) => CHANGE_GROUP_ORDER[x.changeGroup] - CHANGE_GROUP_ORDER[y.changeGroup]);
   return { files: sorted.slice(0, max), total: sorted.length };
 };
 
-type Section = { readonly key: string; readonly title: Key; readonly groups: readonly FileGroup[] };
+type Section = { readonly key: string; readonly title: Key; readonly changeGroups: readonly ChangeGroup[] };
 
 export type ChangeSection = { readonly key: string; readonly title: Key; readonly items: readonly ChangedFile[] };
 
@@ -24,15 +24,15 @@ export type Prompt = { readonly key: Key; readonly vars: Readonly<Record<string,
 
 const SECTIONS: Readonly<Record<ChangesLayout, readonly Section[]>> = {
   split: [
-    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
-    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
-    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged'] },
-    { key: 'untracked', title: 'groupUntracked', groups: ['untracked'] },
+    { key: 'conflict', title: 'changeGroupConflicts', changeGroups: ['conflict'] },
+    { key: 'staged', title: 'changeGroupStaged', changeGroups: ['staged'] },
+    { key: 'unstaged', title: 'changeGroupChanges', changeGroups: ['unstaged'] },
+    { key: 'untracked', title: 'changeGroupUntracked', changeGroups: ['untracked'] },
   ],
   vscode: [
-    { key: 'conflict', title: 'groupConflicts', groups: ['conflict'] },
-    { key: 'staged', title: 'groupStaged', groups: ['staged'] },
-    { key: 'unstaged', title: 'groupChanges', groups: ['unstaged', 'untracked'] },
+    { key: 'conflict', title: 'changeGroupConflicts', changeGroups: ['conflict'] },
+    { key: 'staged', title: 'changeGroupStaged', changeGroups: ['staged'] },
+    { key: 'unstaged', title: 'changeGroupChanges', changeGroups: ['unstaged', 'untracked'] },
   ],
 };
 
@@ -41,9 +41,9 @@ export const changeSections = (
   layout: ChangesLayout,
   sort: SortKey = 'path',
 ): readonly ChangeSection[] => {
-  return SECTIONS[layout].flatMap(({ key, title, groups }) => {
+  return SECTIONS[layout].flatMap(({ key, title, changeGroups }) => {
     const items = sortFiles(
-      files.filter((f) => groups.includes(f.group)),
+      files.filter((f) => changeGroups.includes(f.changeGroup)),
       sort,
     );
     return items.length ? [{ key, title, items }] : [];
@@ -56,30 +56,31 @@ export const stageRequest = (
   readonly op: 'stage' | 'unstage';
   readonly files: readonly string[];
 } => {
-  const op = list[0]?.group === 'staged' ? 'unstage' : 'stage';
+  const op = list[0]?.changeGroup === 'staged' ? 'unstage' : 'stage';
   const files = list.flatMap((f) => (op === 'unstage' && f.origPath !== undefined ? [f.path, f.origPath] : [f.path]));
   return { op, files: [...new Set(files)] };
 };
 
 export const stageable = (files: readonly ChangedFile[]): readonly ChangedFile[] =>
-  files.filter((f) => f.group !== 'conflict');
+  files.filter((f) => f.changeGroup !== 'conflict');
 
-export const discardable = (f: ChangedFile): boolean => f.group === 'unstaged' || f.group === 'untracked';
+export const discardable = (f: ChangedFile): boolean => f.changeGroup === 'unstaged' || f.changeGroup === 'untracked';
 
-export const discardPrompt = (f: ChangedFile): Key => (f.group === 'untracked' ? 'confirmDelete' : 'confirmDiscard');
+export const discardPrompt = (f: ChangedFile): Key =>
+  f.changeGroup === 'untracked' ? 'confirmDelete' : 'confirmDiscard';
 
 export const discardRequests = (
   files: readonly ChangedFile[],
-): readonly { readonly group: 'unstaged' | 'untracked'; readonly files: readonly string[] }[] => {
-  return (['unstaged', 'untracked'] as const).flatMap((group) => {
-    const list = files.filter((f) => f.group === group).map((f) => f.path);
-    return list.length ? [{ group, files: [...new Set(list)] }] : [];
+): readonly { readonly changeGroup: 'unstaged' | 'untracked'; readonly files: readonly string[] }[] => {
+  return (['unstaged', 'untracked'] as const).flatMap((changeGroup) => {
+    const list = files.filter((f) => f.changeGroup === changeGroup).map((f) => f.path);
+    return list.length ? [{ changeGroup, files: [...new Set(list)] }] : [];
   });
 };
 
 export const discardDirPrompt = (files: readonly ChangedFile[], dir: string | undefined): readonly Prompt[] => {
   const list = files.filter(discardable);
-  const untracked = list.filter((f) => f.group === 'untracked').length;
+  const untracked = list.filter((f) => f.changeGroup === 'untracked').length;
   const head: Prompt =
     dir === undefined
       ? { key: 'confirmDiscardAll', vars: { n: list.length } }
@@ -87,14 +88,14 @@ export const discardDirPrompt = (files: readonly ChangedFile[], dir: string | un
   return untracked ? [head, { key: 'confirmDeleteDir', vars: { n: untracked } }] : [head];
 };
 
-export const opensFile = (f: ChangedFile, clickOpens: boolean): boolean => clickOpens && f.code !== 'D';
+export const opensFile = (f: ChangedFile, clickOpens: boolean): boolean => clickOpens && f.statusLetter !== 'D';
 
-export const hasHistory = (f: ChangedFile): boolean => f.group !== 'untracked';
+export const hasHistory = (f: ChangedFile): boolean => f.changeGroup !== 'untracked';
 
-type Selection = { readonly path: string; readonly group: FileGroup };
+type Selection = { readonly path: string; readonly changeGroup: ChangeGroup };
 
 export const sameFile = (sel: Selection | undefined, f: Selection): boolean =>
-  !!sel && sel.path === f.path && sel.group === f.group;
+  !!sel && sel.path === f.path && sel.changeGroup === f.changeGroup;
 
 export const keepSelected = <S extends Selection>(sel: S | undefined, files: readonly ChangedFile[]): S | undefined =>
   files.some((f) => sameFile(sel, f)) ? sel : undefined;

@@ -18,10 +18,10 @@ test('openOutcomeNotice: empty when it opened, otherwise the text of the reason 
 });
 
 test('historyShown: only for the selected entry of the file whose history is open', () => {
-  const f = { path: 'a', group: 'unstaged' as const };
+  const f = { path: 'a', changeGroup: 'unstaged' as const };
   assert.equal(historyShown({ file: 'a' }, f, f), true);
   assert.equal(historyShown({ file: 'b' }, f, f), false);
-  assert.equal(historyShown({ file: 'a' }, { path: 'a', group: 'staged' }, f), false);
+  assert.equal(historyShown({ file: 'a' }, { path: 'a', changeGroup: 'staged' }, f), false);
   assert.equal(historyShown(undefined, f, f), false);
 });
 

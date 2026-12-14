@@ -49,10 +49,10 @@ export const registerReading = ({ registry }: HandlerContext): void => {
     return parseGrep(out, searchTerms(query), cut);
   });
 
-  registry.handle('file.diff', async ({ path, file, group }) => {
+  registry.handle('file.diff', async ({ path, file, changeGroup }) => {
     const repo = await assertRepo(path);
-    if (group === 'untracked') await assertInside(repo, file);
-    return cappedDiff(repo, diffArgs(file, group));
+    if (changeGroup === 'untracked') await assertInside(repo, file);
+    return cappedDiff(repo, diffArgs(file, changeGroup));
   });
 
   registry.handle('repo.branches', async ({ path }) => {

@@ -1,13 +1,13 @@
 import { DARK, LIGHT, SVG } from '../core/fileicon/data';
 import { fileIconName, folderIconName } from '../core/fileicon/fileicon';
 import { type Key } from '../core/i18n/i18n';
-import { statusOfCode } from '../core/status';
+import { statusOfLetter } from '../core/status';
 
 import { type Child, h, svgIcon, statusClass } from './dom';
 import { t, S } from './state';
 
-export const stCls = (code: string): string => {
-  const status = statusOfCode(code);
+export const stCls = (statusLetter: string): string => {
+  const status = statusOfLetter(statusLetter);
   return status ? statusClass('st', status) : '';
 };
 
@@ -30,9 +30,9 @@ export const dirTitle = (name: string, title: Child): Child => {
   return h('span', {}, icon(false), icon(true), title);
 };
 
-export const statusLetter = (code: string): HTMLElement => {
-  const key = STATUS_KEY[code];
-  return h('span', { class: `status-letter ${stCls(code)}`, title: key ? t(key) : code }, code);
+export const viewStatusLetter = (statusLetter: string): HTMLElement => {
+  const key = STATUS_KEY[statusLetter];
+  return h('span', { class: `status-letter ${stCls(statusLetter)}`, title: key ? t(key) : statusLetter }, statusLetter);
 };
 
 const STATUS_KEY: Record<string, Key> = {
@@ -46,5 +46,5 @@ const STATUS_KEY: Record<string, Key> = {
   '?': 'stQ',
 };
 
-export const codedDirTitle = (name: string, code: string | undefined): Child =>
-  dirTitle(name, code !== undefined ? h('span', { class: stCls(code) }, name) : name);
+export const letteredDirTitle = (name: string, statusLetter: string | undefined): Child =>
+  dirTitle(name, statusLetter !== undefined ? h('span', { class: stCls(statusLetter) }, name) : name);

@@ -24,7 +24,7 @@ test('stageArgs: returns the arguments or the reason, without throwing', () => {
   );
 });
 
-test('discardArgs: an unknown group is reported before the paths', () => {
+test('discardArgs: an unknown change group is reported before the paths', () => {
   assert.deepEqual(discardArgs('staged', ['/abs'], isAbsolute), { ok: false, error: 'invalid-operation' });
   assert.deepEqual(discardArgs('untracked', ['/abs'], isAbsolute), { ok: false, error: 'invalid-path' });
 });
@@ -63,7 +63,7 @@ test('isHash: uppercase and mixed-case hexadecimal hashes are accepted', () => {
 });
 
 // External diff and textconv programs come from the repo's config, so every diff must disable them.
-test('diffArgs: full context without external programs, compared by group', () => {
+test('diffArgs: full context without external programs, compared by change group', () => {
   const safe = ['diff', '--no-ext-diff', '--no-textconv'];
   const tracked = [...safe, '--ignore-submodules=all'];
   const file = 'f';

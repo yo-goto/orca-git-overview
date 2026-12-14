@@ -20,7 +20,7 @@ const page = (...hashes: string[]): GraphPage => ({
   ...(hashes[0] === undefined ? {} : { head: hashes[0] }),
   hasMore: false,
 });
-const detail = { body: 'b', files: [{ path: 'f', code: 'M' }] };
+const detail = { body: 'b', files: [{ path: 'f', statusLetter: 'M' }] };
 
 const selected = () => {
   const g = endCommit(beginCommit(applyGraph(emptyGraph(300, ''), page('b', 'a')), 'a'), 'a', { detail });
@@ -66,7 +66,7 @@ test('closeCommit: the graph error stays when the commit closes', () => {
 });
 
 test('selectCommitFile: selects the file of the open commit only', () => {
-  const file = { path: 'g', code: 'A' };
+  const file = { path: 'g', statusLetter: 'A' };
   assert.equal(selectCommitFile(selected(), 'a', file).commit?.fileSel, file);
   assert.deepEqual(selectCommitFile(selected(), 'b', file), selected());
 });
@@ -79,6 +79,6 @@ test('the transitions leave the given graph unchanged', () => {
   beginCommit(g, 'c');
   endCommit(g, 'a', { error: 'boom' });
   closeCommit(g);
-  selectCommitFile(g, 'a', { path: 'g', code: 'A' });
+  selectCommitFile(g, 'a', { path: 'g', statusLetter: 'A' });
   assert.deepEqual(g, before);
 });

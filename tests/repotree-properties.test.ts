@@ -4,7 +4,7 @@ import { test } from 'vitest';
 
 import type { RepoStatus } from '../protocol/protocol';
 
-import { groupRepos, repoTree } from '../core/repo/repotree';
+import { folderGroupRepos, repoTree } from '../core/repo/repotree';
 
 // Few folder names, so that repos often share folders, also with a repo next to a single subfolder
 const name = fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 4 }).map((parts) => parts.join('/'));
@@ -17,7 +17,7 @@ const byPath = (list: readonly RepoStatus[]) => [...list].sort((a, b) => a.path.
 test('repoTree: the tree holds every repo exactly once', () => {
   fc.assert(
     fc.property(repos, (list) => {
-      assert.deepEqual(byPath(groupRepos(repoTree(list))), byPath(list));
+      assert.deepEqual(byPath(folderGroupRepos(repoTree(list))), byPath(list));
     }),
   );
 });

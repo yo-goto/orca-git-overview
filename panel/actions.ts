@@ -1,4 +1,4 @@
-import { type FileGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
+import { type ChangeGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
 import { agentChoice, openOutcomeNotice } from '../core/panel/present';
@@ -9,7 +9,7 @@ import { t, dispatch, render } from './state';
 
 type DiffTarget = {
   readonly file: string;
-  readonly group: FileGroup;
+  readonly changeGroup: ChangeGroup;
   readonly hash?: string;
   readonly origFile?: string;
 };

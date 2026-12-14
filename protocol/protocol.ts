@@ -70,18 +70,18 @@ export type SkippedRepo = {
   readonly revocation?: Revocation;
 };
 
-export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
+export type ChangeGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
 /** A file with its state. */
 export type FileEntry = {
   readonly path: string;
   readonly origPath?: string;
   /** git state letter (M, A, D, R, C, T, ?, U). */
-  readonly code: string;
+  readonly statusLetter: string;
 };
 
 export type ChangedFile = FileEntry & {
-  readonly group: FileGroup;
+  readonly changeGroup: ChangeGroup;
 };
 
 export type Branch = {

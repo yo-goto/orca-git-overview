@@ -15,7 +15,7 @@ const showGraphFile = (repo: RepoStatus, open: OpenCommit, f: FileEntry): void =
   dispatch({ type: 'commitFile', hash: open.hash, file: f });
   void previewDiff(repo, {
     file: f.path,
-    group: 'unstaged',
+    changeGroup: 'unstaged',
     hash: open.hash,
     ...(f.origPath !== undefined ? { origFile: f.origPath } : {}),
   });

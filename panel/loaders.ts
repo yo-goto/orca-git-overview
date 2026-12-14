@@ -41,7 +41,7 @@ export const refreshRepo = async (path: string): Promise<void> => {
   render();
 };
 
-export const resetDetail = (path: string | undefined): void => {
+export const resetRepoPane = (path: string | undefined): void => {
   dispatch({ type: 'select', path });
 };
 
@@ -99,7 +99,7 @@ export const searchContents = async (tab: SearchTab): Promise<void> => {
 };
 
 export const select = async (path: string): Promise<void> => {
-  resetDetail(path);
+  resetRepoPane(path);
   dispatch({ type: 'branchesLoading' });
   const load = S.branchesLoad;
   saveView();

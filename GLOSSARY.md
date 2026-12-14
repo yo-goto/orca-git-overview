@@ -76,6 +76,9 @@ _Avoid_: group, pane
 One line of a list, such as a repo, a file or a commit.
 _Avoid_: item, entry
 
+**Menu item**:
+One action in a menu that opens from a button or a right click. It is not a row.
+
 **Folder disclosure**:
 The collapsible line of a folder: a folder group, a folder in a file tree or a folder bookmark. It is built like a section but is not one.
 _Avoid_: directory section, folder section

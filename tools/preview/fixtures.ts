@@ -77,18 +77,18 @@ const SKIPPED: SkippedRepo[] = [
 ];
 
 const FILES: ChangedFile[] = [
-  { path: 'src/auth/refresh.ts', code: 'M', group: 'staged' },
-  { path: 'src/auth/token.test.ts', code: 'A', group: 'staged' },
-  { path: 'src/auth/session.ts', code: 'M', group: 'unstaged' },
-  { path: 'src/routes/login.ts', code: 'M', group: 'unstaged' },
-  { path: 'src/legacy/cookie.ts', code: 'D', group: 'unstaged' },
-  { path: 'docs/auth.md', code: '?', group: 'untracked' },
+  { path: 'src/auth/refresh.ts', statusLetter: 'M', changeGroup: 'staged' },
+  { path: 'src/auth/token.test.ts', statusLetter: 'A', changeGroup: 'staged' },
+  { path: 'src/auth/session.ts', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'src/routes/login.ts', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'src/legacy/cookie.ts', statusLetter: 'D', changeGroup: 'unstaged' },
+  { path: 'docs/auth.md', statusLetter: '?', changeGroup: 'untracked' },
 ];
 
 const CONFLICT_FILES: ChangedFile[] = [
-  { path: 'terraform/main.tf', code: 'U', group: 'conflict' },
-  { path: 'terraform/variables.tf', code: 'U', group: 'conflict' },
-  { path: 'README.md', code: 'M', group: 'unstaged' },
+  { path: 'terraform/main.tf', statusLetter: 'U', changeGroup: 'conflict' },
+  { path: 'terraform/variables.tf', statusLetter: 'U', changeGroup: 'conflict' },
+  { path: 'README.md', statusLetter: 'M', changeGroup: 'unstaged' },
 ];
 
 const TREE = [
@@ -190,7 +190,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
   'repo.grep': () => GREP,
   'repo.branches': () => ({ branches: BRANCHES }),
   'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
-  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),
+  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', statusLetter: 'M' }] }),
   'file.log': () => ({ commits: [], truncated: false }),
   'agents.targets': () => ({ agents: [], chats: 0 }),
 });

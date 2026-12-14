@@ -99,7 +99,7 @@ export const viewCommitPane = ({ repo, graph, open }: SelectedCommit, size: Pane
     actions: [
       iconBtn({
         icon: 'close',
-        title: t('tipCloseDetail'),
+        title: t('tipCloseCommitPane'),
         onclick: () => {
           dispatch({ type: 'commitClose' });
           render();

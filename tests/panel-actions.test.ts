@@ -63,7 +63,7 @@ test('panel: a changed file row stages, opens and shows the native diff', async 
   assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'src/auth/session.ts' }]);
   await panel.click(button("Native diff: Orca's diff view in a tab", rowNamed('session.ts')));
   assert.deepEqual(panel.requests('file.diff.open'), [
-    { path: API, file: 'src/auth/session.ts', group: 'unstaged', engine: 'native' },
+    { path: API, file: 'src/auth/session.ts', changeGroup: 'unstaged', engine: 'native' },
   ]);
 });
 
@@ -136,7 +136,7 @@ test('panel: a graph file opens its diff at that commit', async () => {
   await panel.click($$('.grow').find((r) => r.textContent.includes('describe the session lifetime'))!);
   await panel.click(rowNamed('refresh.ts'));
   assert.deepEqual(panel.requests('file.diff.open'), [
-    { path: API, engine: 'plugin', file: 'src/auth/refresh.ts', group: 'unstaged', hash: 'c6' },
+    { path: API, engine: 'plugin', file: 'src/auth/refresh.ts', changeGroup: 'unstaged', hash: 'c6' },
   ]);
 });
 
