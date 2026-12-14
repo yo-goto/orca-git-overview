@@ -4,12 +4,14 @@ import { afterAll, beforeAll, test } from 'vitest';
 
 import { mountPanel, type MountedPanel } from './panel-harness';
 
-let mode: 'fail' | 'pending' = 'fail';
+let mode: 'fail' | 'pending' | 'ready' = 'fail';
 let panel: MountedPanel;
 beforeAll(async () => {
   panel = await mountPanel(Window, 'graph', {
     'commit.detail': () => {
       if (mode === 'pending') return new Promise(() => {});
+      if (mode === 'ready')
+        return { body: 'subject line\n\nwhy it changed', files: [{ path: 'src/auth/refresh.ts', statusLetter: 'M' }] };
       throw new Error('unknown revision zz');
     },
   });
@@ -62,4 +64,34 @@ test('graph: opening a repository shows the current branch by default', async ()
   );
   const select = panel.document.querySelector<HTMLSelectElement>('select[title="Branch to show"]');
   assert.equal(select?.selectedOptions[0]?.textContent, 'Current (feat/auth-refresh)');
+});
+
+test('graph: a commit shows the names of its branches and tags', async () => {
+  await panel.pick('api');
+  const names = (subject: string): string[] => {
+    const rows = [...panel.document.querySelectorAll('.grow')];
+    const found = rows.find((r) => r.querySelector('.gsub')?.textContent === subject);
+    return [...(found?.querySelectorAll('.ref') ?? [])].map((e) => e.textContent ?? '');
+  };
+  assert.deepEqual(names("Merge branch 'fix/login-redirect'"), ['origin/main', 'main']);
+  assert.deepEqual(names('refactor: split the auth module'), ['v1.2.0']);
+});
+
+test('graph: a picked commit shows its author, message and files', async () => {
+  mode = 'ready';
+  await panel.pick('api');
+  await panel.click(firstCommit());
+  const pane = panel.document.querySelector('.pane-commit > .pane-body');
+  assert.match(pane?.textContent ?? '', /^Dev · /);
+  const message = pane?.querySelector('details');
+  assert.ok(message);
+  assert.equal(message.querySelector('summary .stitle')?.textContent, 'subject line');
+  assert.doesNotMatch(pane?.textContent ?? '', /why it changed/);
+  message.open = true;
+  message.dispatchEvent(new panel.document.defaultView!.Event('toggle'));
+  assert.equal(message.querySelector('.cmsg')?.textContent, 'why it changed');
+  assert.deepEqual(
+    [...(pane?.querySelectorAll('.row .fname') ?? [])].map((e) => e.textContent),
+    ['refresh.ts'],
+  );
 });

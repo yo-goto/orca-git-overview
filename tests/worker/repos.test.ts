@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, test } from 'vitest';
@@ -256,4 +256,17 @@ test('trustTarget: real folder only, not root, home, relative or delimiter paths
     await assert.rejects(trustTarget(bad));
   writeFileSync(join(base, 'plain.txt'), '');
   await assert.rejects(trustTarget(join(base, 'plain.txt')));
+});
+
+test('symlinks: not followed while searching, and resolved before the trust check', async () => {
+  const ws = join(trusted, 'link-ws');
+  const api = repo(join(ws, 'api'));
+  const away = repo(join(outside, 'linked-away'));
+  symlinkSync(away, join(ws, 'away'));
+  assert.deepEqual(await findRepos(ws, 3), [api]);
+
+  assert.equal((await vetRepo(join(ws, 'away'), [trusted])).ok, false);
+  const alias = join(outside, 'alias-of-api');
+  symlinkSync(api, alias);
+  assert.equal((await vetRepo(alias, [trusted])).ok, true);
 });
