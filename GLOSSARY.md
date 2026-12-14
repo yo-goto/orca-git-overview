@@ -1,6 +1,6 @@
 # Repo Deck
 
-The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `tests/glossary.test.ts` fails when an identifier or a class name uses an alias listed under `_Avoid_`. `DESIGN.md` covers how the parts look and behave.
+The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `tests/repo/glossary.test.ts` fails when an identifier or a class name uses an alias listed under `_Avoid_`. `DESIGN.md` covers how the parts look and behave.
 
 ## Domain
 
