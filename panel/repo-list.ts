@@ -71,7 +71,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
       S.fetching.has(r.path)
         ? h('span', { class: 'spin', title: t('fetchRunning') })
         : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
-      h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
+      h('span', { class: 'fname', title: tree ? r.name : undefined }, tree ? leafName(r) : r.name),
       arrows,
       repoTrustButton(r),
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),

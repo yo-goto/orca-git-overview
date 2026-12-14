@@ -7,20 +7,61 @@ const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea'
 
 const isListener = (v: unknown): v is EventListener => typeof v === 'function';
 
+type Listeners = {
+  readonly [E in keyof HTMLElementEventMap as `on${E}`]?: (ev: HTMLElementEventMap[E]) => void;
+};
+
+type CommonProps = Listeners & {
+  readonly class?: string | undefined;
+  readonly id?: string | undefined;
+  readonly title?: string | undefined;
+  readonly style?: string | undefined;
+  readonly role?: string | undefined;
+  readonly tabindex?: number | undefined;
+  // The attribute takes these words: a bare `draggable=""` does not make an element draggable.
+  readonly draggable?: 'true' | 'false' | undefined;
+  readonly [aria: `aria-${string}`]: string | number | undefined;
+  readonly [data: `data-${string}`]: string | number | undefined;
+};
+
+type TagProps = {
+  readonly bdi: { readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined };
+  readonly button: { readonly disabled?: boolean | undefined };
+  readonly details: { readonly open?: boolean | undefined };
+  readonly img: { readonly src?: string | undefined; readonly alt?: string | undefined };
+  readonly input: {
+    readonly type?: 'checkbox' | 'search' | 'text' | undefined;
+    readonly value?: string | undefined;
+    readonly placeholder?: string | undefined;
+    readonly checked?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+  };
+  readonly option: { readonly value?: string | undefined; readonly selected?: boolean | undefined };
+  readonly textarea: {
+    readonly rows?: number | undefined;
+    readonly placeholder?: string | undefined;
+    readonly disabled?: boolean | undefined;
+  };
+};
+
+export type Props<K extends keyof HTMLElementTagNameMap> = CommonProps &
+  (K extends keyof TagProps ? TagProps[K] : unknown);
+
 export const h = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
-  props: Record<string, unknown> = {},
+  props?: Props<NoInfer<K>>,
   ...children: Child[]
 ): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
+  const attrs: Readonly<Record<string, unknown>> = props ?? {};
+  for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') el.className = String(v);
     else if (k.startsWith('on') && isListener(v)) el.addEventListener(k.slice(2), v);
     else if (v === true) el.setAttribute(k, '');
     else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
   // Clickable rows and entries (div/span): keyboard focus and activation with Enter/Space.
-  if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
+  if (typeof attrs.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
     el.tabIndex = 0;
     const target: HTMLElement = el;
