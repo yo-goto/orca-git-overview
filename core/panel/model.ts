@@ -228,6 +228,7 @@ export type Msg =
   | { readonly type: 'start'; readonly values: Startup }
   | { readonly type: 'pref'; readonly values: Prefs }
   | { readonly type: 'scanned'; readonly scan: Scan }
+  | { readonly type: 'trustRevoked'; readonly paths: readonly string[] }
   | { readonly type: 'scanFailed'; readonly failure: string }
   | { readonly type: 'repoRead'; readonly repo: RepoStatus }
   | { readonly type: 'select'; readonly path: string | undefined }
@@ -363,6 +364,11 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const next = afterScan(s, msg.scan);
       const scanned = { ...s, ...msg.scan, note: next.note, failure: undefined };
       return next.selectionGone ? resetDetail(scanned, undefined) : scanned;
+    }
+    case 'trustRevoked': {
+      const repos = s.repos.filter((r) => !msg.paths.includes(r.path));
+      const next = { ...s, repos, fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))) };
+      return s.selected !== undefined && msg.paths.includes(s.selected) ? resetDetail(next, undefined) : next;
     }
     case 'scanFailed':
       return { ...s, failure: msg.failure };

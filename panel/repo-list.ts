@@ -24,8 +24,10 @@ import { saveView, setPref } from './persist';
 import { call } from './rpc';
 import { dirSection } from './section';
 import { t, S, dispatch, render } from './state';
+import { repoTrustButton } from './trust-menu';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
+  'trust-revoked': 'skipTrustRevoked',
   'outside-trusted': 'skipOutsideTrusted',
   'bad-git': 'skipBadGit',
   'gitdir-outside': 'skipGitdirOutside',
@@ -71,6 +73,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
         : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
       h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
       arrows,
+      repoTrustButton(r),
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
     r.error !== undefined

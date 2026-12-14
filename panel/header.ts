@@ -11,6 +11,7 @@ import { refresh } from './loaders';
 import { SKIP_KEYS, dismissSkipped, trustBtn } from './repo-list';
 import { req } from './rpc';
 import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
+import { restoreTrustButton } from './trust-menu';
 
 /** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
 const FETCH_PARALLEL = 3;
@@ -107,6 +108,7 @@ export const viewHeader = (): Child[] => {
               { class: 'trunc fill', title: r.path },
               `${r.name}: ${t(SKIP_KEYS[r.reason], { detail: r.detail })}`,
             ),
+            r.revocation !== undefined && restoreTrustButton(r.path, r.revocation),
             r.reason === 'outside-trusted' && trustBtn(r.path, t('lblTrust')),
           ),
         ),

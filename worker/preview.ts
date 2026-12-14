@@ -9,6 +9,7 @@ import { isStaleTmp, parseDiffTabs, previewName, previewsToPrune } from '../core
 import type { RepoDir } from '../core/git/types';
 
 import { git } from './git';
+import { io, fsIO, operationOptions } from './operations';
 import { inWorkspace, type WsMatch } from './workspace';
 
 const PREVIEW_DIR = '.repo-deck';
@@ -16,21 +17,21 @@ const PREVIEW_DIR = '.repo-deck';
 /** Adds `pattern` to `.git/info/exclude` (local only, never versioned) if missing. */
 const excludeFromGit = async (gitDir: string, pattern: string): Promise<void> => {
   const file = join(gitDir, 'info', 'exclude');
-  const current = await readFile(file, 'utf8').catch(() => '');
+  const current = await fsIO(() => readFile(file, 'utf8')).catch(() => '');
   if (current.split('\n').includes(pattern)) return;
-  await mkdir(join(gitDir, 'info'), { recursive: true });
-  await appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}${pattern}\n`);
+  await fsIO(() => mkdir(join(gitDir, 'info'), { recursive: true }));
+  await fsIO(() => appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}${pattern}\n`));
 };
 
 /** Removes the `.gitdiff` files beyond the latest ones. */
 const pruneOldPreviews = async (dir: string): Promise<void> => {
   const found: { path: string; mtime: number }[] = [];
-  for (const f of await readdir(dir)) {
+  for (const f of await fsIO(() => readdir(dir))) {
     if (!f.endsWith('.gitdiff')) continue;
-    const st = await lstat(join(dir, f)).catch(() => undefined);
+    const st = await fsIO(() => lstat(join(dir, f))).catch(() => undefined);
     if (st?.isFile() === true) found.push({ path: join(dir, f), mtime: st.mtimeMs });
   }
-  for (const old of previewsToPrune(found)) await rm(old.path, { force: true });
+  for (const old of previewsToPrune(found)) await fsIO(() => rm(old.path, { force: true }));
 };
 
 type Preview = {
@@ -47,34 +48,40 @@ export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Pre
   const dir = join(path, PREVIEW_DIR);
   await excludeFromGit(gitDir, `/${PREVIEW_DIR}/`);
   // Untrusted repo: `.repo-deck` versioned as a symlink would point outside the repo.
-  const dirStat = await lstat(dir).catch(() => undefined);
+  const dirStat = await fsIO(() => lstat(dir)).catch(() => undefined);
   if (dirStat && (dirStat.isSymbolicLink() || !dirStat.isDirectory()))
     return { opened: false, reason: 'preview-dir-unsafe' };
-  if (!dirStat) await mkdir(dir, { recursive: true });
-  for (const f of await readdir(dir)) {
-    const st = await lstat(join(dir, f)).catch(() => undefined);
-    if (st && isStaleTmp(f, Date.now() - st.mtimeMs)) await rm(join(dir, f), { force: true });
+  if (!dirStat) await fsIO(() => mkdir(dir, { recursive: true }));
+  for (const f of await fsIO(() => readdir(dir))) {
+    const st = await fsIO(() => lstat(join(dir, f))).catch(() => undefined);
+    if (st && isStaleTmp(f, Date.now() - st.mtimeMs)) await fsIO(() => rm(join(dir, f), { force: true }));
   }
   const name = previewName(basename(payload.file), parseDiffTabs(await orca.settings.get('diffTabs')));
   const file = join(dir, name);
-  const fileStat = await lstat(file).catch(() => undefined);
+  const fileStat = await fsIO(() => lstat(file)).catch(() => undefined);
   if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
   const layout = parseLayout(await orca.settings.get('diffLayout'));
   const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
   // Temporary file + rename: replaces the entry instead of following a possible symlink.
   const tmp = join(dir, `${name}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
   try {
-    await writeFile(tmp, JSON.stringify({ ...payload, layout, splitMinWidth }), { flag: 'wx' });
-    await rename(tmp, file);
+    await fsIO(() => writeFile(tmp, JSON.stringify({ ...payload, layout, splitMinWidth }), { flag: 'wx' }));
+    await fsIO(() => rename(tmp, file));
   } catch (e) {
-    await rm(tmp, { force: true });
+    await fsIO(() => rm(tmp, { force: true }));
     throw e;
   }
   await pruneOldPreviews(dir).catch(() => undefined); // never fatal: the diff is already written
-  await orca.host.call('workspace.open', { workspaceId: m.ws.id });
-  await orca.host.call('editor.open', {
-    workspaceId: m.ws.id,
-    path: inWorkspace(m, `${PREVIEW_DIR}/${name}`),
-  });
+  await io(() => orca.host.call('workspace.open', { workspaceId: m.ws.id }, operationOptions()));
+  await io(() =>
+    orca.host.call(
+      'editor.open',
+      {
+        workspaceId: m.ws.id,
+        path: inWorkspace(m, `${PREVIEW_DIR}/${name}`),
+      },
+      operationOptions(),
+    ),
+  );
   return { opened: true };
 };

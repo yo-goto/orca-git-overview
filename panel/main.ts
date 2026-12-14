@@ -2,7 +2,7 @@
 import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
 
 import { h } from './dom';
-import { refresh, select } from './loaders';
+import { refresh, select, trustChanged } from './loaders';
 import { app, paneBody, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
 import { S, dispatch, activeRepos, render, setRenderer } from './state';
@@ -71,6 +71,7 @@ void (async () => {
   // Capture: the panes scroll, and scroll events do not bubble.
   app.addEventListener('scroll', saveView, true);
   let debounce: ReturnType<typeof setTimeout> | undefined;
+  orca.plugin.on('trust.changed', ({ paths }) => trustChanged(paths));
   orca.on('workspace.changed', () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => void refresh(), 300);

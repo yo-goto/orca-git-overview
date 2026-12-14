@@ -1,3 +1,5 @@
+import type { Revocation } from './trust';
+
 type RepoRef = { readonly name: string; readonly path: string };
 
 export type UnreadableRepo = RepoRef & { readonly error: string };
@@ -33,6 +35,11 @@ export type WriteOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: string };
 
+// oxfmt-ignore
+export type RevokeOutcome =
+  | { readonly ok: true; readonly paths: readonly string[] }
+  | { readonly ok: false; readonly error: string };
+
 /** Outcome of the fetch of one repo. */
 export type FetchResult = {
   readonly name: string;
@@ -47,13 +54,20 @@ export type OpenOutcome =
   | { readonly opened: true }
   | { readonly opened: false; readonly reason: OpenFailure };
 
-export type SkipReason = 'outside-trusted' | 'bad-git' | 'gitdir-outside' | 'risky-config' | 'config-error';
+export type SkipReason =
+  | 'outside-trusted'
+  | 'bad-git'
+  | 'gitdir-outside'
+  | 'risky-config'
+  | 'config-error'
+  | 'trust-revoked';
 
 export type SkippedRepo = {
   readonly name: string;
   readonly path: string;
   readonly reason: SkipReason;
   readonly detail: string;
+  readonly revocation?: Revocation;
 };
 
 export type FileGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';

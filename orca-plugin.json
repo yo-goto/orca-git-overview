@@ -43,6 +43,14 @@
         "default": ""
       },
       {
+        "key": "revokedTrust",
+        "title": "Revoked trust",
+        "description": "JSON rules managed by Untrust and Trust again in the panel. Explicit revocations override Trusted folders and automatic workspace trust.",
+        "type": "string",
+        "multiline": true,
+        "default": ""
+      },
+      {
         "key": "autoTrustWorkspace",
         "title": "Trust the workspace automatically",
         "description": "Scan repositories of the active Orca workspace without adding it to Trusted folders. Repositories whose config can run commands are still skipped.",

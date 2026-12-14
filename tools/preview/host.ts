@@ -18,6 +18,7 @@ export const fakeOrca = (scenario: Scenario, extra: Record<string, (input: unkno
   const handlers = { ...scenario.handlers, ...extra } as Record<string, ((input: unknown) => unknown) | undefined>;
   const orca = {
     plugin: {
+      on: () => ({ dispose: () => {} }),
       request: async (name: string, input?: unknown): Promise<unknown> => {
         calls.push({ name, input: structuredClone(input) });
         const handler = handlers[name];

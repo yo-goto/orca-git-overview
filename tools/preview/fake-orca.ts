@@ -72,16 +72,24 @@ const typeQuery = (): void => {
   document.querySelector('input.search')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 };
 
-const target = scenario.click;
+const clicks = typeof scenario.click === 'string' ? [scenario.click] : (scenario.click ?? []);
+let clickIndex = 0;
+const target = clicks[clickIndex];
 if (target !== undefined) {
   const press = (): void => {
-    const el = document.querySelector<HTMLElement>(target);
+    const selector = clicks[clickIndex];
+    if (selector === undefined) {
+      typeQuery();
+      return;
+    }
+    const el = document.querySelector<HTMLElement>(selector);
     if (!el) {
       setTimeout(press, 50);
       return;
     }
     el.click();
-    setTimeout(typeQuery, 0);
+    clickIndex++;
+    setTimeout(press, 0);
   };
   setTimeout(press, 0);
 } else setTimeout(typeQuery, 0);
