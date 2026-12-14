@@ -52,3 +52,12 @@ test('branches: a refused switch shows why and keeps asking', async () => {
   assert.match(text(), /Switch to main\?/);
   assert.deepEqual(panel.requests('repos.list'), []);
 });
+
+test('branches: local branches are listed open, remote ones start collapsed', () => {
+  const section = (title: string): HTMLDetailsElement | undefined =>
+    [...panel.document.querySelectorAll('details')].find(
+      (d) => d.querySelector(':scope > summary .stitle')?.textContent === title,
+    );
+  assert.equal(section('Local')?.open, true);
+  assert.equal(section('Remote')?.open, false);
+});

@@ -37,10 +37,11 @@ export const mountPanel = async (
   Win: typeof Window,
   name: keyof typeof SCENARIOS,
   extra: Record<string, (input: unknown) => unknown> = {},
+  settings: Record<string, unknown> = {},
 ): Promise<MountedPanel> => {
   if (mounted) throw new Error('mountPanel: the panel module loads once per test file');
   mounted = true;
-  const host = fakeOrca(SCENARIOS[name], extra);
+  const host = fakeOrca(SCENARIOS[name], extra, settings);
   const win = new Win({ url: 'https://panel.test/' });
   install(win);
   (globalThis as Record<string, unknown>).orca = host.orca;

@@ -366,6 +366,7 @@ test('repo.tree: lists empty folders apart from the files, but not ignored ones'
   for (const d of ['empty', 'nest/deep/er', 'build/out', 'src/fresh', 'withfile'])
     mkdirSync(join(ws, d), { recursive: true });
   write(ws, 'src/fresh/new.ts', 'x\n');
+  write(ws, 'build/out/ignored.o', 'x\n');
   write(ws, 'withfile/a.md', 'a\n');
   const w = await mount(ws);
 
@@ -1176,4 +1177,26 @@ test('repo.grep: past the cap, says lines are missing and keeps long lines short
     assert.ok(f.hits.length <= 20, 'at most MAX_HITS_PER_FILE lines of a file');
     for (const h of f.hits) assert.ok(h.text.includes('needle') && h.text.length <= 200);
   }
+});
+
+test('file.log: lists the newest 200 commits and says when there are more', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  for (let i = 0; i < 200; i++) {
+    write(ws, 'a.txt', `${i}\n`);
+    git(ws, 'commit', '-q', '-a', '-m', `change ${i}`);
+  }
+  const w = await mount(ws);
+  const log = await w.request('file.log', { path: ws, file: 'a.txt' });
+  assert.equal(log.commits.length, 200);
+  assert.equal(log.commits[0]?.subject, 'change 199');
+  assert.equal(log.truncated, true);
+});
+
+test('repo.tree: lists at most 5000 files and keeps the real total', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  for (let i = 0; i < 5000; i++) write(ws, `f${i}`, '');
+  const w = await mount(ws);
+  const tree = await w.request('repo.tree', { path: ws });
+  assert.equal(tree.paths.length, 5000);
+  assert.equal(tree.total, 5001);
 });
