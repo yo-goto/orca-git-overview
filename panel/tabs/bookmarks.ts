@@ -14,7 +14,7 @@ import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
 import { setPref } from '../persist';
 import { folderDisclosure } from '../section';
-import { changedFiles, t, S, render, type FileTree } from '../state';
+import { changedFiles, t, S, type FileTree } from '../state';
 
 export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
   const list = S.bookmarks[repo.path] ?? [];
@@ -25,7 +25,6 @@ export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
       title: t('onlyDirty'),
       onclick: () => {
         setPref('bookmarksChanged', !S.bookmarksChanged);
-        render();
       },
       active: S.bookmarksChanged,
     }),

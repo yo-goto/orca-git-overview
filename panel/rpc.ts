@@ -1,6 +1,6 @@
 import type { PluginRequests as Requests } from 'orca';
 
-import { dispatch, msg, render } from './state';
+import { dispatch, msg } from './state';
 
 export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 
@@ -43,7 +43,6 @@ export const call = async <K extends keyof Requests>(
     return await req(name, input, timeoutMs);
   } catch (e) {
     dispatch({ type: 'notice', notice: `${label}: ${msg(e)}` });
-    render();
     return undefined;
   }
 };

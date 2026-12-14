@@ -11,7 +11,7 @@ import { h, svgIcon, iconBtn, type ICONS } from './dom';
 import { runLoads } from './loaders';
 import { viewPane } from './pane';
 import { setPref } from './persist';
-import { t, S, dispatch, render, type GraphView } from './state';
+import { t, S, dispatch, type GraphView } from './state';
 import { viewBookmarks } from './tabs/bookmarks';
 import { viewBranches } from './tabs/branches';
 import { viewChanges } from './tabs/changes';
@@ -43,7 +43,6 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
           onclick: () => {
             setPref('tab', id);
             runLoads(repo.path, loadsFor('tab', id, !!S.graph));
-            render();
           },
         },
         svgIcon(icon, 'tico'),
@@ -102,7 +101,6 @@ export const viewCommitPane = ({ repo, graph, open }: SelectedCommit, size: Pane
         title: t('tipCloseDetail'),
         onclick: () => {
           dispatch({ type: 'commitClose' });
-          render();
         },
       }),
     ],

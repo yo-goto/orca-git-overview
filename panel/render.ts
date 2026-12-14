@@ -8,7 +8,7 @@ import { app, paneBody } from './persist';
 import { viewReposPane } from './repo-list';
 import { viewCommitPane, viewRepoPane } from './repo-pane';
 import { splitter } from './splitter';
-import { t, S, dispatch, activeRepos, selectedRepo } from './state';
+import { t, S, dispatchQuietly, activeRepos, selectedRepo } from './state';
 import { hideTip } from './tooltip';
 
 export const probe = h('div', { style: 'display:none' });
@@ -99,7 +99,7 @@ export const draw = (): void => {
   const scrolls = scrollPositions();
   applyColorScheme();
   const hiddenN = S.repos.length - activeRepos().length;
-  if (hiddenN === 0 && S.showHidden) dispatch({ type: 'showHidden', on: false });
+  if (hiddenN === 0 && S.showHidden) dispatchQuietly({ type: 'showHidden', on: false });
   const header = h('div', { class: 'header' }, ...present(viewHeader()));
   const focused = document.activeElement;
   const keep =
@@ -118,6 +118,6 @@ export const draw = (): void => {
   if (S.restoreScroll !== undefined) {
     const body = paneBody('repo');
     if (body) body.scrollTop = S.restoreScroll;
-    if (S.files.type !== 'loading') dispatch({ type: 'restoreScroll', scroll: undefined });
+    if (S.files.type !== 'loading') dispatchQuietly({ type: 'restoreScroll', scroll: undefined });
   }
 };

@@ -6,7 +6,7 @@ import { noteError } from '../actions';
 import { h } from '../dom';
 import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
-import { t, S, dispatch, render } from '../state';
+import { t, S, dispatch, dispatchQuietly } from '../state';
 
 const doCommit = async (repo: ReadableRepo): Promise<void> => {
   const choice = commitChoice({
@@ -17,11 +17,9 @@ const doCommit = async (repo: ReadableRepo): Promise<void> => {
   if (choice.kind === 'busy') return;
   if (choice.kind === 'notice') {
     dispatch({ type: 'notice', notice: t(choice.key) });
-    render();
     return;
   }
   dispatch({ type: 'committing', on: true });
-  render();
   const r = await call(
     'repo.commit',
     { path: repo.path, message: choice.message },
@@ -31,7 +29,6 @@ const doCommit = async (repo: ReadableRepo): Promise<void> => {
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refreshRepo(repo.path);
   dispatch({ type: 'committing', on: false });
-  render();
 };
 
 export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
@@ -44,7 +41,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
     disabled: S.committing,
     oninput: (e: Event) => {
       if (e.target instanceof HTMLTextAreaElement)
-        dispatch({ type: 'commitMessage', repo: repo.path, text: e.target.value });
+        dispatchQuietly({ type: 'commitMessage', repo: repo.path, text: e.target.value });
     },
     onkeydown: (e: KeyboardEvent) => {
       if (!isCommitShortcut(e)) return;
@@ -54,7 +51,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
   const prev = document.getElementById('commit-msg');
-  if (prev !== null && prev.style.height !== '') dispatch({ type: 'commitHeight', height: prev.style.height });
+  if (prev !== null && prev.style.height !== '') dispatchQuietly({ type: 'commitHeight', height: prev.style.height });
   box.style.height = S.commitHeight;
   return h(
     'div',

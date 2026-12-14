@@ -7,11 +7,10 @@ import { remoteView } from '../file-list';
 import { refresh, select } from '../loaders';
 import { call } from '../rpc';
 import { section } from '../section';
-import { t, S, dispatch, render } from '../state';
+import { t, S, dispatch } from '../state';
 
 const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   dispatch({ type: 'switchNotice', notice: { ok: true, message: t('switchRunning') } });
-  render();
   const r = await call(
     'repo.switch',
     {
@@ -22,14 +21,13 @@ const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
     { label: 'Switch' },
   );
   dispatch({ type: 'switchNotice', notice: r });
-  if (!r) return render();
+  if (!r) return;
   if (r.ok) {
     dispatch({ type: 'target', branch: undefined });
     await refresh();
     await select(repo.path);
     dispatch({ type: 'switchNotice', notice: r }); // select() restarts from zero and clears the notice
   }
-  render();
 };
 
 const branchItem = (b: Branch): HTMLElement => {
@@ -41,7 +39,6 @@ const branchItem = (b: Branch): HTMLElement => {
       class: 'row' + (cur ? ' cur' : ''),
       onclick: () => {
         dispatch({ type: 'target', branch: b.current ? undefined : b });
-        render();
       },
     },
     h('div', { class: 'title' }, b.name),
@@ -74,7 +71,6 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
             label: t('cancel'),
             onclick: () => {
               dispatch({ type: 'target', branch: undefined });
-              render();
             },
           }),
         ),

@@ -10,7 +10,7 @@ import { type Child, h, iconBtn, statusClass } from './dom';
 import { refresh } from './loaders';
 import { SKIP_KEYS, dismissSkipped, trustBtn } from './repo-list';
 import { req } from './rpc';
-import { t, S, dispatch, msg, activeRepos, rootName, render } from './state';
+import { t, S, dispatch, msg, activeRepos, rootName } from './state';
 import { restoreTrustButton } from './trust-menu';
 
 /** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
@@ -26,10 +26,8 @@ const fetchAll = async (): Promise<void> => {
   const t0 = Date.now();
   const results: FetchResult[] = [];
   dispatch({ type: 'fetchStart', notice: t('fetchRunning') });
-  render();
   const fetchOne = async (r: RepoStatus): Promise<void> => {
     dispatch({ type: 'fetchRepo', path: r.path, running: true });
-    render();
     try {
       const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
       results.push({ name: r.name, outcome: o });
@@ -37,7 +35,6 @@ const fetchAll = async (): Promise<void> => {
       results.push({ name: r.name, outcome: { ok: false, error: msg(e) } });
     } finally {
       dispatch({ type: 'fetchRepo', path: r.path, running: false });
-      render();
     }
   };
   try {
@@ -48,7 +45,6 @@ const fetchAll = async (): Promise<void> => {
     if (results.every((x) => x.outcome.ok)) {
       setTimeout(() => {
         dispatch({ type: 'noticeExpired', notice: report });
-        render();
       }, NOTE_OK_MS);
     }
   } catch (e) {
@@ -121,7 +117,6 @@ export const viewHeader = (): Child[] => {
           title: t('tipDismiss'),
           onclick: () => {
             dispatch({ type: 'notice', notice: '' });
-            render();
           },
         },
         S.notice,
