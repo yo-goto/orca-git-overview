@@ -5,8 +5,8 @@ import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 import { openFile, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
-import { stCls, rowIcon, statusCode } from './file-icons';
-import { t, S, dispatch, render } from './state';
+import { stCls, rowIcon, viewStatusLetter } from './file-icons';
+import { t, S, dispatch } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
   dispatch({ type: 'bookmark', repo: repo.path, path });
@@ -14,7 +14,6 @@ const setBookmark = (repo: RepoStatus, path: string): void => {
     'bookmarks',
     Object.fromEntries(Object.entries(S.bookmarks).map(([repo, list]) => [repo, [...list]])),
   );
-  render();
 };
 
 export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLElement => {
@@ -26,7 +25,7 @@ export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLEl
 };
 
 export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement => {
-  const cls = f.code !== undefined ? stCls(f.code) : '';
+  const cls = f.statusLetter !== undefined ? stCls(f.statusLetter) : '';
   const i = f.path.lastIndexOf('/');
   const send: HTMLElement = rowBtn(
     { icon: 'send', title: t('tipSendToAgent'), onclick: () => void sendToAgent(repo, f, send) },
@@ -35,7 +34,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
   return h(
     'div',
     {
-      class: 'item',
+      class: 'row',
       draggable: 'true',
       onclick: () => void openFile(repo, f),
       oncontextmenu: entryMenu(repo, f.path),
@@ -53,7 +52,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
-      f.code !== undefined && statusCode(f.code),
+      f.statusLetter !== undefined && viewStatusLetter(f.statusLetter),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );

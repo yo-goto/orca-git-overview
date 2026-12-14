@@ -11,9 +11,9 @@ import { fmtDate } from '../format';
 import { loadGraph } from '../loaders';
 import { setPref } from '../persist';
 import { req } from '../rpc';
-import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg, render } from '../state';
+import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg } from '../state';
 
-import { refChip } from './commit-detail';
+import { refLabel } from './commit-detail';
 
 const GRAPH_MAX_WIDTH = 120;
 
@@ -29,14 +29,12 @@ const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => 
   if (session === undefined) return;
   dispatch({ type: 'commitOpen', hash: c.hash });
   dispatch({ type: 'section', key: PANE_KEYS.commit, closed: false });
-  render();
   try {
     const detail = await req('commit.detail', { path: repoPath, hash: c.hash });
     dispatch({ type: 'commitLoaded', session, hash: c.hash, detail });
   } catch (e) {
     dispatch({ type: 'commitFailed', session, hash: c.hash, error: t('commitErr', { msg: msg(e) }) });
   }
-  render();
 };
 
 export const viewGraph = (repo: ReadableRepo): HTMLElement => {
@@ -50,10 +48,10 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
   root.append(
     h(
       'div',
-      { class: 'row between' },
+      { class: 'hstack between' },
       h(
         'span',
-        { class: 'row' },
+        { class: 'hstack' },
         h(
           'span',
           { class: 'select' },
@@ -83,7 +81,7 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
       G.loading && h('span', { class: 'muted' }, t('loading')),
     ),
   );
-  if (G.note) root.append(h('div', { class: 'note warn' }, G.note));
+  if (G.notice) root.append(h('div', { class: 'notice warn' }, G.notice));
 
   const {
     rows,
@@ -121,7 +119,6 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
           cls: 'unc',
           onclick: () => {
             setPref('tab', 'changes');
-            render();
           },
           title: t('tipOpenChanges'),
         },
@@ -133,7 +130,7 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
       line(
         [
           h('span', { class: 'gsub' }, c.subject),
-          ...c.refs.map(refChip),
+          ...c.refs.map(refLabel),
           h('span', { class: 'gmeta' }, c.author),
           h('span', { class: 'gmeta' }, fmtDate(c.at)),
           h('span', { class: 'gmeta mono' }, c.hash.slice(0, 7)),

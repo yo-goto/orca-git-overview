@@ -146,7 +146,7 @@ test('clampDepth: default 3, range 0-6', () => {
 test('dot folders: listed when they are a repository, never searched inside', async () => {
   const ws = join(trusted, 'dot-ws');
   const dot = repo(join(ws, '.claude'));
-  const nested = repo(join(ws, 'group', '.notes'));
+  const nested = repo(join(ws, 'changeGroup', '.notes'));
   repo(join(ws, '.claude', 'inner'));
   repo(join(ws, '.cache', 'pkg'));
 
@@ -156,13 +156,13 @@ test('dot folders: listed when they are a repository, never searched inside', as
 
 test('nested repositories, bare containers and their worktrees', async () => {
   const ws = repo(join(trusted, 'ws'));
-  const group = join(ws, 'projects');
-  const api = repo(join(group, 'api'));
+  const changeGroup = join(ws, 'projects');
+  const api = repo(join(changeGroup, 'api'));
   repo(join(ws, 'node_modules', 'pkg'));
   repo(join(ws, 'a', 'b', 'c', 'd', 'too-deep'));
 
   const src = repo(join(outside, 'src-for-container'));
-  const container = join(group, 'app');
+  const container = join(changeGroup, 'app');
   mkdirSync(container);
   sh(container, 'clone', '-q', '--bare', src, '.bare');
   writeFileSync(join(container, '.git'), 'gitdir: ./.bare\n');
@@ -227,10 +227,10 @@ test('auto trust: workspace repo scanned without trusted folders, nested ones by
   const kid = repo(join(ws, 'kid'));
   const deep = repo(join(ws, 'kid', 'deep'));
   assert.equal((await vetRepo(ws, [])).ok, false);
-  assert.deepEqual(await vetRepo(ws, [], { root: ws, depth: 0 }), { ok: true, value: ws });
-  assert.equal((await vetRepo(kid, [], { root: ws, depth: 0 })).ok, false);
-  assert.deepEqual(await vetRepo(kid, [], { root: ws, depth: 1 }), { ok: true, value: kid });
-  assert.equal((await vetRepo(deep, [], { root: ws, depth: 1 })).ok, false);
+  assert.deepEqual(await vetRepo(ws, [], { auto: { root: ws, depth: 0 } }), { ok: true, value: ws });
+  assert.equal((await vetRepo(kid, [], { auto: { root: ws, depth: 0 } })).ok, false);
+  assert.deepEqual(await vetRepo(kid, [], { auto: { root: ws, depth: 1 } }), { ok: true, value: kid });
+  assert.equal((await vetRepo(deep, [], { auto: { root: ws, depth: 1 } })).ok, false);
   const { repos, skipped } = await collectRepos(ws, 3, { trusted: [], auto: { root: ws, depth: 0 } });
   assert.deepEqual(
     repos.map((r) => r.path),
@@ -245,7 +245,7 @@ test('auto trust: workspace repo scanned without trusted folders, nested ones by
 test('auto trust still skips risky config', async () => {
   const marker = join(base, 'auto-marker');
   const ws = filtered(join(outside, 'auto-risky'), marker);
-  const v = await vetRepo(ws, [], { root: ws, depth: 0 });
+  const v = await vetRepo(ws, [], { auto: { root: ws, depth: 0 } });
   assert.equal(v.ok, false);
   assert.equal(existsSync(marker), false);
 });

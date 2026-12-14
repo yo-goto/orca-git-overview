@@ -2,52 +2,46 @@ import { type ReadableRepo } from '../../protocol/protocol';
 
 import { commitChoice, isCommitShortcut } from '../../core/panel/present';
 
-import { noteError } from '../actions';
+import { noticeError } from '../actions';
 import { confirmRow } from '../confirm';
 import { type Child, h, iconBtn } from '../dom';
 import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
-import { t, S, dispatch, render } from '../state';
+import { t, S, dispatch, dispatchQuietly } from '../state';
 
 const busy = (): boolean => S.committing || S.undoing;
 
 const doCommit = async (repo: ReadableRepo): Promise<void> => {
   const choice = commitChoice({ staged: repo.staged, message: S.commitMsg.get(repo.path) ?? '', committing: busy() });
   if (choice.kind === 'busy') return;
-  if (choice.kind === 'note') {
-    dispatch({ type: 'note', note: t(choice.key) });
-    render();
+  if (choice.kind === 'notice') {
+    dispatch({ type: 'notice', notice: t(choice.key) });
     return;
   }
   dispatch({ type: 'committing', on: true });
-  render();
   const r = await call(
     'repo.commit',
     { path: repo.path, message: choice.message },
     { label: t('lblCommit'), timeoutMs: 130_000 },
   );
-  if (r && !r.ok) noteError('lblCommit', r.error);
+  if (r && !r.ok) noticeError('lblCommit', r.error);
   else if (r) dispatch({ type: 'committed', repo: repo.path });
   await refreshRepo(repo.path);
   dispatch({ type: 'committing', on: false });
-  render();
 };
 
 const toggleUndo = (repo: ReadableRepo): void => {
   dispatch({ type: 'undoAsk', repo: repo.path });
-  render();
 };
 
 const doUndo = async (repo: ReadableRepo): Promise<void> => {
   if (busy()) return;
   dispatch({ type: 'undoing', on: true });
-  render();
   const r = await call('repo.undoCommit', { path: repo.path }, { label: t('lblUndoCommit') });
-  if (r && !r.ok) noteError('lblUndoCommit', r.error);
+  if (r && !r.ok) noticeError('lblUndoCommit', r.error);
   else if (r) dispatch({ type: 'undone', repo: repo.path, message: r.message });
   await refreshRepo(repo.path);
   dispatch({ type: 'undoing', on: false });
-  render();
 };
 
 const viewUndoConfirm = (repo: ReadableRepo): Child => {
@@ -88,7 +82,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
     disabled: busy(),
     oninput: (e: Event) => {
       if (e.target instanceof HTMLTextAreaElement)
-        dispatch({ type: 'commitMessage', repo: repo.path, text: e.target.value });
+        dispatchQuietly({ type: 'commitMessage', repo: repo.path, text: e.target.value });
     },
     onkeydown: (e: KeyboardEvent) => {
       if (!isCommitShortcut(e)) return;
@@ -98,7 +92,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
   });
   box.value = S.commitMsg.get(repo.path) ?? '';
   const prev = document.getElementById('commit-msg');
-  if (prev !== null && prev.style.height !== '') dispatch({ type: 'commitHeight', height: prev.style.height });
+  if (prev !== null && prev.style.height !== '') dispatchQuietly({ type: 'commitHeight', height: prev.style.height });
   box.style.height = S.commitHeight;
   return h(
     'div',
@@ -106,7 +100,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
     box,
     h(
       'div',
-      { class: 'row commit-actions' },
+      { class: 'hstack commit-actions' },
       h(
         'button',
         {

@@ -15,7 +15,7 @@ export const confirmRow = ({ text, label, onConfirm, onCancel }: Confirm): HTMLE
     h('div', { class: 'confirm-text' }, ...text),
     h(
       'div',
-      { class: 'row end' },
+      { class: 'hstack end' },
       btn({ label, onclick: onConfirm, cls: 'danger' }),
       btn({ label: t('cancel'), onclick: onCancel }),
     ),

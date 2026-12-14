@@ -2,26 +2,26 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { t } from '../core/i18n/i18n';
-import { isShownBranch, openOutcomeNote, rowDir } from '../core/panel/present';
+import { isShownBranch, openOutcomeNotice, rowDir } from '../core/panel/present';
 import { historyShown } from '../core/repo/changes';
 
-test('openOutcomeNote: empty when it opened, otherwise the text of the reason with the path', () => {
-  assert.equal(openOutcomeNote({ opened: true }, '/w/a', t), '');
+test('openOutcomeNotice: empty when it opened, otherwise the text of the reason with the path', () => {
+  assert.equal(openOutcomeNotice({ opened: true }, '/w/a', t), '');
   assert.equal(
-    openOutcomeNote({ opened: false, reason: 'no-workspace' }, '/w/a', t),
+    openOutcomeNotice({ opened: false, reason: 'no-workspace' }, '/w/a', t),
     'No Orca workspace registered for /w/a',
   );
   assert.equal(
-    openOutcomeNote({ opened: false, reason: 'preview-dir-unsafe' }, '/w/a', t),
+    openOutcomeNotice({ opened: false, reason: 'preview-dir-unsafe' }, '/w/a', t),
     '.repo-deck is a symlink or not a folder: preview refused',
   );
 });
 
 test('historyShown: only for the selected entry of the file whose history is open', () => {
-  const f = { path: 'a', group: 'unstaged' as const };
+  const f = { path: 'a', changeGroup: 'unstaged' as const };
   assert.equal(historyShown({ file: 'a' }, f, f), true);
   assert.equal(historyShown({ file: 'b' }, f, f), false);
-  assert.equal(historyShown({ file: 'a' }, { path: 'a', group: 'staged' }, f), false);
+  assert.equal(historyShown({ file: 'a' }, { path: 'a', changeGroup: 'staged' }, f), false);
   assert.equal(historyShown(undefined, f, f), false);
 });
 

@@ -1,8 +1,8 @@
 import { dragPane, stepPane } from '../core/panel/place';
 
 import { h } from './dom';
-import { setPref } from './persist';
-import { t, S, dispatch } from './state';
+import { setPaneShare } from './persist';
+import { t, S, dispatchQuietly } from './state';
 
 const MIN_PANE = 80;
 
@@ -29,7 +29,7 @@ export const splitter = ({ pref, upper, total, resize }: Splitter): HTMLElement 
     const next = stepPane(S[pref], ev.key);
     if (next === undefined) return;
     ev.preventDefault();
-    setPref(pref, next);
+    setPaneShare(pref, next);
     resize();
   });
   bar.addEventListener('pointerdown', (ev) => {
@@ -42,14 +42,14 @@ export const splitter = ({ pref, upper, total, resize }: Splitter): HTMLElement 
     const move = (e: PointerEvent) => {
       const next = dragPane({ start, moved: e.clientY - y0, total: height, minPx: MIN_PANE });
       if (next === undefined) return;
-      dispatch({ type: 'pref', values: { [pref]: next } });
+      dispatchQuietly({ type: 'pref', values: { [pref]: next } });
       resize();
     };
     const end = () => {
       bar.removeEventListener('pointermove', move);
       bar.removeEventListener('pointerup', end);
       bar.removeEventListener('pointercancel', end);
-      setPref(pref, S[pref]);
+      setPaneShare(pref, S[pref]);
     };
     bar.addEventListener('pointermove', move);
     bar.addEventListener('pointerup', end);

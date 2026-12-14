@@ -20,7 +20,10 @@ beforeAll(async () => {
       const { path } = input as { path: string };
       const r = files({ path }) as { files: unknown[]; total: number };
       if (!path.endsWith('/api')) return r;
-      return { files: [...r.files, { path: 'src/routes/new.ts', code: '?', group: 'untracked' }], total: r.total + 1 };
+      return {
+        files: [...r.files, { path: 'src/routes/new.ts', statusLetter: '?', changeGroup: 'untracked' }],
+        total: r.total + 1,
+      };
     },
   });
 });
@@ -32,8 +35,9 @@ beforeEach(async () => {
 afterAll(() => panel.close());
 
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];
-const item = (name: string): HTMLElement => $$('.item').find((i) => i.querySelector('.fname')?.textContent === name)!;
-const discardBtn = (name: string) => item(name).querySelector('button[aria-label="Discard changes"]');
+const rowNamed = (name: string): HTMLElement =>
+  $$('.row').find((i) => i.querySelector('.fname')?.textContent === name)!;
+const discardBtn = (name: string) => rowNamed(name).querySelector('button[aria-label="Discard changes"]');
 const confirmRow = () => panel.document.querySelector('.confirm');
 const prompt = () => confirmRow()?.querySelector('.confirm-text')?.textContent ?? null;
 const confirmBtn = (label: string) =>
@@ -79,7 +83,9 @@ test('panel: discarding asks first, and cancel sends nothing', async () => {
 test('panel: confirming discards that file, then rereads only that repo', async () => {
   await panel.click(discardBtn('session.ts'));
   await panel.click(confirmBtn('Discard'));
-  assert.deepEqual(panel.requests('file.discard'), [{ path: API, files: ['src/auth/session.ts'], group: 'unstaged' }]);
+  assert.deepEqual(panel.requests('file.discard'), [
+    { path: API, files: ['src/auth/session.ts'], changeGroup: 'unstaged' },
+  ]);
   assert.deepEqual(panel.requests('repo.status'), [{ path: API }]);
   assert.deepEqual(panel.requests('repo.files'), [{ path: API }]);
   assert.deepEqual(panel.requests('repos.list'), []);
@@ -90,7 +96,7 @@ test('panel: an untracked file warns that it will be deleted', async () => {
   await panel.click(discardBtn('auth.md'));
   assert.equal(prompt(), 'Delete the untracked file docs/auth.md? This cannot be undone.');
   await panel.click(confirmBtn('Discard'));
-  assert.deepEqual(panel.requests('file.discard'), [{ path: API, files: ['docs/auth.md'], group: 'untracked' }]);
+  assert.deepEqual(panel.requests('file.discard'), [{ path: API, files: ['docs/auth.md'], changeGroup: 'untracked' }]);
 });
 
 test('panel: a failed discard says why', async () => {
@@ -133,9 +139,9 @@ test('panel: confirming a folder restores its changed files, then removes its un
     {
       path: API,
       files: ['src/auth/session.ts', 'src/legacy/cookie.ts', 'src/routes/login.ts'],
-      group: 'unstaged',
+      changeGroup: 'unstaged',
     },
-    { path: API, files: ['src/routes/new.ts'], group: 'untracked' },
+    { path: API, files: ['src/routes/new.ts'], changeGroup: 'untracked' },
   ]);
   assert.ok(panel.requests('repo.files').length > 0);
   assert.equal(confirmRow(), null);
@@ -184,9 +190,9 @@ test('panel: confirming discards every changed file, then removes every untracke
     {
       path: API,
       files: ['src/auth/session.ts', 'src/legacy/cookie.ts', 'src/routes/login.ts'],
-      group: 'unstaged',
+      changeGroup: 'unstaged',
     },
-    { path: API, files: ['docs/auth.md', 'src/routes/new.ts'], group: 'untracked' },
+    { path: API, files: ['docs/auth.md', 'src/routes/new.ts'], changeGroup: 'untracked' },
   ]);
   assert.equal(confirmRow(), null);
 });

@@ -72,16 +72,50 @@ const typeQuery = (): void => {
   document.querySelector('input.search')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 };
 
-const target = scenario.click;
+const clicks = typeof scenario.click === 'string' ? [scenario.click] : (scenario.click ?? []);
+let clickIndex = 0;
+const target = clicks[clickIndex];
 if (target !== undefined) {
   const press = (): void => {
-    const el = document.querySelector<HTMLElement>(target);
+    const selector = clicks[clickIndex];
+    if (selector === undefined) {
+      typeQuery();
+      return;
+    }
+    const el = document.querySelector<HTMLElement>(selector);
     if (!el) {
       setTimeout(press, 50);
       return;
     }
     el.click();
-    setTimeout(typeQuery, 0);
+    clickIndex++;
+    setTimeout(press, 0);
   };
   setTimeout(press, 0);
 } else setTimeout(typeQuery, 0);
+
+const draggedTab = scenario.dragPreview;
+if (draggedTab !== undefined) {
+  const preview = (): void => {
+    const tab = document.querySelector<HTMLElement>(draggedTab);
+    if (!tab) {
+      setTimeout(preview, 50);
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.setDragImage = (image) => {
+      const copy = image.cloneNode(true);
+      if (!(copy instanceof HTMLElement)) return;
+      copy.style.left = '24px';
+      copy.style.top = `${tab.getBoundingClientRect().bottom + 12}px`;
+      document.body.append(copy);
+    };
+    tab.dispatchEvent(new DragEvent('dragstart', { dataTransfer: transfer, bubbles: true }));
+    if (scenario.dropTarget !== undefined) {
+      document
+        .querySelector(scenario.dropTarget)
+        ?.dispatchEvent(new DragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true }));
+    }
+  };
+  setTimeout(preview, 0);
+}

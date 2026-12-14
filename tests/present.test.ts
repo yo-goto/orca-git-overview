@@ -16,7 +16,7 @@ import {
 import { keepSelected } from '../core/repo/changes';
 import { lastSegment, losesSelection } from '../core/repo/repotree';
 import type { Summary } from '../core/repo/summary';
-import { statusOfCode } from '../core/status';
+import { statusOfLetter } from '../core/status';
 
 const summary = (over: Partial<Summary>): Summary => ({
   total: 2,
@@ -58,8 +58,8 @@ test('repoCounts: the status follows the kind of change, untracked has none', ()
   );
 });
 
-test('statusOfCode: maps git status codes, and only those', () => {
-  assert.deepEqual(['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map(statusOfCode), [
+test('statusOfLetter: maps git status codes, and only those', () => {
+  assert.deepEqual(['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map(statusOfLetter), [
     'warn',
     'ok',
     'ok',
@@ -69,7 +69,7 @@ test('statusOfCode: maps git status codes, and only those', () => {
     'conflict',
     'retyped',
   ]);
-  assert.deepEqual(['', 'X', 'm', 'constructor'].map(statusOfCode), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(['', 'X', 'm', 'constructor'].map(statusOfLetter), [undefined, undefined, undefined, undefined]);
 });
 
 test('sourceText: names the workspace', () => {
@@ -87,19 +87,22 @@ test('agentChoice: sends to the only agent, asks when there are several', () => 
   const agent = (terminalId: string) => ({ terminalId, state: 'done' });
   assert.deepEqual(agentChoice({ agents: [agent('a')], chats: 0 }), { kind: 'send', terminalId: 'a' });
   assert.deepEqual(agentChoice({ agents: [agent('a'), agent('b')], chats: 0 }), { kind: 'menu' });
-  assert.deepEqual(agentChoice({ agents: [], chats: 1 }), { kind: 'note', key: 'chatsOnly' });
-  assert.deepEqual(agentChoice({ agents: [], chats: 0 }), { kind: 'note', key: 'noAgents' });
+  assert.deepEqual(agentChoice({ agents: [], chats: 1 }), { kind: 'notice', key: 'chatsOnly' });
+  assert.deepEqual(agentChoice({ agents: [], chats: 0 }), { kind: 'notice', key: 'noAgents' });
 });
 
 test('commit: waits for a running commit, then needs staged files and a message', () => {
   assert.deepEqual(commitChoice({ staged: 1, message: 'feat: x', committing: true }), { kind: 'busy' });
   assert.deepEqual(commitChoice({ staged: 0, message: 'feat: x', committing: false }), {
-    kind: 'note',
+    kind: 'notice',
     key: 'commitNothing',
   });
-  assert.deepEqual(commitChoice({ staged: 0, message: '', committing: false }), { kind: 'note', key: 'commitNothing' });
+  assert.deepEqual(commitChoice({ staged: 0, message: '', committing: false }), {
+    kind: 'notice',
+    key: 'commitNothing',
+  });
   assert.deepEqual(commitChoice({ staged: 2, message: ' \n ', committing: false }), {
-    kind: 'note',
+    kind: 'notice',
     key: 'commitEmpty',
   });
   assert.deepEqual(commitChoice({ staged: 2, message: 'feat: x', committing: false }), {
@@ -114,10 +117,10 @@ test('commit: Cmd or Ctrl with Enter is the shortcut', () => {
   assert.equal(isCommitShortcut({ key: 'Enter', metaKey: false, ctrlKey: false }), false);
 });
 
-test('keepSelected: a file that left its group is no longer selected', () => {
-  const sel = { path: 'a', group: 'unstaged' as const };
-  assert.deepEqual(keepSelected(sel, [{ ...sel, code: 'M' }]), sel);
-  assert.equal(keepSelected(sel, [{ path: 'a', group: 'staged', code: 'M' }]), undefined);
+test('keepSelected: a file that left its change group is no longer selected', () => {
+  const sel = { path: 'a', changeGroup: 'unstaged' as const };
+  assert.deepEqual(keepSelected(sel, [{ ...sel, statusLetter: 'M' }]), sel);
+  assert.equal(keepSelected(sel, [{ path: 'a', changeGroup: 'staged', statusLetter: 'M' }]), undefined);
 });
 
 test('losesSelection: hiding the selected repository closes it, unless hidden ones are shown', () => {

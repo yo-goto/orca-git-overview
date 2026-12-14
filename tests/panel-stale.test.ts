@@ -17,7 +17,7 @@ let panel: MountedPanel;
 beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     // Both repos list the same files
-    'repo.files': () => ({ files: [{ path: FILE, code: 'M', group: 'unstaged' }], total: 1 }),
+    'repo.files': () => ({ files: [{ path: FILE, statusLetter: 'M', changeGroup: 'unstaged' }], total: 1 }),
     'file.log': () => held(logs),
     'repo.branches': () => held(branchLists),
   });
@@ -30,7 +30,7 @@ afterAll(() => panel.close());
 
 const tab = (name: string): Element | null =>
   [...panel.document.querySelectorAll('.tab')].find((t) => t.textContent?.startsWith(name)) ?? null;
-const historyButton = (): Element | null => panel.document.querySelector('.item [aria-label^="File history"]');
+const historyButton = (): Element | null => panel.document.querySelector('.row [aria-label^="File history"]');
 const answer = async (queue: Answer[], i: number, value: unknown): Promise<void> => {
   queue[i]!(value);
   for (let n = 0; n < 20; n++) await new Promise((r) => setTimeout(r, 0));
@@ -40,7 +40,7 @@ const commitList = (subject: string) => ({
   truncated: false,
 });
 const titles = (): (string | null)[] =>
-  [...panel.document.querySelectorAll('.histlist .item .title')].map((e) => e.textContent);
+  [...panel.document.querySelectorAll('.histlist .row .title')].map((e) => e.textContent);
 const branchList = (name: string) => ({ branches: [{ name, remote: false, current: true, track: '' }] });
 
 test('history: a late answer for another repo does not show under the same file name', async () => {

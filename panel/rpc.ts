@@ -1,6 +1,6 @@
 import type { PluginRequests as Requests } from 'orca';
 
-import { dispatch, msg, render } from './state';
+import { dispatch, msg } from './state';
 
 export type ReqInput<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 
@@ -10,13 +10,26 @@ type Bridge = {
   request: <T>(name: string, input?: unknown, opts?: { timeoutMs?: number }) => Promise<T>;
 };
 
-export const req = <K extends keyof Requests>(
+let generation = 0;
+
+export const invalidateRequests = (): void => {
+  generation++;
+};
+
+export const req = async <K extends keyof Requests>(
   name: K,
   input?: ReqInput<K>,
   timeoutMs?: number,
 ): Promise<ReqOutput<K>> => {
   const bridge: Bridge = orca.plugin;
-  return bridge.request(name, input, timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined);
+  const before = generation;
+  const result = await bridge.request<ReqOutput<K>>(
+    name,
+    input,
+    timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined,
+  );
+  if (before !== generation && !name.startsWith('trust.')) throw new Error('repository trust changed');
+  return result;
 };
 
 type CallOptions = { readonly label: string; readonly timeoutMs?: number };
@@ -29,8 +42,7 @@ export const call = async <K extends keyof Requests>(
   try {
     return await req(name, input, timeoutMs);
   } catch (e) {
-    dispatch({ type: 'note', note: `${label}: ${msg(e)}` });
-    render();
+    dispatch({ type: 'notice', notice: `${label}: ${msg(e)}` });
     return undefined;
   }
 };

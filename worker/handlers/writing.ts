@@ -12,15 +12,16 @@ import { errorField, errorMessage, errorText } from '../../core/unknown';
 
 import { assertRel, discardArgs, stageArgs } from '../args';
 import { fetchSlot, git } from '../git';
+import { fsIO } from '../operations';
 import { assertInside } from '../paths';
 import { system } from '../system';
 
 import type { HandlerContext } from './context';
 
-export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerContext): void => {
+export const registerWriting = ({ registry, updateStatusBar }: HandlerContext): void => {
   const { assertRepo } = registry;
 
-  orca.panels.handle('repo.fetch', async ({ path }): Promise<WriteOutcome> => {
+  registry.handle('repo.fetch', async ({ path }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
     try {
       await git(repo, ['fetch', '--quiet', '--no-tags'], { timeout: 120_000, slot: fetchSlot, mode: 'write' });
@@ -31,7 +32,7 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     return { ok: true };
   });
 
-  orca.panels.handle('file.stage', async ({ path, files, op }): Promise<WriteOutcome> => {
+  registry.handle('file.stage', async ({ path, files, op }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
     const args = stageArgs(op, files);
     if (op === 'stage')
@@ -50,10 +51,10 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     return { ok: true };
   });
 
-  orca.panels.handle('file.discard', async ({ path, files, group }): Promise<WriteOutcome> => {
+  registry.handle('file.discard', async ({ path, files, changeGroup }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
-    const args = discardArgs(group, files);
-    if (group === 'untracked') await Promise.all(files.map((f) => assertInside(repo, dirname(f))));
+    const args = discardArgs(changeGroup, files);
+    if (changeGroup === 'untracked') await Promise.all(files.map((f) => assertInside(repo, dirname(f))));
     try {
       await git(repo, args, { mode: 'write' });
     } catch (e) {
@@ -62,19 +63,21 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     return { ok: true };
   });
 
-  orca.panels.handle('file.create', async ({ path, file, kind }): Promise<WriteOutcome> => {
+  registry.handle('file.create', async ({ path, file, kind }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
     const target = newEntryPath('', assertRel(file));
     if (!target.ok) throw new Error('invalid path');
     const parts = target.value.split('/');
     const existing = async (n: number): Promise<number> =>
-      n > 0 && !(await lstat(join(repo, ...parts.slice(0, n))).catch(() => undefined)) ? existing(n - 1) : n;
+      n > 0 && !(await fsIO(() => lstat(join(repo, ...parts.slice(0, n)))).catch(() => undefined))
+        ? existing(n - 1)
+        : n;
     await assertInside(repo, parts.slice(0, await existing(parts.length - 1)).join('/') || '.');
     const full = join(repo, target.value);
     try {
-      await mkdir(dirname(full), { recursive: true });
-      if (kind === 'dir') await mkdir(full);
-      else await writeFile(full, '', { flag: 'wx' });
+      await fsIO(() => mkdir(dirname(full), { recursive: true }));
+      if (kind === 'dir') await fsIO(() => mkdir(full));
+      else await fsIO(() => writeFile(full, '', { flag: 'wx' }));
     } catch (e) {
       if (errorField(e, 'code') === 'EEXIST') return { ok: false, error: t('createExists', { path: target.value }) };
       return { ok: false, error: errorMessage(e) };
@@ -82,14 +85,14 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     return { ok: true };
   });
 
-  orca.panels.handle('file.trash', async ({ path, file }): Promise<WriteOutcome> => {
+  registry.handle('file.trash', async ({ path, file }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
     const target = newEntryPath('', assertRel(file));
     if (!target.ok) throw new Error('invalid path');
     const parent = dirname(target.value);
     await assertInside(repo, parent);
-    const full = join(await realpath(join(repo, parent)), basename(target.value));
-    if (!(await lstat(full).catch(() => undefined)))
+    const full = join(await fsIO(() => realpath(join(repo, parent))), basename(target.value));
+    if (!(await fsIO(() => lstat(full)).catch(() => undefined)))
       return { ok: false, error: t('trashMissing', { path: target.value }) };
     try {
       await system.trash(full);
@@ -99,7 +102,7 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     return { ok: true };
   });
 
-  orca.panels.handle('repo.commit', async ({ path, message }): Promise<WriteOutcome> => {
+  registry.handle('repo.commit', async ({ path, message }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
     const text = message.trim();
     if (!text) return { ok: false, error: t('commitEmpty') };
@@ -114,7 +117,7 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     return { ok: true };
   });
 
-  orca.panels.handle('repo.undoCommit', async ({ path }): Promise<UndoOutcome> => {
+  registry.handle('repo.undoCommit', async ({ path }): Promise<UndoOutcome> => {
     const repo = await assertRepo(path);
     try {
       const head = parseHeadCommit(await git(repo, ['log', '-1', '--format=%P%x00%B']));
@@ -127,7 +130,7 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
     }
   });
 
-  orca.panels.handle('repo.switch', async ({ path, branch, remote }) => {
+  registry.handle('repo.switch', async ({ path, branch, remote }) => {
     // Never --force/--discard-changes: if the working tree conflicts, git refuses and we report it.
     const repo = await assertRepo(path);
     if (!isRefName(branch)) return { ok: false, message: t('switchFailed') };

@@ -7,11 +7,10 @@ import { remoteView } from '../file-list';
 import { refresh, select } from '../loaders';
 import { call } from '../rpc';
 import { section } from '../section';
-import { t, S, dispatch, render } from '../state';
+import { t, S, dispatch } from '../state';
 
 const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
-  dispatch({ type: 'switchNote', note: { ok: true, message: t('switchRunning') } });
-  render();
+  dispatch({ type: 'switchNotice', notice: { ok: true, message: t('switchRunning') } });
   const r = await call(
     'repo.switch',
     {
@@ -21,27 +20,25 @@ const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
     },
     { label: 'Switch' },
   );
-  dispatch({ type: 'switchNote', note: r });
-  if (!r) return render();
+  dispatch({ type: 'switchNotice', notice: r });
+  if (!r) return;
   if (r.ok) {
     dispatch({ type: 'target', branch: undefined });
     await refresh();
     await select(repo.path);
-    dispatch({ type: 'switchNote', note: r }); // select() restarts from zero and clears the note
+    dispatch({ type: 'switchNotice', notice: r }); // select() restarts from zero and clears the notice
   }
-  render();
 };
 
-const branchItem = (b: Branch): HTMLElement => {
+const branchRow = (b: Branch): HTMLElement => {
   const tg = S.target;
   const cur = isShownBranch(b, tg);
   return h(
     'div',
     {
-      class: 'item' + (cur ? ' cur' : ''),
+      class: 'row' + (cur ? ' cur' : ''),
       onclick: () => {
         dispatch({ type: 'target', branch: b.current ? undefined : b });
-        render();
       },
     },
     h('div', { class: 'title' }, b.name),
@@ -60,21 +57,20 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
   return h(
     'div',
     { class: 'stack' },
-    S.switchNote && h('div', { class: 'note ' + (S.switchNote.ok ? 'ok' : 'err') }, S.switchNote.message),
+    S.switchNotice && h('div', { class: 'notice ' + (S.switchNotice.ok ? 'ok' : 'err') }, S.switchNotice.message),
     tg &&
       h(
         'div',
-        { class: 'row between confirm' },
+        { class: 'hstack between confirm' },
         h('span', {}, t('switchTo', { name: tg.name })),
         h(
           'span',
-          { class: 'row' },
+          { class: 'hstack' },
           btn({ label: 'Switch', onclick: () => void doSwitch(repo, tg), cls: 'primary' }),
           btn({
             label: t('cancel'),
             onclick: () => {
               dispatch({ type: 'target', branch: undefined });
-              render();
             },
           }),
         ),
@@ -82,13 +78,13 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
     section({
       key: 'b:local',
       title: t('localBranches'),
-      content: h('div', { class: 'list' }, ...local.map(branchItem)),
+      content: h('div', { class: 'list' }, ...local.map(branchRow)),
       count: local.length,
     }),
     section({
       key: 'b:remote',
       title: t('remoteBranches'),
-      content: h('div', { class: 'list' }, ...remote.map(branchItem)),
+      content: h('div', { class: 'list' }, ...remote.map(branchRow)),
       openByDefault: false,
       count: remote.length,
     }),

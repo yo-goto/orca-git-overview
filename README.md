@@ -50,7 +50,7 @@ and unstage single files, discard the changes of a file, a folder or a whole sec
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
 - **Explorer**: every file of the repository as a tree (tracked and untracked, ignored files left out). Changed, added, deleted, untracked and conflicted files have the status colors and letters of the Changes tab, and a folder takes the color of the strongest change inside it. Staged deletions are still listed. Folders start collapsed. Clicking a file opens it; clicking a deleted file opens its diff. With **File icons** (`fileIcons`) set to Material Icon Theme, files and folders here, in Changes and in commit details show the icons of Orca's Material Icons theme instead of the generic file icon.
 - **Bookmarks**: the files and folders starred in the Explorer tab (the star appears on hover), saved per repository. A folder bookmark shows its files as a tree; a file bookmark shows the file with its folder. Status colors and letters are those of the Explorer. The filter button (Only with changes) keeps the changed files of each bookmark and hides clean file bookmarks. A bookmark whose path no longer exists is struck through and can be removed with its star.
-- On a narrow panel the tabs show only their icons; hover one for its name.
+- On a narrow panel the tabs show only their icons; hover one for its name. Drag a tab onto another tab to reorder it; a vertical marker shows where it will land. You can also focus a tab and press **Alt+Left/Right**. The order is saved across repos and panel reloads.
 
 Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage**, **Discard**, **Commit** and **Undo Commit** actions.
 
@@ -135,10 +135,28 @@ The **Trust** buttons append the folder to **Trusted folders** (after resolving 
 folder and paths containing `:`, `;` or a new line are refused. Everything below that folder is then
 trusted, nested repositories included.
 
+### Revoke trust
+
+Open a repository row's **Repository actions** menu and choose **Untrust…**. Choose **This repo only**,
+**This repo and nested repos**, or **All worktrees of this repository**. The last option follows the
+shared Git directory, including worktrees outside the workspace and worktrees added later.
+An individual worktree revocation leaves the other worktrees usable.
+
+Explicit revocations override Trusted folders and automatic workspace trust, persist across restarts,
+and apply to background polling as well as panel requests. Running operations are interrupted and queued
+operations cannot start. Files and existing commits are kept; changes already made by an interrupted
+operation are not rolled back. Already open editor tabs and agents previously sent a file remain open.
+
+Use **Trust again…** in the skipped list to remove the displayed revocation for its entire scope.
+Other revocations and the config safety checks still apply. Trusting a parent folder does not remove
+an explicit revocation. Rules for paths that no longer exist can be removed from **Revoked trust**
+in the plugin settings.
+
 ## Settings
 
 | Key | Meaning |
 | --- | --- |
+| `revokedTrust` | JSON rules managed by Untrust and Trust again. These override both forms of trust. |
 | `trustedDirs` | One absolute path per line (`~/` allowed; `:` also separates paths, `;` on Windows). The **Trust** buttons add a line. |
 | `autoTrustWorkspace` | Repositories of the active workspace scanned without a trusted folder: `off`, `root` (default, the workspace folder only) or `children` (also one level below). |
 | `scanDepth` | How many folder levels below the workspace are searched (0-6, default 3). |

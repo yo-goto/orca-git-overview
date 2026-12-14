@@ -4,13 +4,16 @@ import { SORT_KEYS, type ListTab, type SearchTab, type SortKey } from '../core/p
 import { type Child, h, iconBtn, muted, svgIcon } from './dom';
 import { searchContents } from './loaders';
 import { setPref } from './persist';
-import { t, S, dispatch, render } from './state';
+import { t, S, dispatch, dispatchQuietly } from './state';
 
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
 const setQuery = (tab: ListTab, e: Event): void => {
-  if (e.target instanceof HTMLInputElement) dispatch({ type: 'query', tab, text: e.target.value });
-  if (!('isComposing' in e && e.isComposing === true)) render();
+  if (!(e.target instanceof HTMLInputElement)) return;
+  const change = { type: 'query', tab, text: e.target.value } as const;
+  // Redrawing during a Japanese conversion would end it.
+  if ('isComposing' in e && e.isComposing === true) dispatchQuietly(change);
+  else dispatch(change);
 };
 
 const sortSelect = (tab: ListTab): HTMLElement => {
@@ -24,7 +27,6 @@ const sortSelect = (tab: ListTab): HTMLElement => {
         const key = SORT_KEYS.find((k) => k === select.value);
         if (!key) return;
         setPref('sort', { ...S.sort, [tab]: key });
-        render();
       },
     },
     ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
@@ -44,7 +46,6 @@ const contentsToggle = (tab: SearchTab): HTMLElement => {
     active: on,
     onclick: () => {
       dispatch({ type: 'searchMode', tab, mode: on ? 'path' : 'content' });
-      render();
       document.getElementById(`q-${tab}`)?.focus();
     },
   });
@@ -60,14 +61,13 @@ const onKey = (tab: ListTab, e: KeyboardEvent): void => {
   if (e.key !== 'Escape' || !S.query[tab]) return;
   e.stopPropagation();
   dispatch({ type: 'query', tab, text: '' });
-  render();
 };
 
 export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
   const label = isSearchTab(tab) && S.searchMode[tab] === 'content' ? t('searchContents') : t('searchFiles');
   return h(
     'div',
-    { class: 'row list-tools' },
+    { class: 'hstack list-tools' },
     isSearchTab(tab) && contentsToggle(tab),
     h('input', {
       id: `q-${tab}`,

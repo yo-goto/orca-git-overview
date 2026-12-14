@@ -7,20 +7,61 @@ const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea'
 
 const isListener = (v: unknown): v is EventListener => typeof v === 'function';
 
+type Listeners = {
+  readonly [E in keyof HTMLElementEventMap as `on${E}`]?: (ev: HTMLElementEventMap[E]) => void;
+};
+
+type CommonProps = Listeners & {
+  readonly class?: string | undefined;
+  readonly id?: string | undefined;
+  readonly title?: string | undefined;
+  readonly style?: string | undefined;
+  readonly role?: string | undefined;
+  readonly tabindex?: number | undefined;
+  // The attribute takes these words: a bare `draggable=""` does not make an element draggable.
+  readonly draggable?: 'true' | 'false' | undefined;
+  readonly [aria: `aria-${string}`]: string | number | undefined;
+  readonly [data: `data-${string}`]: string | number | undefined;
+};
+
+type TagProps = {
+  readonly bdi: { readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined };
+  readonly button: { readonly disabled?: boolean | undefined };
+  readonly details: { readonly open?: boolean | undefined };
+  readonly img: { readonly src?: string | undefined; readonly alt?: string | undefined };
+  readonly input: {
+    readonly type?: 'checkbox' | 'search' | 'text' | undefined;
+    readonly value?: string | undefined;
+    readonly placeholder?: string | undefined;
+    readonly checked?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+  };
+  readonly option: { readonly value?: string | undefined; readonly selected?: boolean | undefined };
+  readonly textarea: {
+    readonly rows?: number | undefined;
+    readonly placeholder?: string | undefined;
+    readonly disabled?: boolean | undefined;
+  };
+};
+
+export type Props<K extends keyof HTMLElementTagNameMap> = CommonProps &
+  (K extends keyof TagProps ? TagProps[K] : unknown);
+
 export const h = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
-  props: Record<string, unknown> = {},
+  props?: Props<NoInfer<K>>,
   ...children: Child[]
 ): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
+  const attrs: Readonly<Record<string, unknown>> = props ?? {};
+  for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') el.className = String(v);
     else if (k.startsWith('on') && isListener(v)) el.addEventListener(k.slice(2), v);
     else if (v === true) el.setAttribute(k, '');
     else if (typeof v === 'string' || typeof v === 'number') el.setAttribute(k, String(v));
   }
   // Clickable rows and entries (div/span): keyboard focus and activation with Enter/Space.
-  if (typeof props.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
+  if (typeof attrs.onclick === 'function' && !NATIVE_INTERACTIVE.has(tag)) {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
     el.tabIndex = 0;
     const target: HTMLElement = el;
@@ -47,6 +88,7 @@ export const btn = ({ label, onclick, cls = '', title }: TextButton): HTMLButton
 
 // Icons (Lucide-style strokes, ISC): one <path> per icon, trusted constants.
 export const ICONS = {
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   external: 'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
@@ -69,6 +111,8 @@ export const ICONS = {
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
   filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
   branch: 'M6 3v12M18 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 9a9 9 0 0 1-9 9',
+  gitGraph:
+    'M2 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 9v6M2 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 3v18M16 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M16 15.7A9 9 0 0 0 19 9',
   fileText: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M16 13H8M16 17H8M10 9H8',
   star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
@@ -126,7 +170,7 @@ export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'm
 
 export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement => {
   const input: HTMLInputElement = h('input', { type: 'checkbox', checked, onchange: () => onChange(input.checked) });
-  return h('label', { class: 'row' }, input, label);
+  return h('label', { class: 'hstack' }, input, label);
 };
 
 export const viewToggle = (

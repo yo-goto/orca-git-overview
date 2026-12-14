@@ -17,11 +17,18 @@ export { GRAPH_PAGE, type FileTree, type GraphView } from '../core/panel/model';
 
 export { t } from '../core/i18n/i18n';
 
-/** Panel state: changed only with `dispatch`, which goes through `update`. */
+/** Panel state: changed only with `dispatch` or `dispatchQuietly`, which go through `update`. */
 export let S: PanelState = initialState;
 
-export const dispatch = (m: Msg): void => {
+/** Changes the state without drawing: for what the DOM already shows (typing, dragging, a native toggle) and for changes made while drawing. */
+export const dispatchQuietly = (m: Msg): void => {
   S = update(S, m);
+};
+
+/** Changes the state; the panel is redrawn after the current task. */
+export const dispatch = (m: Msg): void => {
+  dispatchQuietly(m);
+  render();
 };
 
 export const msg = errorMessage;
@@ -34,11 +41,24 @@ export const activeRepos = (): readonly RepoStatus[] => activeOf(S);
 
 export const selectedRepo = (): RepoStatus | undefined => selectedOf(S);
 
-/** Name of the group folder shown (last segment of `root`). */
-export const groupName = (): string => lastSegment(S.root);
+/** Name of the root folder shown (last segment of `root`). */
+export const rootName = (): string => lastSegment(S.root);
 
 let renderer = (): void => {};
-export const render = (): void => renderer();
+let scheduled = false;
+/** Draws once after the current task, however many changes ask for it. */
+export const render = (): void => {
+  if (scheduled) return;
+  scheduled = true;
+  queueMicrotask(() => {
+    if (scheduled) renderNow();
+  });
+};
+/** For a caller that needs the new elements right away, to focus one of them. */
+export const renderNow = (): void => {
+  scheduled = false;
+  renderer();
+};
 export const setRenderer = (next: () => void): void => {
   renderer = next;
 };

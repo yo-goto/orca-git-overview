@@ -72,8 +72,9 @@ export const parseHeadCommit = (out: string): HeadCommit => {
 
 const changedFiles = (line: string): readonly ChangedFile[] => {
   const t = line[0];
-  if (t === 'u') return [{ path: unquoteC(line.split(' ').slice(10).join(' ')), code: 'U', group: 'conflict' }];
-  if (t === '?') return [{ path: unquoteC(line.slice(2)), code: '?', group: 'untracked' }];
+  if (t === 'u')
+    return [{ path: unquoteC(line.split(' ').slice(10).join(' ')), statusLetter: 'U', changeGroup: 'conflict' }];
+  if (t === '?') return [{ path: unquoteC(line.slice(2)), statusLetter: '?', changeGroup: 'untracked' }];
   if (t !== '1' && t !== '2') return [];
   const xy = line.slice(2, 4);
   const rest = line
@@ -86,8 +87,12 @@ const changedFiles = (line: string): readonly ChangedFile[] => {
   // No undefined keys: the host rejects non-JSON values.
   const origPath = orig ? { origPath: orig } : {};
   return [
-    ...(xy.charAt(0) === '.' ? [] : [{ path, ...origPath, code: xy.charAt(0), group: 'staged' as const }]),
-    ...(xy.charAt(1) === '.' ? [] : [{ path, ...origPath, code: xy.charAt(1), group: 'unstaged' as const }]),
+    ...(xy.charAt(0) === '.'
+      ? []
+      : [{ path, ...origPath, statusLetter: xy.charAt(0), changeGroup: 'staged' as const }]),
+    ...(xy.charAt(1) === '.'
+      ? []
+      : [{ path, ...origPath, statusLetter: xy.charAt(1), changeGroup: 'unstaged' as const }]),
   ];
 };
 
@@ -189,7 +194,7 @@ export const parseNameStatus = (out: string): readonly FileEntry[] => {
       if (st === undefined || st === '' || ra === undefined || ra === '') return [];
       const a = unquoteC(ra);
       const b = unquoteC(rb ?? '');
-      const base = { code: st.charAt(0) };
+      const base = { statusLetter: st.charAt(0) };
       return [b ? { path: b, origPath: a, ...base } : { path: a, ...base }];
     });
 };

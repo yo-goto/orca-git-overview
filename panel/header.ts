@@ -10,12 +10,13 @@ import { type Child, h, iconBtn, statusClass } from './dom';
 import { refresh } from './loaders';
 import { SKIP_KEYS, dismissSkipped, trustBtn } from './repo-list';
 import { req } from './rpc';
-import { t, S, dispatch, msg, activeRepos, groupName, render } from './state';
+import { t, S, dispatch, msg, activeRepos, rootName } from './state';
+import { restoreTrustButton } from './trust-menu';
 
 /** Concurrent fetches (like the worker's queue) and the limit per repo: the timer starts only when a fetch has started. */
 const FETCH_PARALLEL = 3;
 
-const NOTE_OK_MS = 8_000;
+const NOTICE_OK_MS = 8_000;
 
 const FETCH_TIMEOUT_MS = 130_000;
 
@@ -24,11 +25,9 @@ const fetchAll = async (): Promise<void> => {
   const repos = activeRepos();
   const t0 = Date.now();
   const results: FetchResult[] = [];
-  dispatch({ type: 'fetchStart', note: t('fetchRunning') });
-  render();
+  dispatch({ type: 'fetchStart', notice: t('fetchRunning') });
   const fetchOne = async (r: RepoStatus): Promise<void> => {
     dispatch({ type: 'fetchRepo', path: r.path, running: true });
-    render();
     try {
       const o = await req('repo.fetch', { path: r.path }, FETCH_TIMEOUT_MS);
       results.push({ name: r.name, outcome: o });
@@ -36,22 +35,20 @@ const fetchAll = async (): Promise<void> => {
       results.push({ name: r.name, outcome: { ok: false, error: msg(e) } });
     } finally {
       dispatch({ type: 'fetchRepo', path: r.path, running: false });
-      render();
     }
   };
   try {
     await pool(repos, FETCH_PARALLEL, fetchOne);
     const report = fetchReport(results, Date.now() - t0, t);
-    dispatch({ type: 'fetchDone', note: report });
+    dispatch({ type: 'fetchDone', notice: report });
     // Everything ok: it goes away by itself; with errors it stays until clicked.
     if (results.every((x) => x.outcome.ok)) {
       setTimeout(() => {
-        dispatch({ type: 'noteExpired', note: report });
-        render();
-      }, NOTE_OK_MS);
+        dispatch({ type: 'noticeExpired', notice: report });
+      }, NOTICE_OK_MS);
     }
   } catch (e) {
-    dispatch({ type: 'fetchDone', note: `Fetch: ${msg(e)}` });
+    dispatch({ type: 'fetchDone', notice: `Fetch: ${msg(e)}` });
   }
   await refresh();
 };
@@ -63,35 +60,35 @@ export const viewHeader = (): Child[] => {
       h(
         'div',
         {
-          class: 'group',
+          class: 'root-title',
           title: t('tipRootDir', { root: S.root, source: sourceText(S.source, t) }),
         },
-        h('b', { class: 'trunc' }, groupName()),
+        h('b', { class: 'trunc' }, rootName()),
         h('span', { class: 'muted trunc' }, sourceText(S.source, t)),
       ),
     h(
       'div',
-      { class: 'row between' },
+      { class: 'hstack between' },
       viewSummary(),
       h(
         'span',
-        { class: 'row' },
+        { class: 'hstack' },
         iconBtn({ icon: 'refresh', title: t('tipRefresh'), onclick: () => void refresh() }),
         iconBtn({
           icon: 'download',
-          title: t('tipFetch', { group: groupName(), n: activeRepos().length }),
+          title: t('tipFetch', { root: rootName(), n: activeRepos().length }),
           onclick: () => void fetchAll(),
         }),
       ),
     ),
-    S.failure !== undefined && h('div', { class: 'note err' }, S.failure),
+    S.failure !== undefined && h('div', { class: 'notice err' }, S.failure),
     skippedOpen &&
       h(
         'div',
-        { class: 'note warn' },
+        { class: 'notice warn' },
         h(
           'div',
-          { class: 'row' },
+          { class: 'hstack' },
           h('span', { class: 'fill' }, t('skippedRepos', { n: S.skipped.length })),
           S.root &&
             S.skipped.some((r) => r.reason === 'outside-trusted') &&
@@ -101,28 +98,28 @@ export const viewHeader = (): Child[] => {
         ...S.skipped.map((r) =>
           h(
             'div',
-            { class: 'row' },
+            { class: 'hstack' },
             h(
               'span',
               { class: 'trunc fill', title: r.path },
               `${r.name}: ${t(SKIP_KEYS[r.reason], { detail: r.detail })}`,
             ),
+            r.revocation !== undefined && restoreTrustButton(r.path, r.revocation),
             r.reason === 'outside-trusted' && trustBtn(r.path, t('lblTrust')),
           ),
         ),
       ),
-    S.note &&
+    S.notice &&
       h(
         'div',
         {
-          class: 'note warn',
+          class: 'notice warn',
           title: t('tipDismiss'),
           onclick: () => {
-            dispatch({ type: 'note', note: '' });
-            render();
+            dispatch({ type: 'notice', notice: '' });
           },
         },
-        S.note,
+        S.notice,
       ),
   ];
 };

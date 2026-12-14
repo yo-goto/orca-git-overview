@@ -6,26 +6,28 @@ import { repoCounts } from '../core/panel/present';
 import { noticeOpen } from '../core/panel/skipped';
 import {
   emptyReason,
-  groupRepos,
+  folderGroupRepos,
   lastSegment,
   leafName,
   repoState,
   repoTree,
   shownRepos,
-  type RepoGroup,
+  type FolderGroup,
 } from '../core/repo/repotree';
 import { dirtyCount } from '../core/repo/summary';
 
-import { noteError } from './actions';
+import { noticeError } from './actions';
 import { h, rowBtn, pill, statusClass, viewToggle, checkbox } from './dom';
 import { refresh, select } from './loaders';
 import { viewPane } from './pane';
 import { saveView, setPref } from './persist';
 import { call } from './rpc';
-import { dirSection } from './section';
-import { t, S, dispatch, render } from './state';
+import { folderDisclosure } from './section';
+import { t, S, dispatch } from './state';
+import { repoTrustButton } from './trust-menu';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
+  'trust-revoked': 'skipTrustRevoked',
   'outside-trusted': 'skipOutsideTrusted',
   'bad-git': 'skipBadGit',
   'gitdir-outside': 'skipGitdirOutside',
@@ -41,7 +43,6 @@ const setHidden = (paths: readonly string[], hide: boolean): void => {
   dispatch({ type: 'hide', paths, hide });
   void orca.storage.set('hidden', [...S.hidden]);
   if (S.selected !== before) saveView();
-  render();
 };
 
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
@@ -57,7 +58,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   return h(
     'div',
     {
-      class: 'item repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
+      class: 'row repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
       onclick: () => {
         dispatch({ type: 'section', key: PANE_KEYS.repo, closed: false });
         void select(r.path);
@@ -69,8 +70,9 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
       S.fetching.has(r.path)
         ? h('span', { class: 'spin', title: t('fetchRunning') })
         : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
-      h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
+      h('span', { class: 'fname', title: tree ? r.name : undefined }, tree ? leafName(r) : r.name),
       arrows,
+      repoTrustButton(r),
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
     ),
     r.error !== undefined
@@ -90,23 +92,23 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   );
 };
 
-const repoGroupNodes = (g: RepoGroup): Node[] => {
+const folderGroupNodes = (g: FolderGroup): Node[] => {
   const out: Node[] = [];
-  for (const sub of g.groups) {
-    const all = groupRepos(sub);
+  for (const sub of g.folderGroups) {
+    const all = folderGroupRepos(sub);
     const paths = all.map((r) => r.path);
     const allHidden = paths.every((p) => S.hidden.has(p));
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
-    const vars = { n: paths.length, group: sub.path };
+    const vars = { n: paths.length, folder: sub.path };
     out.push(
-      dirSection({
+      folderDisclosure({
         key: 'r:' + sub.path,
         title: sub.name,
-        content: h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
+        content: h('div', { class: 'tree' }, ...folderGroupNodes(sub)),
         count: all.length,
         extra: [
           dirty > 0 && pill(String(dirty), 'warn', t('sumDirty', { n: dirty })),
-          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
+          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideFolderGroup' : 'tipHideFolderGroup', vars)),
         ],
       }),
     );
@@ -131,25 +133,23 @@ const viewRepos = (): HTMLElement => {
   return h(
     'div',
     { class: 'list repos' },
-    ...(S.repoView === 'tree' ? repoGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
+    ...(S.repoView === 'tree' ? folderGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
   );
 };
 
 const setRepoView = (v: 'flat' | 'tree'): void => {
   setPref('repoView', v);
-  render();
 };
 
 const trustDir = async (path: string): Promise<void> => {
   const r = await call('trust.add', { path }, { label: t('lblTrust') });
-  if (r && !r.ok) noteError('lblTrust', r.error);
+  if (r && !r.ok) noticeError('lblTrust', r.error);
   await refresh();
 };
 
 export const dismissSkipped = (): void => {
   dispatch({ type: 'skippedClose' });
   void orca.storage.set('skipSeen', [...S.skipSeen]);
-  render();
 };
 
 /** Stays while repos are skipped, so that the dismissed notice can be opened again. */
@@ -163,7 +163,6 @@ const skippedCounter = (open: boolean): HTMLElement =>
       onclick: () => {
         if (open) return dismissSkipped();
         dispatch({ type: 'skippedOpen' });
-        render();
       },
     },
     t('skippedCount', { n: S.skipped.length }),
@@ -173,14 +172,13 @@ const skippedCounter = (open: boolean): HTMLElement =>
 const viewRepoFilters = (hiddenN: number): HTMLElement =>
   h(
     'div',
-    { class: 'row between' },
+    { class: 'hstack between' },
     checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
       setPref('onlyDirty', on);
-      render();
     }),
     h(
       'span',
-      { class: 'row' },
+      { class: 'hstack' },
       S.skipped.length > 0 && skippedCounter(noticeOpen(S)),
       hiddenN > 0 &&
         h(
@@ -192,7 +190,6 @@ const viewRepoFilters = (hiddenN: number): HTMLElement =>
               const before = S.selected;
               dispatch({ type: 'showHidden', on: !S.showHidden });
               if (S.selected !== before) saveView();
-              render();
             },
           },
           t('hiddenCount', { n: hiddenN }),

@@ -3,8 +3,9 @@ import type {
   AgentTarget,
   OpenOutcome,
   WriteOutcome,
+  RevokeOutcome,
   SkippedRepo,
-  FileGroup,
+  ChangeGroup,
   FileEntry,
   ChangedFile,
   Branch,
@@ -13,8 +14,12 @@ import type {
   GraphCommit,
   GrepResult,
 } from './protocol';
+import type { Revocation, TrustScope } from './trust';
 
 declare module 'orca' {
+  interface PluginPanelEvents {
+    'trust.changed': { paths: readonly string[] };
+  }
   interface PluginRequests {
     'repos.list': {
       output: {
@@ -66,7 +71,7 @@ declare module 'orca' {
       output: WriteOutcome;
     };
     'file.diff': {
-      input: { path: string; file: string; group: FileGroup };
+      input: { path: string; file: string; changeGroup: ChangeGroup };
       output: { diff: string; truncated: boolean };
     };
     /**
@@ -77,7 +82,7 @@ declare module 'orca' {
       input: {
         path: string;
         file: string;
-        group: FileGroup;
+        changeGroup: ChangeGroup;
         engine?: 'native' | 'plugin';
         hash?: string;
         origFile?: string;
@@ -86,8 +91,12 @@ declare module 'orca' {
     };
     /** Appends a folder to the trustedDirs setting: only on an explicit user action. */
     'trust.add': {
-      input: { path: string };
+      input: { path: string; restore?: Revocation };
       output: WriteOutcome;
+    };
+    'trust.revoke': {
+      input: { path: string; scope: TrustScope };
+      output: RevokeOutcome;
     };
     /** Writes the index (git add / git reset): only on an explicit user action. */
     'file.stage': {
@@ -96,7 +105,7 @@ declare module 'orca' {
     };
     /** Discards the working-tree changes (git restore) or deletes the untracked files (git clean): only on an explicit user action. */
     'file.discard': {
-      input: { path: string; files: readonly string[]; group: FileGroup };
+      input: { path: string; files: readonly string[]; changeGroup: ChangeGroup };
       output: WriteOutcome;
     };
     /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */

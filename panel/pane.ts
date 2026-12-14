@@ -2,7 +2,7 @@ import { PANE_KEYS, type PaneId, type PaneSize } from '../core/panel/panes';
 
 import { type Child, h } from './dom';
 import { saveView } from './persist';
-import { dispatch, render } from './state';
+import { dispatch } from './state';
 
 export type Pane = {
   readonly id: PaneId;
@@ -45,7 +45,6 @@ export const viewPane = ({ id, size, title, count, actions = [], lead, body, scr
           onclick: () => {
             dispatch({ type: 'section', key: PANE_KEYS[id], closed: open });
             saveView();
-            render();
           },
         },
         h('span', { class: 'pane-title' }, title),

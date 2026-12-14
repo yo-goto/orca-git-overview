@@ -6,6 +6,7 @@ import type { ChangedFile, ReadableRepo, RepoStatus } from '../protocol/protocol
 
 import { isSearchable } from '../core/git/grep';
 import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
+import { TABS } from '../core/panel/prefs';
 import { LOADING } from '../core/remote';
 
 const PATHS = ['/w/a', '/w/b', '/w/c'];
@@ -25,14 +26,14 @@ const repo = (path: string): ReadableRepo => ({
 });
 
 const FILES: readonly ChangedFile[] = [
-  { path: 'a', code: 'M', group: 'unstaged' },
-  { path: 'a', code: 'A', group: 'staged' },
-  { path: 'b', code: '?', group: 'untracked' },
+  { path: 'a', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'a', statusLetter: 'A', changeGroup: 'staged' },
+  { path: 'b', statusLetter: '?', changeGroup: 'untracked' },
 ];
 
 const path = fc.constantFrom(...PATHS);
 const searchTab = fc.constantFrom('explorer' as const, 'bookmarks' as const);
-const fileSel = fc.constantFrom(...FILES).map(({ path: p, group }) => ({ path: p, group }));
+const fileSel = fc.constantFrom(...FILES).map(({ path: p, changeGroup }) => ({ path: p, changeGroup }));
 const files = fc.subarray([...FILES]).map((list) => ({ files: list, total: list.length }));
 // Which request an answer belongs to: the latest one, the one before it, or one never made
 const which = fc.constantFrom('latest' as const, 'previous' as const, 'unknown' as const);
@@ -48,6 +49,10 @@ const readRepo: fc.Arbitrary<RepoStatus> = fc.oneof(
 
 // Messages whose effect does not depend on a load number
 const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
+  fc
+    .shuffledSubarray([...TABS], { minLength: TABS.length })
+    .map((tabOrder): Msg => ({ type: 'pref', values: { tabOrder } })),
+  fc.subarray(PATHS).map((paths): Msg => ({ type: 'trustRevoked', paths })),
   readRepo.map((r): Msg => ({ type: 'repoRead', repo: r })),
   fc.subarray(PATHS, { minLength: 1 }).map((paths): Msg => ({
     type: 'scanned',
@@ -57,7 +62,7 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constant<Msg>({ type: 'filesLoading' }),
   fc.constant<Msg>({ type: 'treeLoading' }),
   fc.constant<Msg>({ type: 'branchesLoading' }),
-  fc.constantFrom('a', 'b').map((file): Msg => ({ type: 'historyOpen', file, note: '' })),
+  fc.constantFrom('a', 'b').map((file): Msg => ({ type: 'historyOpen', file, notice: '' })),
   fc.constant<Msg>({ type: 'historyClose' }),
   fc.constant<Msg>({ type: 'graphLoading', limit: 300, branch: '' }),
   fc.tuple(fc.subarray(PATHS), fc.boolean()).map(([paths, hide]): Msg => ({ type: 'hide', paths, hide })),
@@ -213,10 +218,10 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         load: loadNumber(r.history, st.which),
         commits: [],
         truncated: false,
-        note: 'n',
+        notice: 'n',
       };
     case 'historyFailed':
-      return { type: 'historyFailed', load: loadNumber(r.history, st.which), note: 'n' };
+      return { type: 'historyFailed', load: loadNumber(r.history, st.which), notice: 'n' };
     case 'graphLoaded':
       return {
         type: 'graphLoaded',
@@ -227,7 +232,7 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         },
       };
     case 'graphFailed':
-      return { type: 'graphFailed', load: loadNumber(r.graph, st.which), note: 'n' };
+      return { type: 'graphFailed', load: loadNumber(r.graph, st.which), notice: 'n' };
     case 'grepLoaded':
       return {
         type: 'grepLoaded',
@@ -294,7 +299,7 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
     assert.equal(next, prev);
   if (msg.type === 'historyLoaded' || msg.type === 'historyFailed') {
     if (prev.hist === undefined || msg.load !== r.history) assert.equal(next, prev);
-    else assert.equal(next.hist?.note, msg.note);
+    else assert.equal(next.hist?.notice, msg.notice);
   }
   if (msg.type === 'graphLoaded' || msg.type === 'graphFailed') {
     if (prev.graph === undefined || msg.load !== r.graph) assert.equal(next, prev);
@@ -479,7 +484,7 @@ const openState = fc
     const open: readonly Msg[] = [
       { type: 'select', path: selected },
       ...loadings,
-      { type: 'historyOpen', file: 'a', note: '' },
+      { type: 'historyOpen', file: 'a', notice: '' },
       { type: 'commitOpen', hash: opened },
     ];
     const run = replay([...before, ...open.map(asStep)]);

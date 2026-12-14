@@ -1,15 +1,15 @@
-import { type FileGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
+import { type ChangeGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
-import { agentChoice, openOutcomeNote } from '../core/panel/present';
+import { agentChoice, openOutcomeNotice } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
-import { t, dispatch, render } from './state';
+import { t, dispatch } from './state';
 
 type DiffTarget = {
   readonly file: string;
-  readonly group: FileGroup;
+  readonly changeGroup: ChangeGroup;
   readonly hash?: string;
   readonly origFile?: string;
 };
@@ -17,7 +17,6 @@ type FileRef = { readonly path: string };
 
 /** Opens the diff in the workspace's center tab, titled `<file-name>.gitdiff` (reused for the same name). */
 export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<void> => {
-  render();
   const r = await call(
     'file.diff.open',
     {
@@ -28,16 +27,14 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
     { label: t('lblDiff') },
   );
   if (r && !r.opened) {
-    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
-    render();
+    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
   }
 };
 
 const reportOpen = async (pending: Promise<OpenOutcome | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
-    dispatch({ type: 'note', note: openOutcomeNote(r, repoPath, t) });
-    render();
+    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repoPath, t) });
   }
 };
 
@@ -50,8 +47,8 @@ export const revealFile = (repo: RepoStatus, f: FileRef): Promise<void> =>
 export const openRepo = (repo: RepoStatus): Promise<void> =>
   reportOpen(call('repo.open', { path: repo.path }, { label: t('lblOpenWorkspace') }), repo.path);
 
-export const noteError = (label: Key, error: string): void => {
-  dispatch({ type: 'note', note: `${t(label)}: ${error}` });
+export const noticeError = (label: Key, error: string): void => {
+  dispatch({ type: 'notice', notice: `${t(label)}: ${error}` });
 };
 
 export const sendToAgent = async (repo: RepoStatus, f: FileRef, anchor: HTMLElement): Promise<void> => {
@@ -60,8 +57,7 @@ export const sendToAgent = async (repo: RepoStatus, f: FileRef, anchor: HTMLElem
   const choice = agentChoice(r);
   if (choice.kind === 'send') return sendPath(repo, f, choice.terminalId);
   if (choice.kind === 'menu') return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
-  dispatch({ type: 'note', note: t(choice.key) });
-  render();
+  dispatch({ type: 'notice', notice: t(choice.key) });
 };
 
 const sendPath = async (repo: RepoStatus, f: FileRef, terminalId: string): Promise<void> => {
@@ -71,7 +67,6 @@ const sendPath = async (repo: RepoStatus, f: FileRef, terminalId: string): Promi
     { label: t('lblSendToAgent') },
   );
   if (r) {
-    dispatch({ type: 'note', note: r.accepted ? '' : t('agentRejected') });
-    render();
+    dispatch({ type: 'notice', notice: r.accepted ? '' : t('agentRejected') });
   }
 };

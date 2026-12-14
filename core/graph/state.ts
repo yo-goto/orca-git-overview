@@ -21,7 +21,7 @@ export type GraphData = {
   readonly limit: number;
   readonly branch: string;
   readonly commit: OpenCommit | undefined;
-  readonly note: string;
+  readonly notice: string;
 };
 
 export const emptyGraph = (limit: number, branch: string): GraphData => ({
@@ -32,7 +32,7 @@ export const emptyGraph = (limit: number, branch: string): GraphData => ({
   limit,
   branch,
   commit: undefined,
-  note: '',
+  notice: '',
 });
 
 export const beginGraphLoad = <G extends GraphData>(g: G, limit: number, branch: string): G => ({
@@ -40,7 +40,7 @@ export const beginGraphLoad = <G extends GraphData>(g: G, limit: number, branch:
   loading: true,
   limit,
   branch,
-  note: '',
+  notice: '',
 });
 
 export const closeCommit = <G extends GraphData>(g: G): G => ({ ...g, commit: undefined });

@@ -29,7 +29,7 @@ const scan = (...paths: string[]) => ({
   tookMs: 1,
 });
 const run = (s: PanelState, ...msgs: Msg[]): PanelState => msgs.reduce(update, s);
-const file = { path: 'a', code: 'M', group: 'unstaged' as const };
+const file = { path: 'a', statusLetter: 'M', changeGroup: 'unstaged' as const };
 
 test('update: an answer for a replaced file load is dropped', () => {
   const first = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
@@ -133,7 +133,7 @@ test('update: asking to discard a folder opens its section and cancels a file di
   const s = run(
     initialState,
     { type: 'section', key: 'g:unstaged', closed: true },
-    { type: 'discardAsk', file: { path: 'a', group: 'unstaged' } },
+    { type: 'discardAsk', file: { path: 'a', changeGroup: 'unstaged' } },
     { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' },
   );
   assert.equal(s.discard, undefined);
@@ -142,20 +142,20 @@ test('update: asking to discard a folder opens its section and cancels a file di
   assert.equal(update(s, { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' }).discardDir, undefined);
 });
 
-test('update: an ok fetch note expires only while it is still shown', () => {
-  const s = update(initialState, { type: 'fetchDone', note: 'ok' });
-  assert.equal(update(s, { type: 'noteExpired', note: 'ok' }).note, '');
-  const replaced = update(s, { type: 'note', note: 'other' });
-  assert.equal(update(replaced, { type: 'noteExpired', note: 'ok' }).note, 'other');
+test('update: an ok fetch notice expires only while it is still shown', () => {
+  const s = update(initialState, { type: 'fetchDone', notice: 'ok' });
+  assert.equal(update(s, { type: 'noticeExpired', notice: 'ok' }).notice, '');
+  const replaced = update(s, { type: 'notice', notice: 'other' });
+  assert.equal(update(replaced, { type: 'noticeExpired', notice: 'ok' }).notice, 'other');
 });
 
 test('update: a history answer applies only to the latest load, even for the same file name', () => {
-  const first = update(initialState, { type: 'historyOpen', file: 'a', note: '…' });
-  const second = run(first, { type: 'select', path: '/w/b' }, { type: 'historyOpen', file: 'a', note: '…' });
+  const first = update(initialState, { type: 'historyOpen', file: 'a', notice: '…' });
+  const second = run(first, { type: 'select', path: '/w/b' }, { type: 'historyOpen', file: 'a', notice: '…' });
   assert.ok(first.hist && second.hist);
-  const answer = { type: 'historyLoaded', commits: [], truncated: false, note: 'none' } as const;
+  const answer = { type: 'historyLoaded', commits: [], truncated: false, notice: 'none' } as const;
   assert.equal(update(second, { ...answer, load: first.hist.load }), second);
-  assert.equal(update(second, { ...answer, load: second.hist.load }).hist?.note, 'none');
+  assert.equal(update(second, { ...answer, load: second.hist.load }).hist?.notice, 'none');
 });
 
 test('update: a branch list answer applies only to the latest load', () => {
@@ -173,26 +173,26 @@ test('update: a failed scan keeps the listed repos and reports the failure', () 
   assert.deepEqual(failed.repos, s.repos);
 });
 
-test('update: a failed graph load stops loading and shows the note, unless a newer load replaced it', () => {
+test('update: a failed graph load stops loading and shows the notice, unless a newer load replaced it', () => {
   const first = update(initialState, { type: 'graphLoading', limit: 300, branch: '' });
   const second = update(first, { type: 'graphLoading', limit: 600, branch: '' });
   assert.ok(first.graph && second.graph);
-  assert.equal(update(second, { type: 'graphFailed', load: first.graph.load, note: 'late' }), second);
-  const failed = update(second, { type: 'graphFailed', load: second.graph.load, note: 'boom' });
+  assert.equal(update(second, { type: 'graphFailed', load: first.graph.load, notice: 'late' }), second);
+  const failed = update(second, { type: 'graphFailed', load: second.graph.load, notice: 'boom' });
   assert.equal(failed.graph?.loading, false);
-  assert.equal(failed.graph?.note, 'boom');
+  assert.equal(failed.graph?.notice, 'boom');
 });
 
-test('update: a failed history load shows the note, unless a newer load replaced it', () => {
-  const first = update(initialState, { type: 'historyOpen', file: 'a', note: '…' });
-  const second = update(first, { type: 'historyOpen', file: 'b', note: '…' });
+test('update: a failed history load shows the notice, unless a newer load replaced it', () => {
+  const first = update(initialState, { type: 'historyOpen', file: 'a', notice: '…' });
+  const second = update(first, { type: 'historyOpen', file: 'b', notice: '…' });
   assert.ok(first.hist && second.hist);
-  assert.equal(update(second, { type: 'historyFailed', load: first.hist.load, note: 'boom' }), second);
-  assert.equal(update(second, { type: 'historyFailed', load: second.hist.load, note: 'boom' }).hist?.note, 'boom');
+  assert.equal(update(second, { type: 'historyFailed', load: first.hist.load, notice: 'boom' }), second);
+  assert.equal(update(second, { type: 'historyFailed', load: second.hist.load, notice: 'boom' }).hist?.notice, 'boom');
 });
 
 test('update: a commit is picked only in an open history', () => {
-  const s = update(initialState, { type: 'historyOpen', file: 'a', note: '' });
+  const s = update(initialState, { type: 'historyOpen', file: 'a', notice: '' });
   assert.equal(update(s, { type: 'historyCommit', hash: 'h1' }).hist?.sel, 'h1');
   assert.equal(update(initialState, { type: 'historyCommit', hash: 'h1' }).hist, undefined);
 });

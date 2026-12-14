@@ -1,11 +1,12 @@
 import { stat } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
 
-import type { FileGroup } from '../protocol/protocol';
+import type { ChangeGroup } from '../protocol/protocol';
 
 import { isRecord } from '../core/unknown';
 
 import { run } from './git';
+import { fsIO } from './operations';
 
 const ORCA_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Orca.app/Contents/Resources/bin'];
 
@@ -15,7 +16,7 @@ const orcaBin = async (): Promise<string | undefined> => {
   for (const d of dirs) {
     const b = join(d, process.platform === 'win32' ? 'orca.exe' : 'orca');
     try {
-      await stat(b);
+      await fsIO(() => stat(b));
       return b;
     } catch {
       /* next */
@@ -25,12 +26,16 @@ const orcaBin = async (): Promise<string | undefined> => {
 };
 
 /** Orca's native diff (tab of the repo's workspace, brought to the front). Null if not available. */
-export const nativeDiff = async (repoPath: string, file: string, group: FileGroup): Promise<string | undefined> => {
-  if (group === 'untracked' || file.startsWith('-')) return undefined;
+export const nativeDiff = async (
+  repoPath: string,
+  file: string,
+  changeGroup: ChangeGroup,
+): Promise<string | undefined> => {
+  if (changeGroup === 'untracked' || file.startsWith('-')) return undefined;
   const bin = await orcaBin();
   if (bin === undefined) return undefined;
   const args = ['file', 'diff', '--path', file, '--worktree', `path:${repoPath}`, '--focus', '--json'];
-  if (group === 'staged') args.push('--staged');
+  if (changeGroup === 'staged') args.push('--staged');
   try {
     const { stdout } = await run(bin, args, { timeout: 15_000 });
     const parsed: unknown = JSON.parse(stdout);

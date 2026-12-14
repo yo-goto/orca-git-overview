@@ -15,10 +15,10 @@ const MAX_TREE = 5000;
 const GRAPH_MAX = 2000;
 const LOG_LIMIT = 200;
 
-export const registerReading = ({ orca, registry }: HandlerContext): void => {
+export const registerReading = ({ registry }: HandlerContext): void => {
   const { assertRepo } = registry;
 
-  orca.panels.handle('repo.files', async ({ path }) => {
+  registry.handle('repo.files', async ({ path }) => {
     const repo = await assertRepo(path);
     const files = parseFiles(
       await git(repo, [
@@ -33,7 +33,7 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     return capChanges(files, MAX_FILES);
   });
 
-  orca.panels.handle('repo.tree', async ({ path }) => {
+  registry.handle('repo.tree', async ({ path }) => {
     const repo = await assertRepo(path);
     const list = async (args: readonly GitArg[]): Promise<string[]> =>
       (await git(repo, ['-c', 'core.quotepath=false', 'ls-files', '-z', ...args])).split('\0').filter(Boolean);
@@ -43,19 +43,19 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     return { paths: paths.slice(0, MAX_TREE), dirs: dirs.slice(0, MAX_TREE), total: paths.length };
   });
 
-  orca.panels.handle('repo.grep', async ({ path, query, paths }) => {
+  registry.handle('repo.grep', async ({ path, query, paths }) => {
     const repo = await assertRepo(path);
     const { out, cut } = await gitGrep(repo, grepArgs(query, paths));
     return parseGrep(out, searchTerms(query), cut);
   });
 
-  orca.panels.handle('file.diff', async ({ path, file, group }) => {
+  registry.handle('file.diff', async ({ path, file, changeGroup }) => {
     const repo = await assertRepo(path);
-    if (group === 'untracked') await assertInside(repo, file);
-    return cappedDiff(repo, diffArgs(file, group));
+    if (changeGroup === 'untracked') await assertInside(repo, file);
+    return cappedDiff(repo, diffArgs(file, changeGroup));
   });
 
-  orca.panels.handle('repo.branches', async ({ path }) => {
+  registry.handle('repo.branches', async ({ path }) => {
     const repo = await assertRepo(path);
     const fmt =
       '%(refname)%09%(refname:short)%09%(upstream:short)%09%(upstream:track)%09%(committerdate:unix)%09%(HEAD)%09%(symref)';
@@ -69,7 +69,7 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     return { branches: parseBranches(out) };
   });
 
-  orca.panels.handle('file.log', async ({ path, file }) => {
+  registry.handle('file.log', async ({ path, file }) => {
     const repo = await assertRepo(path);
     const rel = assertRel(file);
     const out = await git(
@@ -91,7 +91,7 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     return { commits: all.slice(0, LOG_LIMIT), truncated: all.length > LOG_LIMIT };
   });
 
-  orca.panels.handle('repo.graph', async ({ path, limit: rawLimit, remotes, branch }) => {
+  registry.handle('repo.graph', async ({ path, limit: rawLimit, remotes, branch }) => {
     const repo = await assertRepo(path);
     const limit = clampLimit(rawLimit, GRAPH_MAX);
     const names = (await git(repo, ['remote']).catch(() => '')).split('\n').filter(Boolean);
@@ -113,7 +113,7 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     };
   });
 
-  orca.panels.handle('commit.detail', async ({ path, hash }) => {
+  registry.handle('commit.detail', async ({ path, hash }) => {
     const repo = await assertRepo(path);
     const commit = assertHash(hash);
     // -m --first-parent: for a merge shows the differences against the first parent.
@@ -132,7 +132,7 @@ export const registerReading = ({ orca, registry }: HandlerContext): void => {
     return parseCommitShow(out);
   });
 
-  orca.panels.handle('commit.diff', async ({ path, hash, file, origFile }) => {
+  registry.handle('commit.diff', async ({ path, hash, file, origFile }) => {
     const repo = await assertRepo(path);
     return cappedDiff(repo, commitDiffArgs(hash, file, origFile));
   });
