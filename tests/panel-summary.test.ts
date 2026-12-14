@@ -16,7 +16,7 @@ afterAll(() => panel.close());
 
 const summary = () => panel.document.querySelector('.summary')!;
 const labels = () => [...summary().children].map((el) => el.textContent);
-const refresh = () => panel.click(panel.document.querySelector('button[aria-label="Refresh"]'));
+const refresh = () => panel.click(panel.document.querySelector('button[aria-label="Refresh all repos"]'));
 const hide = (name: string) =>
   panel.click(
     [...panel.document.querySelectorAll('.row.repo')]

@@ -60,7 +60,8 @@ const en = {
   tipUnhideFolderGroup1: 'Show the repo in {folder} again',
   tipRepoFlat: 'Flat list of repos',
   tipRepoTree: 'Repos grouped by folder (collapsible)',
-  tipRefresh: 'Refresh',
+  tipRefresh: 'Refresh all repos',
+  tipRefreshRepo: 'Refresh this repo',
   tipFetch: 'Fetch every repo in {root} ({n}): git fetch, writes remote refs',
   tipOpenWorkspace: 'Open the repo workspace',
   // actions and messages
