@@ -38,6 +38,7 @@ void (async () => {
         'skipSeen',
         'repoView',
         'tab',
+        'tabOrder',
         'bookmarks',
         'bookmarksChanged',
         'sort',

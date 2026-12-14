@@ -86,6 +86,9 @@ _Avoid_: note, banner, alert
 
 ## Markers
 
+**Tab drop marker**:
+The vertical line at a tab's edge that shows where a dragged tab will be inserted.
+
 **Status dot**:
 The colored dot before a repo name.
 
