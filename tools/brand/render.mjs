@@ -1,19 +1,15 @@
 // Renders the cover and the icons with headless Chrome, after checking the cover's layout.
-import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { promisify } from 'node:util';
 
 import { CANVAS, coverSvg, iconSvg, layoutProblems, pngSize, stampOf, tabIconSvg, withStamp } from './brand.ts';
+import { run, chrome, flags, limit } from './chrome.mjs';
 
-const run = promisify(execFile);
-const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const root = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 const manifest = JSON.parse(readFileSync(root('orca-plugin.json'), 'utf8'));
 const work = mkdtempSync(join(tmpdir(), 'brand-'));
-const limit = { timeout: 30_000, killSignal: 'SIGKILL' };
 const targets = [
   { path: manifest.cover.path, svg: coverSvg(manifest.name), size: CANVAS, checkLayout: true },
   { path: manifest.icon, svg: iconSvg(), size: { width: 512, height: 512 } },
@@ -42,16 +38,7 @@ pre.textContent = JSON.stringify(boxes);
 document.body.append(pre);
 </script>`,
   );
-  const base = [
-    '--headless',
-    '--disable-gpu',
-    '--no-first-run',
-    '--hide-scrollbars',
-    '--force-device-scale-factor=1',
-    '--default-background-color=00000000',
-    `--user-data-dir=${join(work, 'profile')}`,
-    `--window-size=${view.width},${view.height}`,
-  ];
+  const base = [...flags(work, view), '--default-background-color=00000000'];
   const url = pathToFileURL(page).href;
 
   if (checkLayout) {
