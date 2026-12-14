@@ -51,7 +51,10 @@ void (async () => {
       ],
     ),
   );
-  const settings = await read((k) => orca.settings.get(k), ['changesLayout', 'changesClick', 'fileIcons']);
+  const settings = await read(
+    (k) => orca.settings.get(k),
+    ['changesLayout', 'changesClick', 'fileIcons', 'bookmarkPathDisplay'],
+  );
   dispatch({
     type: 'start',
     values: {

@@ -226,6 +226,25 @@ const summaryCrowded: RepoStatus[] = Array.from({ length: 300 }, (_, i) =>
     : repo(`repo-${i}`, { conflicts: i < 200 ? 3 : 0 }),
 );
 
+const DEEP_DIRS = [
+  'packages/web-dashboard/src/features/billing/components/invoice-table/',
+  'packages/admin-console/src/features/billing/components/invoice-table/',
+  'services/payment-gateway/src/main/java/com/example/payment/adapter/persistence/',
+  '.claude/skills/release-automation-workflow-for-marketplace-publishing/',
+  'docs/issues/explorer/',
+];
+const DEEP_FILE = 'android/app/src/androidTest/java/com/example/myapplication/ui/settings/SettingsTest.kt';
+const DEEP_GONE = 'services/payment-gateway/src/main/resources/db/migration/removed.sql';
+const DEEP_PATHS = [...DEEP_DIRS.map((dir) => `${dir}index.ts`), DEEP_FILE];
+
+/** Folders, a file and a missing path too long for the sidebar, two of them alike but for one folder. */
+const bookmarkPaths = (bookmarkPathDisplay: string): Scenario => ({
+  title: `Long bookmark paths (${bookmarkPathDisplay})`,
+  storage: selected('api', 'bookmarks', { bookmarks: { [`${ROOT}/api`]: [...DEEP_DIRS, DEEP_FILE, DEEP_GONE] } }),
+  settings: { bookmarkPathDisplay },
+  handlers: { ...base(REPOS), 'repo.tree': () => ({ paths: DEEP_PATHS, dirs: [], total: DEEP_PATHS.length }) },
+});
+
 export const SCENARIOS = {
   summaryCrowded: {
     title: 'Three-digit repo total and exception counts',
@@ -316,6 +335,9 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS),
   },
+  'bookmark-paths': bookmarkPaths('start'),
+  'bookmark-paths-middle': bookmarkPaths('middle'),
+  'bookmark-paths-initials': bookmarkPaths('initials'),
   'all-bookmarks': {
     title: 'Bookmarks of all repos',
     storage: selected('api', 'changes', {

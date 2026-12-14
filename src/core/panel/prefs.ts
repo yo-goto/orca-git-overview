@@ -3,6 +3,7 @@ import type { ChangesLayout } from '../repo/changes';
 import { isRecord } from '../unknown';
 
 import { parseSorts, type Sorts } from './listquery';
+import { PATH_DISPLAYS, type PathDisplay } from './pathfit';
 
 export const TABS = ['explorer', 'bookmarks', 'changes', 'branches', 'graph'] as const;
 export type Tab = (typeof TABS)[number];
@@ -38,6 +39,7 @@ export type ViewSettings = {
   readonly changesLayout: ChangesLayout;
   readonly clickOpens: boolean;
   readonly fileIcons: boolean;
+  readonly bookmarkPathDisplay: PathDisplay;
 };
 
 const share = (v: unknown, fallback: number): number =>
@@ -96,6 +98,7 @@ export const parseViewSettings = (raw: Readonly<Record<string, unknown>>): ViewS
     changesLayout: raw.changesLayout === 'split' ? 'split' : 'vscode',
     clickOpens: raw.changesClick === 'open',
     fileIcons: raw.fileIcons === 'material',
+    bookmarkPathDisplay: PATH_DISPLAYS.find((d) => d === raw.bookmarkPathDisplay) ?? 'start',
   };
 };
 
