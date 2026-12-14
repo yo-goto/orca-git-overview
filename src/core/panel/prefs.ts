@@ -24,6 +24,7 @@ export type StoredPrefs = {
   readonly graphRemotes: boolean;
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
+  readonly allBookmarks: boolean;
   readonly sort: Sorts;
   readonly reposR: number;
   readonly paneR: number;
@@ -79,6 +80,7 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
     graphRemotes: raw.graphRemotes !== false,
     bookmarks: parseBookmarks(raw.bookmarks),
     bookmarksChanged: raw.bookmarksChanged === true,
+    allBookmarks: raw.allBookmarks === true,
     sort: parseSorts(raw.sort),
     reposR: share(raw.reposR, 0.4),
     paneR: share(raw.paneR, 0.55),

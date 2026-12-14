@@ -61,6 +61,7 @@ const en = {
   tipRepoFlat: 'Flat list of repos',
   tipRepoTree: 'Repos grouped by folder (collapsible)',
   tipRefresh: 'Refresh all repos',
+  tipAllBookmarks: 'Bookmarks of all repos',
   tipRefreshRepo: 'Refresh this repo',
   tipFetch: 'Fetch every repo in {root} ({n}): git fetch, writes remote refs',
   tipOpenWorkspace: 'Open the repo workspace',
@@ -107,6 +108,8 @@ const en = {
   tipUnbookmark: 'Remove the bookmark',
   noBookmarks: 'No bookmarks. Use the star on a file or folder in the Explorer tab.',
   bookmarkMissing: 'not found',
+  noChangedBookmarks: 'No bookmarks with changes.',
+  tipRepoChanges: 'Show the changes of this repo',
   // changes
   changeGroupConflicts: 'Conflicts',
   changeGroupStaged: 'Staged',

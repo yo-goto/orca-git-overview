@@ -316,6 +316,36 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS),
   },
+  'all-bookmarks': {
+    title: 'Bookmarks of all repos',
+    storage: selected('api', 'changes', {
+      allBookmarks: true,
+      bookmarks: {
+        [`${ROOT}/api`]: ['src/auth/', 'README.md'],
+        [`${ROOT}/web`]: ['package.json'],
+        [`${ROOT}/docs`]: ['docs/'],
+        [`${ROOT}/infra`]: ['README.md', 'src/gone.ts'],
+      },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'content-search-all-bookmarks': {
+    title: 'Bookmarks of all repos searching the contents',
+    storage: selected('api', 'changes', {
+      allBookmarks: true,
+      bookmarks: {
+        [`${ROOT}/api`]: ['src/auth/', 'README.md'],
+        [`${ROOT}/web`]: ['package.json'],
+        [`${ROOT}/docs`]: ['docs/'],
+        [`${ROOT}/infra`]: ['README.md', 'src/gone.ts'],
+      },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search the contents of the files"]',
+    search: 'token',
+  },
   'sort-explorer': {
     title: 'Explorer sorted by status',
     storage: selected('api', 'explorer', { sort: { explorer: 'status' } }),

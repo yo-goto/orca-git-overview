@@ -8,15 +8,19 @@ import { t, S, dispatch, dispatchQuietly } from './state';
 
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
-const setQuery = (tab: ListTab, e: Event): void => {
-  if (!(e.target instanceof HTMLInputElement)) return;
-  const change = { type: 'query', tab, text: e.target.value } as const;
-  // Redrawing during a Japanese conversion would end it.
-  if ('isComposing' in e && e.isComposing === true) dispatchQuietly(change);
-  else dispatch(change);
+export type SearchTools = {
+  /** Id of the search box: the focus is carried over a render by it. */
+  readonly id: string;
+  readonly query: string;
+  /** `composing` while a Japanese conversion is open: redrawing then would end it. */
+  readonly onQuery: (text: string, composing: boolean) => void;
+  readonly sort: SortKey;
+  readonly onSort: (key: SortKey) => void;
+  /** For a list whose box can also search the contents of the files. */
+  readonly contents?: { readonly on: boolean; readonly toggle: () => void; readonly search: () => void };
 };
 
-const sortSelect = (tab: ListTab): HTMLElement => {
+const sortSelect = (current: SortKey, onSort: SearchTools['onSort']): HTMLElement => {
   const select: HTMLSelectElement = h(
     'select',
     {
@@ -25,65 +29,92 @@ const sortSelect = (tab: ListTab): HTMLElement => {
       'aria-label': t('sortBy'),
       onchange: () => {
         const key = SORT_KEYS.find((k) => k === select.value);
-        if (!key) return;
-        setPref('sort', { ...S.sort, [tab]: key });
+        if (key) onSort(key);
       },
     },
-    ...SORT_KEYS.map((k) => h('option', { value: k, selected: S.sort[tab] === k }, t(LABEL[k]))),
+    ...SORT_KEYS.map((k) => h('option', { value: k, selected: current === k }, t(LABEL[k]))),
   );
   const icon = svgIcon('sort', 'sort-icon');
   icon.setAttribute('aria-hidden', 'true');
   return h('span', { class: 'select sort-control' }, select, icon);
 };
 
-const isSearchTab = (tab: ListTab): tab is SearchTab => tab !== 'changes';
-
-const contentsToggle = (tab: SearchTab): HTMLElement => {
-  const on = S.searchMode[tab] === 'content';
-  return iconBtn({
+const contentsToggle = (id: string, contents: NonNullable<SearchTools['contents']>): HTMLElement =>
+  iconBtn({
     icon: 'fileText',
     title: t('tipContentSearch'),
-    active: on,
+    active: contents.on,
     onclick: () => {
-      dispatch({ type: 'searchMode', tab, mode: on ? 'path' : 'content' });
-      document.getElementById(`q-${tab}`)?.focus();
+      contents.toggle();
+      document.getElementById(id)?.focus();
     },
   });
-};
 
-const onKey = (tab: ListTab, e: KeyboardEvent): void => {
-  // Enter also ends a Japanese conversion: only an Enter outside one searches.
-  if (e.key === 'Enter' && !e.isComposing && isSearchTab(tab) && S.searchMode[tab] === 'content') {
-    e.preventDefault();
-    void searchContents(tab);
-    return;
-  }
-  if (e.key !== 'Escape' || !S.query[tab]) return;
-  e.stopPropagation();
-  dispatch({ type: 'query', tab, text: '' });
-};
-
-export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
-  const label = isSearchTab(tab) && S.searchMode[tab] === 'content' ? t('searchContents') : t('searchFiles');
+export const searchTools = (tools: SearchTools, ...extra: Child[]): HTMLElement => {
+  const { id, query, onQuery, sort, onSort, contents } = tools;
+  const label = contents?.on === true ? t('searchContents') : t('searchFiles');
+  const input = (e: Event): void => {
+    if (e.target instanceof HTMLInputElement) onQuery(e.target.value, 'isComposing' in e && e.isComposing === true);
+  };
   return h(
     'div',
     { class: 'hstack list-tools' },
-    isSearchTab(tab) && contentsToggle(tab),
+    contents && contentsToggle(id, contents),
     h('input', {
-      id: `q-${tab}`,
+      id,
       class: 'search',
       type: 'search',
-      value: S.query[tab],
+      value: query,
       placeholder: label,
       'aria-label': label,
-      oninput: (e: Event) => setQuery(tab, e),
-      oncompositionend: (e: Event) => setQuery(tab, e),
-      onkeydown: (e: KeyboardEvent) => onKey(tab, e),
+      oninput: input,
+      oncompositionend: input,
+      onkeydown: (e: KeyboardEvent) => {
+        // Enter also ends a Japanese conversion: only an Enter outside one searches.
+        if (e.key === 'Enter' && !e.isComposing && contents?.on === true) {
+          e.preventDefault();
+          contents.search();
+          return;
+        }
+        if (e.key !== 'Escape' || !query) return;
+        e.stopPropagation();
+        onQuery('', false);
+      },
     }),
-    sortSelect(tab),
+    sortSelect(sort, onSort),
     ...extra,
   );
 };
+
+const isSearchTab = (tab: ListTab): tab is SearchTab => tab !== 'changes';
+
+const tabContents = (tab: SearchTab): NonNullable<SearchTools['contents']> => {
+  const on = S.searchMode[tab] === 'content';
+  return {
+    on,
+    toggle: () => dispatch({ type: 'searchMode', tab, mode: on ? 'path' : 'content' }),
+    search: () => void searchContents(tab),
+  };
+};
+
+export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement =>
+  searchTools(
+    {
+      id: `q-${tab}`,
+      query: S.query[tab],
+      onQuery: (text, composing) => {
+        const change = { type: 'query', tab, text } as const;
+        if (composing) dispatchQuietly(change);
+        else dispatch(change);
+      },
+      sort: S.sort[tab],
+      onSort: (key) => {
+        setPref('sort', { ...S.sort, [tab]: key });
+      },
+      ...(isSearchTab(tab) ? { contents: tabContents(tab) } : {}),
+    },
+    ...extra,
+  );
 
 export const noMatch = (tab: ListTab): HTMLElement => muted(t('noMatch', { q: S.query[tab].trim() }));
 

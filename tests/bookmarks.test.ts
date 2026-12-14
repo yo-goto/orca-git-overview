@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../src/core/repo/bookmarks';
+import {
+  bookmarkedRepos,
+  bookmarkViews,
+  parseBookmarks,
+  toggleBookmark,
+  toggleRepoBookmark,
+} from '../src/core/repo/bookmarks';
 import type { ExplorerFile } from '../src/core/repo/explorer';
 
 const file = (path: string, statusLetter?: string): ExplorerFile => ({ path, statusLetter });
@@ -67,4 +73,10 @@ test('bookmarkViews: a bookmarked empty folder is not missing', () => {
     { path: 'empty/', dir: true, missing: false, statusLetter: undefined, files: [] },
     { path: 'gone/', dir: true, missing: true, statusLetter: undefined, files: [] },
   ]);
+});
+
+test('bookmarkedRepos: the repos with a bookmark that are not hidden, in the order of the list', () => {
+  const repos = [{ path: '/c' }, { path: '/a' }, { path: '/b' }, { path: '/d' }];
+  const all = { '/a': ['x'], '/b': ['x'], '/c': ['x'], '/d': [], '/gone': ['x'] };
+  assert.deepEqual(bookmarkedRepos(repos, new Set(['/b']), all), [{ path: '/c' }, { path: '/a' }]);
 });

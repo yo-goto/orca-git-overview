@@ -8,7 +8,7 @@ import { noticeError } from './actions';
 import { rowBtn } from './dom';
 import { refreshRepo } from './loaders';
 import { call } from './rpc';
-import { t, changedFiles } from './state';
+import { t, repoChanges } from './state';
 
 export const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> => {
   const { op, files } = stageRequest(list);
@@ -25,7 +25,7 @@ type PathButtons = {
 
 /** Stage and unstage for a file or a folder of the Explorer and Bookmarks. */
 export const pathStageBtns = (repo: RepoStatus, path: string, { cls, query = '' }: PathButtons): HTMLElement[] => {
-  const { stage, unstage } = stageTargets(filterFiles(changedFiles(), query), path);
+  const { stage, unstage } = stageTargets(filterFiles(repoChanges(repo.path), query), path);
   const folder = path.endsWith('/');
   const btn = (list: readonly ChangedFile[], staged: boolean): HTMLElement[] => {
     if (list.length === 0) return [];

@@ -5,6 +5,7 @@ import {
   changedFiles as changedOf,
   initialState,
   knownBranches as branchesOf,
+  repoChanges as repoChangesOf,
   selectedRepo as selectedOf,
   update,
   type Msg,
@@ -34,6 +35,8 @@ export const dispatch = (m: Msg): void => {
 export const msg = errorMessage;
 
 export const changedFiles = (): readonly ChangedFile[] => changedOf(S);
+
+export const repoChanges = (repo: string): readonly ChangedFile[] => repoChangesOf(S, repo);
 
 export const knownBranches = (): readonly Branch[] => branchesOf(S);
 
