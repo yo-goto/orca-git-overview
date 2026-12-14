@@ -1,6 +1,6 @@
 import { type RepoStatus } from '../../protocol/protocol';
 
-import { bookmarksWithHits, filterDirs, refineBookmarks } from '../../core/panel/listquery';
+import { bookmarksWithHits, filterDirs, refineBookmarks, type SortKey } from '../../core/panel/listquery';
 import { bookmarkViews } from '../../core/repo/bookmarks';
 import { explorerFiles, folderStatusLetters, type ExplorerFile } from '../../core/repo/explorer';
 import { subtree, type TreeNode } from '../../core/repo/filetree';
@@ -15,7 +15,7 @@ import { listTools, noMatch, searchScope } from '../list-tools';
 import { setPref } from '../persist';
 import { folderDisclosure } from '../section';
 import { pathStageBtns } from '../stage';
-import { changedFiles, t, S, type FileTree } from '../state';
+import { repoChanges, t, S, type FileTree } from '../state';
 
 export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
   const list = S.bookmarks[repo.path] ?? [];
@@ -37,29 +37,44 @@ export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
         'div',
         { class: 'stack' },
         toggle,
-        contentView('bookmarks', repo, (hits) => bookmarkRows({ repo, list, tree, hits })),
+        contentView('bookmarks', repo, (hits) => bookmarkRows({ ...tabRows(repo), list, tree, hits })),
       ),
     );
   return remoteView(S.tree, (tree) => {
     const query = pathQuery('bookmarks');
-    const items = bookmarkRows({ repo, list, tree, hits: undefined });
+    const items = bookmarkRows({ ...tabRows(repo), list, tree, hits: undefined });
     const body = items.childNodes.length || !query.trim() ? items : noMatch('bookmarks');
     return h('div', { class: 'stack' }, toggle, contentHint('bookmarks'), body, treeCapped(tree));
   });
 };
 
-type BookmarkList = {
+type TabRows = Pick<BookmarkList, 'repo' | 'query' | 'sort' | 'scope'>;
+
+/** What the rows of the Bookmarks tab take from its search box and sort order. */
+const tabRows = (repo: RepoStatus): TabRows => ({
+  repo,
+  query: pathQuery('bookmarks'),
+  sort: S.sort.bookmarks,
+  scope: searchScope('bookmarks', `${repo.path}:bm`),
+});
+
+export type BookmarkList = {
   readonly repo: RepoStatus;
+  /** The path search of the list; ignored while `hits` applies. */
+  readonly query: string;
+  readonly sort: SortKey;
+  /** Keys the open folders: a filtered list keeps its own. */
+  readonly scope: string;
   readonly list: readonly string[];
   readonly tree: FileTree;
-  /** The files found by the content search; without it the path search of the box applies. */
+  /** The files found by the content search. */
   readonly hits: HitRows | undefined;
 };
 
-const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => {
-  const files = explorerFiles(tree.paths, changedFiles());
+export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }: BookmarkList): HTMLElement => {
+  const files = explorerFiles(tree.paths, repoChanges(repo.path));
   const statusLetters = folderStatusLetters(files);
-  const query = hits ? '' : pathQuery('bookmarks');
+  const query = hits ? '' : search.query;
   // Content search shows only the files with hits, so a folder button would reach further than what is listed.
   const folderStageBtns = (path: string): HTMLElement[] =>
     hits ? [] : pathStageBtns(repo, path, { cls: 'sum-btn', query });
@@ -70,9 +85,7 @@ const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => 
     extra: [addEntryBtn(repo, path), ...folderStageBtns(path)],
   });
   const all = bookmarkViews(list, { files, dirs: tree.dirs }, S.bookmarksChanged);
-  const views = hits
-    ? bookmarksWithHits(all, new Set(hits.paths), S.sort.bookmarks)
-    : refineBookmarks(all, query, S.sort.bookmarks);
+  const views = hits ? bookmarksWithHits(all, new Set(hits.paths), sort) : refineBookmarks(all, query, sort);
   const row = (f: ExplorerFile, withDir = false): Node[] => {
     const lines = hits?.below(f);
     const r = explorerRow(repo, f, withDir);
@@ -101,12 +114,7 @@ const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => 
     const section = folderDisclosure({
       key: `bm:${repo.path}:${b.path}`,
       title: letteredDirTitle(name, b.statusLetter),
-      content: () =>
-        h(
-          'div',
-          { class: 'tree' },
-          ...treeNodes(node, { scope: searchScope('bookmarks', `${repo.path}:bm`), row: (f) => row(f), look }, b.path),
-        ),
+      content: () => h('div', { class: 'tree' }, ...treeNodes(node, { scope, row: (f) => row(f), look }, b.path)),
       count: b.files.length,
       extra: [addEntryBtn(repo, b.path), ...folderStageBtns(b.path), bookmarkBtn(repo, b.path, 'sum-btn')],
     });

@@ -1,9 +1,11 @@
 import { CURRENT_BRANCH } from '../core/graph/layout';
 import { type SearchTab } from '../core/panel/listquery';
+import { PANE_KEYS } from '../core/panel/panes';
 import { loadsFor, type Load } from '../core/panel/selection';
+import { bookmarkedRepos } from '../core/repo/bookmarks';
 
-import { coalesce } from './async';
-import { saveView } from './persist';
+import { coalesce, pool } from './async';
+import { holdScroll, paneScroll, saveView, setPref } from './persist';
 import { req, invalidateRequests } from './rpc';
 import { t, GRAPH_PAGE, S, dispatch, msg } from './state';
 
@@ -14,7 +16,40 @@ export const trustChanged = (paths: readonly string[]): void => {
   void refresh();
 };
 
+/** Repos read at a time for the all bookmarks view (two requests each). */
+const CONTENTS_PARALLEL = 3;
+
 // ---- actions
+const loadContents = async (paths: readonly string[]): Promise<void> => {
+  dispatch({ type: 'contentsLoading', paths });
+  const loads = paths.map((path) => ({ path, load: S.repoContents[path]?.load ?? 0 }));
+  await pool(loads, CONTENTS_PARALLEL, async ({ path, load }) => {
+    try {
+      const [{ files }, tree] = await Promise.all([req('repo.files', { path }), req('repo.tree', { path })]);
+      dispatch({ type: 'contentsLoaded', path, load, value: { files, tree } });
+    } catch (e) {
+      dispatch({ type: 'contentsFailed', path, load, failure: msg(e), message: t('treeErr', { msg: msg(e) }) });
+    }
+  });
+};
+
+const loadAllBookmarks = (): Promise<void> =>
+  loadContents(bookmarkedRepos(S.repos, S.hidden, S.bookmarks).map((r) => r.path));
+
+export const toggleAllBookmarks = (): void => {
+  const on = !S.allBookmarks;
+  if (on) holdScroll(paneScroll());
+  setPref('allBookmarks', on);
+  if (on) void loadAllBookmarks();
+};
+
+/** Leaves the all bookmarks view for the Repo pane of `path`. */
+export const openFromAllBookmarks = (path: string): void => {
+  setPref('allBookmarks', false);
+  dispatch({ type: 'section', key: PANE_KEYS.repo, closed: false });
+  void select(path);
+};
+
 export const refresh = coalesce(() => refreshOnce());
 
 const refreshOnce = async (): Promise<void> => {
@@ -22,6 +57,8 @@ const refreshOnce = async (): Promise<void> => {
     const scan = await req('repos.list');
     dispatch({ type: 'scanned', scan });
     if (S.selected !== undefined) reloadSelected(S.selected);
+    // Awaited: a refresh that starts before the reads end would drop their answers every time.
+    if (S.allBookmarks) await loadAllBookmarks();
   } catch (e) {
     dispatch({ type: 'scanFailed', failure: msg(e) });
   }
@@ -29,6 +66,7 @@ const refreshOnce = async (): Promise<void> => {
 
 export const refreshRepo = async (path: string): Promise<void> => {
   if (S.selected === path) reloadSelected(path);
+  if (S.allBookmarks && S.bookmarks[path]) void loadContents([path]);
   try {
     dispatch({ type: 'repoRead', repo: await req('repo.status', { path }) });
   } catch {

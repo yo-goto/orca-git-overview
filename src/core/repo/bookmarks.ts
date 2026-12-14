@@ -26,6 +26,13 @@ export const parseBookmarks = (v: unknown): Bookmarks => {
   );
 };
 
+/** The repos the all bookmarks view lists, in the order of `repos`: not hidden, with a bookmark. */
+export const bookmarkedRepos = <T extends { readonly path: string }>(
+  repos: readonly T[],
+  hidden: ReadonlySet<string>,
+  bookmarks: Bookmarks,
+): readonly T[] => repos.filter((r) => !hidden.has(r.path) && (bookmarks[r.path]?.length ?? 0) > 0);
+
 type BookmarkTree = { readonly files: readonly ExplorerFile[]; readonly dirs?: readonly string[] };
 
 export const bookmarkViews = (

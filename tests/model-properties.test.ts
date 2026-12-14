@@ -72,6 +72,9 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constantFrom('a', 'b').map((key): Msg => ({ type: 'discardAskDir', key, section: 'changes' })),
   fc.constant<Msg>({ type: 'discardClear' }),
   path.map((repo): Msg => ({ type: 'showInChanges', repo, path: 'a' })),
+  fc.boolean().map((on): Msg => ({ type: 'pref', values: { allBookmarks: on } })),
+  fc.constantFrom('', 'a').map((text): Msg => ({ type: 'allBookmarksQuery', text })),
+  fc.subarray(PATHS).map((paths): Msg => ({ type: 'contentsLoading', paths })),
   path.map((repo): Msg => ({ type: 'undoAsk', repo })),
   fc.boolean().map((on): Msg => ({ type: 'undoing', on })),
   fc.tuple(path, fc.constantFrom('', 'old')).map(([repo, message]): Msg => ({ type: 'undone', repo, message })),
@@ -127,6 +130,8 @@ type Step =
   | { readonly kind: 'historyLoaded'; readonly which: Which }
   | { readonly kind: 'historyFailed'; readonly which: Which }
   | { readonly kind: 'treeFailed'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'contentsLoaded'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'contentsFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'graphLoaded'; readonly which: Which; readonly hashes: readonly string[] }
   | { readonly kind: 'graphFailed'; readonly which: Which }
   | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string }
@@ -142,6 +147,8 @@ const loadAnswer: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('filesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('treeLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('treeFailed' as const), path, which }),
+  fc.record({ kind: fc.constant('contentsLoaded' as const), path, which }),
+  fc.record({ kind: fc.constant('contentsFailed' as const), path, which }),
   fc.record({ kind: fc.constant('branchesLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('branchesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('historyLoaded' as const), which }),
@@ -169,12 +176,22 @@ type Requests = {
   readonly graph: number;
   readonly branches: number;
   readonly history: number;
+  readonly contents: Readonly<Record<string, number>>;
   readonly grep: { readonly explorer: number; readonly bookmarks: number };
 };
 
 // A content search hands out a number only when it starts: whether it does is checked in checkGrep
 const requested = (r: Requests, msg: Msg, started: boolean): Requests => {
   const id = r.last + 1;
+  if (msg.type === 'contentsLoading') {
+    const numbers = Object.fromEntries(msg.paths.map((p, i) => [p, id + i]));
+    return { ...r, last: r.last + msg.paths.length, contents: { ...r.contents, ...numbers } };
+  }
+  // Revoked trust forgets the load, so its answer no longer counts
+  if (msg.type === 'trustRevoked') {
+    const kept = Object.entries(r.contents).filter(([p]) => !msg.paths.includes(p));
+    return { ...r, contents: Object.fromEntries(kept) };
+  }
   if (msg.type === 'grepStart') return started ? { ...r, last: id, grep: { ...r.grep, [msg.tab]: id } } : r;
   if (msg.type === 'filesLoading') return { ...r, last: id, files: id };
   if (msg.type === 'treeLoading') return { ...r, last: id, tree: id };
@@ -194,6 +211,21 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
       return { type: 'filesLoaded', path: st.path, load: loadNumber(r.files, st.which), value: st.value };
     case 'filesFailed':
       return { type: 'filesFailed', path: st.path, load: loadNumber(r.files, st.which), failure: 'f', message: 'm' };
+    case 'contentsLoaded':
+      return {
+        type: 'contentsLoaded',
+        path: st.path,
+        load: loadNumber(r.contents[st.path] ?? 1000, st.which),
+        value: { files: [...FILES], tree: { paths: [], dirs: [], total: 0 } },
+      };
+    case 'contentsFailed':
+      return {
+        type: 'contentsFailed',
+        path: st.path,
+        load: loadNumber(r.contents[st.path] ?? 1000, st.which),
+        failure: 'f',
+        message: 'm',
+      };
     case 'treeLoaded':
       return {
         type: 'treeLoaded',
@@ -291,6 +323,10 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
   }
   if (msg.type === 'filesFailed' && (msg.path !== prev.selected || msg.load !== r.files)) assert.equal(next, prev);
   if (msg.type === 'treeLoaded' && (msg.path !== prev.selected || msg.load !== r.tree)) assert.equal(next, prev);
+  if (msg.type === 'contentsLoaded' || msg.type === 'contentsFailed') {
+    if (msg.load !== r.contents[msg.path]) assert.equal(next, prev);
+    else assert.notEqual(next.repoContents[msg.path]?.contents.type, 'loading');
+  }
   if (msg.type === 'branchesLoaded') {
     if (msg.path === prev.selected && msg.load === r.branches)
       assert.deepEqual(next.branches, { type: 'ready', value: msg.branches });
@@ -338,7 +374,16 @@ type Run = { readonly s: PanelState; readonly r: Requests };
 
 const START: Run = {
   s: initialState,
-  r: { last: 0, files: 0, tree: 0, graph: 0, branches: 0, history: 0, grep: { explorer: 0, bookmarks: 0 } },
+  r: {
+    last: 0,
+    files: 0,
+    tree: 0,
+    graph: 0,
+    branches: 0,
+    history: 0,
+    contents: {},
+    grep: { explorer: 0, bookmarks: 0 },
+  },
 };
 
 const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = START): Run =>

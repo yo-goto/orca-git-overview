@@ -6,11 +6,11 @@ import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } fr
 
 import { openFile } from './actions';
 import { h, rowBtn } from './dom';
-import { refresh } from './loaders';
+import { openFromAllBookmarks, refresh } from './loaders';
 import { openPopup, type Popup } from './menu';
 import { saveView, setPref } from './persist';
 import { req } from './rpc';
-import { t, msg, changedFiles, dispatch } from './state';
+import { t, msg, repoChanges, dispatch, S } from './state';
 
 const PROBLEM: Record<NameProblem, Key> = { empty: 'nameEmpty', invalid: 'nameInvalid', git: 'nameGit' };
 
@@ -84,13 +84,14 @@ const askTrash = (repo: RepoStatus, path: string, popup: Popup): void => {
 };
 
 const showInChanges = (repo: RepoStatus, path: string): void => {
-  dispatch({ type: 'showInChanges', repo: repo.path, path });
   setPref('tab', 'changes');
+  if (S.allBookmarks) openFromAllBookmarks(repo.path);
+  dispatch({ type: 'showInChanges', repo: repo.path, path });
   saveView();
 };
 
 const showChangesButton = (repo: RepoStatus, path: string, popup: () => Popup): HTMLElement | undefined => {
-  if (changesUnder(changedFiles(), path).length === 0) return undefined;
+  if (changesUnder(repoChanges(repo.path), path).length === 0) return undefined;
   return menuButton(t('showInChanges'), () => {
     popup().close();
     showInChanges(repo, path);

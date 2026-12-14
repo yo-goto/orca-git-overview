@@ -11,6 +11,18 @@ export const app = h('div', { id: 'app' });
 export const paneBody = (id: PaneId): HTMLElement | undefined =>
   app.querySelector<HTMLElement>(`.pane-${id} > .pane-body`) ?? undefined;
 
+type PaneScroll = { readonly scroll: number; readonly reposScroll: number };
+
+let held: PaneScroll = { scroll: 0, reposScroll: 0 };
+
+/** The scroll of the panes while the all bookmarks view stands in for them. */
+export const holdScroll = (scroll: PaneScroll): void => {
+  held = scroll;
+};
+
+export const paneScroll = (): PaneScroll =>
+  S.allBookmarks ? held : { scroll: paneBody('repo')?.scrollTop ?? 0, reposScroll: paneBody('repos')?.scrollTop ?? 0 };
+
 /** Saves the selected repo, scrolls and closed sections: the panel is recreated when Orca switches tab. */
 let saveTimer: number | undefined;
 
@@ -19,8 +31,7 @@ export const saveView = (): void => {
   saveTimer = window.setTimeout(() => {
     void orca.storage.set('view', {
       ...(S.selected === undefined ? {} : { selected: S.selected }),
-      scroll: paneBody('repo')?.scrollTop ?? 0,
-      reposScroll: paneBody('repos')?.scrollTop ?? 0,
+      ...paneScroll(),
       closed: [...S.closed],
     });
   }, 250);

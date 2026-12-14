@@ -53,6 +53,9 @@ body { margin:0; padding:10px 0 0; height:100vh; box-sizing:border-box; display:
 .pane-hash { min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--c-purple); font-weight:400 }
 .pane-lead { flex:none; display:flex; flex-direction:column; gap:6px; padding:0 var(--pane-pad) 6px }
 .pane-body { flex:1; min-height:0; overflow:auto; padding:0 var(--pane-pad) 8px; scrollbar-gutter:stable }
+.all-bookmarks { flex:1; min-height:0; display:flex; flex-direction:column }
+.all-bookmarks-lead { flex:none; display:flex; flex-direction:column; gap:6px; padding:6px var(--pane-pad) }
+.all-bookmarks-body { flex:1; min-height:0; overflow:auto; padding:0 var(--pane-pad) 8px; scrollbar-gutter:stable }
 .gfill { height:100%; min-height:140px }
 .hstack { display:flex; gap:6px; align-items:center } .between { justify-content:space-between }
 .fill { flex:1; min-width:0 } .trust-btn { flex:none; padding:1px 6px; font-size:var(--text-2xs) }

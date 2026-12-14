@@ -114,6 +114,11 @@ export type PanelState = {
   readonly fileView: ListView;
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
+  /** The all bookmarks view replaces the panes. */
+  readonly allBookmarks: boolean;
+  readonly allBookmarksQuery: string;
+  /** What the all bookmarks view read of each repo, by path. */
+  readonly repoContents: Readonly<Record<string, RepoContents>>;
   readonly sort: Sorts;
   readonly query: Readonly<Record<ListTab, string>>;
   readonly searchMode: Readonly<Record<SearchTab, SearchMode>>;
@@ -139,6 +144,10 @@ export type PanelState = {
   readonly branchesLoad: number;
   readonly lastId: number;
 };
+
+type Contents = { readonly files: readonly ChangedFile[]; readonly tree: FileTree };
+
+type RepoContents = { readonly load: number; readonly contents: Remote<Contents> };
 
 export const initialState: PanelState = {
   repos: [],
@@ -173,6 +182,9 @@ export const initialState: PanelState = {
   fileView: 'tree',
   bookmarks: {},
   bookmarksChanged: false,
+  allBookmarks: false,
+  allBookmarksQuery: '',
+  repoContents: {},
   sort: DEFAULT_SORTS,
   query: { changes: '', explorer: '', bookmarks: '' },
   searchMode: { explorer: 'path', bookmarks: 'path' },
@@ -202,6 +214,7 @@ export type Pref =
   | 'tab'
   | 'tabOrder'
   | 'bookmarksChanged'
+  | 'allBookmarks'
   | 'graphRemotes'
   | 'fileView'
   | 'reposR'
@@ -222,6 +235,7 @@ type Startup = Pick<
   | 'graphRemotes'
   | 'bookmarks'
   | 'bookmarksChanged'
+  | 'allBookmarks'
   | 'sort'
   | 'reposR'
   | 'paneR'
@@ -290,6 +304,10 @@ export type Msg =
   | { readonly type: 'discardClear' }
   | { readonly type: 'query'; readonly tab: ListTab; readonly text: string }
   | { readonly type: 'showInChanges'; readonly repo: string; readonly path: string }
+  | { readonly type: 'allBookmarksQuery'; readonly text: string }
+  | { readonly type: 'contentsLoading'; readonly paths: readonly string[] }
+  | { readonly type: 'contentsLoaded'; readonly path: string; readonly load: number; readonly value: Contents }
+  | { readonly type: 'contentsFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
   | { readonly type: 'searchMode'; readonly tab: SearchTab; readonly mode: SearchMode }
   | { readonly type: 'grepStart'; readonly tab: SearchTab }
   | { readonly type: 'grepLoaded'; readonly tab: SearchTab; readonly path: string; readonly load: number; readonly value: GrepResult }
@@ -371,6 +389,23 @@ const graphLoading = (s: PanelState, limit: number, branch: string): PanelState 
   return { ...s, lastId: load, graph: { ...beginGraphLoad(base, limit, branch), load } };
 };
 
+const contentsLoading = (s: PanelState, paths: readonly string[]): PanelState => {
+  const entries = paths.map((path, i): readonly [string, RepoContents] => {
+    const prev = s.repoContents[path];
+    return [path, { load: s.lastId + i + 1, contents: prev ? reloading(prev.contents) : LOADING }];
+  });
+  return {
+    ...s,
+    lastId: s.lastId + paths.length,
+    repoContents: { ...s.repoContents, ...Object.fromEntries(entries) },
+  };
+};
+
+const withContents = (s: PanelState, path: string, contents: RepoContents): PanelState => ({
+  ...s,
+  repoContents: { ...s.repoContents, [path]: contents },
+});
+
 export const update = (s: PanelState, msg: Msg): PanelState => {
   switch (msg.type) {
     case 'start':
@@ -384,7 +419,12 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
     }
     case 'trustRevoked': {
       const repos = s.repos.filter((r) => !msg.paths.includes(r.path));
-      const next = { ...s, repos, fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))) };
+      const next = {
+        ...s,
+        repos,
+        fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))),
+        repoContents: Object.fromEntries(Object.entries(s.repoContents).filter(([p]) => !msg.paths.includes(p))),
+      };
       return s.selected !== undefined && msg.paths.includes(s.selected) ? resetRepoPane(next, undefined) : next;
     }
     case 'scanFailed':
@@ -537,6 +577,20 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
         query: { ...s.query, changes: msg.path },
         closed: new Set([...s.closed].filter((key) => !isChangesFold(key, msg.repo))),
       };
+    case 'allBookmarksQuery':
+      return { ...s, allBookmarksQuery: msg.text };
+    case 'contentsLoading':
+      return contentsLoading(s, msg.paths);
+    case 'contentsLoaded':
+      return s.repoContents[msg.path]?.load === msg.load
+        ? withContents(s, msg.path, { load: msg.load, contents: loaded(msg.value) })
+        : s;
+    case 'contentsFailed': {
+      const current = s.repoContents[msg.path];
+      if (current?.load !== msg.load) return s;
+      const [failure, contents] = failedLoad(s, current.contents, msg);
+      return withContents({ ...s, failure }, msg.path, { load: msg.load, contents });
+    }
     case 'searchMode':
       return withGrep({ ...s, searchMode: { ...s.searchMode, [msg.tab]: msg.mode } }, msg.tab, undefined);
     case 'grepStart':
@@ -550,6 +604,13 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
 
 export const changedFiles = (s: PanelState): readonly ChangedFile[] =>
   s.files.type === 'ready' ? s.files.value.files : [];
+
+/** The changes of `repo` behind the rows on screen: each row of the all bookmarks view has its own repo. */
+export const repoChanges = (s: PanelState, repo: string): readonly ChangedFile[] => {
+  if (!s.allBookmarks) return s.selected === repo ? changedFiles(s) : [];
+  const read = s.repoContents[repo]?.contents;
+  return read?.type === 'ready' ? read.value.files : [];
+};
 
 export const knownBranches = (s: PanelState): readonly Branch[] =>
   s.branches.type === 'ready' ? s.branches.value : [];

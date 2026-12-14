@@ -3,7 +3,7 @@ import { test } from 'vitest';
 
 import type { RepoStatus } from '../src/protocol/protocol';
 
-import { initialState, update, type Msg, type PanelState } from '../src/core/panel/model';
+import { initialState, repoChanges, update, type Msg, type PanelState } from '../src/core/panel/model';
 
 const repo = (path: string): RepoStatus => ({
   name: path,
@@ -304,4 +304,56 @@ test('update: showing a path in Changes filters by it and opens what was folded 
   const next = update(s, { type: 'showInChanges', repo: '/w/a', path: 'src/auth/' });
   assert.equal(next.query.changes, 'src/auth/');
   assert.deepEqual([...next.closed], ['t:/w/a:explorer:src/', 't:/w/b:unstaged:src/', 'bm:/w/a:src/']);
+});
+
+const tree = { paths: ['a'], dirs: [], total: 1 };
+const contentsOf = (path: string, load: number): Msg => ({
+  type: 'contentsLoaded',
+  path,
+  load,
+  value: { files: [file], tree },
+});
+
+test('update: each repo of the all bookmarks view takes only the answer to its latest load', () => {
+  const first = update(initialState, { type: 'contentsLoading', paths: ['/w/a', '/w/b'] });
+  const [a, b] = [first.repoContents['/w/a']!.load, first.repoContents['/w/b']!.load];
+  const second = update(first, { type: 'contentsLoading', paths: ['/w/b'] });
+  const next = run(second, contentsOf('/w/a', a), contentsOf('/w/b', b));
+  assert.equal(next.repoContents['/w/a']!.contents.type, 'ready');
+  assert.equal(next.repoContents['/w/b']!.contents.type, 'loading');
+});
+
+test('update: a failed reload of one repo keeps its rows and reports at the top', () => {
+  const loading = update(initialState, { type: 'contentsLoading', paths: ['/w/a'] });
+  const ready = update(loading, contentsOf('/w/a', loading.repoContents['/w/a']!.load));
+  const again = update(ready, { type: 'contentsLoading', paths: ['/w/a'] });
+  const load = again.repoContents['/w/a']!.load;
+  const next = update(again, { type: 'contentsFailed', path: '/w/a', load, failure: 'f', message: 'm' });
+  assert.equal(next.repoContents['/w/a']!.contents.type, 'ready');
+  assert.equal(next.failure, 'f');
+});
+
+test('update: revoked trust drops what was read of the repo', () => {
+  const loading = update(initialState, { type: 'contentsLoading', paths: ['/w/a', '/w/b'] });
+  const next = update(loading, { type: 'trustRevoked', paths: ['/w/a'] });
+  assert.deepEqual(Object.keys(next.repoContents), ['/w/b']);
+});
+
+test('repoChanges: the Repo pane knows the selected repo, the all bookmarks view each repo it read', () => {
+  const selected = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
+  const panes = update(selected, {
+    type: 'filesLoaded',
+    path: '/w/a',
+    load: selected.filesLoad,
+    value: { files: [file], total: 1 },
+  });
+  assert.deepEqual(repoChanges(panes, '/w/a'), [file]);
+  assert.deepEqual(repoChanges(panes, '/w/b'), []);
+  const view = run(
+    panes,
+    { type: 'pref', values: { allBookmarks: true } },
+    { type: 'contentsLoading', paths: ['/w/b'] },
+  );
+  assert.deepEqual(repoChanges(view, '/w/a'), []);
+  assert.deepEqual(repoChanges(update(view, contentsOf('/w/b', view.repoContents['/w/b']!.load)), '/w/b'), [file]);
 });

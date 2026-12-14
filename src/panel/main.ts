@@ -3,7 +3,7 @@ import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
 
 import { h } from './dom';
 import { refresh, select, trustChanged } from './loaders';
-import { app, paneBody, saveView } from './persist';
+import { app, holdScroll, paneBody, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
 import { S, dispatch, dispatchQuietly, activeRepos, render, setRenderer } from './state';
 import { STYLE } from './style';
@@ -41,6 +41,7 @@ void (async () => {
         'tabOrder',
         'bookmarks',
         'bookmarksChanged',
+        'allBookmarks',
         'sort',
         'graphRemotes',
         'fileView',
@@ -61,6 +62,7 @@ void (async () => {
       closed: new Set(closed),
     },
   });
+  holdScroll({ scroll: scroll ?? 0, reposScroll: reposScroll ?? 0 });
   await refresh();
   const repos = paneBody('repos');
   if (repos && reposScroll !== undefined) repos.scrollTop = reposScroll;

@@ -8,7 +8,7 @@ import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
 import { stCls, rowIcon, viewStatusLetter } from './file-icons';
 import { pathStageBtns } from './stage';
-import { t, S, dispatch, changedFiles } from './state';
+import { t, S, dispatch, repoChanges } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
   dispatch({ type: 'bookmark', repo: repo.path, path });
@@ -26,8 +26,8 @@ export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLEl
   );
 };
 
-const stagedMark = (path: string): HTMLElement | false => {
-  const state = stagedState(changedFiles(), path);
+const stagedMark = (repo: string, path: string): HTMLElement | false => {
+  const state = stagedState(repoChanges(repo), path);
   if (state === undefined) return false;
   const title = t(state === 'all' ? 'stagedAll' : 'stagedSome');
   return h('span', { class: `staged-mark ${state === 'all' ? 'st-ok' : 'partly'}`, title }, 'S');
@@ -62,7 +62,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
       ...pathStageBtns(repo, f.path, { cls: 'act-btn' }),
-      stagedMark(f.path),
+      stagedMark(repo.path, f.path),
       f.statusLetter !== undefined && viewStatusLetter(f.statusLetter),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),

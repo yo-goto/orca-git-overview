@@ -2,6 +2,7 @@ import { paneLayout, type PaneLayout } from '../core/panel/panes';
 import { themeOf, themeOfClasses } from '../core/panel/place';
 import { isReadable } from '../core/repo/summary';
 
+import { viewAllBookmarks } from './all-bookmarks';
 import { type Child, h } from './dom';
 import { viewHeader } from './header';
 import { app, paneBody } from './persist';
@@ -94,9 +95,15 @@ const viewPanes = (hiddenN: number): HTMLElement => {
 const scrollPositions = (): ReadonlyMap<string | undefined, number> =>
   new Map([...app.querySelectorAll<HTMLElement>('[data-scroll]')].map((el) => [el.dataset.scroll, el.scrollTop]));
 
+/** The panes are gone while the all bookmarks view is shown: their positions are carried over it. */
+let shownScrolls: ReadonlyMap<string | undefined, number> = new Map();
+let drewAllBookmarks = false;
+
 export const draw = (): void => {
   hideTip();
-  const scrolls = scrollPositions();
+  const scrolls = new Map([...(drewAllBookmarks ? shownScrolls : []), ...scrollPositions()]);
+  shownScrolls = scrolls;
+  drewAllBookmarks = S.allBookmarks;
   applyColorScheme();
   const hiddenN = S.repos.length - activeRepos().length;
   if (hiddenN === 0 && S.showHidden) dispatchQuietly({ type: 'showHidden', on: false });
@@ -106,7 +113,7 @@ export const draw = (): void => {
     isTextField(focused) && focused.id
       ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd }
       : undefined;
-  app.replaceChildren(header, viewPanes(hiddenN));
+  app.replaceChildren(header, S.allBookmarks ? viewAllBookmarks() : viewPanes(hiddenN));
   for (const el of app.querySelectorAll<HTMLElement>('[data-scroll]'))
     el.scrollTop = scrolls.get(el.dataset.scroll) ?? 0;
   const again = keep ? document.getElementById(keep.id) : undefined;
@@ -115,7 +122,7 @@ export const draw = (): void => {
     if (typeof keep.start === 'number') again.setSelectionRange(keep.start, keep.end);
   }
   // Restore of the saved scroll: the content grows as the files arrive, so it is applied again until it is done.
-  if (S.restoreScroll !== undefined) {
+  if (S.restoreScroll !== undefined && !S.allBookmarks) {
     const body = paneBody('repo');
     if (body) body.scrollTop = S.restoreScroll;
     if (S.files.type !== 'loading') dispatchQuietly({ type: 'restoreScroll', scroll: undefined });
