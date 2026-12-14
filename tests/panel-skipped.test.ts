@@ -20,9 +20,9 @@ beforeAll(async () => {
 });
 afterAll(() => panel.close());
 
-const notice = (): Element | null => panel.document.querySelector('.note.warn');
+const notice = (): Element | null => panel.document.querySelector('.notice.warn');
 const chip = (): HTMLElement | null => panel.document.querySelector('.skip-btn');
-const dismiss = (): Element | null => panel.document.querySelector('.note.warn button[aria-label="Dismiss"]');
+const dismiss = (): Element | null => panel.document.querySelector('.notice.warn button[aria-label="Dismiss"]');
 const rescan = (): Promise<void> => panel.click(panel.document.querySelector('button[aria-label="Refresh"]'));
 const trustButtons = (): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>('.trust-btn')];
 

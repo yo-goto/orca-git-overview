@@ -32,8 +32,9 @@ beforeEach(async () => {
 afterAll(() => panel.close());
 
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];
-const item = (name: string): HTMLElement => $$('.item').find((i) => i.querySelector('.fname')?.textContent === name)!;
-const discardBtn = (name: string) => item(name).querySelector('button[aria-label="Discard changes"]');
+const rowNamed = (name: string): HTMLElement =>
+  $$('.row').find((i) => i.querySelector('.fname')?.textContent === name)!;
+const discardBtn = (name: string) => rowNamed(name).querySelector('button[aria-label="Discard changes"]');
 const confirmRow = () => panel.document.querySelector('.confirm');
 const prompt = () => confirmRow()?.querySelector('.confirm-text')?.textContent ?? null;
 const confirmBtn = (label: string) =>

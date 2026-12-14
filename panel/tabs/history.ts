@@ -9,16 +9,16 @@ import { req } from '../rpc';
 import { t, S, dispatch, msg, render } from '../state';
 
 const loadHistory = async (repoPath: string, file: string): Promise<void> => {
-  dispatch({ type: 'historyOpen', file, note: t('loadingHistory') });
+  dispatch({ type: 'historyOpen', file, notice: t('loadingHistory') });
   const load = S.hist?.load ?? 0;
   render();
   try {
     const a = await req('file.log', { path: repoPath, file });
     if (S.hist?.load !== load) return;
-    const note = a.commits.length ? '' : t('noFileCommits');
-    dispatch({ type: 'historyLoaded', load, commits: a.commits, truncated: a.truncated, note });
+    const notice = a.commits.length ? '' : t('noFileCommits');
+    dispatch({ type: 'historyLoaded', load, commits: a.commits, truncated: a.truncated, notice });
   } catch (e) {
-    dispatch({ type: 'historyFailed', load, note: t('historyErr', { msg: msg(e) }) });
+    dispatch({ type: 'historyFailed', load, notice: t('historyErr', { msg: msg(e) }) });
   }
   render();
 };
@@ -45,7 +45,7 @@ export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | und
   box.append(
     h(
       'div',
-      { class: 'row between' },
+      { class: 'hstack between' },
       h('b', { class: 'trunc' }, t('historyOf', { file: f.path })),
       iconBtn({
         icon: 'close',
@@ -57,7 +57,7 @@ export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | und
       }),
     ),
   );
-  if (H.note) box.append(muted(H.note));
+  if (H.notice) box.append(muted(H.notice));
   if (H.commits.length) {
     box.append(
       h(
@@ -67,7 +67,7 @@ export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | und
           h(
             'div',
             {
-              class: 'item' + (c.hash === H.sel ? ' cur' : ''),
+              class: 'row' + (c.hash === H.sel ? ' cur' : ''),
               onclick: () => showCommitDiff(repo, c),
             },
             h('div', { class: 'title' }, c.subject),

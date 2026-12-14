@@ -21,7 +21,7 @@ const showGraphFile = (repo: RepoStatus, open: OpenCommit, f: FileEntry): void =
   });
 };
 
-export const refChip = (r: GraphCommit['refs'][number]): HTMLElement => {
+export const refLabel = (r: GraphCommit['refs'][number]): HTMLElement => {
   return h('span', { class: `ref ${r.kind}` + (r.current === true ? ' cur' : ''), title: r.name }, r.name);
 };
 
@@ -30,7 +30,7 @@ export const viewCommitDetail = (repo: RepoStatus, G: GraphView, open: OpenCommi
   const box = h('div', { class: 'diffbox' });
   if (!c) return box;
   box.append(muted(`${c.author} · ${fmtDate(c.at)}`));
-  if (c.refs.length) box.append(h('div', { class: 'row wrap' }, ...c.refs.map(refChip)));
+  if (c.refs.length) box.append(h('div', { class: 'hstack wrap' }, ...c.refs.map(refLabel)));
   const { detail } = open;
   switch (detail.type) {
     case 'loading':
@@ -55,7 +55,7 @@ const commitBody = (repo: RepoStatus, open: OpenCommit, detail: CommitDetail): N
     rest
       ? section({ key: 'cmsg', title: subject, content: h('pre', { class: 'cmsg' }, rest), openByDefault: false })
       : h('div', { class: 'cmsg-one' }, subject),
-    h('div', { class: 'row between' }, h('b', {}, t('nFiles', { n: detail.files.length })), fileViewToggle()),
+    h('div', { class: 'hstack between' }, h('b', {}, t('nFiles', { n: detail.files.length })), fileViewToggle()),
     fileList(detail.files, {
       scope: `c:${open.hash}`,
       isSelected: (f) => open.fileSel === f,

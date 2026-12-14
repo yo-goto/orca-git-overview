@@ -33,10 +33,10 @@ afterAll(() => panel.close());
 
 const text = (): string => panel.document.body.textContent ?? '';
 const historyButton = (file: string): Element | null =>
-  [...panel.document.querySelectorAll('.item')]
+  [...panel.document.querySelectorAll('.row')]
     .find((row) => row.textContent?.includes(file.split('/').at(-1)!))
     ?.querySelector('[aria-label^="File history"]') ?? null;
-const commits = (): Element[] => [...panel.document.querySelectorAll('.histlist .item')];
+const commits = (): Element[] => [...panel.document.querySelectorAll('.histlist .row')];
 
 test('history: lists the commits of the file, with the old name and the cap', async () => {
   mode = 'commits';

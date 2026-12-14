@@ -241,7 +241,7 @@ export const SCENARIOS = {
     storage: selected('api', 'changes'),
     settings: {},
     handlers: base(REPOS, { skipped: SKIPPED }),
-    click: '.note.warn button[aria-label="Dismiss"]',
+    click: '.notice.warn button[aria-label="Dismiss"]',
   },
   conflict: {
     title: 'Repo with conflicts, flat lists',
