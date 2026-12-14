@@ -18,7 +18,7 @@ afterAll(() => panel.close());
 
 const text = (): string => panel.document.body.textContent ?? '';
 const firstCommit = (): Element | null => panel.document.querySelector('.grow:not(.unc)');
-const close = (): Promise<void> => panel.click(panel.document.querySelector('[aria-label="Close detail"]'));
+const close = (): Promise<void> => panel.click(panel.document.querySelector('[aria-label="Close commit"]'));
 
 test('graph: a failed commit detail shows the error, and closing it clears the error', async () => {
   mode = 'fail';
