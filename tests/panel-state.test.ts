@@ -34,7 +34,7 @@ beforeEach(() => {
 afterAll(() => panel.close());
 
 const $ = (selector: string): HTMLElement | null => panel.document.querySelector(selector);
-const refresh = () => panel.click($('button[aria-label="Refresh"]'));
+const refresh = () => panel.click($('button[aria-label="Refresh all repos"]'));
 const tab = (label: string) => panel.click($(`button.tab[aria-label="${label}"]`));
 const row = (subject: string): Element | null =>
   [...panel.document.querySelectorAll('.grow')].find((r) => r.querySelector('.gsub')?.textContent === subject) ?? null;
@@ -44,7 +44,7 @@ test('panel: rescan reloads the files and the graph at its current size', async 
   await panel.click([...panel.document.querySelectorAll('button')].find((b) => /more/i.test(b.textContent)) ?? null);
   panel.calls.length = 0;
   await refresh();
-  assert.deepEqual(names().sort(), ['repo.files', 'repo.graph', 'repos.list']);
+  assert.deepEqual(names().sort(), ['repo.branches', 'repo.files', 'repo.graph', 'repos.list']);
   assert.equal((panel.requests('repo.graph')[0] as { limit: number }).limit, 600);
 });
 
@@ -60,7 +60,7 @@ test('panel: the explorer reads the tree, and the graph is not read twice', asyn
   assert.deepEqual(names(), ['repo.tree']);
   panel.calls.length = 0;
   await refresh();
-  assert.deepEqual(names().sort(), ['repo.files', 'repo.tree', 'repos.list']);
+  assert.deepEqual(names().sort(), ['repo.branches', 'repo.files', 'repo.tree', 'repos.list']);
   panel.calls.length = 0;
   await tab('Graph');
   assert.deepEqual(names(), []);

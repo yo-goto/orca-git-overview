@@ -68,7 +68,8 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .confirm-line { display:block } .stack-confirm { display:flex; flex-direction:column; gap:6px }
 .btn.danger { color:var(--c-danger); border-color:color-mix(in srgb, var(--c-danger) 50%, transparent) }
 .btn:disabled { opacity:.5; cursor:default }
-.pane-head .btn { flex:none; width:var(--pane-action); height:var(--pane-action); padding:0; border-color:transparent }
+.header-actions { display:flex; flex:none; gap:4px }
+.pane-head .btn, .header-actions .btn { flex:none; width:var(--pane-action); height:var(--pane-action); padding:0; border-color:transparent }
 .pane-head .btn.primary { background:var(--sel); color:inherit }
 .commit-box { gap:6px } .commit-actions { align-items:stretch } .commit-actions .primary { flex:1 } .commit-actions .ico-btn { flex:none; aspect-ratio:1 }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
