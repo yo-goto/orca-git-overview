@@ -17,7 +17,7 @@ let panel: MountedPanel;
 beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     // Both repos list the same files
-    'repo.files': () => ({ files: [{ path: FILE, code: 'M', group: 'unstaged' }], total: 1 }),
+    'repo.files': () => ({ files: [{ path: FILE, statusLetter: 'M', changeGroup: 'unstaged' }], total: 1 }),
     'file.log': () => held(logs),
     'repo.branches': () => held(branchLists),
   });

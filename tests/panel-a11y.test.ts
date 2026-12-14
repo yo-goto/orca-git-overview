@@ -41,6 +41,6 @@ test('a11y: every control in the commit detail has an accessible name', async ()
   await panel.pick('api');
   await panel.click(panel.document.querySelector('.tabs button[aria-label="Graph"]'));
   await panel.click(panel.document.querySelector('.grow:not(.unc)'));
-  assert.ok(panel.document.querySelector('[aria-label="Close detail"]'));
+  assert.ok(panel.document.querySelector('[aria-label="Close commit"]'));
   assert.deepEqual(unnamed(), []);
 });

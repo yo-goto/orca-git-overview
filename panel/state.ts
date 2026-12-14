@@ -41,7 +41,7 @@ export const activeRepos = (): readonly RepoStatus[] => activeOf(S);
 
 export const selectedRepo = (): RepoStatus | undefined => selectedOf(S);
 
-/** Name of the group folder shown (last segment of `root`). */
+/** Name of the root folder shown (last segment of `root`). */
 export const rootName = (): string => lastSegment(S.root);
 
 let renderer = (): void => {};
@@ -51,9 +51,13 @@ export const render = (): void => {
   if (scheduled) return;
   scheduled = true;
   queueMicrotask(() => {
-    scheduled = false;
-    renderer();
+    if (scheduled) renderNow();
   });
+};
+/** For a caller that needs the new elements right away, to focus one of them. */
+export const renderNow = (): void => {
+  scheduled = false;
+  renderer();
 };
 export const setRenderer = (next: () => void): void => {
   renderer = next;

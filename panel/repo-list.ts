@@ -6,13 +6,13 @@ import { repoCounts } from '../core/panel/present';
 import { noticeOpen } from '../core/panel/skipped';
 import {
   emptyReason,
-  groupRepos,
+  folderGroupRepos,
   lastSegment,
   leafName,
   repoState,
   repoTree,
   shownRepos,
-  type RepoGroup,
+  type FolderGroup,
 } from '../core/repo/repotree';
 import { dirtyCount } from '../core/repo/summary';
 
@@ -92,10 +92,10 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   );
 };
 
-const repoGroupNodes = (g: RepoGroup): Node[] => {
+const folderGroupNodes = (g: FolderGroup): Node[] => {
   const out: Node[] = [];
-  for (const sub of g.groups) {
-    const all = groupRepos(sub);
+  for (const sub of g.folderGroups) {
+    const all = folderGroupRepos(sub);
     const paths = all.map((r) => r.path);
     const allHidden = paths.every((p) => S.hidden.has(p));
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
@@ -104,11 +104,11 @@ const repoGroupNodes = (g: RepoGroup): Node[] => {
       folderDisclosure({
         key: 'r:' + sub.path,
         title: sub.name,
-        content: h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
+        content: h('div', { class: 'tree' }, ...folderGroupNodes(sub)),
         count: all.length,
         extra: [
           dirty > 0 && pill(String(dirty), 'warn', t('sumDirty', { n: dirty })),
-          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideGroup' : 'tipHideGroup', vars)),
+          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideFolderGroup' : 'tipHideFolderGroup', vars)),
         ],
       }),
     );
@@ -133,7 +133,7 @@ const viewRepos = (): HTMLElement => {
   return h(
     'div',
     { class: 'list repos' },
-    ...(S.repoView === 'tree' ? repoGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
+    ...(S.repoView === 'tree' ? folderGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
   );
 };
 

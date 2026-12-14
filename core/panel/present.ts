@@ -28,10 +28,10 @@ type Count = { readonly label: string; readonly status: SemanticStatus | undefin
 
 export const repoCounts = (r: ReadableRepo): readonly Count[] => {
   const counts: readonly (readonly [number, string, SemanticStatus | undefined, Key])[] = [
-    [r.conflicts, '!', 'danger', 'groupConflicts'],
-    [r.staged, 'S', 'ok', 'groupStaged'],
-    [r.unstaged, 'M', 'warn', 'groupChanges'],
-    [r.untracked, '?', undefined, 'groupUntracked'],
+    [r.conflicts, '!', 'danger', 'changeGroupConflicts'],
+    [r.staged, 'S', 'ok', 'changeGroupStaged'],
+    [r.unstaged, 'M', 'warn', 'changeGroupChanges'],
+    [r.untracked, '?', undefined, 'changeGroupUntracked'],
   ];
   return counts.flatMap(([n, mark, status, title]) => (n ? [{ label: `${n} ${mark}`, status, title }] : []));
 };

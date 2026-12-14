@@ -1,14 +1,14 @@
 import { type RepoStatus } from '../../protocol/protocol';
 
 import { filterDirs, filterFiles, sortFiles } from '../../core/panel/listquery';
-import { explorerFiles, folderCodes, type ExplorerFile } from '../../core/repo/explorer';
+import { explorerFiles, folderStatusLetters, type ExplorerFile } from '../../core/repo/explorer';
 import { allFiles, buildTree, type TreeNode } from '../../core/repo/filetree';
 
 import { contentHint, contentView, pathQuery, searchingContents, type HitRows } from '../content-search';
 import { h } from '../dom';
 import { addEntryBtn, entryMenu } from '../entry-menu';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
-import { codedDirTitle } from '../file-icons';
+import { letteredDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
 import { changedFiles, S, type FileTree } from '../state';
@@ -22,10 +22,10 @@ const foundTree =
   (repo: RepoStatus) =>
   ({ paths, below }: HitRows): HTMLElement => {
     const files = sortFiles(explorerFiles(paths, changedFiles()), S.sort.explorer);
-    const codes = folderCodes(files);
+    const statusLetters = folderStatusLetters(files);
     const look = (n: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
       open: true,
-      title: codedDirTitle(name, codes.get(path.slice(0, -1))),
+      title: letteredDirTitle(name, statusLetters.get(path.slice(0, -1))),
       count: allFiles(n).length,
       menu: entryMenu(repo, path),
     });
@@ -40,14 +40,14 @@ const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
   if (searchingContents('explorer'))
     return h('div', { class: 'stack' }, listTools('explorer'), contentView('explorer', repo, foundTree(repo)));
   const files = explorerFiles(tree.paths, changedFiles());
-  const codes = folderCodes(files);
+  const statusLetters = folderStatusLetters(files);
   const query = pathQuery('explorer');
   const shown = sortFiles(filterFiles(files, query), S.sort.explorer);
   const dirs = filterDirs(tree.dirs, query);
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => {
     return {
       open: !!query.trim(),
-      title: codedDirTitle(name, codes.get(path.slice(0, -1))),
+      title: letteredDirTitle(name, statusLetters.get(path.slice(0, -1))),
       extra: [addEntryBtn(repo, path), bookmarkBtn(repo, path, 'sum-btn')],
       menu: entryMenu(repo, path),
     };

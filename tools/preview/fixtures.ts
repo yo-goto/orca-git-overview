@@ -12,6 +12,8 @@ export type Scenario = {
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
   click?: string | readonly string[];
+  dragPreview?: string;
+  dropTarget?: string;
   /** Typed into the search box after `click`, then Enter. */
   search?: string;
 };
@@ -77,18 +79,18 @@ const SKIPPED: SkippedRepo[] = [
 ];
 
 const FILES: ChangedFile[] = [
-  { path: 'src/auth/refresh.ts', code: 'M', group: 'staged' },
-  { path: 'src/auth/token.test.ts', code: 'A', group: 'staged' },
-  { path: 'src/auth/session.ts', code: 'M', group: 'unstaged' },
-  { path: 'src/routes/login.ts', code: 'M', group: 'unstaged' },
-  { path: 'src/legacy/cookie.ts', code: 'D', group: 'unstaged' },
-  { path: 'docs/auth.md', code: '?', group: 'untracked' },
+  { path: 'src/auth/refresh.ts', statusLetter: 'M', changeGroup: 'staged' },
+  { path: 'src/auth/token.test.ts', statusLetter: 'A', changeGroup: 'staged' },
+  { path: 'src/auth/session.ts', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'src/routes/login.ts', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'src/legacy/cookie.ts', statusLetter: 'D', changeGroup: 'unstaged' },
+  { path: 'docs/auth.md', statusLetter: '?', changeGroup: 'untracked' },
 ];
 
 const CONFLICT_FILES: ChangedFile[] = [
-  { path: 'terraform/main.tf', code: 'U', group: 'conflict' },
-  { path: 'terraform/variables.tf', code: 'U', group: 'conflict' },
-  { path: 'README.md', code: 'M', group: 'unstaged' },
+  { path: 'terraform/main.tf', statusLetter: 'U', changeGroup: 'conflict' },
+  { path: 'terraform/variables.tf', statusLetter: 'U', changeGroup: 'conflict' },
+  { path: 'README.md', statusLetter: 'M', changeGroup: 'unstaged' },
 ];
 
 const TREE = [
@@ -190,7 +192,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
   'repo.grep': () => GREP,
   'repo.branches': () => ({ branches: BRANCHES }),
   'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
-  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),
+  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', statusLetter: 'M' }] }),
   'file.log': () => ({ commits: [], truncated: false }),
   'agents.targets': () => ({ agents: [], chats: 0 }),
 });
@@ -265,6 +267,38 @@ export const SCENARIOS = {
     title: 'Explorer with file icons',
     storage: selected('api', 'explorer', { bookmarks: { [`${ROOT}/api`]: ['src/auth/refresh.ts'] } }),
     settings: { fileIcons: 'material' },
+    handlers: base(REPOS),
+  },
+  'tab-drop-before': {
+    title: 'Tab drop marker before a target',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="graph"]',
+    dropTarget: '.tab[data-tab="bookmarks"]',
+  },
+  'tab-drop-after': {
+    title: 'Tab drop marker after a target',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="explorer"]',
+    dropTarget: '.tab[data-tab="branches"]',
+  },
+  'tab-drag-preview': {
+    title: 'Compact tab drag preview',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="bookmarks"]',
+  },
+  'tab-order': {
+    title: 'Custom tab order',
+    storage: selected('api', 'bookmarks', {
+      tabOrder: ['graph', 'explorer', 'branches', 'bookmarks', 'changes'],
+      bookmarks: { [`${ROOT}/api`]: ['README.md'] },
+    }),
+    settings: {},
     handlers: base(REPOS),
   },
   bookmarks: {

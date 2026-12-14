@@ -16,7 +16,7 @@ import {
 import { keepSelected } from '../core/repo/changes';
 import { lastSegment, losesSelection } from '../core/repo/repotree';
 import type { Summary } from '../core/repo/summary';
-import { statusOfCode } from '../core/status';
+import { statusOfLetter } from '../core/status';
 
 const summary = (over: Partial<Summary>): Summary => ({
   total: 2,
@@ -58,8 +58,8 @@ test('repoCounts: the status follows the kind of change, untracked has none', ()
   );
 });
 
-test('statusOfCode: maps git status codes, and only those', () => {
-  assert.deepEqual(['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map(statusOfCode), [
+test('statusOfLetter: maps git status codes, and only those', () => {
+  assert.deepEqual(['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map(statusOfLetter), [
     'warn',
     'ok',
     'ok',
@@ -69,7 +69,7 @@ test('statusOfCode: maps git status codes, and only those', () => {
     'conflict',
     'retyped',
   ]);
-  assert.deepEqual(['', 'X', 'm', 'constructor'].map(statusOfCode), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(['', 'X', 'm', 'constructor'].map(statusOfLetter), [undefined, undefined, undefined, undefined]);
 });
 
 test('sourceText: names the workspace', () => {
@@ -117,10 +117,10 @@ test('commit: Cmd or Ctrl with Enter is the shortcut', () => {
   assert.equal(isCommitShortcut({ key: 'Enter', metaKey: false, ctrlKey: false }), false);
 });
 
-test('keepSelected: a file that left its group is no longer selected', () => {
-  const sel = { path: 'a', group: 'unstaged' as const };
-  assert.deepEqual(keepSelected(sel, [{ ...sel, code: 'M' }]), sel);
-  assert.equal(keepSelected(sel, [{ path: 'a', group: 'staged', code: 'M' }]), undefined);
+test('keepSelected: a file that left its change group is no longer selected', () => {
+  const sel = { path: 'a', changeGroup: 'unstaged' as const };
+  assert.deepEqual(keepSelected(sel, [{ ...sel, statusLetter: 'M' }]), sel);
+  assert.equal(keepSelected(sel, [{ path: 'a', changeGroup: 'staged', statusLetter: 'M' }]), undefined);
 });
 
 test('losesSelection: hiding the selected repository closes it, unless hidden ones are shown', () => {

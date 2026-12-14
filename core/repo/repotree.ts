@@ -5,10 +5,10 @@ import type { SemanticStatus } from '../status';
 
 import { dirtyCount } from './summary';
 
-export type RepoGroup = {
+export type FolderGroup = {
   readonly name: string;
   readonly path: string;
-  readonly groups: readonly RepoGroup[];
+  readonly folderGroups: readonly FolderGroup[];
   readonly repos: readonly RepoStatus[];
 };
 
@@ -22,8 +22,8 @@ type Placed = {
   readonly repo: RepoStatus;
 };
 
-const place = (name: string, path: string, entries: readonly Placed[]): RepoGroup => {
-  const groups = groupBy(
+const place = (name: string, path: string, entries: readonly Placed[]): FolderGroup => {
+  const folderGroups = groupBy(
     entries.filter((e) => e.parts.length > 0),
     (e) => e.parts[0] ?? '',
   );
@@ -31,7 +31,7 @@ const place = (name: string, path: string, entries: readonly Placed[]): RepoGrou
     name,
     path,
     repos: entries.filter((e) => e.parts.length === 0).map((e) => e.repo),
-    groups: [...groups].map(([part, list]) =>
+    folderGroups: [...folderGroups].map(([part, list]) =>
       place(
         part,
         path ? `${path}/${part}` : part,
@@ -41,23 +41,25 @@ const place = (name: string, path: string, entries: readonly Placed[]): RepoGrou
   };
 };
 
-const finish = (g: RepoGroup): RepoGroup => {
+const finish = (g: FolderGroup): FolderGroup => {
   return {
     name: g.name,
     path: g.path,
-    groups: g.groups.map((child) => finish(collapse(child.name, child))).sort((a, b) => a.name.localeCompare(b.name)),
+    folderGroups: g.folderGroups
+      .map((child) => finish(collapse(child.name, child)))
+      .sort((a, b) => a.name.localeCompare(b.name)),
     repos: [...g.repos].sort(byDirtyThenName),
   };
 };
 
-const collapse = (name: string, g: RepoGroup): RepoGroup => {
-  const [only] = g.groups;
-  return g.repos.length === 0 && g.groups.length === 1 && only
+const collapse = (name: string, g: FolderGroup): FolderGroup => {
+  const [only] = g.folderGroups;
+  return g.repos.length === 0 && g.folderGroups.length === 1 && only
     ? collapse(`${name}/${only.name}`, only)
     : { ...g, name };
 };
 
-export const repoTree = (repos: readonly RepoStatus[]): RepoGroup => {
+export const repoTree = (repos: readonly RepoStatus[]): FolderGroup => {
   return finish(
     place(
       '',
@@ -67,7 +69,10 @@ export const repoTree = (repos: readonly RepoStatus[]): RepoGroup => {
   );
 };
 
-export const groupRepos = (g: RepoGroup): readonly RepoStatus[] => [...g.repos, ...g.groups.flatMap(groupRepos)];
+export const folderGroupRepos = (g: FolderGroup): readonly RepoStatus[] => [
+  ...g.repos,
+  ...g.folderGroups.flatMap(folderGroupRepos),
+];
 
 type RepoFilter = { readonly hidden: ReadonlySet<string>; readonly showHidden: boolean; readonly onlyDirty: boolean };
 

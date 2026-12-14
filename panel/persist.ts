@@ -1,5 +1,6 @@
 import { type Pref, type Prefs } from '../core/panel/model';
 import { type PaneId } from '../core/panel/panes';
+import { type Tab } from '../core/panel/prefs';
 
 import { h } from './dom';
 import { S, dispatch, dispatchQuietly } from './state';
@@ -25,7 +26,7 @@ export const saveView = (): void => {
   }, 250);
 };
 
-export const setPref = <K extends Pref>(key: K, value: (typeof S)[K]): void => {
+export const setPref = <K extends Exclude<Pref, 'tabOrder'>>(key: K, value: (typeof S)[K]): void => {
   const values: Prefs = { [key]: value };
   dispatch({ type: 'pref', values });
   void orca.storage.set(key, value);
@@ -35,4 +36,9 @@ export const setPref = <K extends Pref>(key: K, value: (typeof S)[K]): void => {
 export const setPaneShare = (key: 'reposR' | 'paneR', value: number): void => {
   dispatchQuietly({ type: 'pref', values: { [key]: value } });
   void orca.storage.set(key, value);
+};
+
+export const setTabOrder = (order: readonly Tab[]): void => {
+  dispatch({ type: 'pref', values: { tabOrder: order } });
+  void orca.storage.set('tabOrder', [...order]);
 };

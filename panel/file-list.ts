@@ -5,7 +5,7 @@ import { type Remote } from '../core/remote';
 import { allFiles, buildTree, childDirs, type TreeNode } from '../core/repo/filetree';
 
 import { type Child, h, muted, viewToggle } from './dom';
-import { stCls, rowIcon, dirTitle, statusLetter } from './file-icons';
+import { stCls, rowIcon, dirTitle, viewStatusLetter } from './file-icons';
 import { assertNever } from './never';
 import { setPref } from './persist';
 import { folderDisclosure } from './section';
@@ -70,10 +70,10 @@ const fileRow = (f: FileEntry, tree: boolean, { selected, onclick, actions = [] 
     h(
       'div',
       { class: 'title frow' },
-      rowIcon(f.path, stCls(f.code)),
-      h('span', { class: S.fileIcons ? `fname ${stCls(f.code)}` : 'fname' }, f.path.slice(i + 1)),
+      rowIcon(f.path, stCls(f.statusLetter)),
+      h('span', { class: S.fileIcons ? `fname ${stCls(f.statusLetter)}` : 'fname' }, f.path.slice(i + 1)),
       ...actions,
-      statusLetter(f.code),
+      viewStatusLetter(f.statusLetter),
     ),
     desc && h('div', { class: 'desc' }, desc),
   );

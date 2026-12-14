@@ -5,7 +5,7 @@ import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 import { openFile, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
-import { stCls, rowIcon, statusLetter } from './file-icons';
+import { stCls, rowIcon, viewStatusLetter } from './file-icons';
 import { t, S, dispatch } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
@@ -25,7 +25,7 @@ export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLEl
 };
 
 export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement => {
-  const cls = f.code !== undefined ? stCls(f.code) : '';
+  const cls = f.statusLetter !== undefined ? stCls(f.statusLetter) : '';
   const i = f.path.lastIndexOf('/');
   const send: HTMLElement = rowBtn(
     { icon: 'send', title: t('tipSendToAgent'), onclick: () => void sendToAgent(repo, f, send) },
@@ -52,7 +52,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
-      f.code !== undefined && statusLetter(f.code),
+      f.statusLetter !== undefined && viewStatusLetter(f.statusLetter),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
   );

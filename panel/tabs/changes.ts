@@ -31,8 +31,8 @@ import { toggleHistory, viewHistory } from './history';
 const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 
 const showDiff = (repo: RepoStatus, f: ChangedFile): void => {
-  dispatch({ type: 'showDiff', file: { path: f.path, group: f.group } });
-  void previewDiff(repo, { file: f.path, group: f.group });
+  dispatch({ type: 'showDiff', file: { path: f.path, changeGroup: f.changeGroup } });
+  void previewDiff(repo, { file: f.path, changeGroup: f.changeGroup });
 };
 
 const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> => {
@@ -41,7 +41,7 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
     {
       path: repo.path,
       file: f.path,
-      group: f.group,
+      changeGroup: f.changeGroup,
       engine,
     },
     { label: t('lblDiff') },
@@ -59,7 +59,7 @@ const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promi
 };
 
 const askDiscard = (f: ChangedFile): void => {
-  dispatch({ type: 'discardAsk', file: { path: f.path, group: f.group } });
+  dispatch({ type: 'discardAsk', file: { path: f.path, changeGroup: f.changeGroup } });
 };
 
 const askDiscardDir = (key: string, sectionKey: string): void => {
@@ -68,8 +68,8 @@ const askDiscardDir = (key: string, sectionKey: string): void => {
 
 const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> => {
   dispatch({ type: 'discardClear' });
-  for (const { group, files: list } of discardRequests(files)) {
-    const r = await call('file.discard', { path: repo.path, files: list, group }, { label: t('lblDiscard') });
+  for (const { changeGroup, files: list } of discardRequests(files)) {
+    const r = await call('file.discard', { path: repo.path, files: list, changeGroup }, { label: t('lblDiscard') });
     if (r && !r.ok) noteError('lblDiscard', r.error);
     if (r === undefined || !r.ok) break;
   }
@@ -128,7 +128,7 @@ const viewDiscardDir = (repo: RepoStatus, { key, open, files, dir }: DiscardScop
 const bulkStageBtn = (repo: RepoStatus, files: readonly ChangedFile[], scope: 'folder' | 'all'): Child => {
   const list = stageable(files);
   if (list.length === 0) return false;
-  const unstage = list[0]?.group === 'staged';
+  const unstage = list[0]?.changeGroup === 'staged';
   const tip = bulkTip(unstage, scope);
   return rowBtn(
     { icon: unstage ? 'minus' : 'plus', title: t(tip), onclick: () => void stageFiles(repo, list) },
@@ -158,8 +158,8 @@ const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
         { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), active: sameFile(S.discard, f) },
         'act-btn',
       ),
-    f.group !== 'conflict' &&
-      (f.group === 'staged'
+    f.changeGroup !== 'conflict' &&
+      (f.changeGroup === 'staged'
         ? rowBtn({ icon: 'minus', title: t('tipUnstage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')
         : rowBtn({ icon: 'plus', title: t('tipStage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')),
   ];

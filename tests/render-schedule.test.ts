@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'vitest';
 
-import { dispatch, dispatchQuietly, render, setRenderer, S } from '../panel/state';
+import { dispatch, dispatchQuietly, render, renderNow, setRenderer, S } from '../panel/state';
 
 let draws: string[] = [];
 beforeEach(async () => {
@@ -37,4 +37,12 @@ test('a quiet change is kept but not drawn', async () => {
   await Promise.resolve();
   assert.deepEqual(draws, []);
   assert.equal(S.notice, 'quiet');
+});
+
+test('renderNow draws at once, and the pending draw does not repeat it', async () => {
+  dispatch({ type: 'notice', notice: 'now' });
+  renderNow();
+  assert.deepEqual(draws, ['now']);
+  await Promise.resolve();
+  assert.deepEqual(draws, ['now']);
 });
