@@ -406,6 +406,13 @@ export const SCENARIOS = {
     },
     click: '.grow:not(.unc)',
   },
+  undoCommitConfirm: {
+    title: 'Changes asking before undoing the last commit',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: '.commit-actions .btn:not(.primary)',
+  },
   discardConfirm: {
     title: 'Changes asking before deleting an untracked file',
     storage: selected('api', 'changes'),

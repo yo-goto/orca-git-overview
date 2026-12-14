@@ -86,6 +86,7 @@ test('write requests refuse a repository the scan did not accept, and leave it u
   const refused = /invalid repository/;
   await assert.rejects(w.request('file.stage', { path: other, files: ['a.txt'], op: 'stage' }), refused);
   await assert.rejects(w.request('repo.commit', { path: other, message: 'x' }), refused);
+  await assert.rejects(w.request('repo.undoCommit', { path: other }), refused);
   await assert.rejects(w.request('repo.switch', { path: other, branch: 'feature', remote: false }), refused);
   await assert.rejects(w.request('repo.fetch', { path: other }), refused);
   await assert.rejects(w.request('file.discard', { path: other, files: ['a.txt'], changeGroup: 'unstaged' }), refused);
@@ -407,6 +408,44 @@ test('repo.commit: runs the repository hooks and reports their refusal', async (
 
   assert.deepEqual(await w.request('repo.commit', { path: ws, message: 'x' }), { ok: false, error: 'blocked by hook' });
   assert.equal(git(ws, 'log', '--format=%s'), 'init');
+});
+
+test('repo.undoCommit: removes the last commit, leaves its changes staged and returns its message', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'b.txt', 'b\n');
+  git(ws, 'add', 'b.txt');
+  git(ws, 'commit', '-m', 'add b', '-m', 'body line');
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('repo.undoCommit', { path: ws }), { ok: true, message: 'add b\n\nbody line' });
+  assert.equal(git(ws, 'log', '--format=%s'), 'init');
+  assert.deepEqual(staged(ws), ['b.txt']);
+  assert.equal(git(ws, 'diff', '--name-only'), 'a.txt');
+});
+
+test('repo.undoCommit: refuses the first commit', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const before = git(ws, 'rev-parse', 'HEAD');
+  const w = await mount(ws);
+
+  const res = await w.request('repo.undoCommit', { path: ws });
+  assert.deepEqual(res, { ok: false, error: 'The first commit cannot be undone.' });
+  assert.equal(git(ws, 'rev-parse', 'HEAD'), before);
+});
+
+test('repo.undoCommit: refuses a merge commit', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'switch', '-c', 'side');
+  git(ws, 'commit', '--allow-empty', '-m', 'side');
+  git(ws, 'switch', '-');
+  git(ws, 'merge', '--no-ff', '-m', 'merge side', 'side');
+  const before = git(ws, 'rev-parse', 'HEAD');
+  const w = await mount(ws);
+
+  const res = await w.request('repo.undoCommit', { path: ws });
+  assert.deepEqual(res, { ok: false, error: 'A merge commit cannot be undone here.' });
+  assert.equal(git(ws, 'rev-parse', 'HEAD'), before);
 });
 
 const until = async (done: () => boolean): Promise<void> => {

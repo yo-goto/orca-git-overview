@@ -124,6 +124,8 @@ export type PanelState = {
   readonly commitMsg: ReadonlyMap<string, string>;
   readonly commitHeight: string;
   readonly committing: boolean;
+  readonly undoing: boolean;
+  readonly undoAsk: string | undefined;
   readonly hist: History | undefined;
   /** See `PaneInput` in `panes.ts`. */
   readonly reposR: number;
@@ -181,6 +183,8 @@ export const initialState: PanelState = {
   commitMsg: new Map(),
   commitHeight: '',
   committing: false,
+  undoing: false,
+  undoAsk: undefined,
   hist: undefined,
   reposR: 0.4,
   paneR: 0.55,
@@ -274,6 +278,9 @@ export type Msg =
   | { readonly type: 'showDiff'; readonly file: FileSelection }
   | { readonly type: 'committing'; readonly on: boolean }
   | { readonly type: 'committed'; readonly repo: string }
+  | { readonly type: 'undoAsk'; readonly repo: string }
+  | { readonly type: 'undoing'; readonly on: boolean }
+  | { readonly type: 'undone'; readonly repo: string; readonly message: string }
   | { readonly type: 'commitMessage'; readonly repo: string; readonly text: string }
   | { readonly type: 'commitHeight'; readonly height: string }
   | { readonly type: 'switchNotice'; readonly notice: { readonly ok: boolean; readonly message: string } | undefined }
@@ -298,6 +305,7 @@ const resetRepoPane = (s: PanelState, path: string | undefined): PanelState => (
   selFile: undefined,
   discard: undefined,
   discardDir: undefined,
+  undoAsk: undefined,
   branches: LOADING,
   target: undefined,
   switchNotice: undefined,
@@ -481,7 +489,16 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
     case 'showDiff':
       return { ...s, selFile: msg.file, hist: s.hist?.file === msg.file.path ? s.hist : undefined };
     case 'committing':
-      return { ...s, committing: msg.on };
+      return { ...s, committing: msg.on, undoAsk: msg.on ? undefined : s.undoAsk };
+    case 'undoing':
+      return { ...s, undoing: msg.on, undoAsk: msg.on ? undefined : s.undoAsk };
+    case 'undone':
+      // A draft the user already typed is kept
+      return (s.commitMsg.get(msg.repo) ?? '').trim() !== ''
+        ? s
+        : { ...s, commitMsg: new Map([...s.commitMsg, [msg.repo, msg.message]]) };
+    case 'undoAsk':
+      return { ...s, undoAsk: s.undoAsk === msg.repo ? undefined : msg.repo };
     case 'committed':
       return { ...s, commitMsg: new Map([...s.commitMsg].filter(([repo]) => repo !== msg.repo)) };
     case 'commitMessage':

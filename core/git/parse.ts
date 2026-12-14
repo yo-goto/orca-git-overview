@@ -62,6 +62,14 @@ export const gitErrorLine = (message: string): string => {
   return (hit !== undefined ? hit.replace(/^(fatal|error):\s*/i, '') : lines.at(-1)) ?? '';
 };
 
+type HeadCommit = { readonly parents: number; readonly message: string };
+
+/** Output of `git log -1 --format=%P%x00%B`. */
+export const parseHeadCommit = (out: string): HeadCommit => {
+  const [parents = '', ...message] = out.split('\0');
+  return { parents: parents.split(' ').filter(Boolean).length, message: message.join('\0').trim() };
+};
+
 const changedFiles = (line: string): readonly ChangedFile[] => {
   const t = line[0];
   if (t === 'u')

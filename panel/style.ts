@@ -70,7 +70,7 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .btn:disabled { opacity:.5; cursor:default }
 .pane-head .btn { flex:none; width:var(--pane-action); height:var(--pane-action); padding:0; border-color:transparent }
 .pane-head .btn.primary { background:var(--sel); color:inherit }
-.commit-box { gap:6px }
+.commit-box { gap:6px } .commit-actions { align-items:stretch } .commit-actions .primary { flex:1 } .commit-actions .ico-btn { flex:none; aspect-ratio:1 }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
 .commit-msg:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .root-title { display:flex; flex-direction:column; gap:1px; min-width:0 } .root-title b { font-size:var(--text-base) }
