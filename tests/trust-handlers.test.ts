@@ -125,7 +125,9 @@ test('one worktree can be revoked independently and all worktrees can be revoked
   const w = await mount(main);
   await list(w);
   assert.ok((await w.request('trust.revoke', { path: main, scope: 'repo' })).ok);
-  assert.ok((await list(w)).repos.some((r) => r.path === other));
+  const individual = await list(w);
+  assert.ok(individual.repos.some((r) => r.path === other));
+  assert.equal(individual.skipped.filter((r) => r.path === main).length, 1);
   const restarted = await mount(main, { revokedTrust: String(w.host.data().settings.revokedTrust) });
   assert.ok((await list(restarted)).repos.some((r) => r.path === other));
   assert.deepEqual((await restarted.request('repo.files', { path: other })).files, []);

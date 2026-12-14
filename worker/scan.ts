@@ -236,6 +236,7 @@ export const collectRepos = async (
     seen.add(real);
     return true;
   };
+  for (const c of found.skipped) await fresh(c);
   const repos: Repo[] = [];
   for (const c of found.repos) if (!(await isBare(c.path)) && (await fresh(c))) repos.push(c);
   const extra: Candidate[] = [];
