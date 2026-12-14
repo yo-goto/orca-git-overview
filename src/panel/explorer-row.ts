@@ -6,6 +6,7 @@ import { openFile, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
 import { stCls, rowIcon, viewStatusLetter } from './file-icons';
+import { pathStageBtns } from './stage';
 import { t, S, dispatch } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
@@ -52,6 +53,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
+      ...pathStageBtns(repo, f.path, { cls: 'act-btn' }),
       f.statusLetter !== undefined && viewStatusLetter(f.statusLetter),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),

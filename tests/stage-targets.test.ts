@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { test } from 'vitest';
+
+import type { ChangedFile } from '../src/protocol/protocol';
+
+import { changesUnder, stageTargets } from '../src/core/repo/changes';
+
+const change = (path: string, changeGroup: ChangedFile['changeGroup'], statusLetter = 'M'): ChangedFile => ({
+  path,
+  changeGroup,
+  statusLetter,
+});
+
+const CHANGES = [
+  change('docs/a.md', 'staged'),
+  change('docs/a.md', 'unstaged'),
+  change('docs/x/gone.md', 'unstaged', 'D'),
+  change('docs/new.md', 'untracked', '?'),
+  change('docs/clash.md', 'conflict', 'U'),
+  change('docsy.md', 'unstaged'),
+  change('sub/docs/b.md', 'unstaged'),
+];
+
+test('changesUnder: a folder takes what is inside it, a file only itself', () => {
+  assert.deepEqual(changesUnder(CHANGES, 'docs/'), CHANGES.slice(0, 5));
+  assert.deepEqual(changesUnder(CHANGES, 'docs/a.md'), CHANGES.slice(0, 2));
+  assert.deepEqual(changesUnder(CHANGES, 'docs'), []);
+  assert.deepEqual(changesUnder(CHANGES, ''), []);
+});
+
+test('stageTargets: splits by what can be done and leaves conflicts out', () => {
+  assert.deepEqual(stageTargets(CHANGES, 'docs/'), {
+    stage: [CHANGES[1], CHANGES[2], CHANGES[3]],
+    unstage: [CHANGES[0]],
+  });
+  assert.deepEqual(stageTargets(CHANGES, 'docs/clash.md'), { stage: [], unstage: [] });
+});
