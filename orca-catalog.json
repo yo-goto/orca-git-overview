@@ -16,6 +16,68 @@
       ],
       "releases": [
         {
+          "version": "0.9.0",
+          "commit": "6a9d38eea2403bd4cda23d3df370b2270ad94219",
+          "contentHash": "f89a7e83b6e6f29472706013c9462909dcaee54bb047da04dfaf2b54114e6475",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.248",
+          "name": "Repo Deck",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "Repo Deck"
+            },
+            {
+              "kind": "customEditors",
+              "name": "Git Diff",
+              "detail": ".gitdiff"
+            },
+            {
+              "kind": "statusBarItems",
+              "name": "Repo Deck"
+            }
+          ],
+          "capabilities": [
+            "storage:own",
+            "workspace:read",
+            "workspace:write",
+            "settings:own",
+            "agent:read",
+            "terminal:send"
+          ],
+          "fileTypes": [
+            "gitdiff"
+          ],
+          "editorFileTypes": [
+            "gitdiff"
+          ],
+          "images": {
+            "icon": {
+              "path": "assets/icon.png",
+              "alt": "Repo Deck",
+              "sha256": "5779f4fe3bff03e282aa55b0b1505357a17b339cfa05d82380bb20eec217ed1a",
+              "width": 512,
+              "height": 512
+            },
+            "cover": {
+              "path": "assets/cover.png",
+              "alt": "Repo Deck: every repository of a folder in one panel, with pending changes, ahead/behind and branch mismatches",
+              "sha256": "87a9b6a09719fe696971915c870126499d227f95a784bd06eba132fcc88f9a9e",
+              "width": 1600,
+              "height": 1000
+            },
+            "screenshots": [
+              {
+                "path": "assets/screenshot-overview.png",
+                "alt": "Summary bar (5 repos, 3 with changes, 1 behind, 1 ahead) over the five repos, with the commit graph and a commit's files of the selected repo",
+                "sha256": "24211ae05149aada70060e9568c4e583c21762c7751e935f3b0d869cdc53799f",
+                "width": 1402,
+                "height": 1260
+              }
+            ]
+          }
+        },
+        {
           "version": "0.8.0",
           "commit": "d7b6596c482f9ef0feb59f19c10b65984efa7912",
           "contentHash": "4956454a284d56021bdfb78c62204b75427e5587f4ad5d3e01e89ea3d042bf5f",
