@@ -18,11 +18,30 @@ import { viewChanges } from './tabs/changes';
 import { viewCommitDetail } from './tabs/commit-detail';
 import { viewExplorer } from './tabs/explorer';
 import { viewGraph } from './tabs/graph';
+import { hideTip } from './tooltip';
 
 const unreadable = (error: string): HTMLElement =>
   h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: error.split('\n')[0] ?? '' }));
 
 const TAB_DRAG_TYPE = 'application/x-repo-deck-tab';
+
+const clearTabDragPreview = (): void => {
+  for (const el of document.querySelectorAll('.tab-drag-preview')) el.remove();
+};
+
+const showTabDragPreview = (ev: DragEvent, label: string, icon: keyof typeof ICONS): void => {
+  if (!ev.dataTransfer || !(ev.currentTarget instanceof HTMLElement)) return;
+  clearTabDragPreview();
+  hideTip();
+  const preview = h('div', { class: 'tab-drag-preview', 'aria-hidden': 'true' }, svgIcon(icon, 'tico'), label);
+  const rect = ev.currentTarget.getBoundingClientRect();
+  preview.style.left = `${rect.left}px`;
+  preview.style.top = `${rect.top}px`;
+  document.body.append(preview);
+  ev.dataTransfer.setDragImage(preview, 16, preview.offsetHeight / 2);
+  // Chromium captures the drag image after dragstart returns, before the next frame.
+  requestAnimationFrame(() => preview.remove());
+};
 
 const reorderTab = (tab: Tab, target: Tab): void => {
   const order = moveTab(S.tabOrder, tab, target);
@@ -56,7 +75,9 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
             if (!ev.dataTransfer) return;
             ev.dataTransfer.setData(TAB_DRAG_TYPE, id);
             ev.dataTransfer.effectAllowed = 'move';
+            showTabDragPreview(ev, label, icon);
           },
+          ondragend: clearTabDragPreview,
           ondragover: (ev: DragEvent) => {
             if (ev.dataTransfer?.types.includes(TAB_DRAG_TYPE) !== true) return;
             ev.preventDefault();
@@ -67,6 +88,7 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
             const tab = S.tabOrder.find((value) => value === source);
             if (tab === undefined) return;
             ev.preventDefault();
+            clearTabDragPreview();
             reorderTab(tab, id);
           },
           onkeydown: (ev: KeyboardEvent) => {

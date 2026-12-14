@@ -85,3 +85,24 @@ if (target !== undefined) {
   };
   setTimeout(press, 0);
 } else setTimeout(typeQuery, 0);
+
+const draggedTab = scenario.dragPreview;
+if (draggedTab !== undefined) {
+  const preview = (): void => {
+    const tab = document.querySelector<HTMLElement>(draggedTab);
+    if (!tab) {
+      setTimeout(preview, 50);
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.setDragImage = (image) => {
+      const copy = image.cloneNode(true);
+      if (!(copy instanceof HTMLElement)) return;
+      copy.style.left = '24px';
+      copy.style.top = `${tab.getBoundingClientRect().bottom + 12}px`;
+      document.body.append(copy);
+    };
+    tab.dispatchEvent(new DragEvent('dragstart', { dataTransfer: transfer, bubbles: true }));
+  };
+  setTimeout(preview, 0);
+}

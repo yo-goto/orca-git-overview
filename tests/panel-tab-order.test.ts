@@ -47,14 +47,25 @@ test('tabs: drag and drop moves a tab and ignores unrelated drops', () => {
   const drag = (type: string, dataTransfer: DataTransfer) =>
     Object.assign(new win.Event(type, { cancelable: true }), { dataTransfer });
   const data = new win.DataTransfer();
+  let image: Element | undefined;
+  data.setDragImage = (element) => {
+    image = element;
+  };
   tab('changes').dispatchEvent(drag('dragstart', data));
   assert.equal(data.effectAllowed, 'move');
+  assert.ok(image);
+  assert.ok(image.classList.contains('tab-drag-preview'));
+  assert.equal(image.textContent, 'Changes');
+  assert.notEqual(image.querySelector('svg'), null);
+  assert.equal(image.getAttribute('aria-hidden'), 'true');
+  assert.equal(panel.document.querySelectorAll('.tab-drag-preview').length, 1);
   const over = drag('dragover', data);
   tab('graph').dispatchEvent(over);
   assert.equal(over.defaultPrevented, true);
   tab('graph').dispatchEvent(drag('drop', data));
   assert.deepEqual(order(), ['changes', 'graph', 'explorer', 'branches', 'bookmarks']);
   assert.deepEqual(panel.storage.get('tabOrder'), order());
+  assert.equal(panel.document.querySelector('.tab-drag-preview'), null);
   const foreign = new win.DataTransfer();
   foreign.setData('text/plain', 'graph');
   const unrelated = drag('dragover', foreign);
@@ -62,4 +73,15 @@ test('tabs: drag and drop moves a tab and ignores unrelated drops', () => {
   assert.equal(unrelated.defaultPrevented, false);
   tab('bookmarks').dispatchEvent(drag('drop', foreign));
   assert.deepEqual(order(), ['changes', 'graph', 'explorer', 'branches', 'bookmarks']);
+});
+
+test('tabs: ending a drag without a drop removes its preview and leaves the order unchanged', () => {
+  const win = panel.document.defaultView!;
+  const before = order();
+  const button = tab('graph');
+  button.dispatchEvent(Object.assign(new win.Event('dragstart'), { dataTransfer: new win.DataTransfer() }));
+  assert.ok(panel.document.querySelector('.tab-drag-preview'));
+  button.dispatchEvent(new win.Event('dragend'));
+  assert.equal(panel.document.querySelector('.tab-drag-preview'), null);
+  assert.deepEqual(order(), before);
 });

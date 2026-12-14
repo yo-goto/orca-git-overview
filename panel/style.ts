@@ -118,6 +118,8 @@ details:not(.dir) > .list { padding-left:12px }
 
 @container (max-width: 440px) { .tab { flex:1 1 0; display:inline-flex; justify-content:center; padding:6px 0 } .tab .tico { display:inline-flex } .tab .tlabel { display:none } }
 .tab { font:inherit; background:none; border:0; color:var(--dim); padding:5px 10px; cursor:pointer; border-bottom:2px solid transparent }
+.tab-drag-preview { position:fixed; z-index:1000; display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--orca-background); color:var(--orca-foreground); font-size:var(--text-sm); line-height:1.2; white-space:nowrap; box-shadow:0 2px 8px var(--line); pointer-events:none }
+.tab-drag-preview .tico { display:inline-flex }
 .tab.on { color:var(--orca-foreground); border-bottom-color:var(--orca-foreground) }
 .note { padding:6px 8px; border-radius:var(--radius); font-size:var(--text-sm); white-space:pre-wrap }
 .note.err { background:var(--bg-err) } .note.warn { background:var(--bg-warn) } .note.ok { background:var(--bg-ok) }
