@@ -67,7 +67,7 @@ export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement => {
   const label = isSearchTab(tab) && S.searchMode[tab] === 'content' ? t('searchContents') : t('searchFiles');
   return h(
     'div',
-    { class: 'row list-tools' },
+    { class: 'hstack list-tools' },
     isSearchTab(tab) && contentsToggle(tab),
     h('input', {
       id: `q-${tab}`,

@@ -37,7 +37,7 @@ export const section = ({ key, title, content, openByDefault = true, count, extr
   return d;
 };
 
-export const dirSection = (s: Section): HTMLElement => {
+export const folderDisclosure = (s: Section): HTMLElement => {
   const d = section(s);
   d.classList.add('dir');
   return d;

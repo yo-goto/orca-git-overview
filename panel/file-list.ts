@@ -5,10 +5,10 @@ import { type Remote } from '../core/remote';
 import { allFiles, buildTree, childDirs, type TreeNode } from '../core/repo/filetree';
 
 import { type Child, h, muted, viewToggle } from './dom';
-import { stCls, rowIcon, dirTitle, statusCode } from './file-icons';
+import { stCls, rowIcon, dirTitle, statusLetter } from './file-icons';
 import { assertNever } from './never';
 import { setPref } from './persist';
-import { dirSection } from './section';
+import { folderDisclosure } from './section';
 import { t, S, render, type FileTree } from './state';
 
 export type DirLook = {
@@ -43,7 +43,7 @@ export const treeNodes = <T extends { path: string }>(
   for (const { name, node: cur } of childDirs(node)) {
     const path = `${prefix}${name}/`;
     const { open, title, count, extra, head, menu } = look(cur, name, path);
-    const d = dirSection({
+    const d = folderDisclosure({
       key: `t:${scope}:${path}`,
       title,
       content: () => h('div', { class: 'tree' }, head, ...treeNodes(cur, render, path)),
@@ -66,14 +66,14 @@ const fileRow = (f: FileEntry, tree: boolean, { selected, onclick, actions = [] 
   const desc = rowDir(f.path, tree, f.origPath);
   return h(
     'div',
-    { class: 'item' + (selected ? ' cur' : ''), onclick },
+    { class: 'row' + (selected ? ' cur' : ''), onclick },
     h(
       'div',
       { class: 'title frow' },
       rowIcon(f.path, stCls(f.code)),
       h('span', { class: S.fileIcons ? `fname ${stCls(f.code)}` : 'fname' }, f.path.slice(i + 1)),
       ...actions,
-      statusCode(f.code),
+      statusLetter(f.code),
     ),
     desc && h('div', { class: 'desc' }, desc),
   );
@@ -124,7 +124,7 @@ const setFileView = (v: 'flat' | 'tree'): void => {
 };
 
 export const fileViewToggle = (): HTMLElement => {
-  return h('span', { class: 'row' }, ...viewToggle(S.fileView, [t('tipFlat'), t('tipTree')], setFileView));
+  return h('span', { class: 'hstack' }, ...viewToggle(S.fileView, [t('tipFlat'), t('tipTree')], setFileView));
 };
 
 export const remoteView = <T, R extends Node | Node[]>(r: Remote<T>, ready: (value: T) => R): R | HTMLElement => {
@@ -132,7 +132,7 @@ export const remoteView = <T, R extends Node | Node[]>(r: Remote<T>, ready: (val
     case 'loading':
       return muted(t('loading'));
     case 'failed':
-      return h('div', { class: 'note err' }, r.message);
+      return h('div', { class: 'notice err' }, r.message);
     case 'ready':
       return ready(r.value);
     default:

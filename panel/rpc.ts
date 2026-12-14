@@ -29,7 +29,7 @@ export const call = async <K extends keyof Requests>(
   try {
     return await req(name, input, timeoutMs);
   } catch (e) {
-    dispatch({ type: 'note', note: `${label}: ${msg(e)}` });
+    dispatch({ type: 'notice', notice: `${label}: ${msg(e)}` });
     render();
     return undefined;
   }

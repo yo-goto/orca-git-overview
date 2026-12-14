@@ -73,7 +73,7 @@ export const mountPanel = async (
     },
     pick: (repo) =>
       click(
-        [...document.querySelectorAll('.item.repo')].find((r) => r.querySelector('.fname')?.textContent === repo) ??
+        [...document.querySelectorAll('.row.repo')].find((r) => r.querySelector('.fname')?.textContent === repo) ??
           null,
       ),
     close: async () => {

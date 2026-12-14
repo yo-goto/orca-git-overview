@@ -13,7 +13,7 @@ import { codedDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
 import { setPref } from '../persist';
-import { dirSection } from '../section';
+import { folderDisclosure } from '../section';
 import { changedFiles, t, S, render, type FileTree } from '../state';
 
 export const viewBookmarks = (repo: RepoStatus): HTMLElement => {
@@ -80,7 +80,7 @@ const bookmarkItems = ({ repo, list, tree, hits }: BookmarkList): HTMLElement =>
       return [
         h(
           'div',
-          { class: 'item missing' },
+          { class: 'row missing' },
           h(
             'div',
             { class: 'title frow' },
@@ -94,7 +94,7 @@ const bookmarkItems = ({ repo, list, tree, hits }: BookmarkList): HTMLElement =>
     if (!b.dir && file) return row(file, true);
     const node = subtree(b.files, b.path, filterDirs(tree.dirs, query));
     const name = b.path.slice(0, -1);
-    const section = dirSection({
+    const section = folderDisclosure({
       key: `bm:${repo.path}:${b.path}`,
       title: codedDirTitle(name, b.code),
       content: () =>

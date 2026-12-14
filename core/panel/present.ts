@@ -9,7 +9,7 @@ const OPEN_FAILURE_KEY: Readonly<Record<OpenFailure, Key>> = {
   'preview-dir-unsafe': 'reasonPreviewUnsafe',
 };
 
-export const openOutcomeNote = (outcome: OpenOutcome, path: string, t: Translate): string =>
+export const openOutcomeNotice = (outcome: OpenOutcome, path: string, t: Translate): string =>
   outcome.opened ? '' : t(OPEN_FAILURE_KEY[outcome.reason], { path });
 
 export const sourceText = (source: string, t: Translate): string => {
@@ -49,11 +49,11 @@ export const agentChoice = ({
 }: AgentTargets):
   | { readonly kind: 'send'; readonly terminalId: string }
   | { readonly kind: 'menu' }
-  | { readonly kind: 'note'; readonly key: Key } => {
+  | { readonly kind: 'notice'; readonly key: Key } => {
   const [first] = agents;
   if (first && agents.length === 1) return { kind: 'send', terminalId: first.terminalId };
   if (agents.length > 1) return { kind: 'menu' };
-  return { kind: 'note', key: chats > 0 ? 'chatsOnly' : 'noAgents' };
+  return { kind: 'notice', key: chats > 0 ? 'chatsOnly' : 'noAgents' };
 };
 
 type ShortcutKey = { readonly key: string; readonly metaKey: boolean; readonly ctrlKey: boolean };
@@ -68,11 +68,11 @@ export const commitChoice = ({
   committing,
 }: CommitAttempt):
   | { readonly kind: 'busy' }
-  | { readonly kind: 'note'; readonly key: Key }
+  | { readonly kind: 'notice'; readonly key: Key }
   | { readonly kind: 'commit'; readonly message: string } => {
   if (committing) return { kind: 'busy' };
-  if (staged === 0) return { kind: 'note', key: 'commitNothing' };
-  if (message.trim() === '') return { kind: 'note', key: 'commitEmpty' };
+  if (staged === 0) return { kind: 'notice', key: 'commitNothing' };
+  if (message.trim() === '') return { kind: 'notice', key: 'commitEmpty' };
   return { kind: 'commit', message };
 };
 
