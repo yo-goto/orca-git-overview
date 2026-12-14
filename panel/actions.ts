@@ -47,7 +47,7 @@ export const revealFile = (repo: RepoStatus, f: FileRef): Promise<void> =>
 export const openRepo = (repo: RepoStatus): Promise<void> =>
   reportOpen(call('repo.open', { path: repo.path }, { label: t('lblOpenWorkspace') }), repo.path);
 
-export const noteError = (label: Key, error: string): void => {
+export const noticeError = (label: Key, error: string): void => {
   dispatch({ type: 'notice', notice: `${t(label)}: ${error}` });
 };
 

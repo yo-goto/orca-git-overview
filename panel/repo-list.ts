@@ -16,7 +16,7 @@ import {
 } from '../core/repo/repotree';
 import { dirtyCount } from '../core/repo/summary';
 
-import { noteError } from './actions';
+import { noticeError } from './actions';
 import { h, rowBtn, pill, statusClass, viewToggle, checkbox } from './dom';
 import { refresh, select } from './loaders';
 import { viewPane } from './pane';
@@ -143,7 +143,7 @@ const setRepoView = (v: 'flat' | 'tree'): void => {
 
 const trustDir = async (path: string): Promise<void> => {
   const r = await call('trust.add', { path }, { label: t('lblTrust') });
-  if (r && !r.ok) noteError('lblTrust', r.error);
+  if (r && !r.ok) noticeError('lblTrust', r.error);
   await refresh();
 };
 

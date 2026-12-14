@@ -16,7 +16,7 @@ import {
   stageable,
 } from '../../core/repo/changes';
 
-import { previewDiff, openFile, noteError } from '../actions';
+import { previewDiff, openFile, noticeError } from '../actions';
 import { type Child, btn, h, rowBtn, muted } from '../dom';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
@@ -54,7 +54,7 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
 const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promise<void> => {
   const { op, files } = stageRequest(list);
   const r = await call('file.stage', { path: repo.path, files, op }, { label: t('lblStage') });
-  if (r && !r.ok) noteError('lblStage', r.error);
+  if (r && !r.ok) noticeError('lblStage', r.error);
   await refreshRepo(repo.path);
 };
 
@@ -70,7 +70,7 @@ const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Pr
   dispatch({ type: 'discardClear' });
   for (const { changeGroup, files: list } of discardRequests(files)) {
     const r = await call('file.discard', { path: repo.path, files: list, changeGroup }, { label: t('lblDiscard') });
-    if (r && !r.ok) noteError('lblDiscard', r.error);
+    if (r && !r.ok) noticeError('lblDiscard', r.error);
     if (r === undefined || !r.ok) break;
   }
   await refreshRepo(repo.path);
