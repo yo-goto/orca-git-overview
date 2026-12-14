@@ -297,3 +297,11 @@ test('update: the undone message fills an empty box but never replaces a draft',
   const drafted = update(initialState, { type: 'commitMessage', repo: '/w/a', text: 'draft' });
   assert.equal(update(drafted, undone).commitMsg.get('/w/a'), 'draft');
 });
+
+test('update: showing a path in Changes filters by it and opens what was folded there', () => {
+  const folded = ['g:staged', 't:/w/a:unstaged:src/', 't:/w/a:explorer:src/', 't:/w/b:unstaged:src/', 'bm:/w/a:src/'];
+  const s = run(initialState, ...folded.map((key) => ({ type: 'section', key, closed: true }) as const));
+  const next = update(s, { type: 'showInChanges', repo: '/w/a', path: 'src/auth/' });
+  assert.equal(next.query.changes, 'src/auth/');
+  assert.deepEqual([...next.closed], ['t:/w/a:explorer:src/', 't:/w/b:unstaged:src/', 'bm:/w/a:src/']);
+});

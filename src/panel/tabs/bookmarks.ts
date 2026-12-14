@@ -7,7 +7,7 @@ import { subtree, type TreeNode } from '../../core/repo/filetree';
 
 import { contentHint, contentView, pathQuery, searchingContents, type HitRows } from '../content-search';
 import { h, iconBtn, muted } from '../dom';
-import { addEntryBtn, entryMenu } from '../entry-menu';
+import { addEntryBtn, entryMenu, missingMenu } from '../entry-menu';
 import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { letteredDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
@@ -83,7 +83,7 @@ const bookmarkRows = ({ repo, list, tree, hits }: BookmarkList): HTMLElement => 
       return [
         h(
           'div',
-          { class: 'row missing' },
+          { class: 'row missing', oncontextmenu: missingMenu(repo, b.path) },
           h(
             'div',
             { class: 'title frow' },

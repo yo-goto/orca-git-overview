@@ -38,6 +38,9 @@ beforeEach(async () => {
 });
 afterAll(() => panel.close());
 
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+};
 const body = (): Element => panel.document.querySelector('.pane-repo > .pane-body')!;
 const tab = (label: string) => panel.click(panel.document.querySelector(`button.tab[aria-label="${label}"]`));
 const row = (name: string): Element =>
@@ -50,11 +53,26 @@ const folderBtn = (name: string, label: string): Element | null =>
   folder(name).querySelector(`:scope > summary button[aria-label="${label}"]`);
 const rowBtn = (name: string, label: string): Element | null =>
   row(name).querySelector(`button[aria-label="${label}"]`);
+const menuLabels = (): string[] => [...panel.document.querySelectorAll('.menu-item')].map((b) => b.textContent ?? '');
+const rightClick = async (el: Element): Promise<void> => {
+  const MouseEvent = panel.document.defaultView!.MouseEvent;
+  el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }));
+  await settle();
+};
 const open = (name: string): void => {
   const d = folder(name) as HTMLDetailsElement;
   d.open = true;
   d.dispatchEvent(new panel.document.defaultView!.Event('toggle'));
 };
+const showInChanges = async (el: Element): Promise<void> => {
+  await rightClick(el);
+  await panel.click(
+    [...panel.document.querySelectorAll('.menu-item')].find((b) => b.textContent === 'Show in Changes') ?? null,
+  );
+};
+const search = (): HTMLInputElement => body().querySelector('#q-changes')!;
+const names = (): string[] => [...body().querySelectorAll('.row .fname')].map((e) => e.textContent ?? '');
+
 test('bookmarks: a folder stages what is not staged under it, deletions too, and no conflict', async () => {
   await tab('Bookmarks');
   await panel.click(folderBtn('src/auth', 'Stage folder'));
@@ -95,4 +113,23 @@ test('explorer: with the path filter on, a folder stages only the matching chang
   await panel.click(folderBtn('src/auth', 'Stage folder'));
   assert.deepEqual(panel.requests('file.stage'), [{ path: API, files: ['src/auth/session.ts'], op: 'stage' }]);
   await panel.type(body().querySelector('#q-explorer'), '');
+});
+
+test('bookmarks: Show in Changes lists only the changes under the folder', async () => {
+  await tab('Bookmarks');
+  await showInChanges(folder('src/auth').querySelector('summary')!);
+  assert.equal(search().value, 'src/auth/');
+  assert.ok(names().includes('session.ts'));
+  assert.ok(!names().includes('login.ts'));
+  assert.equal(panel.storage.get('tab'), 'changes');
+});
+
+test('bookmarks: a deleted bookmark can be shown in Changes, an unchanged file has no such item', async () => {
+  await tab('Bookmarks');
+  await rightClick(row('README.md'));
+  assert.ok(menuLabels().includes('New File…'));
+  assert.ok(!menuLabels().includes('Show in Changes'));
+  panel.document.dispatchEvent(new panel.document.defaultView!.KeyboardEvent('keydown', { key: 'Escape' }));
+  await showInChanges(row('src/gone.ts'));
+  assert.equal(search().value, 'src/gone.ts');
 });

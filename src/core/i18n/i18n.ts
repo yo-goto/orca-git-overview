@@ -128,6 +128,7 @@ const en = {
   trashUnavailable: 'Moving to the Trash is not available on this system',
   newFile: 'New File…',
   newFolder: 'New Folder…',
+  showInChanges: 'Show in Changes',
   newFileIn: 'New file in {dir}',
   newFolderIn: 'New folder in {dir}',
   newEntryIn: 'New file or folder in {dir}',
