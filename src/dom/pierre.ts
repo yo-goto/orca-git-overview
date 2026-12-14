@@ -1,6 +1,6 @@
 import { parseUnified, resolveMode, type DiffMode, type DiffPayload } from '../core/diff/diff';
 
-import { FileDiff, canUseWASM } from '../vendor/pierre-diffs.js';
+import { FileDiff, canUseWASM } from '../../vendor/pierre-diffs.js';
 
 import { markMode, renderDiff } from './diff';
 

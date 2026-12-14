@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { createLimiter } from '../worker/limiter';
-import { createOperations, io } from '../worker/operations';
-import { run } from '../worker/process';
+import { createLimiter } from '../src/worker/limiter';
+import { createOperations, io } from '../src/worker/operations';
+import { run } from '../src/worker/process';
 
 const gate = () => {
   let release = (): void => {};

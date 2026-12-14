@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ReadableRepo } from '../protocol/protocol';
+import type { ReadableRepo } from '../src/protocol/protocol';
 
-import { emptyReason, repoState, shownRepos } from '../core/repo/repotree';
+import { emptyReason, repoState, shownRepos } from '../src/core/repo/repotree';
 
 const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,

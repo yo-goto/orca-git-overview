@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ReadableRepo } from '../protocol/protocol';
+import type { ReadableRepo } from '../src/protocol/protocol';
 
-import { t } from '../core/i18n/i18n';
+import { t } from '../src/core/i18n/i18n';
 import {
   agentChoice,
   bulkTip,
@@ -12,11 +12,11 @@ import {
   repoCounts,
   sourceText,
   summaryChips,
-} from '../core/panel/present';
-import { keepSelected } from '../core/repo/changes';
-import { lastSegment, losesSelection } from '../core/repo/repotree';
-import type { Summary } from '../core/repo/summary';
-import { statusOfLetter } from '../core/status';
+} from '../src/core/panel/present';
+import { keepSelected } from '../src/core/repo/changes';
+import { lastSegment, losesSelection } from '../src/core/repo/repotree';
+import type { Summary } from '../src/core/repo/summary';
+import { statusOfLetter } from '../src/core/status';
 
 const summary = (over: Partial<Summary>): Summary => ({
   total: 2,

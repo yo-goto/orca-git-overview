@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { failed, loaded, LOADING, reloading, type Remote } from '../core/remote';
+import { failed, loaded, LOADING, reloading, type Remote } from '../src/core/remote';
 
-import { assertNever } from '../panel/never';
+import { assertNever } from '../src/panel/never';
 
 const ready: Remote<number> = { type: 'ready', value: 1 };
 

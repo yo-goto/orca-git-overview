@@ -10,7 +10,7 @@ import {
   themeOf,
   themeOfClasses,
   tipPosition,
-} from '../core/panel/place';
+} from '../src/core/panel/place';
 
 const view = { width: 300, height: 400 };
 const size = { width: 120, height: 60 };

@@ -2,9 +2,9 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { RepoStatus } from '../src/protocol/protocol';
 
-import { folderGroupRepos, repoTree } from '../core/repo/repotree';
+import { folderGroupRepos, repoTree } from '../src/core/repo/repotree';
 
 // Few folder names, so that repos often share folders, also with a repo next to a single subfolder
 const name = fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 4 }).map((parts) => parts.join('/'));

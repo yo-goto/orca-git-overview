@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../core/repo/bookmarks';
-import type { ExplorerFile } from '../core/repo/explorer';
+import { bookmarkViews, parseBookmarks, toggleBookmark, toggleRepoBookmark } from '../src/core/repo/bookmarks';
+import type { ExplorerFile } from '../src/core/repo/explorer';
 
 const file = (path: string, statusLetter?: string): ExplorerFile => ({ path, statusLetter });
 

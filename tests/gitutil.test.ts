@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { parseFiles, parseNameStatus } from '../core/git/parse';
-import { unquoteC } from '../core/git/quote';
+import { parseFiles, parseNameStatus } from '../src/core/git/parse';
+import { unquoteC } from '../src/core/git/quote';
 
-import { createLimiter } from '../worker/limiter';
+import { createLimiter } from '../src/worker/limiter';
 
 test('unquoteC leaves unquoted paths alone', () => {
   assert.equal(unquoteC('src/a.ts'), 'src/a.ts');

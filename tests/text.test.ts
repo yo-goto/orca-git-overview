@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { nonEmpty } from '../core/text';
+import { nonEmpty } from '../src/core/text';
 
 test('nonEmpty: an empty or missing string becomes undefined, so ?? can fall through it', () => {
   assert.equal(nonEmpty('a'), 'a');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { GraphCommit } from '../protocol/protocol';
+import type { GraphCommit } from '../src/protocol/protocol';
 
 import {
   applyGraph,
@@ -12,7 +12,7 @@ import {
   endCommit,
   selectCommitFile,
   type GraphPage,
-} from '../core/graph/state';
+} from '../src/core/graph/state';
 
 const commit = (hash: string): GraphCommit => ({ hash, parents: [], refs: [], author: 'a', at: 0, subject: hash });
 const page = (...hashes: string[]): GraphPage => ({

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { RepoStatus } from '../src/protocol/protocol';
 
-import { folderGroupRepos, leafName, repoTree, type FolderGroup } from '../core/repo/repotree';
+import { folderGroupRepos, leafName, repoTree, type FolderGroup } from '../src/core/repo/repotree';
 
 const repo = (name: string, unstaged = 0): RepoStatus => ({
   name,

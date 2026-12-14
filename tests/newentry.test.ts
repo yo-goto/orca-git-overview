@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { entryKind, newEntryPath, targetDir } from '../core/repo/newentry';
+import { entryKind, newEntryPath, targetDir } from '../src/core/repo/newentry';
 
 test('targetDir: a folder is its own target, a file targets its folder, the root is empty', () => {
   assert.equal(targetDir('src/lib/'), 'src/lib/');

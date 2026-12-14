@@ -23,14 +23,14 @@
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
-  "main": "worker/main.ts",
+  "main": "src/worker/main.ts",
   "contributes": {
     "panels": [
       {
         "id": "overview",
         "title": "Repo Deck",
         "icon": "layers",
-        "entry": "panel/main.ts"
+        "entry": "src/panel/main.ts"
       }
     ],
     "settings": [
@@ -144,7 +144,7 @@
         "id": "gitdiff",
         "title": "Git Diff",
         "extensions": [".gitdiff"],
-        "entry": "editor/diff.ts",
+        "entry": "src/editor/main.ts",
         "frame": "isolated"
       }
     ],

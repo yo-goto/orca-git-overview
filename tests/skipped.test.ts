@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { SkippedRepo } from '../protocol/protocol';
+import type { SkippedRepo } from '../src/protocol/protocol';
 
-import { noticeOpen, skipKey } from '../core/panel/skipped';
+import { noticeOpen, skipKey } from '../src/core/panel/skipped';
 
 const skip: SkippedRepo = { name: 'a', path: '/w/a', reason: 'risky-config', detail: 'core.fsmonitor' };
 const closed = { skipped: [skip], skipSeen: new Set([skipKey(skip)]), skippedOpen: false };
