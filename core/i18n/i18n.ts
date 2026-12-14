@@ -216,7 +216,7 @@ const en = {
   loadingCommit: 'Loading commit...',
   graphErr: 'Graph: {msg}',
   commitErr: 'Commit: {msg}',
-  tipCloseCommitPane: 'Close detail',
+  tipCloseCommitPane: 'Close commit',
   tipSplitter: 'Drag to resize the panes',
   paneRepos: 'Repositories',
   paneDetails: 'Details',
