@@ -17,7 +17,8 @@ import {
 } from '../../core/repo/changes';
 
 import { previewDiff, openFile, noteError } from '../actions';
-import { type Child, btn, h, rowBtn, muted } from '../dom';
+import { confirmRow } from '../confirm';
+import { type Child, h, rowBtn, muted } from '../dom';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
 import { refreshRepo } from '../loaders';
@@ -79,26 +80,14 @@ const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Pr
   await refreshRepo(repo.path);
 };
 
-const confirmRow = (text: Child[], onDiscard: () => void, onCancel: () => void): HTMLElement =>
-  h(
-    'div',
-    { class: 'confirm stack-confirm' },
-    h('div', { class: 'confirm-text' }, ...text),
-    h(
-      'div',
-      { class: 'row end' },
-      btn({ label: t('lblDiscard'), onclick: onDiscard, cls: 'danger' }),
-      btn({ label: t('cancel'), onclick: onCancel }),
-    ),
-  );
-
 const viewDiscard = (repo: RepoStatus, f: ChangedFile): HTMLElement | undefined => {
   if (!sameFile(S.discard, f)) return undefined;
-  return confirmRow(
-    [t(discardPrompt(f), { file: f.path })],
-    () => void discardFiles(repo, [f]),
-    () => askDiscard(f),
-  );
+  return confirmRow({
+    text: [t(discardPrompt(f), { file: f.path })],
+    label: t('lblDiscard'),
+    onConfirm: () => void discardFiles(repo, [f]),
+    onCancel: () => askDiscard(f),
+  });
 };
 
 type DiscardScope = {
@@ -121,11 +110,12 @@ const bulkDiscardBtn = ({ key, open, files, dir }: DiscardScope): Child => {
 const viewDiscardDir = (repo: RepoStatus, { key, open, files, dir }: DiscardScope): HTMLElement | undefined => {
   const list = files.filter(discardable);
   if (S.discardDir !== key || list.length === 0) return undefined;
-  return confirmRow(
-    discardDirPrompt(list, dir).map(({ key: k, vars }) => h('span', { class: 'confirm-line' }, t(k, vars))),
-    () => void discardFiles(repo, list),
-    () => askDiscardDir(key, open),
-  );
+  return confirmRow({
+    text: discardDirPrompt(list, dir).map(({ key: k, vars }) => h('span', { class: 'confirm-line' }, t(k, vars))),
+    label: t('lblDiscard'),
+    onConfirm: () => void discardFiles(repo, list),
+    onCancel: () => askDiscardDir(key, open),
+  });
 };
 
 const bulkStageBtn = (repo: RepoStatus, files: readonly ChangedFile[], scope: 'folder' | 'all'): Child => {
