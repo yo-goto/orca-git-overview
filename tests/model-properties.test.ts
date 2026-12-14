@@ -71,6 +71,7 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fileSel.map((file): Msg => ({ type: 'discardAsk', file })),
   fc.constantFrom('a', 'b').map((key): Msg => ({ type: 'discardAskDir', key, section: 'changes' })),
   fc.constant<Msg>({ type: 'discardClear' }),
+  path.map((repo): Msg => ({ type: 'showInChanges', repo, path: 'a' })),
   path.map((repo): Msg => ({ type: 'undoAsk', repo })),
   fc.boolean().map((on): Msg => ({ type: 'undoing', on })),
   fc.tuple(path, fc.constantFrom('', 'old')).map(([repo, message]): Msg => ({ type: 'undone', repo, message })),

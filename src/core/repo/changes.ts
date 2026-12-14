@@ -64,6 +64,27 @@ export const stageRequest = (
 export const stageable = (files: readonly ChangedFile[]): readonly ChangedFile[] =>
   files.filter((f) => f.changeGroup !== 'conflict');
 
+/** The changes of one path of the Explorer or Bookmarks: a folder ends with `/`. */
+export const changesUnder = (files: readonly ChangedFile[], path: string): readonly ChangedFile[] =>
+  files.filter((f) => (path.endsWith('/') ? f.path.startsWith(path) : f.path === path));
+
+export const stageTargets = (
+  files: readonly ChangedFile[],
+  path: string,
+): { readonly stage: readonly ChangedFile[]; readonly unstage: readonly ChangedFile[] } => {
+  const list = stageable(changesUnder(files, path));
+  return {
+    stage: list.filter((f) => f.changeGroup !== 'staged'),
+    unstage: list.filter((f) => f.changeGroup === 'staged'),
+  };
+};
+
+export const stagedState = (files: readonly ChangedFile[], path: string): 'all' | 'some' | undefined => {
+  const list = changesUnder(files, path);
+  if (!list.some((f) => f.changeGroup === 'staged')) return undefined;
+  return list.every((f) => f.changeGroup === 'staged') ? 'all' : 'some';
+};
+
 export const discardable = (f: ChangedFile): boolean => f.changeGroup === 'unstaged' || f.changeGroup === 'untracked';
 
 export const discardPrompt = (f: ChangedFile): Key =>

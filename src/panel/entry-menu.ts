@@ -1,14 +1,16 @@
 import { type RepoStatus, type WriteOutcome } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
+import { changesUnder } from '../core/repo/changes';
 import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } from '../core/repo/newentry';
 
 import { openFile } from './actions';
 import { h, rowBtn } from './dom';
 import { refresh } from './loaders';
 import { openPopup, type Popup } from './menu';
+import { saveView, setPref } from './persist';
 import { req } from './rpc';
-import { t, msg } from './state';
+import { t, msg, changedFiles, dispatch } from './state';
 
 const PROBLEM: Record<NameProblem, Key> = { empty: 'nameEmpty', invalid: 'nameInvalid', git: 'nameGit' };
 
@@ -81,6 +83,35 @@ const askTrash = (repo: RepoStatus, path: string, popup: Popup): void => {
   cancel.focus();
 };
 
+const showInChanges = (repo: RepoStatus, path: string): void => {
+  dispatch({ type: 'showInChanges', repo: repo.path, path });
+  setPref('tab', 'changes');
+  saveView();
+};
+
+const showChangesButton = (repo: RepoStatus, path: string, popup: () => Popup): HTMLElement | undefined => {
+  if (changesUnder(changedFiles(), path).length === 0) return undefined;
+  return menuButton(t('showInChanges'), () => {
+    popup().close();
+    showInChanges(repo, path);
+  });
+};
+
+/** For a bookmark whose path is gone: there is nothing to create or delete, only its changes to show. */
+export const missingMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => void) => {
+  return (e) => {
+    const item = showChangesButton(repo, path, () => popup);
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const back = e.currentTarget instanceof HTMLElement ? e.currentTarget : undefined;
+    const popup: Popup = openPopup({ x: e.clientX, y: e.clientY, back }, path, [
+      h('div', { class: 'menu-head' }, path),
+      item,
+    ]);
+  };
+};
+
 export const entryMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => void) => {
   return (e) => {
     e.preventDefault();
@@ -95,10 +126,12 @@ export const entryMenu = (repo: RepoStatus, path: string): ((e: MouseEvent) => v
           popup,
         ),
       );
-    const popup = openPopup({ x: e.clientX, y: e.clientY, back }, where, [
+    const changes = showChangesButton(repo, path, () => popup);
+    const popup: Popup = openPopup({ x: e.clientX, y: e.clientY, back }, where, [
       h('div', { class: 'menu-head' }, where),
       create('file'),
       create('dir'),
+      ...(changes ? [h('div', { class: 'menu-sep', role: 'separator' }), changes] : []),
       ...(path
         ? [
             h('div', { class: 'menu-sep', role: 'separator' }),

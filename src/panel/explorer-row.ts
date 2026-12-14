@@ -1,12 +1,14 @@
 import { type RepoStatus } from '../protocol/protocol';
 
+import { stagedState } from '../core/repo/changes';
 import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 
 import { openFile, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
 import { stCls, rowIcon, viewStatusLetter } from './file-icons';
-import { t, S, dispatch } from './state';
+import { pathStageBtns } from './stage';
+import { t, S, dispatch, changedFiles } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
   dispatch({ type: 'bookmark', repo: repo.path, path });
@@ -22,6 +24,13 @@ export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLEl
     { icon: 'star', title: t(on ? 'tipUnbookmark' : 'tipBookmark'), onclick: () => setBookmark(repo, path) },
     on ? 'bm-on' : cls,
   );
+};
+
+const stagedMark = (path: string): HTMLElement | false => {
+  const state = stagedState(changedFiles(), path);
+  if (state === undefined) return false;
+  const title = t(state === 'all' ? 'stagedAll' : 'stagedSome');
+  return h('span', { class: `staged-mark ${state === 'all' ? 'st-ok' : 'partly'}`, title }, 'S');
 };
 
 export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false): HTMLElement => {
@@ -52,6 +61,8 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       send,
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
       bookmarkBtn(repo, f.path, 'act-btn'),
+      ...pathStageBtns(repo, f.path, { cls: 'act-btn' }),
+      stagedMark(f.path),
       f.statusLetter !== undefined && viewStatusLetter(f.statusLetter),
     ),
     withDir && i >= 0 && h('div', { class: 'desc' }, f.path.slice(0, i)),
