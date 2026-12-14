@@ -68,7 +68,6 @@ const repoCard = (deck: Deck) => {
 };
 
 const ICON_DECK: Deck = { x: 138, y: 79, width: 212, height: 306, radius: 33, stroke: 16, pivotY: 466 };
-const TAB_DECK: Deck = { x: 148, y: 82, width: 216, height: 312, radius: 34, stroke: 22, pivotY: 460 };
 const COVER_DECK: Deck = { x: 1022, y: 251, width: 300, height: 433, radius: 45, stroke: 22, pivotY: 796 };
 
 type Frame = Size & { readonly viewBox: Size };
@@ -88,11 +87,12 @@ export const iconSvg = (): string =>
     repoCard(ICON_DECK),
   ]);
 
-// Shown at tab size: rounded corners and a larger star without the rows.
+// Shown at tab size, so it keeps only one upright card and its star.
 export const tabIconSvg = (): string =>
   document({ width: 128, height: 128, viewBox: SQUARE }, [
     `<rect width="512" height="512" rx="112" fill="${BACKGROUND}"/>`,
-    `<g transform="translate(256 256) scale(0.9) translate(-256 -256)">${cards(TAB_DECK, star(256, 208, 70))}</g>`,
+    `<rect x="116" y="64" width="280" height="384" rx="48" fill="#fff"/>`,
+    star(256, 262, 112),
   ]);
 
 export const coverSvg = (name: string): string =>

@@ -59,12 +59,13 @@ test('the icon draws the star on the front card', () => {
   near(at(413, 135), WHITE, 'card above the star');
 });
 
-test('the tab icon has transparent corners and a star on the front card', () => {
+test('the tab icon has transparent corners and one upright card with a star', () => {
   const at = pixelsOf(read(manifest.contributes.customEditors[0]?.icon ?? ''));
   assert.equal(at(0, 0)[3], 0);
-  near(at(4, 64), AMBER, 'left edge');
-  near(at(90, 59), NAVY, 'star');
-  near(at(100, 40), WHITE, 'card above the star');
+  near(at(20, 64), AMBER, 'left of the card');
+  near(at(64, 64), NAVY, 'star');
+  near(at(34, 24), WHITE, 'top left of the card');
+  near(at(94, 24), WHITE, 'top right of the card');
 });
 
 test('the cover shows the plugin name as text', () => {
