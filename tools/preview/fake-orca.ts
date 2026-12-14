@@ -1,9 +1,11 @@
 import { SCENARIOS, type Scenario } from './fixtures';
 import { fakeOrca } from './host';
+import { SHOT_SCENARIOS } from './shot-fixtures';
 import { applyTheme } from './theme';
 
 const params = new URLSearchParams(location.search);
-const scenario: Scenario = (SCENARIOS as Record<string, Scenario>)[params.get('s') ?? 'changes'] ?? SCENARIOS.changes;
+const scenarios: Record<string, Scenario> = { ...SCENARIOS, ...SHOT_SCENARIOS };
+const scenario: Scenario = scenarios[params.get('s') ?? 'changes'] ?? SCENARIOS.changes;
 applyTheme(params.get('theme') !== 'light');
 
 Object.assign(globalThis, { orca: fakeOrca(scenario).orca });
