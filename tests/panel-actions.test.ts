@@ -121,10 +121,10 @@ test('panel: bookmarks can be added, listed, filtered and removed', async () => 
   await tab('Bookmarks');
   assert.notEqual(folder('src'), undefined);
   assert.notEqual(rowNamed('README.md'), undefined);
-  await panel.click(button('Only with changes'));
+  await panel.click(button('Only with changes', $('.pane-repo')!));
   assert.equal(panel.storage.get('bookmarksChanged'), true);
   assert.equal(rowNamed('README.md'), undefined);
-  await panel.click(button('Only with changes'));
+  await panel.click(button('Only with changes', $('.pane-repo')!));
   await panel.click(button('Remove the bookmark', rowNamed('README.md')));
   await panel.click(button('Remove the bookmark', folder('src')));
   assert.deepEqual(panel.storage.get('bookmarks'), {});
@@ -168,18 +168,38 @@ test('panel: hiding a repo is remembered and can be shown again', async () => {
   await panel.click(rowNamed('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), [`${ROOT}/docs`]);
   assert.equal(rowNamed('docs'), undefined);
-  await panel.click($$('button').find((b) => /hidden/i.test(b.textContent))!);
+  const counter = () => $('.pane-repos > .pane-head button[aria-label^="1 hidden"]');
+  assert.equal(counter()!.textContent, '1');
+  assert.equal(counter()!.getAttribute('aria-pressed'), 'false');
+  await panel.click(counter());
+  assert.equal(counter()!.getAttribute('aria-pressed'), 'true');
   assert.ok(rowNamed('docs').classList.contains('hidden'));
   await panel.click(rowNamed('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), []);
 });
 
-test('panel: "only with changes" hides clean repos', async () => {
-  await panel.click($('#app input[type="checkbox"]'));
+test('panel: "only with changes" in the Repositories header hides clean repos', async () => {
+  const filter = () => button('Only with changes', $('.pane-repos .pane-head')!);
+  assert.equal(filter()!.getAttribute('aria-pressed'), 'false');
+  await panel.click(filter());
+  assert.equal(filter()!.getAttribute('aria-pressed'), 'true');
   assert.equal(panel.storage.get('onlyDirty'), true);
   assert.equal(rowNamed('docs'), undefined);
-  await panel.click($('#app input[type="checkbox"]'));
+  await panel.click(filter());
+  assert.equal(filter()!.getAttribute('aria-pressed'), 'false');
   assert.notEqual(rowNamed('docs'), undefined);
+});
+
+test('panel: only toggle buttons have a pressed state, and disclosure buttons an expanded one', async () => {
+  assert.equal(button('Refresh all repos')!.hasAttribute('aria-pressed'), false);
+  const history = () =>
+    button('File history: commits that touched this file (follows renames)', rowNamed('session.ts'))!;
+  assert.equal(history().getAttribute('aria-expanded'), 'false');
+  assert.equal(history().hasAttribute('aria-pressed'), false);
+  await panel.click(history());
+  assert.equal(history().getAttribute('aria-expanded'), 'true');
+  await panel.click(history());
+  assert.equal(history().getAttribute('aria-expanded'), 'false');
 });
 
 test('panel: trusting a skipped folder adds it and rescans', async () => {

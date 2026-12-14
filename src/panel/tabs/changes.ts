@@ -99,7 +99,7 @@ const bulkDiscardBtn = ({ key, open, files, dir }: DiscardScope): Child => {
   if (!files.some(discardable)) return false;
   const tip = dir === undefined ? 'tipDiscardAll' : 'tipDiscardFolder';
   return rowBtn(
-    { icon: 'undo', title: t(tip), onclick: () => askDiscardDir(key, open), active: S.discardDir === key },
+    { icon: 'undo', title: t(tip), onclick: () => askDiscardDir(key, open), expanded: S.discardDir === key },
     'sum-btn',
   );
 };
@@ -140,12 +140,12 @@ const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
       : rowBtn({ icon: 'file', title: t('tipOpenFile'), onclick: () => void openFile(repo, f) }, 'act-btn'),
     hasHistory(f) &&
       rowBtn(
-        { icon: 'history', title: t('tipHistory'), onclick: () => toggleHistory(repo, f), active: histOpen },
+        { icon: 'history', title: t('tipHistory'), onclick: () => toggleHistory(repo, f), expanded: histOpen },
         'act-btn',
       ),
     discardable(f) &&
       rowBtn(
-        { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), active: sameFile(S.discard, f) },
+        { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), expanded: sameFile(S.discard, f) },
         'act-btn',
       ),
     f.changeGroup !== 'conflict' &&
