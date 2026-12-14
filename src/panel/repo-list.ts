@@ -17,7 +17,7 @@ import {
 import { dirtyCount } from '../core/repo/summary';
 
 import { noticeError } from './actions';
-import { h, rowBtn, pill, statusClass, viewToggle, checkbox } from './dom';
+import { type Child, type IconButton, h, iconBtn, rowBtn, pill, statusClass, viewToggle } from './dom';
 import { refresh, select } from './loaders';
 import { viewPane } from './pane';
 import { saveView, setPref } from './persist';
@@ -152,50 +152,60 @@ export const dismissSkipped = (): void => {
   void orca.storage.set('skipSeen', [...S.skipSeen]);
 };
 
-/** Stays while repos are skipped, so that the dismissed notice can be opened again. */
-const skippedCounter = (open: boolean): HTMLElement =>
-  h(
-    'button',
-    {
-      class: 'btn skip-btn st-warn',
-      title: t('tipShowSkipped'),
-      'aria-expanded': String(open),
-      onclick: () => {
-        if (open) return dismissSkipped();
-        dispatch({ type: 'skippedOpen' });
-      },
-    },
-    t('skippedCount', { n: S.skipped.length }),
-  );
+type CountButton = IconButton & { readonly count: number };
 
-/** The filters above the repo list: only with changes, skipped and hidden repos. */
-const viewRepoFilters = (hiddenN: number): HTMLElement =>
-  h(
-    'div',
-    { class: 'hstack between' },
-    checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
-      setPref('onlyDirty', on);
-    }),
-    h(
-      'span',
-      { class: 'hstack' },
-      S.skipped.length > 0 && skippedCounter(noticeOpen(S)),
-      hiddenN > 0 &&
-        h(
-          'button',
-          {
-            class: 'btn' + (S.showHidden ? ' primary' : ''),
-            title: t('tipShowHidden'),
-            onclick: () => {
-              const before = S.selected;
-              dispatch({ type: 'showHidden', on: !S.showHidden });
-              if (S.selected !== before) saveView();
-            },
-          },
-          t('hiddenCount', { n: hiddenN }),
-        ),
-    ),
-  );
+/** A header button that shows how many repos it stands for next to its icon. */
+const countBtn = ({ count, ...button }: CountButton): HTMLElement => {
+  const b = iconBtn(button);
+  b.classList.add('count-btn');
+  b.append(String(count));
+  return b;
+};
+
+/** Stays while repos are skipped, so that the dismissed notice can be opened again. */
+const skippedCounter = (open: boolean): HTMLElement => {
+  const b = countBtn({
+    icon: 'warning',
+    title: `${t('skippedCount', { n: S.skipped.length })}: ${t('tipShowSkipped')}`,
+    count: S.skipped.length,
+    onclick: () => {
+      if (open) return dismissSkipped();
+      dispatch({ type: 'skippedOpen' });
+    },
+  });
+  b.classList.add('skip-btn');
+  // Not `expanded` of `iconBtn`: the notice opens away from the header, and the button keeps its warning look.
+  b.setAttribute('aria-expanded', String(open));
+  return b;
+};
+
+const hiddenCounter = (count: number): HTMLElement =>
+  countBtn({
+    icon: 'eyeOff',
+    title: `${t('hiddenCount', { n: count })}: ${t('tipShowHidden')}`,
+    count,
+    active: S.showHidden,
+    onclick: () => {
+      const before = S.selected;
+      dispatch({ type: 'showHidden', on: !S.showHidden });
+      if (S.selected !== before) saveView();
+    },
+  });
+
+const changesFilter = (): HTMLElement =>
+  iconBtn({
+    icon: 'filter',
+    title: t('onlyDirty'),
+    active: S.onlyDirty,
+    onclick: () => setPref('onlyDirty', !S.onlyDirty),
+  });
+
+const repoActions = (hiddenN: number): Child[] => [
+  S.skipped.length > 0 && skippedCounter(noticeOpen(S)),
+  hiddenN > 0 && hiddenCounter(hiddenN),
+  changesFilter(),
+  ...viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
+];
 
 export const viewReposPane = (size: PaneSize, hiddenN: number): HTMLElement =>
   viewPane({
@@ -203,8 +213,7 @@ export const viewReposPane = (size: PaneSize, hiddenN: number): HTMLElement =>
     size,
     title: t('paneRepos'),
     count: shownRepos(S.repos, S).length,
-    actions: size.type === 'collapsed' ? [] : viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
-    lead: () => [viewRepoFilters(hiddenN)],
+    actions: size.type === 'collapsed' ? [] : repoActions(hiddenN),
     body: viewRepos,
     scrollKey: 'repos',
   });

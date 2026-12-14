@@ -107,6 +107,7 @@ export const ICONS = {
   undoCommit: 'M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13M11 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
   undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
+  warning: 'M12 3L2 20h20zM12 10v4M12 17h.01',
   eyeOff: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM3 3l18 18',
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
   filter: 'M22 3H2l8 9.46V19l4 2v-8.54z',
@@ -130,15 +131,20 @@ export type IconButton = {
   readonly icon: keyof typeof ICONS;
   readonly title: string;
   readonly onclick: () => void;
+  /** Set only on a toggle: its on/off state. */
   readonly active?: boolean;
+  /** Set only on a button that shows and hides something next to it, such as a confirm row. */
+  readonly expanded?: boolean;
 };
 
 /** Icon-only button: the text lives in the tooltip (`title`) and in `aria-label`. */
-export const iconBtn = ({ icon, title, onclick, active = false }: IconButton): HTMLElement => {
+export const iconBtn = ({ icon, title, onclick, active, expanded }: IconButton): HTMLElement => {
   const b = h('button', {
-    class: 'btn ico-btn' + (active ? ' primary' : ''),
+    class: 'btn ico-btn' + (active === true || expanded === true ? ' primary' : ''),
     title,
     'aria-label': title,
+    ...(active !== undefined && { 'aria-pressed': String(active) }),
+    ...(expanded !== undefined && { 'aria-expanded': String(expanded) }),
     onclick,
   });
   b.innerHTML = lineIcon(icon);

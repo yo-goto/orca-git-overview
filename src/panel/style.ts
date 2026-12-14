@@ -71,6 +71,8 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .header-actions { display:flex; flex:none; gap:4px }
 .pane-head .btn, .header-actions .btn { flex:none; width:var(--pane-action); height:var(--pane-action); padding:0; border-color:transparent }
 .pane-head .btn.primary { background:var(--sel); color:inherit }
+.pane-head .btn.count-btn { gap:3px; width:auto; padding:0 4px }
+.pane-head .btn.skip-btn { color:var(--c-warn) }
 .commit-box { gap:6px } .commit-actions { align-items:stretch } .commit-actions .primary { flex:1 } .commit-actions .ico-btn { flex:none; aspect-ratio:1 }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
 .commit-msg:focus { outline:1px solid var(--ring); outline-offset:-1px }

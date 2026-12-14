@@ -66,7 +66,7 @@ const undoButton = (repo: ReadableRepo): HTMLElement => {
     icon: 'undoCommit',
     title: t('tipUndoCommit'),
     onclick: () => toggleUndo(repo),
-    active: S.undoAsk === repo.path,
+    expanded: S.undoAsk === repo.path,
   });
   button.toggleAttribute('disabled', busy());
   return button;

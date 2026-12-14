@@ -30,7 +30,10 @@ test('panel: dismissing the skipped notice leaves a counter, and a rescan keeps 
   assert.match(notice()?.textContent ?? '', /Skipped 2 repositories/);
   await panel.click(dismiss());
   assert.equal(notice(), null);
-  assert.equal(chip()?.textContent, '2 skipped');
+  assert.equal(chip()?.textContent, '2');
+  assert.match(chip()?.getAttribute('aria-label') ?? '', /^2 skipped/);
+  assert.ok(chip()?.closest('.pane-repos > .pane-head'));
+  assert.equal(chip()?.getAttribute('aria-expanded'), 'false');
   await rescan();
   assert.equal(notice(), null);
   assert.equal((panel.storage.get('skipSeen') as string[]).length, 2);

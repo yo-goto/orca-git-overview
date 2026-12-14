@@ -89,11 +89,11 @@ test('theme: the class Orca puts on the root wins over the background', async ()
   assert.equal(root.dataset.theme, 'dark');
 });
 
-test('panes: the list and tree buttons are offered only while the list shows', async () => {
+test('panes: the filter, list and tree buttons are offered only while the list shows', async () => {
   const buttons = (): number => el('.pane-repos > .pane-head').querySelectorAll('.ico-btn').length;
-  assert.equal(buttons(), 2);
+  assert.equal(buttons(), 3);
   await panel.click(toggle('repos'));
   assert.equal(buttons(), 0);
   await panel.click(toggle('repos'));
-  assert.equal(buttons(), 2);
+  assert.equal(buttons(), 3);
 });
