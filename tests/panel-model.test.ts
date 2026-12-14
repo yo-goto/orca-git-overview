@@ -29,7 +29,7 @@ const scan = (...paths: string[]) => ({
   tookMs: 1,
 });
 const run = (s: PanelState, ...msgs: Msg[]): PanelState => msgs.reduce(update, s);
-const file = { path: 'a', code: 'M', group: 'unstaged' as const };
+const file = { path: 'a', statusLetter: 'M', changeGroup: 'unstaged' as const };
 
 test('update: an answer for a replaced file load is dropped', () => {
   const first = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
@@ -133,7 +133,7 @@ test('update: asking to discard a folder opens its section and cancels a file di
   const s = run(
     initialState,
     { type: 'section', key: 'g:unstaged', closed: true },
-    { type: 'discardAsk', file: { path: 'a', group: 'unstaged' } },
+    { type: 'discardAsk', file: { path: 'a', changeGroup: 'unstaged' } },
     { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' },
   );
   assert.equal(s.discard, undefined);

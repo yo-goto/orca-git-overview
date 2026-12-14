@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { posix } from 'node:path';
 import { test } from 'vitest';
 
-import type { ChangedFile, FileGroup } from '../protocol/protocol';
+import type { ChangedFile, ChangeGroup } from '../protocol/protocol';
 
 import { isStaleTmp, MAX_PREVIEWS, parseDiffTabs, previewName, previewsToPrune } from '../core/diff/preview';
 import { graphScope, isRefName, switchArgs, switchedName } from '../core/git/args';
@@ -12,19 +12,19 @@ import { agentTargetsOf, type ListedAgent } from '../core/repo/agents';
 import { capChanges } from '../core/repo/changes';
 import { deepestContaining, isWithin } from '../core/repo/workspace';
 
-const GROUPS: readonly FileGroup[] = ['conflict', 'staged', 'unstaged', 'untracked'];
+const CHANGE_GROUPS: readonly ChangeGroup[] = ['conflict', 'staged', 'unstaged', 'untracked'];
 const changed = fc.record<ChangedFile>({
   path: fc.string({ minLength: 1, maxLength: 6 }),
-  code: fc.constantFrom('M', 'A', 'D'),
-  group: fc.constantFrom(...GROUPS),
+  statusLetter: fc.constantFrom('M', 'A', 'D'),
+  changeGroup: fc.constantFrom(...CHANGE_GROUPS),
 });
 
-test('capChanges: keeps the first files of each group in order, up to the cap', () => {
+test('capChanges: keeps the first files of each change group in order, up to the cap', () => {
   fc.assert(
     fc.property(fc.array(changed, { maxLength: 20 }), fc.nat(25), (files, max) => {
       const res = capChanges(files, max);
       assert.equal(res.total, files.length);
-      assert.deepEqual(res.files, GROUPS.flatMap((g) => files.filter((f) => f.group === g)).slice(0, max));
+      assert.deepEqual(res.files, CHANGE_GROUPS.flatMap((g) => files.filter((f) => f.changeGroup === g)).slice(0, max));
     }),
   );
 });
@@ -70,7 +70,7 @@ test('parseCommitShow: reads back the message and the files git joined', () => {
   const body = fc.string().filter((s) => !s.includes('\x01'));
   fc.assert(
     fc.property(body, fc.array(line, { maxLength: 5 }), (message, lines) => {
-      const files = lines.map(([code, path]) => `${code}\t${path}`).join('\n');
+      const files = lines.map(([statusLetter, path]) => `${statusLetter}\t${path}`).join('\n');
       const res = parseCommitShow(`\x01${message}\x01\n${files}\n`);
       assert.equal(res.body, message.trim());
       assert.deepEqual(res.files, parseNameStatus(files));

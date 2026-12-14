@@ -89,7 +89,7 @@ const branchHeader = fc.record({
   ab: fc.option(fc.tuple(fc.nat(500), fc.nat(500)), { nil: undefined }),
 });
 
-test('parseFiles: every changed file comes back with its path, group and code', () => {
+test('parseFiles: every changed file comes back with its path, change group and status letter', () => {
   fc.assert(
     fc.property(fc.array(statusEntry, { maxLength: 8 }), (entries) => {
       const out = ['# branch.oid ' + H, '# branch.head main', ...entries.map(statusLine), ''].join('\n');
@@ -100,14 +100,14 @@ test('parseFiles: every changed file comes back with its path, group and code', 
             const orig = e.kind === '2' ? { origPath: e.orig } : {};
             const [x, y] = e.xy;
             return [
-              ...(x === '.' ? [] : [{ path: e.path, ...orig, code: x, group: 'staged' as const }]),
-              ...(y === '.' ? [] : [{ path: e.path, ...orig, code: y, group: 'unstaged' as const }]),
+              ...(x === '.' ? [] : [{ path: e.path, ...orig, statusLetter: x, changeGroup: 'staged' as const }]),
+              ...(y === '.' ? [] : [{ path: e.path, ...orig, statusLetter: y, changeGroup: 'unstaged' as const }]),
             ];
           }
           case 'u':
-            return [{ path: e.path, code: 'U', group: 'conflict' }];
+            return [{ path: e.path, statusLetter: 'U', changeGroup: 'conflict' }];
           case '?':
-            return [{ path: e.path, code: '?', group: 'untracked' }];
+            return [{ path: e.path, statusLetter: '?', changeGroup: 'untracked' }];
           case '!':
             return [];
         }
@@ -346,13 +346,13 @@ test('parseGraphLog: reads back hash, parents, author, time, references and subj
 // `git show --name-status`: "M\tpath", or "R087\told\tnew" for a rename or copy
 // oxfmt-ignore
 type NameStatus =
-  | { readonly code: 'M' | 'A' | 'D' | 'T'; readonly path: string }
-  | { readonly code: 'R' | 'C'; readonly score: number; readonly orig: string; readonly path: string };
+  | { readonly statusLetter: 'M' | 'A' | 'D' | 'T'; readonly path: string }
+  | { readonly statusLetter: 'R' | 'C'; readonly score: number; readonly orig: string; readonly path: string };
 
 const nameStatus: fc.Arbitrary<NameStatus> = fc.oneof(
-  fc.record({ code: fc.constantFrom('M' as const, 'A' as const, 'D' as const, 'T' as const), path }),
+  fc.record({ statusLetter: fc.constantFrom('M' as const, 'A' as const, 'D' as const, 'T' as const), path }),
   fc.record({
-    code: fc.constantFrom('R' as const, 'C' as const),
+    statusLetter: fc.constantFrom('R' as const, 'C' as const),
     score: fc.integer({ min: 0, max: 100 }),
     orig: path,
     path,
@@ -364,15 +364,15 @@ test('parseNameStatus: reads back each file, with the old path of a rename or co
     fc.property(fc.array(nameStatus, { maxLength: 6 }), (entries) => {
       const out = entries
         .map((e) =>
-          e.code === 'R' || e.code === 'C'
-            ? `${e.code}${String(e.score).padStart(3, '0')}\t${gitPath(e.orig)}\t${gitPath(e.path)}`
-            : `${e.code}\t${gitPath(e.path)}`,
+          e.statusLetter === 'R' || e.statusLetter === 'C'
+            ? `${e.statusLetter}${String(e.score).padStart(3, '0')}\t${gitPath(e.orig)}\t${gitPath(e.path)}`
+            : `${e.statusLetter}\t${gitPath(e.path)}`,
         )
         .join('\n');
       const want = entries.map((e): FileEntry =>
-        e.code === 'R' || e.code === 'C'
-          ? { path: e.path, origPath: e.orig, code: e.code }
-          : { path: e.path, code: e.code },
+        e.statusLetter === 'R' || e.statusLetter === 'C'
+          ? { path: e.path, origPath: e.orig, statusLetter: e.statusLetter }
+          : { path: e.path, statusLetter: e.statusLetter },
       );
       assert.deepEqual(parseNameStatus(out + '\n'), want);
     }),

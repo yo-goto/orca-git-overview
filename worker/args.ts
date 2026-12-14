@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path';
 
-import type { FileGroup } from '../protocol/protocol';
+import type { ChangeGroup } from '../protocol/protocol';
 
 import {
   commitDiffArgs as coreCommitDiffArgs,
@@ -46,11 +46,11 @@ export const assertRel = (file: string): RelPath => {
 export const stageArgs = (op: string, files: readonly string[]): readonly GitArg[] =>
   unwrap(coreStageArgs(op, files, isAbsolute));
 
-export const discardArgs = (group: string, files: readonly string[]): readonly GitArg[] =>
-  unwrap(coreDiscardArgs(group, files, isAbsolute));
+export const discardArgs = (changeGroup: string, files: readonly string[]): readonly GitArg[] =>
+  unwrap(coreDiscardArgs(changeGroup, files, isAbsolute));
 
-export const diffArgs = (file: string, group: FileGroup): readonly GitArg[] => {
-  return coreDiffArgs(assertRel(file), group);
+export const diffArgs = (file: string, changeGroup: ChangeGroup): readonly GitArg[] => {
+  return coreDiffArgs(assertRel(file), changeGroup);
 };
 
 export const commitDiffArgs = (hash: string, file: string, origFile?: string): readonly GitArg[] => {

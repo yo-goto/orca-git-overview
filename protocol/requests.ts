@@ -5,7 +5,7 @@ import type {
   WriteOutcome,
   RevokeOutcome,
   SkippedRepo,
-  FileGroup,
+  ChangeGroup,
   FileEntry,
   ChangedFile,
   Branch,
@@ -70,7 +70,7 @@ declare module 'orca' {
       output: WriteOutcome;
     };
     'file.diff': {
-      input: { path: string; file: string; group: FileGroup };
+      input: { path: string; file: string; changeGroup: ChangeGroup };
       output: { diff: string; truncated: boolean };
     };
     /**
@@ -81,7 +81,7 @@ declare module 'orca' {
       input: {
         path: string;
         file: string;
-        group: FileGroup;
+        changeGroup: ChangeGroup;
         engine?: 'native' | 'plugin';
         hash?: string;
         origFile?: string;
@@ -104,7 +104,7 @@ declare module 'orca' {
     };
     /** Discards the working-tree changes (git restore) or deletes the untracked files (git clean): only on an explicit user action. */
     'file.discard': {
-      input: { path: string; files: readonly string[]; group: FileGroup };
+      input: { path: string; files: readonly string[]; changeGroup: ChangeGroup };
       output: WriteOutcome;
     };
     /** Commits the staged changes (runs the repo's hooks): only on an explicit user action. */

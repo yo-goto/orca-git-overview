@@ -3,7 +3,7 @@ import type {
   ChangedFile,
   FileCommit,
   FileEntry,
-  FileGroup,
+  ChangeGroup,
   GrepResult,
   RepoStatus,
   SkippedRepo,
@@ -42,7 +42,7 @@ export type FileTree = {
 
 export type FileSelection = {
   readonly path: string;
-  readonly group: FileGroup;
+  readonly changeGroup: ChangeGroup;
 };
 
 export type History = {
@@ -291,7 +291,7 @@ const withItem = (set: ReadonlySet<string>, item: string, on: boolean): Readonly
   on ? new Set([...set, item]) : new Set([...set].filter((x) => x !== item));
 
 /** Detail of a newly selected repo (or none): everything loads again. */
-const resetDetail = (s: PanelState, path: string | undefined): PanelState => ({
+const resetRepoPane = (s: PanelState, path: string | undefined): PanelState => ({
   ...s,
   selected: path,
   files: LOADING,
@@ -367,19 +367,19 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
     case 'scanned': {
       const next = afterScan(s, msg.scan);
       const scanned = { ...s, ...msg.scan, notice: next.notice, failure: undefined };
-      return next.selectionGone ? resetDetail(scanned, undefined) : scanned;
+      return next.selectionGone ? resetRepoPane(scanned, undefined) : scanned;
     }
     case 'trustRevoked': {
       const repos = s.repos.filter((r) => !msg.paths.includes(r.path));
       const next = { ...s, repos, fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))) };
-      return s.selected !== undefined && msg.paths.includes(s.selected) ? resetDetail(next, undefined) : next;
+      return s.selected !== undefined && msg.paths.includes(s.selected) ? resetRepoPane(next, undefined) : next;
     }
     case 'scanFailed':
       return { ...s, failure: msg.failure };
     case 'repoRead':
       return { ...s, repos: s.repos.map((r) => (r.path === msg.repo.path ? msg.repo : r)) };
     case 'select':
-      return resetDetail(s, msg.path);
+      return resetRepoPane(s, msg.path);
     case 'filesLoading':
       return { ...s, files: reloading(s.files), filesLoad: s.lastId + 1, lastId: s.lastId + 1 };
     case 'filesLoaded':
@@ -441,12 +441,12 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return { ...s, notice: msg.notice, fetching: new Set() };
     case 'showHidden': {
       const next = { ...s, showHidden: msg.on };
-      return losesSelection(s.selected, s.hidden, msg.on) ? resetDetail(next, undefined) : next;
+      return losesSelection(s.selected, s.hidden, msg.on) ? resetRepoPane(next, undefined) : next;
     }
     case 'hide': {
       const hidden = msg.paths.reduce((set, p) => withItem(set, p, msg.hide), s.hidden);
       const next = { ...s, hidden };
-      return losesSelection(s.selected, hidden, s.showHidden) ? resetDetail(next, undefined) : next;
+      return losesSelection(s.selected, hidden, s.showHidden) ? resetRepoPane(next, undefined) : next;
     }
     case 'skippedOpen':
       return { ...s, skippedOpen: true };

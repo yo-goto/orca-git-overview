@@ -26,14 +26,14 @@ const repo = (path: string): ReadableRepo => ({
 });
 
 const FILES: readonly ChangedFile[] = [
-  { path: 'a', code: 'M', group: 'unstaged' },
-  { path: 'a', code: 'A', group: 'staged' },
-  { path: 'b', code: '?', group: 'untracked' },
+  { path: 'a', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'a', statusLetter: 'A', changeGroup: 'staged' },
+  { path: 'b', statusLetter: '?', changeGroup: 'untracked' },
 ];
 
 const path = fc.constantFrom(...PATHS);
 const searchTab = fc.constantFrom('explorer' as const, 'bookmarks' as const);
-const fileSel = fc.constantFrom(...FILES).map(({ path: p, group }) => ({ path: p, group }));
+const fileSel = fc.constantFrom(...FILES).map(({ path: p, changeGroup }) => ({ path: p, changeGroup }));
 const files = fc.subarray([...FILES]).map((list) => ({ files: list, total: list.length }));
 // Which request an answer belongs to: the latest one, the one before it, or one never made
 const which = fc.constantFrom('latest' as const, 'previous' as const, 'unknown' as const);

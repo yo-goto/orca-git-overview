@@ -43,9 +43,10 @@ const extOf = (path: string): string => {
   return i > 0 ? name.slice(i + 1).toLowerCase() : '';
 };
 
-const rankOf = (code: string | undefined): number => (code !== undefined ? (RANK[code] ?? 0) : -1);
+const rankOf = (statusLetter: string | undefined): number =>
+  statusLetter !== undefined ? (RANK[statusLetter] ?? 0) : -1;
 
-type Sortable = { readonly path: string; readonly code?: string | undefined };
+type Sortable = { readonly path: string; readonly statusLetter?: string | undefined };
 
 const byPath = (a: Sortable, b: Sortable): number => a.path.localeCompare(b.path);
 const byName = (a: Sortable, b: Sortable): number => baseName(a.path).localeCompare(baseName(b.path));
@@ -54,7 +55,7 @@ const COMPARE: Readonly<Record<SortKey, (a: Sortable, b: Sortable) => number>> =
   path: byPath,
   name: (a, b) => byName(a, b) || byPath(a, b),
   ext: (a, b) => extOf(a.path).localeCompare(extOf(b.path)) || byName(a, b) || byPath(a, b),
-  status: (a, b) => rankOf(b.code) - rankOf(a.code) || byPath(a, b),
+  status: (a, b) => rankOf(b.statusLetter) - rankOf(a.statusLetter) || byPath(a, b),
 };
 
 export const sortFiles = <T extends Sortable>(files: readonly T[], key: SortKey): readonly T[] =>

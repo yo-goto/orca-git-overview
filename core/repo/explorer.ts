@@ -2,7 +2,7 @@ import type { ChangedFile } from '../../protocol/protocol';
 
 export type ExplorerFile = {
   readonly path: string;
-  readonly code: string | undefined;
+  readonly statusLetter: string | undefined;
 };
 
 export const RANK: Readonly<Record<string, number>> = { U: 7, D: 6, A: 5, '?': 4, R: 3, C: 3, T: 2, M: 1 };
@@ -10,9 +10,9 @@ export const RANK: Readonly<Record<string, number>> = { U: 7, D: 6, A: 5, '?': 4
 export const stronger = (a: string | undefined, b: string): string =>
   a !== undefined && (RANK[a] ?? 0) >= (RANK[b] ?? 0) ? a : b;
 
-const rank = (code: string): number => RANK[code] ?? 0;
+const rank = (statusLetter: string): number => RANK[statusLetter] ?? 0;
 
-/** The strongest code of each key; on a tie the first one wins, as with `stronger`. */
+/** The strongest statusLetter of each key; on a tie the first one wins, as with `stronger`. */
 const strongest = (entries: readonly (readonly [string, string])[]): ReadonlyMap<string, string> => {
   return new Map(
     entries
@@ -23,12 +23,14 @@ const strongest = (entries: readonly (readonly [string, string])[]): ReadonlyMap
 };
 
 export const explorerFiles = (paths: readonly string[], changes: readonly ChangedFile[]): readonly ExplorerFile[] => {
-  const codes = strongest(changes.filter((c) => c.code !== 'D').map((c) => [c.path, c.code] as const));
-  const untracked = new Set(changes.filter((c) => c.code === '?').map((c) => c.path));
-  const gone = new Set(changes.filter((c) => c.code === 'D' && !untracked.has(c.path)).map((c) => c.path));
+  const statusLetters = strongest(
+    changes.filter((c) => c.statusLetter !== 'D').map((c) => [c.path, c.statusLetter] as const),
+  );
+  const untracked = new Set(changes.filter((c) => c.statusLetter === '?').map((c) => c.path));
+  const gone = new Set(changes.filter((c) => c.statusLetter === 'D' && !untracked.has(c.path)).map((c) => c.path));
   return [...new Set(paths)]
     .filter((path) => !gone.has(path))
-    .map((path) => ({ path, code: codes.get(path) }))
+    .map((path) => ({ path, statusLetter: statusLetters.get(path) }))
     .sort((a, b) => a.path.localeCompare(b.path));
 };
 
@@ -38,9 +40,11 @@ const ancestors = (path: string): readonly string[] =>
     .slice(0, -1)
     .map((_, i, parts) => parts.slice(0, i + 1).join('/'));
 
-export const folderCodes = (files: readonly ExplorerFile[]): ReadonlyMap<string, string> => {
+export const folderStatusLetters = (files: readonly ExplorerFile[]): ReadonlyMap<string, string> => {
   return strongest(
-    files.flatMap(({ path, code }) => (code !== undefined ? ancestors(path).map((dir) => [dir, code] as const) : [])),
+    files.flatMap(({ path, statusLetter }) =>
+      statusLetter !== undefined ? ancestors(path).map((dir) => [dir, statusLetter] as const) : [],
+    ),
   );
 };
 

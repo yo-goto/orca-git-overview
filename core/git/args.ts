@@ -1,4 +1,4 @@
-import type { FileGroup } from '../../protocol/protocol';
+import type { ChangeGroup } from '../../protocol/protocol';
 
 import { err, ok, type Result } from '../result';
 
@@ -42,12 +42,16 @@ export const stageArgs = (
 };
 
 export const discardArgs = (
-  group: unknown,
+  changeGroup: unknown,
   files: unknown,
   isAbsolute: (p: string) => boolean,
 ): Result<readonly GitArg[], ArgsError> => {
   const cmd: readonly GitArg[] | undefined =
-    group === 'unstaged' ? ['restore', '--worktree'] : group === 'untracked' ? ['clean', '-f', '-q'] : undefined;
+    changeGroup === 'unstaged'
+      ? ['restore', '--worktree']
+      : changeGroup === 'untracked'
+        ? ['clean', '-f', '-q']
+        : undefined;
   if (!cmd) return err('invalid-operation');
   const list = relPaths(files, isAbsolute);
   return list.ok ? ok(['--literal-pathspecs', ...cmd, '--', ...list.value]) : list;
@@ -66,9 +70,9 @@ export const clampDepth = (value: unknown): number => {
   return Number.isInteger(n) ? Math.min(Math.max(n, 0), 6) : 3;
 };
 
-/** git arguments for the full-context diff of a file, by group. */
-export const diffArgs = (file: RelPath, group: FileGroup): readonly GitArg[] => {
-  switch (group) {
+/** git arguments for the full-context diff of a file, by change group. */
+export const diffArgs = (file: RelPath, changeGroup: ChangeGroup): readonly GitArg[] => {
+  switch (changeGroup) {
     case 'staged':
       return ['diff', '--no-ext-diff', '--no-textconv', '--ignore-submodules=all', '--cached', '-U1000000', '--', file];
     case 'untracked':

@@ -10,7 +10,7 @@ import type { Registry } from './registry';
 
 export type UpdateStatusBar = (repos?: RepoStatus[]) => Promise<void>;
 
-/** Status bar entry: counters of the repo group. Never fatal: the panel works without it. */
+/** Status bar entry: counters of the repos under the root. Never fatal: the panel works without it. */
 export const createStatusBar = (orca: OrcaWorkerApi, registry: Registry): UpdateStatusBar => {
   return async (repos) => {
     try {

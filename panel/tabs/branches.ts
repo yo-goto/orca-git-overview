@@ -32,7 +32,7 @@ const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   render();
 };
 
-const branchItem = (b: Branch): HTMLElement => {
+const branchRow = (b: Branch): HTMLElement => {
   const tg = S.target;
   const cur = isShownBranch(b, tg);
   return h(
@@ -82,13 +82,13 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
     section({
       key: 'b:local',
       title: t('localBranches'),
-      content: h('div', { class: 'list' }, ...local.map(branchItem)),
+      content: h('div', { class: 'list' }, ...local.map(branchRow)),
       count: local.length,
     }),
     section({
       key: 'b:remote',
       title: t('remoteBranches'),
-      content: h('div', { class: 'list' }, ...remote.map(branchItem)),
+      content: h('div', { class: 'list' }, ...remote.map(branchRow)),
       openByDefault: false,
       count: remote.length,
     }),

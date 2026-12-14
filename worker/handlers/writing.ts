@@ -51,10 +51,10 @@ export const registerWriting = ({ registry, updateStatusBar }: HandlerContext): 
     return { ok: true };
   });
 
-  registry.handle('file.discard', async ({ path, files, group }): Promise<WriteOutcome> => {
+  registry.handle('file.discard', async ({ path, files, changeGroup }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);
-    const args = discardArgs(group, files);
-    if (group === 'untracked') await Promise.all(files.map((f) => assertInside(repo, dirname(f))));
+    const args = discardArgs(changeGroup, files);
+    if (changeGroup === 'untracked') await Promise.all(files.map((f) => assertInside(repo, dirname(f))));
     try {
       await git(repo, args, { mode: 'write' });
     } catch (e) {

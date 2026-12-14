@@ -34,7 +34,7 @@ export const activeRepos = (): readonly RepoStatus[] => activeOf(S);
 
 export const selectedRepo = (): RepoStatus | undefined => selectedOf(S);
 
-/** Name of the group folder shown (last segment of `root`). */
+/** Name of the root folder shown (last segment of `root`). */
 export const rootName = (): string => lastSegment(S.root);
 
 let renderer = (): void => {};

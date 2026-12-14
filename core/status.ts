@@ -1,9 +1,9 @@
 export type SemanticStatus = 'ok' | 'warn' | 'info' | 'danger' | 'conflict' | 'retyped';
 
-const GIT_CODES = ['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'] as const;
-type GitCode = (typeof GIT_CODES)[number];
+const STATUS_LETTERS = ['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'] as const;
+type StatusLetter = (typeof STATUS_LETTERS)[number];
 
-const CODE_STATUS: Readonly<Record<GitCode, SemanticStatus>> = {
+const LETTER_STATUS: Readonly<Record<StatusLetter, SemanticStatus>> = {
   M: 'warn',
   A: 'ok',
   '?': 'ok',
@@ -14,7 +14,8 @@ const CODE_STATUS: Readonly<Record<GitCode, SemanticStatus>> = {
   T: 'retyped',
 };
 
-const isGitCode = (code: string): code is GitCode => GIT_CODES.some((c) => c === code);
+const isStatusLetter = (statusLetter: string): statusLetter is StatusLetter =>
+  STATUS_LETTERS.some((c) => c === statusLetter);
 
-export const statusOfCode = (code: string): SemanticStatus | undefined =>
-  isGitCode(code) ? CODE_STATUS[code] : undefined;
+export const statusOfLetter = (statusLetter: string): SemanticStatus | undefined =>
+  isStatusLetter(statusLetter) ? LETTER_STATUS[statusLetter] : undefined;

@@ -62,20 +62,23 @@ export const registerOpening = ({ orca, registry }: HandlerContext): void => {
     return (await showWorkspace(orca, path)) ? { opened: true } : { opened: false, reason: 'no-workspace' };
   });
 
-  registry.handle('file.diff.open', async ({ path, file, group, engine, hash, origFile }): Promise<OpenOutcome> => {
-    const repo = await assertRepo(path);
-    assertRel(file);
-    const ws = await findWorkspace(orca, path);
-    if (!ws) return { opened: false, reason: 'no-workspace' };
-    if (hash !== undefined && hash !== '') {
-      const { diff, truncated } = await cappedDiff(repo, commitDiffArgs(hash, file, origFile));
-      return showPreview(orca, { path: repo, m: ws, payload: { title: hash.slice(0, 10), file, diff, truncated } });
-    }
-    if (engine === 'native' && (await nativeDiff(path, file, group)) === 'ok') return { opened: true };
-    if (group === 'untracked') await assertInside(path, file);
-    const { diff, truncated } = await cappedDiff(repo, diffArgs(file, group));
-    return showPreview(orca, { path: repo, m: ws, payload: { title: group, file, diff, truncated } });
-  });
+  registry.handle(
+    'file.diff.open',
+    async ({ path, file, changeGroup, engine, hash, origFile }): Promise<OpenOutcome> => {
+      const repo = await assertRepo(path);
+      assertRel(file);
+      const ws = await findWorkspace(orca, path);
+      if (!ws) return { opened: false, reason: 'no-workspace' };
+      if (hash !== undefined && hash !== '') {
+        const { diff, truncated } = await cappedDiff(repo, commitDiffArgs(hash, file, origFile));
+        return showPreview(orca, { path: repo, m: ws, payload: { title: hash.slice(0, 10), file, diff, truncated } });
+      }
+      if (engine === 'native' && (await nativeDiff(path, file, changeGroup)) === 'ok') return { opened: true };
+      if (changeGroup === 'untracked') await assertInside(path, file);
+      const { diff, truncated } = await cappedDiff(repo, diffArgs(file, changeGroup));
+      return showPreview(orca, { path: repo, m: ws, payload: { title: changeGroup, file, diff, truncated } });
+    },
+  );
 
   registry.handle('file.sendToAgent', async ({ repoPath, file, terminalId }) => {
     await assertRepo(repoPath);
