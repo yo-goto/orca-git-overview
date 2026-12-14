@@ -76,7 +76,7 @@ test('save failure keeps the dialog and repository, and lets the user retry', as
 test('subtree revocation clears detail and a late scan cannot restore it; Trust again restores the rule explicitly', async () => {
   await panel.pick('api');
   holdScan = true;
-  await panel.click(panel.document.querySelector('[aria-label="Refresh"]'));
+  await panel.click(panel.document.querySelector('[aria-label="Refresh all repos"]'));
   assert.ok(lateScan);
   const stale = scan();
   fail = false;

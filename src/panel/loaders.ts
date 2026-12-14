@@ -21,21 +21,25 @@ const refreshOnce = async (): Promise<void> => {
   try {
     const scan = await req('repos.list');
     dispatch({ type: 'scanned', scan });
-    if (S.selected !== undefined)
-      runLoads(S.selected, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
+    if (S.selected !== undefined) reloadSelected(S.selected);
   } catch (e) {
     dispatch({ type: 'scanFailed', failure: msg(e) });
   }
 };
 
 export const refreshRepo = async (path: string): Promise<void> => {
-  if (S.selected === path) runLoads(path, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
+  if (S.selected === path) reloadSelected(path);
   try {
     dispatch({ type: 'repoRead', repo: await req('repo.status', { path }) });
   } catch {
     await refresh();
     return;
   }
+};
+
+const reloadSelected = (path: string): void => {
+  void loadBranches(path);
+  runLoads(path, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
 };
 
 export const resetRepoPane = (path: string | undefined): void => {
@@ -58,6 +62,17 @@ const loadFiles = async (path: string): Promise<void> => {
     dispatch({ type: 'filesLoaded', path, load, value });
   } catch (e) {
     dispatch({ type: 'filesFailed', path, load, failure: msg(e), message: t('filesErr', { msg: msg(e) }) });
+  }
+};
+
+const loadBranches = async (path: string): Promise<void> => {
+  dispatch({ type: 'branchesLoading' });
+  const load = S.branchesLoad;
+  try {
+    const { branches } = await req('repo.branches', { path });
+    dispatch({ type: 'branchesLoaded', path, load, branches });
+  } catch (e) {
+    dispatch({ type: 'branchesFailed', path, load, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
   }
 };
 
@@ -91,16 +106,10 @@ export const searchContents = async (tab: SearchTab): Promise<void> => {
 
 export const select = async (path: string): Promise<void> => {
   resetRepoPane(path);
-  dispatch({ type: 'branchesLoading' });
-  const load = S.branchesLoad;
+  const branches = loadBranches(path);
   saveView();
   runLoads(path, loadsFor('select', S.tab, false));
-  try {
-    const b = await req('repo.branches', { path });
-    dispatch({ type: 'branchesLoaded', path, load, branches: b.branches });
-  } catch (e) {
-    dispatch({ type: 'branchesFailed', path, load, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
-  }
+  await branches;
 };
 
 /** Loads (or reloads) the graph; `limit` commits from the top. Keeps the selection if the commit is still there. */

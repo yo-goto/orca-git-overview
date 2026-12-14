@@ -72,7 +72,7 @@ export const viewHeader = (): Child[] => {
       viewSummary(),
       h(
         'span',
-        { class: 'hstack' },
+        { class: 'header-actions' },
         iconBtn({ icon: 'refresh', title: t('tipRefresh'), onclick: () => void refresh() }),
         iconBtn({
           icon: 'download',

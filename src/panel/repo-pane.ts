@@ -8,7 +8,7 @@ import { isReadable } from '../core/repo/summary';
 
 import { openRepo } from './actions';
 import { h, svgIcon, iconBtn, type ICONS } from './dom';
-import { runLoads } from './loaders';
+import { refreshRepo, runLoads } from './loaders';
 import { viewPane } from './pane';
 import { setPref, setTabOrder } from './persist';
 import { t, S, dispatch, renderNow, type GraphView } from './state';
@@ -166,7 +166,13 @@ export const viewRepoPane = (repo: RepoStatus, size: PaneSize): HTMLElement =>
       h('span', { class: 'pane-label' }, `${t('paneDetails')}: `),
       h('span', { class: 'pane-path', title: repo.path }, h('bdi', { dir: 'ltr' }, repo.name)),
     ),
-    actions: [iconBtn({ icon: 'external', title: t('tipOpenWorkspace'), onclick: () => void openRepo(repo) })],
+    actions:
+      size.type === 'collapsed'
+        ? []
+        : [
+            iconBtn({ icon: 'refresh', title: t('tipRefreshRepo'), onclick: () => void refreshRepo(repo.path) }),
+            iconBtn({ icon: 'external', title: t('tipOpenWorkspace'), onclick: () => void openRepo(repo) }),
+          ],
     lead: () => [viewTabs(repo)],
     body: () => viewTab(repo),
     scrollKey: `repo:${repo.path}:${S.tab}`,

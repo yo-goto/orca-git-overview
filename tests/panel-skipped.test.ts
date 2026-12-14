@@ -23,7 +23,7 @@ afterAll(() => panel.close());
 const notice = (): Element | null => panel.document.querySelector('.notice.warn');
 const chip = (): HTMLElement | null => panel.document.querySelector('.skip-btn');
 const dismiss = (): Element | null => panel.document.querySelector('.notice.warn button[aria-label="Dismiss"]');
-const rescan = (): Promise<void> => panel.click(panel.document.querySelector('button[aria-label="Refresh"]'));
+const rescan = (): Promise<void> => panel.click(panel.document.querySelector('button[aria-label="Refresh all repos"]'));
 const trustButtons = (): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>('.trust-btn')];
 
 test('panel: dismissing the skipped notice leaves a counter, and a rescan keeps it dismissed', async () => {
