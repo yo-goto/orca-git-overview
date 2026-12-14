@@ -33,6 +33,12 @@ export type WriteOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: string };
 
+/** Outcome of undoing the last commit: on success, the message of the commit that was undone. */
+// oxfmt-ignore
+export type UndoOutcome =
+  | { readonly ok: true; readonly message: string }
+  | { readonly ok: false; readonly error: string };
+
 /** Outcome of the fetch of one repo. */
 export type FetchResult = {
   readonly name: string;

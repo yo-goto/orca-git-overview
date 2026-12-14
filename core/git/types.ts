@@ -35,6 +35,7 @@ type GitWord =
   | 'switch'
   | 'worktree'
   | 'HEAD'
+  | 'HEAD~1'
   | '/dev/null'
   | 'refs/heads'
   | 'refs/remotes'

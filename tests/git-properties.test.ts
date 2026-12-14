@@ -13,6 +13,7 @@ import {
   isRelPath,
   stageArgs,
 } from '../core/git/args';
+import { parseHeadCommit } from '../core/git/parse';
 import { unquoteC } from '../core/git/quote';
 import {
   appendTrustedDir,
@@ -359,4 +360,17 @@ test('isTrustedDir: a folder that cannot be resolved or followed is refused with
     assert.equal(isTrustedDir('/t/x', location, trust), false);
     assert.equal(locationFailure(location, trust).reason, reason);
   }
+});
+
+test('parseHeadCommit: reads back the number of parents and the message', () => {
+  const parent = fc.constantFrom('a1b2c3d', 'ffff000', '0123456');
+  const message = fc.string().filter((s) => !s.includes('\0'));
+  fc.assert(
+    fc.property(fc.array(parent, { maxLength: 3 }), message, (parents, text) => {
+      assert.deepEqual(parseHeadCommit(`${parents.join(' ')}\0${text}\n`), {
+        parents: parents.length,
+        message: text.trim(),
+      });
+    }),
+  );
 });

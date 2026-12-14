@@ -30,6 +30,10 @@ One file of a repo that differs from the last commit.
 The kind of a change: staged, unstaged, untracked or conflict.
 _Avoid_: group, status
 
+**Undo commit**:
+Removing the last commit of a repo and putting its changes back in staged.
+_Avoid_: amend, revert, uncommit
+
 **Status**:
 What a state means to the reader (success, warning, information, danger, conflict or retyped). It chooses the color.
 _Avoid_: severity, level

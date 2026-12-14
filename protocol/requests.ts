@@ -8,6 +8,7 @@ import type {
   FileEntry,
   ChangedFile,
   Branch,
+  UndoOutcome,
   FileCommit,
   GraphCommit,
   GrepResult,
@@ -102,6 +103,14 @@ declare module 'orca' {
     'repo.commit': {
       input: { path: string; message: string };
       output: WriteOutcome;
+    };
+    /**
+     * Removes the last commit and leaves its changes staged (`reset --soft`). Refused for the first commit and
+     * for merges. Rewrites history: only on an explicit user action.
+     */
+    'repo.undoCommit': {
+      input: { path: string };
+      output: UndoOutcome;
     };
     /** Creates an empty file or a folder (and the folders in between): only on an explicit user action. */
     'file.create': {

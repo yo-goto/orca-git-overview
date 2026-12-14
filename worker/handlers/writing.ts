@@ -1,10 +1,10 @@
 import { lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import type { WriteOutcome } from '../../protocol/protocol';
+import type { UndoOutcome, WriteOutcome } from '../../protocol/protocol';
 
 import { isRefName, switchArgs, switchedName } from '../../core/git/args';
-import { gitErrorLine } from '../../core/git/parse';
+import { gitErrorLine, parseHeadCommit } from '../../core/git/parse';
 import { t } from '../../core/i18n/i18n';
 import { newEntryPath } from '../../core/repo/newentry';
 import { nonEmpty } from '../../core/text';
@@ -112,6 +112,19 @@ export const registerWriting = ({ orca, registry, updateStatusBar }: HandlerCont
       };
     }
     return { ok: true };
+  });
+
+  orca.panels.handle('repo.undoCommit', async ({ path }): Promise<UndoOutcome> => {
+    const repo = await assertRepo(path);
+    try {
+      const head = parseHeadCommit(await git(repo, ['log', '-1', '--format=%P%x00%B']));
+      if (head.parents === 0) return { ok: false, error: t('undoFirstCommit') };
+      if (head.parents > 1) return { ok: false, error: t('undoMergeCommit') };
+      await git(repo, ['reset', '--soft', 'HEAD~1'], { mode: 'write' });
+      return { ok: true, message: head.message };
+    } catch (e) {
+      return { ok: false, error: gitErrorLine(errorMessage(e)) };
+    }
   });
 
   orca.panels.handle('repo.switch', async ({ path, branch, remote }) => {

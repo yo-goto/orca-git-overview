@@ -281,3 +281,19 @@ test('update: clearing the query, switching the mode or picking another repo dro
   assert.equal(update(done, { type: 'searchMode', tab: 'explorer', mode: 'path' }).grep.explorer, undefined);
   assert.equal(update(done, { type: 'select', path: '/w/b' }).grep.explorer, undefined);
 });
+
+test('update: the undo question toggles, and goes away with another repo or a running write', () => {
+  const asked = update(initialState, { type: 'undoAsk', repo: '/w/a' });
+  assert.equal(asked.undoAsk, '/w/a');
+  assert.equal(update(asked, { type: 'undoAsk', repo: '/w/a' }).undoAsk, undefined);
+  assert.equal(update(asked, { type: 'select', path: '/w/b' }).undoAsk, undefined);
+  assert.equal(update(asked, { type: 'committing', on: true }).undoAsk, undefined);
+  assert.equal(update(asked, { type: 'undoing', on: true }).undoAsk, undefined);
+});
+
+test('update: the undone message fills an empty box but never replaces a draft', () => {
+  const undone = { type: 'undone', repo: '/w/a', message: 'old' } as const;
+  assert.equal(update(initialState, undone).commitMsg.get('/w/a'), 'old');
+  const drafted = update(initialState, { type: 'commitMessage', repo: '/w/a', text: 'draft' });
+  assert.equal(update(drafted, undone).commitMsg.get('/w/a'), 'draft');
+});
