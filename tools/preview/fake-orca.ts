@@ -103,6 +103,11 @@ if (draggedTab !== undefined) {
       document.body.append(copy);
     };
     tab.dispatchEvent(new DragEvent('dragstart', { dataTransfer: transfer, bubbles: true }));
+    if (scenario.dropTarget !== undefined) {
+      document
+        .querySelector(scenario.dropTarget)
+        ?.dispatchEvent(new DragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true }));
+    }
   };
   setTimeout(preview, 0);
 }

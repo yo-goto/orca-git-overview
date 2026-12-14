@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { initialState, update } from '../core/panel/model';
-import { moveTab, parseTabOrder, TABS } from '../core/panel/prefs';
+import { tabDropSide, moveTab, parseTabOrder, TABS } from '../core/panel/prefs';
 
 const tab = fc.constantFrom(...TABS);
 const orders = fc.shuffledSubarray([...TABS], { minLength: TABS.length });
@@ -34,6 +34,21 @@ test('tab order: moving preserves membership, other tabs, the input and unrelate
       assert.deepEqual(order, before);
       const next = update(initialState, { type: 'pref', values: { tabOrder: moved } });
       assert.deepEqual(next, { ...initialState, tabOrder: moved });
+    }),
+  );
+});
+
+test('tab drop marker: its edge always matches the moved tab next to the target', () => {
+  fc.assert(
+    fc.property(orders, tab, tab, (order, source, target) => {
+      const side = tabDropSide(order, source, target);
+      if (source === target) {
+        assert.equal(side, undefined);
+        return;
+      }
+      const moved = moveTab(order, source, target);
+      assert.equal(side, moved.indexOf(source) < moved.indexOf(target) ? 'before' : 'after');
+      assert.equal(Math.abs(moved.indexOf(source) - moved.indexOf(target)), 1);
     }),
   );
 });

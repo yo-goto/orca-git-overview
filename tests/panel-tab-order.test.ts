@@ -85,3 +85,53 @@ test('tabs: ending a drag without a drop removes its preview and leaves the orde
   assert.equal(panel.document.querySelector('.tab-drag-preview'), null);
   assert.deepEqual(order(), before);
 });
+
+test('tabs: drop marker shows the resulting insertion edge and clears when leaving or cancelling', () => {
+  const win = panel.document.defaultView!;
+  const drag = (type: string, dataTransfer: DataTransfer, relatedTarget: EventTarget | null = null) =>
+    Object.assign(new win.Event(type, { cancelable: true, bubbles: true }), { dataTransfer, relatedTarget });
+  const data = new win.DataTransfer();
+  const before = order();
+  const saved = panel.storage.get('tabOrder');
+  const source = tab('graph');
+  source.dispatchEvent(drag('dragstart', data));
+  // Drag data cannot be read during dragover in a real browser.
+  const protectedData = new win.DataTransfer();
+  protectedData.setData('application/x-repo-deck-tab', '');
+  tab('bookmarks').dispatchEvent(drag('dragover', protectedData));
+  assert.equal(tab('bookmarks').dataset.dropSide, 'after');
+  assert.equal(panel.document.querySelectorAll('[data-drop-side]').length, 1);
+  assert.deepEqual(order(), before);
+  assert.deepEqual(panel.storage.get('tabOrder'), saved);
+  tab('bookmarks').dispatchEvent(drag('dragleave', protectedData, tab('bookmarks').querySelector('svg')));
+  assert.equal(tab('bookmarks').dataset.dropSide, 'after');
+  tab('bookmarks').dispatchEvent(drag('dragleave', protectedData));
+  assert.equal(panel.document.querySelector('[data-drop-side]'), null);
+  tab('changes').dispatchEvent(drag('dragover', protectedData));
+  assert.equal(tab('changes').dataset.dropSide, 'before');
+  source.dispatchEvent(drag('dragover', protectedData));
+  assert.equal(panel.document.querySelector('[data-drop-side]'), null);
+  tab('bookmarks').dispatchEvent(drag('dragover', protectedData));
+  const foreign = new win.DataTransfer();
+  foreign.setData('text/plain', 'graph');
+  tab('bookmarks').dispatchEvent(drag('dragover', foreign));
+  assert.equal(panel.document.querySelector('[data-drop-side]'), null);
+  tab('bookmarks').dispatchEvent(drag('dragover', protectedData));
+  source.dispatchEvent(drag('dragend', data));
+  assert.equal(panel.document.querySelector('[data-drop-side]'), null);
+  assert.deepEqual(order(), before);
+  assert.deepEqual(panel.storage.get('tabOrder'), saved);
+});
+
+test('tabs: dropping at the marker uses its insertion edge and removes drag feedback', () => {
+  const win = panel.document.defaultView!;
+  const data = new win.DataTransfer();
+  const drag = (type: string) => Object.assign(new win.Event(type, { cancelable: true }), { dataTransfer: data });
+  tab('changes').dispatchEvent(drag('dragstart'));
+  tab('bookmarks').dispatchEvent(drag('dragover'));
+  assert.equal(tab('bookmarks').dataset.dropSide, 'after');
+  tab('bookmarks').dispatchEvent(drag('drop'));
+  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes']);
+  assert.equal(panel.document.querySelector('[data-drop-side]'), null);
+  assert.equal(panel.document.querySelector('[data-dragging]'), null);
+});

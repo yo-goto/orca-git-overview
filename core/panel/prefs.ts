@@ -51,6 +51,13 @@ export const parseTabOrder = (raw: unknown): readonly Tab[] => {
   return [...new Set([...known, ...TABS])];
 };
 
+export const tabDropSide = (order: readonly Tab[], tab: Tab, target: Tab): 'before' | 'after' | undefined => {
+  const from = order.indexOf(tab);
+  const to = order.indexOf(target);
+  if (from < 0 || to < 0 || from === to) return undefined;
+  return from < to ? 'after' : 'before';
+};
+
 export const moveTab = (order: readonly Tab[], tab: Tab, target: Tab): readonly Tab[] => {
   const from = order.indexOf(tab);
   const to = order.indexOf(target);

@@ -13,6 +13,7 @@ export type Scenario = {
   handlers: AsyncHandlers;
   click?: string;
   dragPreview?: string;
+  dropTarget?: string;
   /** Typed into the search box after `click`, then Enter. */
   search?: string;
 };
@@ -267,6 +268,22 @@ export const SCENARIOS = {
     storage: selected('api', 'explorer', { bookmarks: { [`${ROOT}/api`]: ['src/auth/refresh.ts'] } }),
     settings: { fileIcons: 'material' },
     handlers: base(REPOS),
+  },
+  'tab-drop-before': {
+    title: 'Tab drop marker before a target',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="graph"]',
+    dropTarget: '.tab[data-tab="bookmarks"]',
+  },
+  'tab-drop-after': {
+    title: 'Tab drop marker after a target',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="explorer"]',
+    dropTarget: '.tab[data-tab="branches"]',
   },
   'tab-drag-preview': {
     title: 'Compact tab drag preview',

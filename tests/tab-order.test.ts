@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { moveTab, parsePrefs, parseTabOrder, TABS } from '../core/panel/prefs';
+import { tabDropSide, moveTab, parsePrefs, parseTabOrder, TABS } from '../core/panel/prefs';
 
 test('tab order: defaults preserve the existing order and saved order survives parsing', () => {
   assert.deepEqual(parsePrefs({}).tabOrder, ['explorer', 'bookmarks', 'changes', 'branches', 'graph']);
@@ -25,4 +25,13 @@ test('tab order: moves in either direction without changing the other tabs', () 
   assert.deepEqual(moveTab(TABS, 'graph', 'bookmarks'), ['explorer', 'graph', 'bookmarks', 'changes', 'branches']);
   assert.equal(moveTab(TABS, 'changes', 'changes'), TABS);
   assert.equal(moveTab([], 'changes', 'graph').length, 0);
+});
+
+test('tab drop marker: points to the insertion edge, with no marker for a no-op or missing tab', () => {
+  assert.equal(tabDropSide(TABS, 'explorer', 'graph'), 'after');
+  assert.equal(tabDropSide(TABS, 'graph', 'explorer'), 'before');
+  assert.equal(tabDropSide(TABS, 'graph', 'graph'), undefined);
+  assert.equal(tabDropSide([], 'graph', 'explorer'), undefined);
+  assert.equal(tabDropSide(['graph'], 'graph', 'explorer'), undefined);
+  assert.equal(tabDropSide(['explorer'], 'graph', 'explorer'), undefined);
 });

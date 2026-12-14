@@ -2,7 +2,7 @@ import { type RepoStatus } from '../protocol/protocol';
 
 import { type OpenCommit } from '../core/graph/state';
 import { type PaneSize } from '../core/panel/panes';
-import { moveTab, type Tab } from '../core/panel/prefs';
+import { moveTab, tabDropSide, type Tab } from '../core/panel/prefs';
 import { loadsFor } from '../core/panel/selection';
 import { isReadable } from '../core/repo/summary';
 
@@ -27,6 +27,26 @@ const TAB_DRAG_TYPE = 'application/x-repo-deck-tab';
 
 const clearTabDragPreview = (): void => {
   for (const el of document.querySelectorAll('.tab-drag-preview')) el.remove();
+};
+
+const clearTabDropMarker = (): void => {
+  for (const el of document.querySelectorAll<HTMLElement>('.tab[data-drop-side]')) delete el.dataset.dropSide;
+};
+
+const endTabDrag = (): void => {
+  clearTabDragPreview();
+  clearTabDropMarker();
+  for (const el of document.querySelectorAll<HTMLElement>('.tab[data-dragging]')) delete el.dataset.dragging;
+};
+
+const showTabDropMarker = (ev: DragEvent, target: Tab): void => {
+  clearTabDropMarker();
+  if (!(ev.currentTarget instanceof HTMLElement)) return;
+  const source = ev.currentTarget.closest('.tabs')?.querySelector<HTMLElement>('.tab[data-dragging]')?.dataset.tab;
+  const tab = S.tabOrder.find((id) => id === source);
+  if (tab === undefined) return;
+  const side = tabDropSide(S.tabOrder, tab, target);
+  if (side !== undefined) ev.currentTarget.dataset.dropSide = side;
 };
 
 const showTabDragPreview = (ev: DragEvent, label: string, icon: keyof typeof ICONS): void => {
@@ -73,22 +93,33 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
           draggable: 'true',
           ondragstart: (ev: DragEvent) => {
             if (!ev.dataTransfer) return;
+            endTabDrag();
+            if (ev.currentTarget instanceof HTMLElement) ev.currentTarget.dataset.dragging = 'true';
             ev.dataTransfer.setData(TAB_DRAG_TYPE, id);
             ev.dataTransfer.effectAllowed = 'move';
             showTabDragPreview(ev, label, icon);
           },
-          ondragend: clearTabDragPreview,
+          ondragend: endTabDrag,
+          ondragleave: (ev: DragEvent) => {
+            if (!(ev.currentTarget instanceof HTMLElement)) return;
+            if (ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget)) return;
+            delete ev.currentTarget.dataset.dropSide;
+          },
           ondragover: (ev: DragEvent) => {
-            if (ev.dataTransfer?.types.includes(TAB_DRAG_TYPE) !== true) return;
+            if (ev.dataTransfer?.types.includes(TAB_DRAG_TYPE) !== true) {
+              clearTabDropMarker();
+              return;
+            }
             ev.preventDefault();
             ev.dataTransfer.dropEffect = 'move';
+            showTabDropMarker(ev, id);
           },
           ondrop: (ev: DragEvent) => {
             const source = ev.dataTransfer?.getData(TAB_DRAG_TYPE);
             const tab = S.tabOrder.find((value) => value === source);
             if (tab === undefined) return;
             ev.preventDefault();
-            clearTabDragPreview();
+            endTabDrag();
             reorderTab(tab, id);
           },
           onkeydown: (ev: KeyboardEvent) => {
