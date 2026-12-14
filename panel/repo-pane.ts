@@ -77,7 +77,7 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
     bookmarks: [t('tabBookmarks'), 'star'],
     changes: [t('tabChanges'), 'diff'],
     branches: [t('tabBranches'), 'branch'],
-    graph: [t('tabGraph'), 'history'],
+    graph: [t('tabGraph'), 'gitGraph'],
   };
   return h(
     'div',
