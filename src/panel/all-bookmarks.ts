@@ -2,41 +2,37 @@ import { type RepoStatus } from '../protocol/protocol';
 
 import { bookmarkedRepos } from '../core/repo/bookmarks';
 
+import { enterHint, hitRows, type HitRows } from './content-search';
 import { h, iconBtn, muted, rowBtn } from './dom';
 import { remoteView, treeCapped } from './file-list';
-import { openFromAllBookmarks } from './loaders';
+import { searchTools } from './list-tools';
+import { openFromAllBookmarks, searchAllBookmarks } from './loaders';
 import { setPref } from './persist';
 import { folderDisclosure } from './section';
-import { t, S, dispatch, dispatchQuietly, activeRepos } from './state';
+import { t, S, dispatch, dispatchQuietly, activeRepos, type FileTree } from './state';
 import { bookmarkRows } from './tabs/bookmarks';
 
-const setQuery = (e: Event): void => {
-  if (!(e.target instanceof HTMLInputElement)) return;
-  const change = { type: 'allBookmarksQuery', text: e.target.value } as const;
-  // Redrawing during a Japanese conversion would end it.
-  if ('isComposing' in e && e.isComposing === true) dispatchQuietly(change);
-  else dispatch(change);
-};
-
-const tools = (): HTMLElement =>
-  h(
-    'div',
-    { class: 'hstack list-tools' },
-    h('input', {
+const tools = (): HTMLElement => {
+  const on = S.allBookmarksSearchMode === 'content';
+  return searchTools(
+    {
       id: 'q-all-bookmarks',
-      class: 'search',
-      type: 'search',
-      value: S.allBookmarksQuery,
-      placeholder: t('searchFiles'),
-      'aria-label': t('searchFiles'),
-      oninput: setQuery,
-      oncompositionend: setQuery,
-      onkeydown: (e: KeyboardEvent) => {
-        if (e.key !== 'Escape' || !S.allBookmarksQuery) return;
-        e.stopPropagation();
-        dispatch({ type: 'allBookmarksQuery', text: '' });
+      query: S.allBookmarksQuery,
+      onQuery: (text, composing) => {
+        const change = { type: 'allBookmarksQuery', text } as const;
+        if (composing) dispatchQuietly(change);
+        else dispatch(change);
       },
-    }),
+      sort: S.sort.bookmarks,
+      onSort: (key) => {
+        setPref('sort', { ...S.sort, bookmarks: key });
+      },
+      contents: {
+        on,
+        toggle: () => dispatch({ type: 'allBookmarksSearchMode', mode: on ? 'path' : 'content' }),
+        search: () => void searchAllBookmarks(),
+      },
+    },
     iconBtn({
       icon: 'filter',
       title: t('onlyDirty'),
@@ -46,6 +42,7 @@ const tools = (): HTMLElement =>
       active: S.bookmarksChanged,
     }),
   );
+};
 
 const openChanges = (repo: RepoStatus): void => {
   setPref('tab', 'changes');
@@ -53,22 +50,50 @@ const openChanges = (repo: RepoStatus): void => {
   openFromAllBookmarks(repo.path);
 };
 
-/** The bookmarks of one repo, or nothing when the filters leave none of them. */
-const repoBookmarks = (repo: RepoStatus): HTMLElement[] => {
+const searching = (): boolean => Object.keys(S.repoGreps).length > 0;
+
+/** The path search of the box: none while it searches the contents. */
+const pathQuery = (): string => (S.allBookmarksSearchMode === 'content' ? '' : S.allBookmarksQuery);
+
+type RepoRows = { readonly repo: RepoStatus; readonly tree: FileTree; readonly hits: HitRows | undefined };
+
+const rowsOf = ({ repo, tree, hits }: RepoRows): HTMLElement => {
   const list = S.bookmarks[repo.path] ?? [];
-  const query = S.allBookmarksQuery;
+  const query = pathQuery();
+  const scope = `${repo.path}:bm${query.trim() || hits ? '?' : ''}`;
+  return bookmarkRows({ repo, list, tree, hits, query, sort: S.sort.bookmarks, scope });
+};
+
+/** The content of one heading, or `undefined` when the filters leave nothing of the repo. */
+const repoBody = (repo: RepoStatus): HTMLElement | undefined => {
   const read = S.repoContents[repo.path]?.contents ?? { type: 'loading' };
-  const body = remoteView(read, ({ tree }) => {
-    const scope = `${repo.path}:bm${query.trim() ? '?' : ''}`;
-    return bookmarkRows({ repo, list, tree, hits: undefined, query, sort: 'path', scope });
-  });
-  if (read.type === 'ready' && body.childNodes.length === 0) return [];
+  if (read.type !== 'ready') return remoteView(read, () => h('div'));
+  const { tree } = read.value;
+  const filtered = (hits: HitRows | undefined): HTMLElement | undefined => {
+    const rows = rowsOf({ repo, tree, hits });
+    return rows.childNodes.length === 0 ? undefined : h('div', { class: 'stack' }, rows, treeCapped(tree));
+  };
+  if (!searching()) return filtered(undefined);
+  const grep = S.repoGreps[repo.path];
+  if (!grep) return undefined;
+  if (grep.result.type !== 'ready') return remoteView(grep.result, () => h('div'));
+  const { value } = grep.result;
+  const body = filtered(hitRows(repo, grep.query, value));
+  if (body && value.truncated) body.append(muted(t('grepCapped')));
+  return body;
+};
+
+const repoBookmarks = (repo: RepoStatus): HTMLElement[] => {
+  const body = repoBody(repo);
+  if (!body) return [];
+  // A filtered list keeps its own folds: a closed heading must not hide what was searched for.
+  const filtered = searching() || pathQuery().trim() !== '';
   return [
     folderDisclosure({
-      key: `all:${repo.path}`,
+      key: `all:${repo.path}${filtered ? '?' : ''}`,
       title: repo.name,
-      content: h('div', { class: 'tree' }, body, read.type === 'ready' && treeCapped(read.value.tree)),
-      count: list.length,
+      content: h('div', { class: 'tree' }, body),
+      count: S.bookmarks[repo.path]?.length,
       extra: [rowBtn({ icon: 'diff', title: t('tipRepoChanges'), onclick: () => openChanges(repo) }, 'sum-btn')],
     }),
   ];
@@ -76,7 +101,8 @@ const repoBookmarks = (repo: RepoStatus): HTMLElement[] => {
 
 const emptyText = (): HTMLElement => {
   const query = S.allBookmarksQuery.trim();
-  return muted(query ? t('noMatch', { q: query }) : t('noChangedBookmarks'));
+  if (searching()) return muted(t('grepNoMatch', { q: Object.values(S.repoGreps)[0]?.query ?? query }));
+  return muted(pathQuery().trim() ? t('noMatch', { q: query }) : t('noChangedBookmarks'));
 };
 
 export const viewAllBookmarks = (): HTMLElement => {
@@ -100,6 +126,7 @@ export const viewAllBookmarks = (): HTMLElement => {
         h('span', { class: 'cnt' }, String(count)),
       ),
       repos.length > 0 && tools(),
+      S.allBookmarksSearchMode === 'content' && enterHint(S.allBookmarksQuery, Object.values(S.repoGreps)[0]?.query),
     ),
     h('div', { class: 'all-bookmarks-body', 'data-scroll': 'all-bookmarks' }, body()),
   );

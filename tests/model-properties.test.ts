@@ -75,6 +75,8 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.boolean().map((on): Msg => ({ type: 'pref', values: { allBookmarks: on } })),
   fc.constantFrom('', 'a').map((text): Msg => ({ type: 'allBookmarksQuery', text })),
   fc.subarray(PATHS).map((paths): Msg => ({ type: 'contentsLoading', paths })),
+  fc.constantFrom('path' as const, 'content' as const).map((mode): Msg => ({ type: 'allBookmarksSearchMode', mode })),
+  fc.subarray(PATHS).map((paths): Msg => ({ type: 'repoGrepStart', paths })),
   path.map((repo): Msg => ({ type: 'undoAsk', repo })),
   fc.boolean().map((on): Msg => ({ type: 'undoing', on })),
   fc.tuple(path, fc.constantFrom('', 'old')).map(([repo, message]): Msg => ({ type: 'undone', repo, message })),
@@ -132,6 +134,8 @@ type Step =
   | { readonly kind: 'treeFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'contentsLoaded'; readonly path: string; readonly which: Which }
   | { readonly kind: 'contentsFailed'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'repoGrepLoaded'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'repoGrepFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'graphLoaded'; readonly which: Which; readonly hashes: readonly string[] }
   | { readonly kind: 'graphFailed'; readonly which: Which }
   | { readonly kind: 'commitLoaded'; readonly current: boolean; readonly hash: string }
@@ -149,6 +153,8 @@ const loadAnswer: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('treeFailed' as const), path, which }),
   fc.record({ kind: fc.constant('contentsLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('contentsFailed' as const), path, which }),
+  fc.record({ kind: fc.constant('repoGrepLoaded' as const), path, which }),
+  fc.record({ kind: fc.constant('repoGrepFailed' as const), path, which }),
   fc.record({ kind: fc.constant('branchesLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('branchesFailed' as const), path, which }),
   fc.record({ kind: fc.constant('historyLoaded' as const), which }),
@@ -187,6 +193,7 @@ const requested = (r: Requests, msg: Msg, started: boolean): Requests => {
     const numbers = Object.fromEntries(msg.paths.map((p, i) => [p, id + i]));
     return { ...r, last: r.last + msg.paths.length, contents: { ...r.contents, ...numbers } };
   }
+  if (msg.type === 'repoGrepStart') return started ? { ...r, last: r.last + msg.paths.length } : r;
   // Revoked trust forgets the load, so its answer no longer counts
   if (msg.type === 'trustRevoked') {
     const kept = Object.entries(r.contents).filter(([p]) => !msg.paths.includes(p));
@@ -224,6 +231,20 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         path: st.path,
         load: loadNumber(r.contents[st.path] ?? 1000, st.which),
         failure: 'f',
+        message: 'm',
+      };
+    case 'repoGrepLoaded':
+      return {
+        type: 'repoGrepLoaded',
+        path: st.path,
+        load: loadNumber(s.repoGreps[st.path]?.load ?? 1000, st.which),
+        value: { files: [], truncated: false },
+      };
+    case 'repoGrepFailed':
+      return {
+        type: 'repoGrepFailed',
+        path: st.path,
+        load: loadNumber(s.repoGreps[st.path]?.load ?? 1000, st.which),
         message: 'm',
       };
     case 'treeLoaded':
@@ -327,6 +348,15 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
     if (msg.load !== r.contents[msg.path]) assert.equal(next, prev);
     else assert.notEqual(next.repoContents[msg.path]?.contents.type, 'loading');
   }
+  if (msg.type === 'repoGrepLoaded' || msg.type === 'repoGrepFailed') {
+    if (msg.load !== prev.repoGreps[msg.path]?.load) assert.equal(next, prev);
+  }
+  if (msg.type === 'repoGrepStart') {
+    const q = prev.allBookmarksQuery.trim();
+    const starts = prev.allBookmarksSearchMode === 'content' && isSearchable(q);
+    if (starts) assert.deepEqual(Object.keys(next.repoGreps), [...msg.paths]);
+    else assert.equal(next, prev);
+  }
   if (msg.type === 'branchesLoaded') {
     if (msg.path === prev.selected && msg.load === r.branches)
       assert.deepEqual(next.branches, { type: 'ready', value: msg.branches });
@@ -392,7 +422,8 @@ const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = STA
     if (!reachable(s, msg)) return { s, r };
     const next = update(s, msg);
     check(s, next, r, msg);
-    return { s: next, r: requested(r, msg, msg.type === 'grepStart' && next !== s) };
+    const started = (msg.type === 'grepStart' || msg.type === 'repoGrepStart') && next !== s;
+    return { s: next, r: requested(r, msg, started) };
   }, from);
 
 const steps = fc.array(step, { maxLength: 40, size: 'large' });

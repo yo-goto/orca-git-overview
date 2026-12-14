@@ -43,6 +43,23 @@ export const toggleAllBookmarks = (): void => {
   if (on) void loadAllBookmarks();
 };
 
+/** Runs the content search typed in the all bookmarks view, in every repo it lists. */
+export const searchAllBookmarks = async (): Promise<void> => {
+  const before = S.lastId;
+  const paths = bookmarkedRepos(S.repos, S.hidden, S.bookmarks).map((r) => r.path);
+  dispatch({ type: 'repoGrepStart', paths });
+  if (S.lastId === before) return;
+  const searches = Object.entries(S.repoGreps).map(([path, g]) => ({ path, ...g }));
+  await pool(searches, CONTENTS_PARALLEL, async ({ path, load, query }) => {
+    try {
+      const value = await req('repo.grep', { path, query, paths: S.bookmarks[path] ?? [] });
+      dispatch({ type: 'repoGrepLoaded', path, load, value });
+    } catch (e) {
+      dispatch({ type: 'repoGrepFailed', path, load, message: t('grepErr', { msg: msg(e) }) });
+    }
+  });
+};
+
 /** Leaves the all bookmarks view for the Repo pane of `path`. */
 export const openFromAllBookmarks = (path: string): void => {
   setPref('allBookmarks', false);

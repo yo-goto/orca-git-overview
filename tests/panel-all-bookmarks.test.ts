@@ -30,6 +30,13 @@ beforeAll(async () => {
     },
     'file.open': () => ({ opened: true }),
     'file.stage': () => ({ ok: true }),
+    'repo.grep': (input) => {
+      const { path } = input as Input;
+      if (path === `${ROOT}/docs`) throw new Error('grep broke');
+      const hit = { line: 3, text: 'a token here', cutStart: false, cutEnd: false };
+      const found = path === `${ROOT}/api` ? [{ path: 'src/auth/session.ts', hits: [hit] }] : [];
+      return { files: found, truncated: false };
+    },
   });
 });
 beforeEach(async () => {
@@ -39,6 +46,7 @@ beforeEach(async () => {
   await panel.pick('api');
   await toggle();
   await filter('');
+  if (contentsOn()) await contentsToggle();
   panel.calls.length = 0;
 });
 afterAll(() => panel.close());
@@ -149,6 +157,63 @@ test('all bookmarks: the panes come back where they were scrolled, and the saved
   assert.equal((panel.storage.get('view') as { scroll: number }).scroll, 40);
   await toggle();
   assert.equal(body().scrollTop, 40);
+});
+
+const contentsButton = (): Element | null => button(view()!, 'Search the contents of the files');
+const contentsOn = (): boolean => contentsButton()?.getAttribute('aria-pressed') === 'true';
+const contentsToggle = () => panel.click(contentsButton());
+const enter = async (): Promise<void> => {
+  const KeyboardEvent = panel.document.defaultView!.KeyboardEvent;
+  panel.document
+    .querySelector('#q-all-bookmarks')!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await settle();
+};
+const fileNames = (repo: string): string[] =>
+  [...heading(repo).querySelectorAll('.row .fname')].map((e) => e.textContent ?? '');
+
+test('all bookmarks: the sort order reorders the rows of each repo and is the one of the tab', async () => {
+  const sort = () => view()!.querySelector('select[aria-label="Sort by"]');
+  const bookmarks = (): string[] =>
+    [...heading('api').querySelectorAll(':scope .list > *')].map((e) =>
+      e.matches('details') ? title(e) : (e.querySelector('.fname')?.textContent ?? ''),
+    );
+  assert.deepEqual(bookmarks(), ['README.md', 'src/auth']);
+  await panel.choose(sort(), 'name');
+  assert.deepEqual(bookmarks(), ['src/auth', 'README.md']);
+  assert.deepEqual(headings().map(title), ['api', 'web', 'docs', 'infra']);
+  assert.equal((panel.storage.get('sort') as { bookmarks: string }).bookmarks, 'name');
+  await panel.choose(sort(), 'path');
+});
+
+test('all bookmarks: Enter searches the contents under the bookmarks of every repo', async () => {
+  await contentsToggle();
+  await filter('token');
+  assert.deepEqual(panel.requests('repo.grep'), [], 'typing alone does not search');
+  await enter();
+  assert.deepEqual(
+    (panel.requests('repo.grep') as { path: string; paths: string[] }[]).map((r) => [r.path, r.paths]),
+    [
+      [`${ROOT}/api`, ['src/auth/', 'README.md']],
+      [`${ROOT}/web`, ['package.json']],
+      [`${ROOT}/docs`, ['docs/']],
+      [`${ROOT}/infra`, ['README.md', 'src/gone.ts']],
+    ],
+  );
+  // Repos without a hit go; the one whose search failed says why
+  assert.deepEqual(headings().map(title), ['api', 'docs']);
+  assert.deepEqual(fileNames('api'), ['session.ts']);
+  assert.equal(heading('api').querySelector('.hit-text')?.textContent, 'a token here');
+  assert.equal(heading('docs').querySelector('.notice.err')?.textContent, 'Content search failed: grep broke');
+});
+
+test('all bookmarks: the search of the view leaves the Bookmarks tab alone', async () => {
+  await contentsToggle();
+  await filter('token');
+  await enter();
+  await toggle();
+  await panel.click(panel.document.querySelector('.pane-repo button.tab[aria-label="Bookmarks"]'));
+  assert.equal(panel.document.querySelector<HTMLInputElement>('#q-bookmarks')?.value, '');
 });
 
 // Last: it changes the stored bookmarks

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../src/protocol/protocol';
+import type { GrepResult, RepoStatus } from '../src/protocol/protocol';
 
 import { initialState, repoChanges, update, type Msg, type PanelState } from '../src/core/panel/model';
 
@@ -356,4 +356,26 @@ test('repoChanges: the Repo pane knows the selected repo, the all bookmarks view
   );
   assert.deepEqual(repoChanges(view, '/w/a'), []);
   assert.deepEqual(repoChanges(update(view, contentsOf('/w/b', view.repoContents['/w/b']!.load)), '/w/b'), [file]);
+});
+
+const found: GrepResult = { files: [], truncated: false };
+const viewSearch: Msg[] = [
+  { type: 'allBookmarksSearchMode', mode: 'content' },
+  { type: 'allBookmarksQuery', text: 'token' },
+];
+
+test('update: the content search of the all bookmarks view takes only the latest answer of each repo', () => {
+  const first = run(initialState, ...viewSearch, { type: 'repoGrepStart', paths: ['/w/a'] });
+  const old = first.repoGreps['/w/a']!.load;
+  const second = update(first, { type: 'repoGrepStart', paths: ['/w/a'] });
+  const late = update(second, { type: 'repoGrepLoaded', path: '/w/a', load: old, value: found });
+  assert.equal(late.repoGreps['/w/a']!.result.type, 'loading');
+});
+
+test('update: emptying the box or leaving the content search drops the results of every repo', () => {
+  const searched = run(initialState, ...viewSearch, { type: 'repoGrepStart', paths: ['/w/a', '/w/b'] });
+  assert.deepEqual(update(searched, { type: 'allBookmarksQuery', text: ' ' }).repoGreps, {});
+  assert.deepEqual(update(searched, { type: 'allBookmarksSearchMode', mode: 'path' }).repoGreps, {});
+  const revoked = update(searched, { type: 'trustRevoked', paths: ['/w/a'] });
+  assert.deepEqual(Object.keys(revoked.repoGreps), ['/w/b']);
 });

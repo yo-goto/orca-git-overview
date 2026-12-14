@@ -17,9 +17,13 @@ export const searchingContents = (tab: SearchTab): boolean =>
 export const pathQuery = (tab: SearchTab): string => (S.searchMode[tab] === 'content' ? '' : S.query[tab]);
 
 /** Asks for Enter while the box holds a query not searched yet. */
-export const contentHint = (tab: SearchTab): HTMLElement | false => {
-  const query = S.query[tab].trim();
-  if (S.searchMode[tab] !== 'content' || query === '' || S.grep[tab]?.query === query) return false;
+export const contentHint = (tab: SearchTab): HTMLElement | false =>
+  S.searchMode[tab] === 'content' && enterHint(S.query[tab], S.grep[tab]?.query);
+
+/** Asks for Enter while `typed` is not the query `searched` last. */
+export const enterHint = (typed: string, searched: string | undefined): HTMLElement | false => {
+  const query = typed.trim();
+  if (query === '' || searched === query) return false;
   return muted(t(isSearchable(query) ? 'grepHint' : 'grepTooShort'));
 };
 
@@ -60,6 +64,15 @@ export type HitRows = {
   readonly below: (f: ExplorerFile) => Node | undefined;
 };
 
+export const hitRows = (repo: RepoStatus, query: string, { files }: GrepResult): HitRows => {
+  const byPath = new Map(files.map((f) => [f.path, f.hits]));
+  const below = (f: ExplorerFile): Node | undefined => {
+    const hits = byPath.get(f.path);
+    return hits && hitLines({ repo, file: f, hits, query });
+  };
+  return { paths: files.map((f) => f.path), below };
+};
+
 /**
  * The content search of `tab`: a hint until Enter, then loading, failure, no match,
  * or `found` with the files found.
@@ -68,12 +81,7 @@ export const contentView = (tab: SearchTab, repo: RepoStatus, found: (rows: HitR
   const g = S.grep[tab];
   const result = (r: GrepResult): HTMLElement => {
     if (!g || r.files.length === 0) return muted(t('grepNoMatch', { q: g?.query ?? '' }));
-    const byPath = new Map(r.files.map((f) => [f.path, f.hits]));
-    const below = (f: ExplorerFile): Node | undefined => {
-      const hits = byPath.get(f.path);
-      return hits && hitLines({ repo, file: f, hits, query: g.query });
-    };
-    const rows = found({ paths: r.files.map((f) => f.path), below });
+    const rows = found(hitRows(repo, g.query, r));
     return h('div', { class: 'stack' }, rows, r.truncated && muted(t('grepCapped')));
   };
   return h('div', { class: 'stack' }, contentHint(tab), g && remoteView(g.result, result));

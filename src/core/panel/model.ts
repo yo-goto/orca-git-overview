@@ -117,6 +117,9 @@ export type PanelState = {
   /** The all bookmarks view replaces the panes. */
   readonly allBookmarks: boolean;
   readonly allBookmarksQuery: string;
+  readonly allBookmarksSearchMode: SearchMode;
+  /** The content search of the all bookmarks view, by repo; empty while there is none. */
+  readonly repoGreps: Readonly<Record<string, ContentSearch>>;
   /** What the all bookmarks view read of each repo, by path. */
   readonly repoContents: Readonly<Record<string, RepoContents>>;
   readonly sort: Sorts;
@@ -184,6 +187,8 @@ export const initialState: PanelState = {
   bookmarksChanged: false,
   allBookmarks: false,
   allBookmarksQuery: '',
+  allBookmarksSearchMode: 'path',
+  repoGreps: {},
   repoContents: {},
   sort: DEFAULT_SORTS,
   query: { changes: '', explorer: '', bookmarks: '' },
@@ -305,6 +310,10 @@ export type Msg =
   | { readonly type: 'query'; readonly tab: ListTab; readonly text: string }
   | { readonly type: 'showInChanges'; readonly repo: string; readonly path: string }
   | { readonly type: 'allBookmarksQuery'; readonly text: string }
+  | { readonly type: 'allBookmarksSearchMode'; readonly mode: SearchMode }
+  | { readonly type: 'repoGrepStart'; readonly paths: readonly string[] }
+  | { readonly type: 'repoGrepLoaded'; readonly path: string; readonly load: number; readonly value: GrepResult }
+  | { readonly type: 'repoGrepFailed'; readonly path: string; readonly load: number; readonly message: string }
   | { readonly type: 'contentsLoading'; readonly paths: readonly string[] }
   | { readonly type: 'contentsLoaded'; readonly path: string; readonly load: number; readonly value: Contents }
   | { readonly type: 'contentsFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
@@ -406,6 +415,30 @@ const withContents = (s: PanelState, path: string, contents: RepoContents): Pane
   repoContents: { ...s.repoContents, [path]: contents },
 });
 
+/** Searches the query of the all bookmarks view in each of `paths`, if it searches contents. */
+const repoGrepStart = (s: PanelState, paths: readonly string[]): PanelState => {
+  const query = s.allBookmarksQuery.trim();
+  if (s.allBookmarksSearchMode !== 'content' || !isSearchable(query)) return s;
+  const entries = paths.map((path, i): readonly [string, ContentSearch] => {
+    const prev = s.repoGreps[path];
+    const result = prev?.query === query ? reloading(prev.result) : LOADING;
+    return [path, { query, load: s.lastId + i + 1, result }];
+  });
+  return { ...s, lastId: s.lastId + paths.length, repoGreps: Object.fromEntries(entries) };
+};
+
+type RepoGrepRequest = { readonly path: string; readonly load: number };
+
+/** Applies `change` to the search of a repo if the answer is for the latest one. */
+const repoGrepAnswer = (
+  s: PanelState,
+  { path, load }: RepoGrepRequest,
+  change: (g: ContentSearch) => ContentSearch,
+): PanelState => {
+  const g = s.repoGreps[path];
+  return g?.load === load ? { ...s, repoGreps: { ...s.repoGreps, [path]: change(g) } } : s;
+};
+
 export const update = (s: PanelState, msg: Msg): PanelState => {
   switch (msg.type) {
     case 'start':
@@ -424,6 +457,7 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
         repos,
         fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))),
         repoContents: Object.fromEntries(Object.entries(s.repoContents).filter(([p]) => !msg.paths.includes(p))),
+        repoGreps: Object.fromEntries(Object.entries(s.repoGreps).filter(([p]) => !msg.paths.includes(p))),
       };
       return s.selected !== undefined && msg.paths.includes(s.selected) ? resetRepoPane(next, undefined) : next;
     }
@@ -578,7 +612,15 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
         closed: new Set([...s.closed].filter((key) => !isChangesFold(key, msg.repo))),
       };
     case 'allBookmarksQuery':
-      return { ...s, allBookmarksQuery: msg.text };
+      return { ...s, allBookmarksQuery: msg.text, repoGreps: msg.text.trim() === '' ? {} : s.repoGreps };
+    case 'allBookmarksSearchMode':
+      return { ...s, allBookmarksSearchMode: msg.mode, repoGreps: {} };
+    case 'repoGrepStart':
+      return repoGrepStart(s, msg.paths);
+    case 'repoGrepLoaded':
+      return repoGrepAnswer(s, msg, (g) => ({ ...g, result: loaded(msg.value) }));
+    case 'repoGrepFailed':
+      return repoGrepAnswer(s, msg, (g) => ({ ...g, result: failed(g.result, msg.message) }));
     case 'contentsLoading':
       return contentsLoading(s, msg.paths);
     case 'contentsLoaded':
