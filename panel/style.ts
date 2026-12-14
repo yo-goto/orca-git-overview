@@ -74,10 +74,10 @@ hr { width:100%; border:0; border-top:1px solid var(--line); margin:2px 0 }
 .commit-msg { font:inherit; font-size:var(--text-sm); padding:4px 6px; border-radius:var(--radius); resize:vertical; color:inherit; background:transparent; border:1px solid var(--line) }
 .commit-msg:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .group { display:flex; flex-direction:column; gap:1px; min-width:0 } .group b { font-size:var(--text-base) }
-.chips { display:flex; flex-wrap:wrap; gap:4px; min-width:0 }
-.chip { font-size:var(--text-2xs); padding:1px 8px; border-radius:var(--radius-pill); border:1px solid var(--line); color:var(--dim) }
-.chip.c-warn { color:var(--c-warn); border-color:color-mix(in srgb, var(--c-warn) 45%, transparent) } .chip.c-danger { color:var(--c-danger); border-color:color-mix(in srgb, var(--c-danger) 50%, transparent) }
-.chip.c-info { color:var(--c-info); border-color:color-mix(in srgb, var(--c-info) 45%, transparent) } .chip.c-ok { color:var(--c-ok); border-color:color-mix(in srgb, var(--c-ok) 45%, transparent) }
+.summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0 }
+.summary-total { font-size:var(--text-2xs); color:var(--dim); white-space:nowrap }
+.chip { font-size:var(--text-2xs); padding:1px 8px; border-radius:var(--radius-pill); border:1px solid var(--line); color:var(--dim); white-space:nowrap }
+.chip.c-danger { color:var(--c-danger); border-color:color-mix(in srgb, var(--c-danger) 50%, transparent) }
 .list { display:flex; flex-direction:column }
 .item { padding:4px 8px; cursor:pointer } .item:hover { background:var(--hover) }
 .item.cur { background:var(--sel) }
@@ -153,7 +153,8 @@ details:not(.dir) > .list { padding-left:12px }
 .list-tools > .search { flex:1; min-width:0; font:inherit; font-size:var(--text-sm); padding:3px 8px; border-radius:var(--radius); color:inherit; background:transparent; border:1px solid var(--line) }
 .list-tools > .search:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .select { position:relative; display:inline-flex }
-.list-tools > .select { flex:none }
+.list-tools > .sort-control { flex:none }
+.sort-icon { position:absolute; left:7px; top:50%; transform:translateY(-50%); display:inline-flex; color:var(--dim); pointer-events:none }
 .hits { margin:0 0 2px 22px }
 .hit { display:flex; gap:6px; padding:1px 8px 1px 4px; cursor:pointer; font-size:var(--text-xs); border-radius:var(--radius-sm) } .hit:hover { background:var(--hover) }
 .hit-ln { flex:none; min-width:2.5em; text-align:right; color:var(--dim); font-family:var(--font-mono) }
@@ -161,5 +162,6 @@ details:not(.dir) > .list { padding-left:12px }
 .hit-text mark { color:inherit; background:var(--hit); border-radius:var(--radius-sm) }
 .hits > .hit-more { padding:1px 8px 1px 4px; font-size:var(--text-2xs) }
 .select > select { appearance:none; min-width:0; max-width:100%; padding-right:26px; text-overflow:ellipsis }
+.select.sort-control > select { padding-left:26px; padding-right:22px }
 .select::after { content:''; position:absolute; right:10px; top:50%; width:5px; height:5px; border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none }
 `;

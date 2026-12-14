@@ -17,21 +17,12 @@ export const sourceText = (source: string, t: Translate): string => {
   return t(source === 'ambiguous' ? 'sourceAmbiguous' : 'sourceSetting');
 };
 
-type Chip = { readonly key: Key; readonly n: number; readonly status?: SemanticStatus };
+type Chip = { readonly key: Key; readonly n: number; readonly status: SemanticStatus };
 
-export const summaryChips = (s: Summary): readonly Chip[] => {
-  const chip = (show: boolean, c: Chip): readonly Chip[] => (show ? [c] : []);
-  return [
-    { key: s.total === 1 ? 'sumRepos1' : 'sumRepos', n: s.total },
-    ...chip(s.errors > 0, { key: 'sumErrors', n: s.errors, status: 'danger' }),
-    ...chip(s.conflicts > 0, { key: 'sumConflicts', n: s.conflicts, status: 'danger' }),
-    ...chip(s.dirty > 0, { key: 'sumDirty', n: s.dirty, status: 'warn' }),
-    ...chip(s.behind > 0, { key: 'sumBehind', n: s.behind, status: 'info' }),
-    ...chip(s.ahead > 0, { key: 'sumAhead', n: s.ahead }),
-    ...chip(s.branches > 1, { key: 'sumBranches', n: s.branches, status: 'info' }),
-    ...chip(s.total > 0 && !s.errors && !s.conflicts && !s.dirty && !s.behind, { key: 'sumClean', n: 0, status: 'ok' }),
-  ];
-};
+export const summaryChips = (s: Summary): readonly Chip[] => [
+  ...(s.errors > 0 ? [{ key: 'sumErrors', n: s.errors, status: 'danger' } as const] : []),
+  ...(s.conflicts > 0 ? [{ key: 'sumConflicts', n: s.conflicts, status: 'danger' } as const] : []),
+];
 
 type Count = { readonly label: string; readonly status: SemanticStatus | undefined; readonly title: Key };
 

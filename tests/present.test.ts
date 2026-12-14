@@ -30,18 +30,16 @@ const summary = (over: Partial<Summary>): Summary => ({
 });
 const keys = (over: Partial<Summary>) => summaryChips(summary(over)).map((c) => c.key);
 
-test('summaryChips: says "clean" only when nothing needs attention', () => {
-  assert.deepEqual(keys({}), ['sumRepos', 'sumClean']);
-  assert.deepEqual(keys({ total: 1, ahead: 1 }), ['sumRepos1', 'sumAhead', 'sumClean']);
-  assert.deepEqual(keys({ total: 0, branches: 0 }), ['sumRepos']);
-  assert.deepEqual(keys({ errors: 1, conflicts: 1, dirty: 1, behind: 1, branches: 2 }), [
-    'sumRepos',
-    'sumErrors',
-    'sumConflicts',
-    'sumDirty',
-    'sumBehind',
-    'sumBranches',
+test('summaryChips: shows only nonzero unreadable and conflict repo counts', () => {
+  assert.deepEqual(keys({}), []);
+  assert.deepEqual(keys({ total: 0, branches: 0 }), []);
+  assert.deepEqual(keys({ dirty: 2, ahead: 1, behind: 1, branches: 2 }), []);
+  assert.deepEqual(summaryChips(summary({ errors: 1, conflicts: 2, dirty: 2, behind: 1 })), [
+    { key: 'sumErrors', n: 1, status: 'danger' },
+    { key: 'sumConflicts', n: 2, status: 'danger' },
   ]);
+  assert.deepEqual(keys({ errors: 1 }), ['sumErrors']);
+  assert.deepEqual(keys({ conflicts: 1 }), ['sumConflicts']);
 });
 
 test('repoCounts: one mark per kind of change, conflicts first', () => {
@@ -50,21 +48,6 @@ test('repoCounts: one mark per kind of change, conflicts first', () => {
     repoCounts(repo).map((c) => c.label),
     ['1 !', '2 M', '3 ?'],
   );
-});
-
-test('summaryChips: each chip carries the status that picks its color', () => {
-  const statuses = (over: Partial<Summary>) =>
-    Object.fromEntries(summaryChips(summary(over)).map((c) => [c.key, c.status]));
-  assert.deepEqual(statuses({ errors: 1, conflicts: 1, dirty: 1, behind: 1, ahead: 1, branches: 2 }), {
-    sumRepos: undefined,
-    sumErrors: 'danger',
-    sumConflicts: 'danger',
-    sumDirty: 'warn',
-    sumBehind: 'info',
-    sumAhead: undefined,
-    sumBranches: 'info',
-  });
-  assert.equal(statuses({}).sumClean, 'ok');
 });
 
 test('repoCounts: the status follows the kind of change, untracked has none', () => {
