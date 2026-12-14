@@ -267,6 +267,15 @@ export const SCENARIOS = {
     settings: { fileIcons: 'material' },
     handlers: base(REPOS),
   },
+  'tab-order': {
+    title: 'Custom tab order',
+    storage: selected('api', 'bookmarks', {
+      tabOrder: ['graph', 'explorer', 'branches', 'bookmarks', 'changes'],
+      bookmarks: { [`${ROOT}/api`]: ['README.md'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
   bookmarks: {
     title: 'Bookmarks',
     storage: selected('api', 'bookmarks', {

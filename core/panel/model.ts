@@ -28,7 +28,7 @@ import { keepSelected, sameFile, type ChangesLayout } from '../repo/changes';
 import { losesSelection } from '../repo/repotree';
 
 import { DEFAULT_SORTS, type ListTab, type SearchMode, type SearchTab, type Sorts } from './listquery';
-import { type ListView, type Tab } from './prefs';
+import { TABS, type ListView, type Tab } from './prefs';
 import { afterScan } from './selection';
 import { skipKey } from './skipped';
 
@@ -99,6 +99,7 @@ export type PanelState = {
   readonly showHidden: boolean;
   readonly repoView: ListView;
   readonly tab: Tab;
+  readonly tabOrder: readonly Tab[];
   readonly selected: string | undefined;
   readonly files: Remote<{ readonly files: readonly ChangedFile[]; readonly total: number }>;
   readonly selFile: FileSelection | undefined;
@@ -155,6 +156,7 @@ export const initialState: PanelState = {
   showHidden: false,
   repoView: 'tree',
   tab: 'changes',
+  tabOrder: TABS,
   selected: undefined,
   files: LOADING,
   selFile: undefined,
@@ -194,6 +196,7 @@ export type Pref =
   | 'onlyDirty'
   | 'repoView'
   | 'tab'
+  | 'tabOrder'
   | 'bookmarksChanged'
   | 'graphRemotes'
   | 'fileView'
@@ -211,6 +214,7 @@ type Startup = Pick<
   | 'repoView'
   | 'fileView'
   | 'tab'
+  | 'tabOrder'
   | 'graphRemotes'
   | 'bookmarks'
   | 'bookmarksChanged'

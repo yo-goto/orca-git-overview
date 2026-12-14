@@ -6,6 +6,7 @@ import type { ChangedFile, ReadableRepo, RepoStatus } from '../protocol/protocol
 
 import { isSearchable } from '../core/git/grep';
 import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
+import { TABS } from '../core/panel/prefs';
 import { LOADING } from '../core/remote';
 
 const PATHS = ['/w/a', '/w/b', '/w/c'];
@@ -48,6 +49,9 @@ const readRepo: fc.Arbitrary<RepoStatus> = fc.oneof(
 
 // Messages whose effect does not depend on a load number
 const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
+  fc
+    .shuffledSubarray([...TABS], { minLength: TABS.length })
+    .map((tabOrder): Msg => ({ type: 'pref', values: { tabOrder } })),
   readRepo.map((r): Msg => ({ type: 'repoRead', repo: r })),
   fc.subarray(PATHS, { minLength: 1 }).map((paths): Msg => ({
     type: 'scanned',

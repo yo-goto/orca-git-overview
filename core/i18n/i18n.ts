@@ -84,6 +84,7 @@ const en = {
   tabChanges: 'Changes',
   tabBranches: 'Branches',
   tabGraph: 'Graph',
+  tipReorderTab: '{tab} — drag or use Alt+Left/Right to reorder',
   tabExplorer: 'Explorer',
   tabBookmarks: 'Bookmarks',
   tipBookmark: 'Bookmark: show it in the Bookmarks tab',

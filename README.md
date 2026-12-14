@@ -49,7 +49,7 @@ and unstage single files, discard the changes of a file, a folder or a whole sec
 - **Graph**: commit graph with lanes, branch/tag chips, commit detail and per-file diff. Resizable split between list and detail.
 - **Explorer**: every file of the repository as a tree (tracked and untracked, ignored files left out). Changed, added, deleted, untracked and conflicted files have the status colors and letters of the Changes tab, and a folder takes the color of the strongest change inside it. Staged deletions are still listed. Folders start collapsed. Clicking a file opens it; clicking a deleted file opens its diff. With **File icons** (`fileIcons`) set to Material Icon Theme, files and folders here, in Changes and in commit details show the icons of Orca's Material Icons theme instead of the generic file icon.
 - **Bookmarks**: the files and folders starred in the Explorer tab (the star appears on hover), saved per repository. A folder bookmark shows its files as a tree; a file bookmark shows the file with its folder. Status colors and letters are those of the Explorer. The filter button (Only with changes) keeps the changed files of each bookmark and hides clean file bookmarks. A bookmark whose path no longer exists is struck through and can be removed with its star.
-- On a narrow panel the tabs show only their icons; hover one for its name.
+- On a narrow panel the tabs show only their icons; hover one for its name. Drag a tab onto another tab to reorder it, or focus a tab and press **Alt+Left/Right**. The order is saved across repos and panel reloads.
 
 Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **Unstage**, **Discard** and **Commit** actions.
 

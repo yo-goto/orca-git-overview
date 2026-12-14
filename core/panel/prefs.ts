@@ -4,7 +4,7 @@ import { isRecord } from '../unknown';
 
 import { parseSorts, type Sorts } from './listquery';
 
-const TABS = ['changes', 'branches', 'graph', 'explorer', 'bookmarks'] as const;
+export const TABS = ['explorer', 'bookmarks', 'changes', 'branches', 'graph'] as const;
 export type Tab = (typeof TABS)[number];
 export type ListView = 'flat' | 'tree';
 
@@ -20,6 +20,7 @@ export type StoredPrefs = {
   readonly repoView: ListView;
   readonly fileView: ListView;
   readonly tab: Tab;
+  readonly tabOrder: readonly Tab[];
   readonly graphRemotes: boolean;
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
@@ -44,6 +45,20 @@ const share = (v: unknown, fallback: number): number =>
 const strings = (v: unknown): readonly string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
+export const parseTabOrder = (raw: unknown): readonly Tab[] => {
+  const saved = Array.isArray(raw) ? raw : [];
+  const known = saved.filter((tab): tab is Tab => TABS.some((id) => id === tab));
+  return [...new Set([...known, ...TABS])];
+};
+
+export const moveTab = (order: readonly Tab[], tab: Tab, target: Tab): readonly Tab[] => {
+  const from = order.indexOf(tab);
+  const to = order.indexOf(target);
+  if (from < 0 || to < 0 || from === to) return order;
+  const remaining = order.filter((id) => id !== tab);
+  return [...remaining.slice(0, to), tab, ...remaining.slice(to)];
+};
+
 export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs => {
   const view = isRecord(raw.view) ? raw.view : {};
   return {
@@ -52,6 +67,7 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
     skipSeen: strings(raw.skipSeen),
     repoView: listView(raw.repoView),
     fileView: listView(raw.fileView),
+    tabOrder: parseTabOrder(raw.tabOrder),
     tab: TABS.find((tab) => tab === raw.tab) ?? 'changes',
     graphRemotes: raw.graphRemotes !== false,
     bookmarks: parseBookmarks(raw.bookmarks),

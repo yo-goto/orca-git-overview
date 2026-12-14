@@ -2,7 +2,7 @@ import { type RepoStatus } from '../protocol/protocol';
 
 import { type OpenCommit } from '../core/graph/state';
 import { type PaneSize } from '../core/panel/panes';
-import { type Tab } from '../core/panel/prefs';
+import { moveTab, type Tab } from '../core/panel/prefs';
 import { loadsFor } from '../core/panel/selection';
 import { isReadable } from '../core/repo/summary';
 
@@ -10,7 +10,7 @@ import { openRepo } from './actions';
 import { h, svgIcon, iconBtn, type ICONS } from './dom';
 import { runLoads } from './loaders';
 import { viewPane } from './pane';
-import { setPref } from './persist';
+import { setPref, setTabOrder } from './persist';
 import { t, S, dispatch, render, type GraphView } from './state';
 import { viewBookmarks } from './tabs/bookmarks';
 import { viewBranches } from './tabs/branches';
@@ -22,23 +22,59 @@ import { viewGraph } from './tabs/graph';
 const unreadable = (error: string): HTMLElement =>
   h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: error.split('\n')[0] ?? '' }));
 
+const TAB_DRAG_TYPE = 'application/x-repo-deck-tab';
+
+const reorderTab = (tab: Tab, target: Tab): void => {
+  const order = moveTab(S.tabOrder, tab, target);
+  if (order === S.tabOrder) return;
+  setTabOrder(order);
+  render();
+  document.querySelector<HTMLButtonElement>(`.tab[data-tab="${tab}"]`)?.focus();
+};
+
 const viewTabs = (repo: RepoStatus): HTMLElement => {
-  const tabs: [Tab, string, keyof typeof ICONS][] = [
-    ['explorer', t('tabExplorer'), 'folder'],
-    ['bookmarks', t('tabBookmarks'), 'star'],
-    ['changes', t('tabChanges'), 'diff'],
-    ['branches', t('tabBranches'), 'branch'],
-    ['graph', t('tabGraph'), 'history'],
-  ];
+  const tabs: Readonly<Record<Tab, readonly [string, keyof typeof ICONS]>> = {
+    explorer: [t('tabExplorer'), 'folder'],
+    bookmarks: [t('tabBookmarks'), 'star'],
+    changes: [t('tabChanges'), 'diff'],
+    branches: [t('tabBranches'), 'branch'],
+    graph: [t('tabGraph'), 'history'],
+  };
   return h(
     'div',
     { class: 'tabs' },
-    ...tabs.map(([id, label, icon]) =>
-      h(
+    ...S.tabOrder.map((id) => {
+      const [label, icon] = tabs[id];
+      return h(
         'button',
         {
           class: 'tab' + (S.tab === id ? ' on' : ''),
-          title: label,
+          title: t('tipReorderTab', { tab: label }),
+          'data-tab': id,
+          draggable: 'true',
+          ondragstart: (ev: DragEvent) => {
+            if (!ev.dataTransfer) return;
+            ev.dataTransfer.setData(TAB_DRAG_TYPE, id);
+            ev.dataTransfer.effectAllowed = 'move';
+          },
+          ondragover: (ev: DragEvent) => {
+            if (ev.dataTransfer?.types.includes(TAB_DRAG_TYPE) !== true) return;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+          },
+          ondrop: (ev: DragEvent) => {
+            const source = ev.dataTransfer?.getData(TAB_DRAG_TYPE);
+            const tab = S.tabOrder.find((value) => value === source);
+            if (tab === undefined) return;
+            ev.preventDefault();
+            reorderTab(tab, id);
+          },
+          onkeydown: (ev: KeyboardEvent) => {
+            if (!ev.altKey || ev.ctrlKey || ev.metaKey || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+            ev.preventDefault();
+            const target = S.tabOrder[S.tabOrder.indexOf(id) + (ev.key === 'ArrowLeft' ? -1 : 1)];
+            if (target !== undefined) reorderTab(id, target);
+          },
           'aria-label': label,
           onclick: () => {
             setPref('tab', id);
@@ -48,8 +84,8 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
         },
         svgIcon(icon, 'tico'),
         h('span', { class: 'tlabel' }, label),
-      ),
-    ),
+      );
+    }),
   );
 };
 
