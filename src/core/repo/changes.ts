@@ -79,6 +79,12 @@ export const stageTargets = (
   };
 };
 
+export const stagedState = (files: readonly ChangedFile[], path: string): 'all' | 'some' | undefined => {
+  const list = changesUnder(files, path);
+  if (!list.some((f) => f.changeGroup === 'staged')) return undefined;
+  return list.every((f) => f.changeGroup === 'staged') ? 'all' : 'some';
+};
+
 export const discardable = (f: ChangedFile): boolean => f.changeGroup === 'unstaged' || f.changeGroup === 'untracked';
 
 export const discardPrompt = (f: ChangedFile): Key =>

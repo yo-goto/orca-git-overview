@@ -186,6 +186,8 @@ const en = {
   sortExt: 'Type',
   sortStatus: 'Status',
   noMatch: 'No files match "{q}"',
+  stagedAll: 'Staged',
+  stagedSome: 'Staged, with more changes not staged',
   stM: 'Modified',
   stA: 'Added',
   stD: 'Deleted',

@@ -3,7 +3,7 @@ import { test } from 'vitest';
 
 import type { ChangedFile } from '../src/protocol/protocol';
 
-import { changesUnder, stageTargets } from '../src/core/repo/changes';
+import { changesUnder, stagedState, stageTargets } from '../src/core/repo/changes';
 
 const change = (path: string, changeGroup: ChangedFile['changeGroup'], statusLetter = 'M'): ChangedFile => ({
   path,
@@ -34,4 +34,12 @@ test('stageTargets: splits by what can be done and leaves conflicts out', () => 
     unstage: [CHANGES[0]],
   });
   assert.deepEqual(stageTargets(CHANGES, 'docs/clash.md'), { stage: [], unstage: [] });
+});
+
+test('stagedState: tells whether all or only some of the changes of a file are staged', () => {
+  assert.equal(stagedState(CHANGES, 'docs/a.md'), 'some');
+  assert.equal(stagedState([CHANGES[0]!], 'docs/a.md'), 'all');
+  assert.equal(stagedState(CHANGES, 'docs/new.md'), undefined);
+  assert.equal(stagedState(CHANGES, 'docs/clash.md'), undefined);
+  assert.equal(stagedState(CHANGES, 'clean.md'), undefined);
 });

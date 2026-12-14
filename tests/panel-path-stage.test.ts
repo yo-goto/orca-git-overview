@@ -133,3 +133,17 @@ test('bookmarks: a deleted bookmark can be shown in Changes, an unchanged file h
   await showInChanges(row('src/gone.ts'));
   assert.equal(search().value, 'src/gone.ts');
 });
+
+test('file rows mark what is staged, and whether more is not', async () => {
+  await tab('Explorer');
+  open('src');
+  open('auth');
+  const mark = (name: string): string | null | undefined =>
+    row(name).querySelector('.staged-mark')?.getAttribute('title');
+  assert.equal(mark('refresh.ts'), 'Staged');
+  assert.equal(mark('session.ts'), 'Staged, with more changes not staged');
+  open('routes');
+  assert.equal(mark('login.ts'), undefined);
+  await tab('Bookmarks');
+  assert.equal(mark('refresh.ts'), 'Staged');
+});
