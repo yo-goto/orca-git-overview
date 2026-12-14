@@ -1,7 +1,7 @@
 import { type FileGroup, type OpenOutcome, type RepoStatus } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
-import { agentChoice, openOutcomeNote } from '../core/panel/present';
+import { agentChoice, openOutcomeNotice } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
@@ -28,7 +28,7 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
     { label: t('lblDiff') },
   );
   if (r && !r.opened) {
-    dispatch({ type: 'note', note: openOutcomeNote(r, repo.path, t) });
+    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
     render();
   }
 };
@@ -36,7 +36,7 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
 const reportOpen = async (pending: Promise<OpenOutcome | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
-    dispatch({ type: 'note', note: openOutcomeNote(r, repoPath, t) });
+    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repoPath, t) });
     render();
   }
 };
@@ -51,7 +51,7 @@ export const openRepo = (repo: RepoStatus): Promise<void> =>
   reportOpen(call('repo.open', { path: repo.path }, { label: t('lblOpenWorkspace') }), repo.path);
 
 export const noteError = (label: Key, error: string): void => {
-  dispatch({ type: 'note', note: `${t(label)}: ${error}` });
+  dispatch({ type: 'notice', notice: `${t(label)}: ${error}` });
 };
 
 export const sendToAgent = async (repo: RepoStatus, f: FileRef, anchor: HTMLElement): Promise<void> => {
@@ -60,7 +60,7 @@ export const sendToAgent = async (repo: RepoStatus, f: FileRef, anchor: HTMLElem
   const choice = agentChoice(r);
   if (choice.kind === 'send') return sendPath(repo, f, choice.terminalId);
   if (choice.kind === 'menu') return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
-  dispatch({ type: 'note', note: t(choice.key) });
+  dispatch({ type: 'notice', notice: t(choice.key) });
   render();
 };
 
@@ -71,7 +71,7 @@ const sendPath = async (repo: RepoStatus, f: FileRef, terminalId: string): Promi
     { label: t('lblSendToAgent') },
   );
   if (r) {
-    dispatch({ type: 'note', note: r.accepted ? '' : t('agentRejected') });
+    dispatch({ type: 'notice', notice: r.accepted ? '' : t('agentRejected') });
     render();
   }
 };

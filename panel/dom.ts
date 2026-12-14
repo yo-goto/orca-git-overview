@@ -126,7 +126,7 @@ export const muted = (...children: Child[]): HTMLElement => h('div', { class: 'm
 
 export const checkbox = (label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement => {
   const input: HTMLInputElement = h('input', { type: 'checkbox', checked, onchange: () => onChange(input.checked) });
-  return h('label', { class: 'row' }, input, label);
+  return h('label', { class: 'hstack' }, input, label);
 };
 
 export const viewToggle = (

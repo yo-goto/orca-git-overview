@@ -50,7 +50,7 @@ afterAll(() => panel.close());
 const action = (label: string): Element | null =>
   [...panel.document.querySelectorAll('button')].find((b) => b.textContent === label) ?? null;
 const ask = async () => {
-  const row = [...panel.document.querySelectorAll('.item.repo')].find(
+  const row = [...panel.document.querySelectorAll('.row.repo')].find(
     (r) => r.querySelector('.fname')?.textContent === 'api',
   );
   await panel.click(row?.querySelector('[aria-label="Repository actions"]') ?? null);
@@ -68,7 +68,7 @@ test('save failure keeps the dialog and repository, and lets the user retry', as
   await ask();
   await panel.click(action('Untrust'));
   assert.match(panel.document.querySelector('[role="dialog"]')?.textContent ?? '', /could not save trust settings/);
-  assert.ok([...panel.document.querySelectorAll('.item.repo .fname')].some((r) => r.textContent === 'api'));
+  assert.ok([...panel.document.querySelectorAll('.row.repo .fname')].some((r) => r.textContent === 'api'));
   assert.equal(panel.document.querySelector<HTMLButtonElement>('[role="dialog"] .danger')?.disabled, false);
   await panel.click(action('Cancel'));
 });
@@ -87,7 +87,7 @@ test('subtree revocation clears detail and a late scan cannot restore it; Trust 
   lateScan(stale);
   for (let n = 0; n < 30; n++) await new Promise((r) => setTimeout(r, 0));
   assert.equal(
-    [...panel.document.querySelectorAll('.item.repo .fname')].some((r) => r.textContent === 'api'),
+    [...panel.document.querySelectorAll('.row.repo .fname')].some((r) => r.textContent === 'api'),
     false,
   );
   assert.match(panel.document.body.textContent ?? '', /Select a repo/);
@@ -95,5 +95,5 @@ test('subtree revocation clears detail and a late scan cannot restore it; Trust 
   assert.match(panel.document.querySelector('[role="dialog"]')?.textContent ?? '', /entire scope/);
   await panel.click(action('Trust again'));
   assert.deepEqual(panel.requests('trust.add').at(-1), { path: PATH, restore: { scope: 'tree', path: PATH } });
-  assert.ok([...panel.document.querySelectorAll('.item.repo .fname')].some((r) => r.textContent === 'api'));
+  assert.ok([...panel.document.querySelectorAll('.row.repo .fname')].some((r) => r.textContent === 'api'));
 });

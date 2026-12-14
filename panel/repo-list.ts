@@ -22,7 +22,7 @@ import { refresh, select } from './loaders';
 import { viewPane } from './pane';
 import { saveView, setPref } from './persist';
 import { call } from './rpc';
-import { dirSection } from './section';
+import { folderDisclosure } from './section';
 import { t, S, dispatch, render } from './state';
 import { repoTrustButton } from './trust-menu';
 
@@ -59,7 +59,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   return h(
     'div',
     {
-      class: 'item repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
+      class: 'row repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
       onclick: () => {
         dispatch({ type: 'section', key: PANE_KEYS.repo, closed: false });
         void select(r.path);
@@ -100,9 +100,9 @@ const repoGroupNodes = (g: RepoGroup): Node[] => {
     const paths = all.map((r) => r.path);
     const allHidden = paths.every((p) => S.hidden.has(p));
     const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
-    const vars = { n: paths.length, group: sub.path };
+    const vars = { n: paths.length, folder: sub.path };
     out.push(
-      dirSection({
+      folderDisclosure({
         key: 'r:' + sub.path,
         title: sub.name,
         content: h('div', { class: 'tree' }, ...repoGroupNodes(sub)),
@@ -176,14 +176,14 @@ const skippedCounter = (open: boolean): HTMLElement =>
 const viewRepoFilters = (hiddenN: number): HTMLElement =>
   h(
     'div',
-    { class: 'row between' },
+    { class: 'hstack between' },
     checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
       setPref('onlyDirty', on);
       render();
     }),
     h(
       'span',
-      { class: 'row' },
+      { class: 'hstack' },
       S.skipped.length > 0 && skippedCounter(noticeOpen(S)),
       hiddenN > 0 &&
         h(

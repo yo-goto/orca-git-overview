@@ -28,8 +28,8 @@ const selected = () => {
 };
 
 test('beginGraphLoad: records the request and clears the previous graph error', () => {
-  const g = beginGraphLoad({ ...selected(), note: 'Graph: boom', loading: false }, 600, 'main');
-  assert.deepEqual([g.loading, g.limit, g.branch, g.note], [true, 600, 'main', '']);
+  const g = beginGraphLoad({ ...selected(), notice: 'Graph: boom', loading: false }, 600, 'main');
+  assert.deepEqual([g.loading, g.limit, g.branch, g.notice], [true, 600, 'main', '']);
   assert.equal(g.commit?.hash, 'a');
 });
 
@@ -61,8 +61,8 @@ test('endCommit: an answer after closing does not reopen the commit', () => {
 });
 
 test('closeCommit: the graph error stays when the commit closes', () => {
-  const g = closeCommit({ ...selected(), note: 'Graph: boom' });
-  assert.equal(g.note, 'Graph: boom');
+  const g = closeCommit({ ...selected(), notice: 'Graph: boom' });
+  assert.equal(g.notice, 'Graph: boom');
 });
 
 test('selectCommitFile: selects the file of the open commit only', () => {

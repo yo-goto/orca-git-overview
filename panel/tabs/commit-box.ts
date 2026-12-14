@@ -15,8 +15,8 @@ const doCommit = async (repo: ReadableRepo): Promise<void> => {
     committing: S.committing,
   });
   if (choice.kind === 'busy') return;
-  if (choice.kind === 'note') {
-    dispatch({ type: 'note', note: t(choice.key) });
+  if (choice.kind === 'notice') {
+    dispatch({ type: 'notice', notice: t(choice.key) });
     render();
     return;
   }

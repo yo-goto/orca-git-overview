@@ -22,7 +22,7 @@ afterAll(() => panel.close());
 
 const text = (): string => panel.document.body.textContent ?? '';
 const branch = (name: string): Element | null =>
-  [...panel.document.querySelectorAll('.item')].find((i) => i.querySelector('.title')?.textContent === name) ?? null;
+  [...panel.document.querySelectorAll('.row')].find((i) => i.querySelector('.title')?.textContent === name) ?? null;
 const button = (label: string): Element | null =>
   [...panel.document.querySelectorAll('.confirm button')].find((b) => b.textContent === label) ?? null;
 

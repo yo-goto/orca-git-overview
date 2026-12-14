@@ -133,7 +133,7 @@ export const loadGraph = async (
     if (S.graph?.load !== load) return;
     dispatch({ type: 'graphLoaded', load, page });
   } catch (e) {
-    dispatch({ type: 'graphFailed', load, note: t('graphErr', { msg: msg(e) }) });
+    dispatch({ type: 'graphFailed', load, notice: t('graphErr', { msg: msg(e) }) });
   }
   render();
 };

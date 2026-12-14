@@ -16,7 +16,7 @@ const sortMenu = (): HTMLSelectElement | null => panel.document.querySelector('s
 const body = (): Element | null | undefined => panel.document.querySelector('.pane-repo > .pane-body');
 const folders = (): string[] =>
   [...(body()?.querySelectorAll('details.dir > summary .stitle') ?? [])].map((e) => e.textContent ?? '');
-const names = (): string[] => [...(body()?.querySelectorAll('.item .fname') ?? [])].map((e) => e.textContent ?? '');
+const names = (): string[] => [...(body()?.querySelectorAll('.row .fname') ?? [])].map((e) => e.textContent ?? '');
 
 const open = async (label: string): Promise<void> => {
   await panel.pick('api');

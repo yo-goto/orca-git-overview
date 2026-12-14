@@ -77,7 +77,7 @@ const confirmTrust = ({ path, restore }: TrustDialog, popup: Popup): void => {
     h('div', { class: 'trust-path mono' }, restore?.path ?? path),
     ...(restore ? [h('div', {}, t(SCOPE[restore.scope]))] : [scope]),
     h('div', { class: 'trust-explain' }, t(restore ? 'trustRestoreExplain' : 'untrustExplain')),
-    h('div', { class: 'row' }, cancel, submit),
+    h('div', { class: 'hstack' }, cancel, submit),
     err,
   );
   popup.reposition();

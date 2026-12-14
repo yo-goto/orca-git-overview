@@ -19,7 +19,7 @@ const labels = () => [...summary().children].map((el) => el.textContent);
 const refresh = () => panel.click(panel.document.querySelector('button[aria-label="Refresh"]'));
 const hide = (name: string) =>
   panel.click(
-    [...panel.document.querySelectorAll('.item.repo')]
+    [...panel.document.querySelectorAll('.row.repo')]
       .find((el) => el.querySelector('.fname')?.textContent === name)!
       .querySelector('.hide-btn'),
   );
