@@ -46,6 +46,7 @@ test('emptyReason: the trust block wins over everything else', () => {
   assert.equal(emptyReason({ ...scan, blocked: 'root-untrusted' }), 'rootUntrusted');
   assert.equal(emptyReason({ ...scan, root: '', source: 'ambiguous' }), 'sourceAmbiguous');
   assert.equal(emptyReason({ ...scan, skipped: [{ reason: 'outside-trusted' }] }), 'noTrustedRepos');
+  assert.equal(emptyReason({ ...scan, skipped: [{ reason: 'trust-revoked' }] }), 'revokedRepos');
   assert.equal(emptyReason({ ...scan, skipped: [{ reason: 'risky-config' }] }), 'noRepos');
 });
 

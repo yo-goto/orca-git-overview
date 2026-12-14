@@ -10,13 +10,26 @@ type Bridge = {
   request: <T>(name: string, input?: unknown, opts?: { timeoutMs?: number }) => Promise<T>;
 };
 
-export const req = <K extends keyof Requests>(
+let generation = 0;
+
+export const invalidateRequests = (): void => {
+  generation++;
+};
+
+export const req = async <K extends keyof Requests>(
   name: K,
   input?: ReqInput<K>,
   timeoutMs?: number,
 ): Promise<ReqOutput<K>> => {
   const bridge: Bridge = orca.plugin;
-  return bridge.request(name, input, timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined);
+  const before = generation;
+  const result = await bridge.request<ReqOutput<K>>(
+    name,
+    input,
+    timeoutMs !== undefined && timeoutMs !== 0 ? { timeoutMs } : undefined,
+  );
+  if (before !== generation && !name.startsWith('trust.')) throw new Error('repository trust changed');
+  return result;
 };
 
 type CallOptions = { readonly label: string; readonly timeoutMs?: number };

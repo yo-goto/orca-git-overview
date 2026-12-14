@@ -11,7 +11,7 @@ export type Scenario = {
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
-  click?: string;
+  click?: string | readonly string[];
   /** Typed into the search box after `click`, then Enter. */
   search?: string;
 };
@@ -419,6 +419,29 @@ export const SCENARIOS = {
     }),
     settings: {},
     handlers: base(REPOS),
+  },
+  untrust: {
+    title: 'Repository trust revocation confirmation',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: ['.trust-menu-btn', '.menu-item.danger'],
+  },
+  trustRevoked: {
+    title: 'Explicitly revoked trust can be restored',
+    storage: {},
+    settings: {},
+    handlers: base([], {
+      skipped: [
+        {
+          name: 'api',
+          path: ROOT + '/api',
+          reason: 'trust-revoked',
+          detail: ROOT + '/api',
+          revocation: { scope: 'tree', path: ROOT + '/api' },
+        },
+      ],
+    }),
   },
   blocked: {
     title: 'No trusted folders',

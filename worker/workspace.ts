@@ -3,13 +3,14 @@ import type { OrcaWorkerApi } from 'orca/worker';
 
 import { deepestContaining, isWithin, pickWorkspace, type WsPick } from '../core/repo/workspace';
 
+import { io, operationOptions } from './operations';
 import { terminalPaths } from './orca-cli';
 
 export type Ws = { id: string; kind: string; name: string; path: string; branch: string | undefined };
 export type WsMatch = { ws: Ws; rel: string };
 
 const listWorkspaces = async (orca: OrcaWorkerApi): Promise<Ws[]> =>
-  (await orca.host.call('workspace.list', {})).workspaces.map((w) => ({
+  (await io(() => orca.host.call('workspace.list', {}, operationOptions()))).workspaces.map((w) => ({
     id: w.id,
     kind: w.kind,
     name: w.name,
@@ -19,7 +20,7 @@ const listWorkspaces = async (orca: OrcaWorkerApi): Promise<Ws[]> =>
 
 /** Recognizes the active workspace (name + branch, then terminals for same-named ones). */
 export const pickActive = async (orca: OrcaWorkerApi): Promise<WsPick<Ws>> => {
-  const ctx = await orca.host.call('workspace.readContext', {});
+  const ctx = await io(() => orca.host.call('workspace.readContext', {}, operationOptions()));
   const workspaces = await listWorkspaces(orca);
   if (!ctx) return { kind: 'none' };
   const pick = pickWorkspace(workspaces, ctx, []);
@@ -47,7 +48,7 @@ export const findWorkspace = async (orca: OrcaWorkerApi, path: string): Promise<
 /** The repo's Orca workspace, brought to the front (editor.open alone opens the tab in the background). */
 export const showWorkspace = async (orca: OrcaWorkerApi, path: string): Promise<WsMatch | undefined> => {
   const m = await findWorkspace(orca, path);
-  if (m) await orca.host.call('workspace.open', { workspaceId: m.ws.id });
+  if (m) await io(() => orca.host.call('workspace.open', { workspaceId: m.ws.id }, operationOptions()));
   return m;
 };
 

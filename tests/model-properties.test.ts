@@ -48,6 +48,7 @@ const readRepo: fc.Arbitrary<RepoStatus> = fc.oneof(
 
 // Messages whose effect does not depend on a load number
 const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
+  fc.subarray(PATHS).map((paths): Msg => ({ type: 'trustRevoked', paths })),
   readRepo.map((r): Msg => ({ type: 'repoRead', repo: r })),
   fc.subarray(PATHS, { minLength: 1 }).map((paths): Msg => ({
     type: 'scanned',

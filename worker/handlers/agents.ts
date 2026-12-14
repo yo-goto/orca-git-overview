@@ -4,10 +4,12 @@ import type { AgentTarget } from '../../protocol/protocol';
 
 import { agentTargetsOf } from '../../core/repo/agents';
 
+import { io, operationOptions } from '../operations';
+
 import type { HandlerContext } from './context';
 
 export const agentTargets = async (orca: OrcaWorkerApi): Promise<{ agents: readonly AgentTarget[]; chats: number }> => {
-  const { agents } = await orca.host.call('agents.list', {});
+  const { agents } = await io(() => orca.host.call('agents.list', {}, operationOptions()));
   return agentTargetsOf(
     agents.map((a) => ({
       terminalId: a.terminalId ?? undefined,
@@ -18,6 +20,6 @@ export const agentTargets = async (orca: OrcaWorkerApi): Promise<{ agents: reado
   );
 };
 
-export const registerAgents = ({ orca }: HandlerContext): void => {
-  orca.panels.handle('agents.targets', () => agentTargets(orca));
+export const registerAgents = ({ orca, registry }: HandlerContext): void => {
+  registry.handle('agents.targets', () => agentTargets(orca));
 };
