@@ -23,7 +23,7 @@ import { viewPane } from './pane';
 import { saveView, setPref } from './persist';
 import { call } from './rpc';
 import { folderDisclosure } from './section';
-import { t, S, dispatch, render } from './state';
+import { t, S, dispatch } from './state';
 import { repoTrustButton } from './trust-menu';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
@@ -43,7 +43,6 @@ const setHidden = (paths: readonly string[], hide: boolean): void => {
   dispatch({ type: 'hide', paths, hide });
   void orca.storage.set('hidden', [...S.hidden]);
   if (S.selected !== before) saveView();
-  render();
 };
 
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
@@ -71,7 +70,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
       S.fetching.has(r.path)
         ? h('span', { class: 'spin', title: t('fetchRunning') })
         : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
-      h('span', { class: 'fname', title: tree ? r.name : false }, tree ? leafName(r) : r.name),
+      h('span', { class: 'fname', title: tree ? r.name : undefined }, tree ? leafName(r) : r.name),
       arrows,
       repoTrustButton(r),
       hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
@@ -140,7 +139,6 @@ const viewRepos = (): HTMLElement => {
 
 const setRepoView = (v: 'flat' | 'tree'): void => {
   setPref('repoView', v);
-  render();
 };
 
 const trustDir = async (path: string): Promise<void> => {
@@ -152,7 +150,6 @@ const trustDir = async (path: string): Promise<void> => {
 export const dismissSkipped = (): void => {
   dispatch({ type: 'skippedClose' });
   void orca.storage.set('skipSeen', [...S.skipSeen]);
-  render();
 };
 
 /** Stays while repos are skipped, so that the dismissed notice can be opened again. */
@@ -166,7 +163,6 @@ const skippedCounter = (open: boolean): HTMLElement =>
       onclick: () => {
         if (open) return dismissSkipped();
         dispatch({ type: 'skippedOpen' });
-        render();
       },
     },
     t('skippedCount', { n: S.skipped.length }),
@@ -179,7 +175,6 @@ const viewRepoFilters = (hiddenN: number): HTMLElement =>
     { class: 'hstack between' },
     checkbox(t('onlyDirty'), S.onlyDirty, (on) => {
       setPref('onlyDirty', on);
-      render();
     }),
     h(
       'span',
@@ -195,7 +190,6 @@ const viewRepoFilters = (hiddenN: number): HTMLElement =>
               const before = S.selected;
               dispatch({ type: 'showHidden', on: !S.showHidden });
               if (S.selected !== before) saveView();
-              render();
             },
           },
           t('hiddenCount', { n: hiddenN }),

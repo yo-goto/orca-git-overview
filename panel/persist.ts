@@ -3,7 +3,7 @@ import { type PaneId } from '../core/panel/panes';
 import { type Tab } from '../core/panel/prefs';
 
 import { h } from './dom';
-import { S, dispatch } from './state';
+import { S, dispatch, dispatchQuietly } from './state';
 
 export const app = h('div', { id: 'app' });
 
@@ -29,6 +29,12 @@ export const saveView = (): void => {
 export const setPref = <K extends Exclude<Pref, 'tabOrder'>>(key: K, value: (typeof S)[K]): void => {
   const values: Prefs = { [key]: value };
   dispatch({ type: 'pref', values });
+  void orca.storage.set(key, value);
+};
+
+/** Saves a share of the splitter without redrawing, which would replace the bar being held or focused. */
+export const setPaneShare = (key: 'reposR' | 'paneR', value: number): void => {
+  dispatchQuietly({ type: 'pref', values: { [key]: value } });
   void orca.storage.set(key, value);
 };
 

@@ -11,7 +11,7 @@ import { h, svgIcon, iconBtn, type ICONS } from './dom';
 import { runLoads } from './loaders';
 import { viewPane } from './pane';
 import { setPref, setTabOrder } from './persist';
-import { t, S, dispatch, render, type GraphView } from './state';
+import { t, S, dispatch, renderNow, type GraphView } from './state';
 import { viewBookmarks } from './tabs/bookmarks';
 import { viewBranches } from './tabs/branches';
 import { viewChanges } from './tabs/changes';
@@ -67,7 +67,7 @@ const reorderTab = (tab: Tab, target: Tab): void => {
   const order = moveTab(S.tabOrder, tab, target);
   if (order === S.tabOrder) return;
   setTabOrder(order);
-  render();
+  renderNow();
   document.querySelector<HTMLButtonElement>(`.tab[data-tab="${tab}"]`)?.focus();
 };
 
@@ -132,7 +132,6 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
           onclick: () => {
             setPref('tab', id);
             runLoads(repo.path, loadsFor('tab', id, !!S.graph));
-            render();
           },
         },
         svgIcon(icon, 'tico'),
@@ -191,7 +190,6 @@ export const viewCommitPane = ({ repo, graph, open }: SelectedCommit, size: Pane
         title: t('tipCloseCommitPane'),
         onclick: () => {
           dispatch({ type: 'commitClose' });
-          render();
         },
       }),
     ],

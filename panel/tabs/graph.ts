@@ -11,7 +11,7 @@ import { fmtDate } from '../format';
 import { loadGraph } from '../loaders';
 import { setPref } from '../persist';
 import { req } from '../rpc';
-import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg, render } from '../state';
+import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg } from '../state';
 
 import { refLabel } from './commit-detail';
 
@@ -29,14 +29,12 @@ const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => 
   if (session === undefined) return;
   dispatch({ type: 'commitOpen', hash: c.hash });
   dispatch({ type: 'section', key: PANE_KEYS.commit, closed: false });
-  render();
   try {
     const detail = await req('commit.detail', { path: repoPath, hash: c.hash });
     dispatch({ type: 'commitLoaded', session, hash: c.hash, detail });
   } catch (e) {
     dispatch({ type: 'commitFailed', session, hash: c.hash, error: t('commitErr', { msg: msg(e) }) });
   }
-  render();
 };
 
 export const viewGraph = (repo: ReadableRepo): HTMLElement => {
@@ -121,7 +119,6 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
           cls: 'unc',
           onclick: () => {
             setPref('tab', 'changes');
-            render();
           },
           title: t('tipOpenChanges'),
         },

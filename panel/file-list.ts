@@ -9,7 +9,7 @@ import { stCls, rowIcon, dirTitle, viewStatusLetter } from './file-icons';
 import { assertNever } from './never';
 import { setPref } from './persist';
 import { folderDisclosure } from './section';
-import { t, S, render, type FileTree } from './state';
+import { t, S, type FileTree } from './state';
 
 export type DirLook = {
   open: boolean;
@@ -120,7 +120,6 @@ export const fileList = <T extends FileEntry>(files: readonly T[], view: FileLis
 
 const setFileView = (v: 'flat' | 'tree'): void => {
   setPref('fileView', v);
-  render();
 };
 
 export const fileViewToggle = (): HTMLElement => {

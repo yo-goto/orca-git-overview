@@ -5,7 +5,7 @@ import { agentChoice, openOutcomeNotice } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
-import { t, dispatch, render } from './state';
+import { t, dispatch } from './state';
 
 type DiffTarget = {
   readonly file: string;
@@ -17,7 +17,6 @@ type FileRef = { readonly path: string };
 
 /** Opens the diff in the workspace's center tab, titled `<file-name>.gitdiff` (reused for the same name). */
 export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<void> => {
-  render();
   const r = await call(
     'file.diff.open',
     {
@@ -29,7 +28,6 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
   );
   if (r && !r.opened) {
     dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
-    render();
   }
 };
 
@@ -37,7 +35,6 @@ const reportOpen = async (pending: Promise<OpenOutcome | undefined>, repoPath: s
   const r = await pending;
   if (r) {
     dispatch({ type: 'notice', notice: openOutcomeNotice(r, repoPath, t) });
-    render();
   }
 };
 
@@ -61,7 +58,6 @@ export const sendToAgent = async (repo: RepoStatus, f: FileRef, anchor: HTMLElem
   if (choice.kind === 'send') return sendPath(repo, f, choice.terminalId);
   if (choice.kind === 'menu') return showAgentMenu(anchor, r.agents, (a) => void sendPath(repo, f, a.terminalId));
   dispatch({ type: 'notice', notice: t(choice.key) });
-  render();
 };
 
 const sendPath = async (repo: RepoStatus, f: FileRef, terminalId: string): Promise<void> => {
@@ -72,6 +68,5 @@ const sendPath = async (repo: RepoStatus, f: FileRef, terminalId: string): Promi
   );
   if (r) {
     dispatch({ type: 'notice', notice: r.accepted ? '' : t('agentRejected') });
-    render();
   }
 };

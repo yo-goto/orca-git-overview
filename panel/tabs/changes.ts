@@ -23,7 +23,7 @@ import { listTools, noMatch } from '../list-tools';
 import { refreshRepo } from '../loaders';
 import { call } from '../rpc';
 import { section } from '../section';
-import { t, S, dispatch, render } from '../state';
+import { t, S, dispatch } from '../state';
 
 import { viewCommitBox } from './commit-box';
 import { toggleHistory, viewHistory } from './history';
@@ -48,7 +48,6 @@ const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'pl
   );
   if (r) {
     dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
-    render();
   }
 };
 
@@ -61,12 +60,10 @@ const stageFiles = async (repo: RepoStatus, list: readonly ChangedFile[]): Promi
 
 const askDiscard = (f: ChangedFile): void => {
   dispatch({ type: 'discardAsk', file: { path: f.path, changeGroup: f.changeGroup } });
-  render();
 };
 
 const askDiscardDir = (key: string, sectionKey: string): void => {
   dispatch({ type: 'discardAskDir', key, section: sectionKey });
-  render();
 };
 
 const discardFiles = async (repo: RepoStatus, files: readonly ChangedFile[]): Promise<void> => {

@@ -1,6 +1,6 @@
 import { type Child, h } from './dom';
 import { saveView } from './persist';
-import { S, dispatch } from './state';
+import { S, dispatchQuietly } from './state';
 
 export type Section = {
   readonly key: string;
@@ -31,7 +31,7 @@ export const section = ({ key, title, content, openByDefault = true, count, extr
   fill();
   d.addEventListener('toggle', () => {
     fill();
-    dispatch({ type: 'section', key, closed: d.open !== openByDefault });
+    dispatchQuietly({ type: 'section', key, closed: d.open !== openByDefault });
     saveView();
   });
   return d;

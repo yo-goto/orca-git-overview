@@ -6,12 +6,11 @@ import { previewDiff } from '../actions';
 import { h, iconBtn, muted } from '../dom';
 import { fmtDate } from '../format';
 import { req } from '../rpc';
-import { t, S, dispatch, msg, render } from '../state';
+import { t, S, dispatch, msg } from '../state';
 
 const loadHistory = async (repoPath: string, file: string): Promise<void> => {
   dispatch({ type: 'historyOpen', file, notice: t('loadingHistory') });
   const load = S.hist?.load ?? 0;
-  render();
   try {
     const a = await req('file.log', { path: repoPath, file });
     if (S.hist?.load !== load) return;
@@ -20,7 +19,6 @@ const loadHistory = async (repoPath: string, file: string): Promise<void> => {
   } catch (e) {
     dispatch({ type: 'historyFailed', load, notice: t('historyErr', { msg: msg(e) }) });
   }
-  render();
 };
 
 const showCommitDiff = (repo: RepoStatus, c: FileCommit): void => {
@@ -31,7 +29,6 @@ const showCommitDiff = (repo: RepoStatus, c: FileCommit): void => {
 export const toggleHistory = (repo: RepoStatus, f: ChangedFile): void => {
   if (historyShown(S.hist, S.selFile, f)) {
     dispatch({ type: 'historyClose' });
-    render();
     return;
   }
   dispatch({ type: 'selectFile', file: { path: f.path, changeGroup: f.changeGroup } });
@@ -52,7 +49,6 @@ export const viewHistory = (repo: RepoStatus, f: ChangedFile): HTMLElement | und
         title: t('tipCloseHistory'),
         onclick: () => {
           dispatch({ type: 'historyClose' });
-          render();
         },
       }),
     ),

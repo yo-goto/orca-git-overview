@@ -5,7 +5,7 @@ import { h } from './dom';
 import { refresh, select, trustChanged } from './loaders';
 import { app, paneBody, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
-import { S, dispatch, activeRepos, render, setRenderer } from './state';
+import { S, dispatch, dispatchQuietly, activeRepos, render, setRenderer } from './state';
 import { STYLE } from './style';
 import { tip } from './tooltip';
 
@@ -61,12 +61,11 @@ void (async () => {
       closed: new Set(closed),
     },
   });
-  render();
   await refresh();
   const repos = paneBody('repos');
   if (repos && reposScroll !== undefined) repos.scrollTop = reposScroll;
   if (selected !== undefined && activeRepos().some((r) => r.path === selected)) {
-    dispatch({ type: 'restoreScroll', scroll });
+    dispatchQuietly({ type: 'restoreScroll', scroll });
     await select(selected);
   }
   // Capture: the panes scroll, and scroll events do not bubble.

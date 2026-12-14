@@ -6,7 +6,7 @@ import { openFile, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
 import { stCls, rowIcon, viewStatusLetter } from './file-icons';
-import { t, S, dispatch, render } from './state';
+import { t, S, dispatch } from './state';
 
 const setBookmark = (repo: RepoStatus, path: string): void => {
   dispatch({ type: 'bookmark', repo: repo.path, path });
@@ -14,7 +14,6 @@ const setBookmark = (repo: RepoStatus, path: string): void => {
     'bookmarks',
     Object.fromEntries(Object.entries(S.bookmarks).map(([repo, list]) => [repo, [...list]])),
   );
-  render();
 };
 
 export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLElement => {
