@@ -5,7 +5,7 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Repo Deck: every repository of a folder in one panel, with pending changes, ahead/behind and branch mismatches"
+    "alt": "Repo Deck: every repo in your workspace, on one deck. Three fanned cards, the front one marked with a star"
   },
   "screenshots": [
     {
