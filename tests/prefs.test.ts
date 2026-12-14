@@ -68,11 +68,17 @@ test('parsePrefs: ignores values of the wrong shape', () => {
 });
 
 test('parseViewSettings: unknown values fall back to the defaults', () => {
-  assert.deepEqual(parseViewSettings({}), { changesLayout: 'vscode', clickOpens: false, fileIcons: false });
+  assert.deepEqual(parseViewSettings({}), {
+    changesLayout: 'vscode',
+    clickOpens: false,
+    fileIcons: false,
+    bookmarkPathDisplay: 'start',
+  });
   assert.deepEqual(parseViewSettings({ changesLayout: 'split', changesClick: 'open', fileIcons: 'material' }), {
     changesLayout: 'split',
     clickOpens: true,
     fileIcons: true,
+    bookmarkPathDisplay: 'start',
   });
 });
 
@@ -88,4 +94,10 @@ test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
 test('parsePrefs: ignores stored view values of the wrong type', () => {
   const p = parsePrefs({ tab: 'nope', view: { selected: 5, scroll: '3', closed: ['a', 1, null] } });
   assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', undefined, undefined, ['a']]);
+});
+
+test('the display of bookmark paths is one of the three offered, the front cut off by default', () => {
+  assert.equal(parseViewSettings({ bookmarkPathDisplay: 'middle' }).bookmarkPathDisplay, 'middle');
+  assert.equal(parseViewSettings({ bookmarkPathDisplay: 'initials' }).bookmarkPathDisplay, 'initials');
+  assert.equal(parseViewSettings({ bookmarkPathDisplay: 'end' }).bookmarkPathDisplay, 'start');
 });

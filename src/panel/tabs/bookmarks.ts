@@ -1,7 +1,7 @@
 import { type RepoStatus } from '../../protocol/protocol';
 
 import { bookmarksWithHits, filterDirs, refineBookmarks, type SortKey } from '../../core/panel/listquery';
-import { bookmarkViews } from '../../core/repo/bookmarks';
+import { bookmarkViews, type BookmarkView } from '../../core/repo/bookmarks';
 import { explorerFiles, folderStatusLetters, type ExplorerFile } from '../../core/repo/explorer';
 import { subtree, type TreeNode } from '../../core/repo/filetree';
 
@@ -12,6 +12,7 @@ import { bookmarkBtn, explorerRow } from '../explorer-row';
 import { letteredDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
+import { shortenPath } from '../path-fit';
 import { setPref } from '../persist';
 import { folderDisclosure } from '../section';
 import { pathStageBtns } from '../stage';
@@ -71,6 +72,11 @@ export type BookmarkList = {
   readonly hits: HitRows | undefined;
 };
 
+const parentOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+
+/** The path a bookmark shows: its own, or the folder under the name of a file. */
+const shownPath = (b: BookmarkView): string => (b.dir || b.missing ? b.path : parentOf(b.path));
+
 export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }: BookmarkList): HTMLElement => {
   const files = explorerFiles(tree.paths, repoChanges(repo.path));
   const statusLetters = folderStatusLetters(files);
@@ -91,8 +97,11 @@ export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }:
     const r = explorerRow(repo, f, withDir);
     return lines ? [r, lines] : [r];
   };
+  const peers = views.map(shownPath).filter((path) => path !== '');
   const items = views.flatMap((b): Node[] => {
-    if (b.missing)
+    if (b.missing) {
+      const name = h('span', { class: 'fname' }, b.path);
+      shortenPath(name, { path: b.path, peers });
       return [
         h(
           'div',
@@ -100,25 +109,34 @@ export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }:
           h(
             'div',
             { class: 'title frow' },
-            h('span', { class: 'fname' }, b.path),
+            name,
             h('span', { class: 'muted' }, t('bookmarkMissing')),
             bookmarkBtn(repo, b.path, 'act-btn'),
             ...pathStageBtns(repo, b.path, { cls: 'act-btn' }),
           ),
         ),
       ];
+    }
     const [file] = b.files;
-    if (!b.dir && file) return row(file, true);
+    if (!b.dir && file) {
+      const nodes = row(file, true);
+      const under = nodes[0] instanceof HTMLElement ? nodes[0].querySelector<HTMLElement>(':scope > .desc') : undefined;
+      if (under) shortenPath(under, { path: shownPath(b), peers });
+      return nodes;
+    }
     const node = subtree(b.files, b.path, filterDirs(tree.dirs, query));
     const name = b.path.slice(0, -1);
+    const label = h('span', {}, name);
     const section = folderDisclosure({
       key: `bm:${repo.path}:${b.path}`,
-      title: letteredDirTitle(name, b.statusLetter),
+      title: letteredDirTitle(name, b.statusLetter, label),
       content: () => h('div', { class: 'tree' }, ...treeNodes(node, { scope, row: (f) => row(f), look }, b.path)),
       count: b.files.length,
       extra: [addEntryBtn(repo, b.path), ...folderStageBtns(b.path), bookmarkBtn(repo, b.path, 'sum-btn')],
     });
     section.addEventListener('contextmenu', entryMenu(repo, b.path));
+    const box = section.querySelector<HTMLElement>(':scope > summary > .stitle');
+    if (box) shortenPath(box, { path: name, peers, label });
     return [section];
   });
   return h('div', { class: 'list' }, ...items);

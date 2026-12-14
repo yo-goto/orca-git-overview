@@ -167,6 +167,7 @@ in the plugin settings.
 | `diffLayout` | Layout of the Git Diff tab when it opens: `auto` (default, side by side when the tab is at least `diffSplitMinWidth` wide, one column otherwise), `split` or `unified`. The **Split** / **Unified** buttons in the tab header switch the open tab. |
 | `diffSplitMinWidth` | Narrowest tab width in pixels that still shows the split layout with `diffLayout` = `auto` (200-4000, default 800). |
 | `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
+| `bookmarkPathDisplay` | How a bookmark path that does not fit is shortened: `start` (default, `…/components/table`), `middle` (`packages/…/table`) or `initials` (`p/w/s/table`). Folders that tell two listed paths apart stay. Hovering shows the full path. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
 
 ## Security notes
@@ -212,7 +213,7 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 
 ## Known limitations
 
-- The interface is English only (`src/core/i18n/i18n.ts`). A change of `changesLayout` or `fileIcons` needs a panel reload.
+- The interface is English only (`src/core/i18n/i18n.ts`). A change of `changesLayout`, `fileIcons` or `bookmarkPathDisplay` needs a panel reload.
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
 - The Explorer and Bookmarks tabs list at most 5000 files (a bookmark beyond that shows as not found), and colors only the first 2000 changed files (the Changes tab limit).

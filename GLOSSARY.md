@@ -111,6 +111,10 @@ _Avoid_: code
 The `S` before the status letter of a file in the Explorer and Bookmarks tabs: its changes are staged. It is dimmed when more changes are not staged.
 _Avoid_: staged badge
 
+**Shortened path**:
+A bookmark path with folders left out or cut to their first letter so that it fits. The last name stays whole.
+_Avoid_: truncated path, abbreviated path
+
 **Summary chip**:
 A bordered count of unreadable or conflicted repos in the header. The repo total is plain text.
 _Avoid_: badge, pill

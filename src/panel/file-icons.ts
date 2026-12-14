@@ -46,5 +46,5 @@ const STATUS_KEY: Record<string, Key> = {
   '?': 'stQ',
 };
 
-export const letteredDirTitle = (name: string, statusLetter: string | undefined): Child =>
-  dirTitle(name, statusLetter !== undefined ? h('span', { class: stCls(statusLetter) }, name) : name);
+export const letteredDirTitle = (name: string, statusLetter: string | undefined, label: Child = name): Child =>
+  dirTitle(name, statusLetter !== undefined ? h('span', { class: stCls(statusLetter) }, label) : label);

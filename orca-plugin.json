@@ -130,6 +130,15 @@
         "default": "off"
       },
       {
+        "key": "bookmarkPathDisplay",
+        "title": "Long bookmark paths",
+        "description": "How the Bookmarks tab and the bookmarks of all repos shorten a path that does not fit. The full path is in the tooltip. Takes effect when the panel reloads.",
+        "type": "string",
+        "enum": ["start", "middle", "initials"],
+        "enumLabels": ["Cut the front (…/components/table)", "Cut the middle (packages/…/table)", "First letters (p/w/s/table)"],
+        "default": "start"
+      },
+      {
         "key": "refreshSeconds",
         "title": "Auto refresh (seconds)",
         "description": "0 = manual only.",

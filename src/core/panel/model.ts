@@ -28,6 +28,7 @@ import { keepSelected, sameFile, type ChangesLayout } from '../repo/changes';
 import { losesSelection } from '../repo/repotree';
 
 import { DEFAULT_SORTS, type ListTab, type SearchMode, type SearchTab, type Sorts } from './listquery';
+import type { PathDisplay } from './pathfit';
 import { TABS, type ListView, type Tab } from './prefs';
 import { afterScan } from './selection';
 import { skipKey } from './skipped';
@@ -129,6 +130,7 @@ export type PanelState = {
   readonly changesLayout: ChangesLayout;
   readonly clickOpens: boolean;
   readonly fileIcons: boolean;
+  readonly bookmarkPathDisplay: PathDisplay;
   readonly commitMsg: ReadonlyMap<string, string>;
   readonly commitHeight: string;
   readonly committing: boolean;
@@ -197,6 +199,7 @@ export const initialState: PanelState = {
   changesLayout: 'vscode',
   clickOpens: false,
   fileIcons: false,
+  bookmarkPathDisplay: 'start',
   commitMsg: new Map(),
   commitHeight: '',
   committing: false,
@@ -248,6 +251,7 @@ type Startup = Pick<
   | 'changesLayout'
   | 'clickOpens'
   | 'fileIcons'
+  | 'bookmarkPathDisplay'
 >;
 
 // oxfmt-ignore
