@@ -11,7 +11,7 @@ import {
   MAX_HITS,
   parseGrep,
   segments,
-} from '../core/git/grep';
+} from '../src/core/git/grep';
 
 const FIXED = [
   '--literal-pathspecs',

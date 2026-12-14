@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
+const SRC = join(ROOT, 'src');
 const LAYERS = ['core', 'protocol', 'worker', 'panel', 'editor', 'dom'];
 
 // Each of these is also how the glossary's own concept is called, so a name alone cannot tell them apart.
@@ -103,11 +104,11 @@ const namesIn = (file: string, text: string): string[] => {
 const glossary = parseGlossary(readFileSync(join(ROOT, 'GLOSSARY.md'), 'utf8'));
 
 const declared = LAYERS.flatMap((layer) =>
-  readdirSync(join(ROOT, layer), { recursive: true, encoding: 'utf8' })
+  readdirSync(join(SRC, layer), { recursive: true, encoding: 'utf8' })
     .filter((f) => /\.tsx?$/.test(f))
     .flatMap((f) => {
       const file = `${layer}/${f}`;
-      return namesIn(file, readFileSync(join(ROOT, file), 'utf8')).map((name) => ({ file, name }));
+      return namesIn(file, readFileSync(join(SRC, file), 'utf8')).map((name) => ({ file, name }));
     }),
 );
 

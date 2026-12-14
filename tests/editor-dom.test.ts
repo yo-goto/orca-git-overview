@@ -31,7 +31,7 @@ g.orca = {
   },
 };
 
-await import('../editor/diff');
+await import('../src/editor/main');
 afterAll(() => win.happyDOM.close());
 
 const head = (): string => document.body.querySelector('b')?.textContent ?? '';

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { t } from '../core/i18n/i18n';
-import { isShownBranch, openOutcomeNotice, rowDir } from '../core/panel/present';
-import { historyShown } from '../core/repo/changes';
+import { t } from '../src/core/i18n/i18n';
+import { isShownBranch, openOutcomeNotice, rowDir } from '../src/core/panel/present';
+import { historyShown } from '../src/core/repo/changes';
 
 test('openOutcomeNotice: empty when it opened, otherwise the text of the reason with the path', () => {
   assert.equal(openOutcomeNotice({ opened: true }, '/w/a', t), '');

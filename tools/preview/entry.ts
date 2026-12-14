@@ -1,5 +1,5 @@
 import './fake-orca';
-import '../../panel/main';
+import '../../src/panel/main';
 
 const path = (el: Element): string => {
   const parts: string[] = [];

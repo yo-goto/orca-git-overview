@@ -8,9 +8,9 @@ import {
   revokesPath,
   sameRevocation,
   type Revocation,
-} from '../core/git/revocation';
-import { initialState, update } from '../core/panel/model';
-import { emptyReason } from '../core/repo/repotree';
+} from '../src/core/git/revocation';
+import { initialState, update } from '../src/core/panel/model';
+import { emptyReason } from '../src/core/repo/repotree';
 
 const segment = fc.stringMatching(/^[a-z]{1,12}$/);
 const paths = fc.array(segment, { minLength: 1, maxLength: 5 }).map((parts) => '/' + parts.join('/'));

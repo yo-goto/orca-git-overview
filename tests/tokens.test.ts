@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
+const SRC = join(ROOT, 'src');
 const DIRS = ['panel', 'panel/tabs', 'dom', 'editor', 'core', 'core/graph', 'core/fileicon'];
 const PALETTES = new Set(['core/fileicon/data.ts', 'core/graph/layout.ts']);
 const CHECKED_BY_STYLELINT = 'panel/style.ts';
@@ -13,7 +14,7 @@ const byName = (a: string | undefined, b: string | undefined): number => (a ?? '
 
 const sources = (): string[] =>
   DIRS.flatMap((dir) =>
-    readdirSync(join(ROOT, dir))
+    readdirSync(join(SRC, dir))
       .filter((f) => f.endsWith('.ts'))
       .map((f) => `${dir}/${f}`),
   ).filter((f) => !PALETTES.has(f) && f !== CHECKED_BY_STYLELINT);
@@ -36,7 +37,7 @@ test('strayColors: colors are allowed only as the value of a custom property', (
 });
 
 test('tokens: panel, dom, editor and core code use color tokens, not literals', () => {
-  const stray = sources().flatMap((f) => strayColors(readFileSync(join(ROOT, f), 'utf8')).map((s) => `${f}: ${s}`));
+  const stray = sources().flatMap((f) => strayColors(readFileSync(join(SRC, f), 'utf8')).map((s) => `${f}: ${s}`));
   assert.deepEqual(stray, []);
 });
 

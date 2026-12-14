@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { RepoStatus } from '../src/protocol/protocol';
 
-import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
+import { initialState, update, type Msg, type PanelState } from '../src/core/panel/model';
 
 const repo = (path: string): RepoStatus => ({
   name: path,

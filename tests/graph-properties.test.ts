@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { DEFAULT_GRID, graphRows, layoutGraph, type GraphLayout, type GraphRow } from '../core/graph/layout';
+import { DEFAULT_GRID, graphRows, layoutGraph, type GraphLayout, type GraphRow } from '../src/core/graph/layout';
 
 const grid = DEFAULT_GRID;
 

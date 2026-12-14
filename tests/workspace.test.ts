@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { byWorkspaceId, pickWorkspace } from '../core/repo/workspace';
+import { byWorkspaceId, pickWorkspace } from '../src/core/repo/workspace';
 
 const ws = (name: string, path: string, branch: string | undefined = 'develop') => ({
   name,

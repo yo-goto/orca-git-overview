@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { clampLimit } from '../core/git/args';
+import { clampLimit } from '../src/core/git/args';
 import {
   capDiff,
   gitErrorLine,
@@ -12,9 +12,9 @@ import {
   parseNameStatus,
   parseRefs,
   parseStatus,
-} from '../core/git/parse';
+} from '../src/core/git/parse';
 
-import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/args';
+import { assertHash, assertRel, discardArgs, stageArgs } from '../src/worker/args';
 
 test('parseStatus: branch, upstream, ahead/behind and counts', () => {
   const out = [

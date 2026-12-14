@@ -12,9 +12,9 @@ import {
   isHash,
   isRelPath,
   stageArgs,
-} from '../core/git/args';
-import { parseHeadCommit } from '../core/git/parse';
-import { unquoteC } from '../core/git/quote';
+} from '../src/core/git/args';
+import { parseHeadCommit } from '../src/core/git/parse';
+import { unquoteC } from '../src/core/git/quote';
 import {
   appendTrustedDir,
   autoTrusts,
@@ -26,7 +26,7 @@ import {
   parseWorktreesZ,
   riskyConfigKeys,
   type ConfigEntry,
-} from '../core/git/safety';
+} from '../src/core/git/safety';
 
 import { quoteC } from './git-quote';
 

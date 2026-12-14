@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { tabDropSide, moveTab, parsePrefs, parseTabOrder, TABS } from '../core/panel/prefs';
+import { tabDropSide, moveTab, parsePrefs, parseTabOrder, TABS } from '../src/core/panel/prefs';
 
 test('tab order: defaults preserve the existing order and saved order survives parsing', () => {
   assert.deepEqual(parsePrefs({}).tabOrder, ['explorer', 'bookmarks', 'changes', 'branches', 'graph']);

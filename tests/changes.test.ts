@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ChangedFile, ChangeGroup } from '../protocol/protocol';
+import type { ChangedFile, ChangeGroup } from '../src/protocol/protocol';
 
 import {
   changeSections,
@@ -13,7 +13,7 @@ import {
   opensFile,
   stageRequest,
   stageable,
-} from '../core/repo/changes';
+} from '../src/core/repo/changes';
 
 const file = (path: string, changeGroup: ChangeGroup, statusLetter = 'M', origPath?: string): ChangedFile => ({
   path,

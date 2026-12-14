@@ -2,8 +2,8 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { PANE_KEYS, paneLayout, type PaneInput, type PaneSize } from '../core/panel/panes';
-import { PANE_MAX, PANE_MIN } from '../core/panel/prefs';
+import { PANE_KEYS, paneLayout, type PaneInput, type PaneSize } from '../src/core/panel/panes';
+import { PANE_MAX, PANE_MIN } from '../src/core/panel/prefs';
 
 const share = fc.double({ min: PANE_MIN, max: PANE_MAX, noNaN: true });
 

@@ -2,8 +2,8 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { initialState, update } from '../core/panel/model';
-import { tabDropSide, moveTab, parseTabOrder, TABS } from '../core/panel/prefs';
+import { initialState, update } from '../src/core/panel/model';
+import { tabDropSide, moveTab, parseTabOrder, TABS } from '../src/core/panel/prefs';
 
 const tab = fc.constantFrom(...TABS);
 const orders = fc.shuffledSubarray([...TABS], { minLength: TABS.length });
