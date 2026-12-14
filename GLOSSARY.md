@@ -1,6 +1,6 @@
 # Repo Deck
 
-The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `DESIGN.md` covers how the parts look and behave.
+The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `tests/glossary.test.ts` fails when an identifier or a class name uses an alias listed under `_Avoid_`. `DESIGN.md` covers how the parts look and behave.
 
 ## Domain
 
@@ -30,6 +30,10 @@ One file of a repo that differs from the last commit.
 The kind of a change: staged, unstaged, untracked or conflict.
 _Avoid_: group, status
 
+**Undo commit**:
+Removing the last commit of a repo and putting its changes back in staged.
+_Avoid_: amend, revert, uncommit
+
 **Status**:
 What a state means to the reader (success, warning, information, danger, conflict or retyped). It chooses the color.
 _Avoid_: severity, level
@@ -42,11 +46,18 @@ _Avoid_: ignored, skipped
 A repo the panel does not read because doing so is not safe.
 _Avoid_: hidden, blocked
 
+**Revoked trust**:
+An explicit rule that prevents the plugin from using a repo, its nested repos, or all worktrees sharing its Git common directory. It overrides trusted folders and automatic workspace trust until explicitly restored.
+
 ## Screen
 
 **Panel**:
 The whole view of the plugin in Orca's right sidebar.
 _Avoid_: sidebar, screen
+
+**All bookmarks**:
+The view that stands in for the panes and lists the bookmarks of every repo, under one folder disclosure per repo. The star in the header switches it.
+_Avoid_: global bookmarks
 
 **Header**:
 The fixed top of the panel: root name, repo total, summary chips, panel-wide actions and notices.
@@ -73,11 +84,21 @@ _Avoid_: group, pane
 One line of a list, such as a repo, a file or a commit.
 _Avoid_: item, entry
 
+**Menu item**:
+One action in a menu that opens from a button or a right click. It is not a row.
+
+**Folder disclosure**:
+The collapsible line of a folder: a folder group, a folder in a file tree or a folder bookmark. It is built like a section but is not one.
+_Avoid_: directory section, folder section
+
 **Notice**:
 A message block that reports a result or a problem.
 _Avoid_: note, banner, alert
 
 ## Markers
+
+**Tab drop marker**:
+The vertical line at a tab's edge that shows where a dragged tab will be inserted.
 
 **Status dot**:
 The colored dot before a repo name.
@@ -85,6 +106,14 @@ The colored dot before a repo name.
 **Status letter**:
 The one-letter state of a changed file.
 _Avoid_: code
+
+**Staged mark**:
+The `S` before the status letter of a file in the Explorer and Bookmarks tabs: its changes are staged. It is dimmed when more changes are not staged.
+_Avoid_: staged badge
+
+**Shortened path**:
+A bookmark path with folders left out or cut to their first letter so that it fits. The last name stays whole.
+_Avoid_: truncated path, abbreviated path
 
 **Summary chip**:
 A bordered count of unreadable or conflicted repos in the header. The repo total is plain text.

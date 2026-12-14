@@ -2,9 +2,9 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { RepoStatus } from '../src/protocol/protocol';
 
-import { branchGroups, summarize, type BranchGroup } from '../core/repo/summary';
+import { branchGroups, summarize, type BranchGroup } from '../src/core/repo/summary';
 
 const count = fc.nat(2);
 // Few branch names, so that two lists often share one

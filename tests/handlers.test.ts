@@ -25,7 +25,7 @@ Object.assign(process.env, {
   GIT_COMMITTER_EMAIL: 't@example.invalid',
 });
 vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-const worker = await import('../worker/main');
+const worker = await import('../src/worker/main');
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-handlers-')));
 afterAll(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -86,9 +86,10 @@ test('write requests refuse a repository the scan did not accept, and leave it u
   const refused = /invalid repository/;
   await assert.rejects(w.request('file.stage', { path: other, files: ['a.txt'], op: 'stage' }), refused);
   await assert.rejects(w.request('repo.commit', { path: other, message: 'x' }), refused);
+  await assert.rejects(w.request('repo.undoCommit', { path: other }), refused);
   await assert.rejects(w.request('repo.switch', { path: other, branch: 'feature', remote: false }), refused);
   await assert.rejects(w.request('repo.fetch', { path: other }), refused);
-  await assert.rejects(w.request('file.discard', { path: other, files: ['a.txt'], group: 'unstaged' }), refused);
+  await assert.rejects(w.request('file.discard', { path: other, files: ['a.txt'], changeGroup: 'unstaged' }), refused);
   await assert.rejects(w.request('file.create', { path: other, file: 'new.txt', kind: 'file' }), refused);
   await assert.rejects(w.request('file.trash', { path: other, file: 'a.txt' }), refused);
   assert.equal(existsSync(join(other, 'a.txt')), true);
@@ -267,7 +268,9 @@ test('file.discard: restores the working tree from the index, keeping the staged
   write(ws, '*.txt', 'y\n');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), { ok: true });
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], changeGroup: 'unstaged' }), {
+    ok: true,
+  });
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'staged\n');
   assert.deepEqual(staged(ws), ['*.txt', 'a.txt']);
   assert.equal(readFileSync(join(ws, '*.txt'), 'utf8'), 'y\n');
@@ -278,7 +281,9 @@ test('file.discard: brings back a deleted file', async () => {
   rmSync(join(ws, 'a.txt'));
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }), { ok: true });
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['a.txt'], changeGroup: 'unstaged' }), {
+    ok: true,
+  });
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'a\n');
 });
 
@@ -293,12 +298,14 @@ test('file.discard: deletes exactly the named untracked file, never tracked or i
   write(ws, 'a.txt', 'changed\n');
   const w = await mount(ws);
 
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['*.txt'], group: 'untracked' }), { ok: true });
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['*.txt'], changeGroup: 'untracked' }), {
+    ok: true,
+  });
   assert.equal(existsSync(join(ws, '*.txt')), false);
   assert.equal(existsSync(join(ws, 'b.txt')), true);
 
-  await w.request('file.discard', { path: ws, files: ['secret.env'], group: 'untracked' });
-  await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'untracked' });
+  await w.request('file.discard', { path: ws, files: ['secret.env'], changeGroup: 'untracked' });
+  await w.request('file.discard', { path: ws, files: ['a.txt'], changeGroup: 'untracked' });
   assert.equal(existsSync(join(ws, 'secret.env')), true);
   assert.equal(readFileSync(join(ws, 'a.txt'), 'utf8'), 'changed\n');
 });
@@ -317,8 +324,8 @@ test('file.discard: discards several files of a folder at once', async () => {
   const w = await mount(ws);
 
   const files = ['src/b.txt', 'src/c.txt'];
-  assert.deepEqual(await w.request('file.discard', { path: ws, files, group: 'unstaged' }), { ok: true });
-  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['src/new.txt'], group: 'untracked' }), {
+  assert.deepEqual(await w.request('file.discard', { path: ws, files, changeGroup: 'unstaged' }), { ok: true });
+  assert.deepEqual(await w.request('file.discard', { path: ws, files: ['src/new.txt'], changeGroup: 'untracked' }), {
     ok: true,
   });
   assert.equal(git(ws, 'status', '--porcelain'), '?? src/keep.txt');
@@ -333,17 +340,20 @@ test('file.discard: refuses other groups and paths that leave the repository', a
   git(ws, 'add', 'a.txt');
   const w = await mount(ws);
 
-  await assert.rejects(w.request('file.discard', { path: ws, files: ['a.txt'], group: 'staged' }), /invalid operation/);
   await assert.rejects(
-    w.request('file.discard', { path: ws, files: ['a.txt'], group: 'conflict' }),
+    w.request('file.discard', { path: ws, files: ['a.txt'], changeGroup: 'staged' }),
     /invalid operation/,
   );
   await assert.rejects(
-    w.request('file.discard', { path: ws, files: ['../secret.txt'], group: 'untracked' }),
+    w.request('file.discard', { path: ws, files: ['a.txt'], changeGroup: 'conflict' }),
+    /invalid operation/,
+  );
+  await assert.rejects(
+    w.request('file.discard', { path: ws, files: ['../secret.txt'], changeGroup: 'untracked' }),
     /invalid path/,
   );
   await assert.rejects(
-    w.request('file.discard', { path: ws, files: ['link/secret.txt'], group: 'untracked' }),
+    w.request('file.discard', { path: ws, files: ['link/secret.txt'], changeGroup: 'untracked' }),
     /outside the repository/,
   );
   assert.equal(existsSync(join(root, 'secret.txt')), true);
@@ -398,6 +408,44 @@ test('repo.commit: runs the repository hooks and reports their refusal', async (
 
   assert.deepEqual(await w.request('repo.commit', { path: ws, message: 'x' }), { ok: false, error: 'blocked by hook' });
   assert.equal(git(ws, 'log', '--format=%s'), 'init');
+});
+
+test('repo.undoCommit: removes the last commit, leaves its changes staged and returns its message', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'b.txt', 'b\n');
+  git(ws, 'add', 'b.txt');
+  git(ws, 'commit', '-m', 'add b', '-m', 'body line');
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  assert.deepEqual(await w.request('repo.undoCommit', { path: ws }), { ok: true, message: 'add b\n\nbody line' });
+  assert.equal(git(ws, 'log', '--format=%s'), 'init');
+  assert.deepEqual(staged(ws), ['b.txt']);
+  assert.equal(git(ws, 'diff', '--name-only'), 'a.txt');
+});
+
+test('repo.undoCommit: refuses the first commit', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const before = git(ws, 'rev-parse', 'HEAD');
+  const w = await mount(ws);
+
+  const res = await w.request('repo.undoCommit', { path: ws });
+  assert.deepEqual(res, { ok: false, error: 'The first commit cannot be undone.' });
+  assert.equal(git(ws, 'rev-parse', 'HEAD'), before);
+});
+
+test('repo.undoCommit: refuses a merge commit', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  git(ws, 'switch', '-c', 'side');
+  git(ws, 'commit', '--allow-empty', '-m', 'side');
+  git(ws, 'switch', '-');
+  git(ws, 'merge', '--no-ff', '-m', 'merge side', 'side');
+  const before = git(ws, 'rev-parse', 'HEAD');
+  const w = await mount(ws);
+
+  const res = await w.request('repo.undoCommit', { path: ws });
+  assert.deepEqual(res, { ok: false, error: 'A merge commit cannot be undone here.' });
+  assert.equal(git(ws, 'rev-parse', 'HEAD'), before);
 });
 
 const until = async (done: () => boolean): Promise<void> => {
@@ -616,7 +664,7 @@ test('file.diff.open: writes a preview that git ignores and opens it', async () 
   write(ws, 'a.txt', 'changed\n');
   const w = await mount(ws);
 
-  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged' });
   assert.deepEqual(res, { opened: true });
   const preview = JSON.parse(readFileSync(join(ws, '.repo-deck', 'a.txt.gitdiff'), 'utf8'));
   assert.match(preview.diff, /^\+changed$/m);
@@ -635,7 +683,7 @@ test('file.diff.open: never writes through a symlinked preview folder', async ()
   write(ws, 'a.txt', 'changed\n');
   const w = await mount(ws);
 
-  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged' });
   assert.deepEqual(res, { opened: false, reason: 'preview-dir-unsafe' });
   assert.equal(existsSync(join(target, 'a.txt.gitdiff')), false);
 });
@@ -652,7 +700,10 @@ test('opening a repository that no workspace contains says there is no workspace
   assert.deepEqual(await w.request('file.open', { repoPath: outside, file: 'a.txt' }), noWorkspace);
   assert.deepEqual(await w.request('file.reveal', { repoPath: outside, file: 'a.txt' }), noWorkspace);
   assert.deepEqual(await w.request('repo.open', { path: outside }), noWorkspace);
-  assert.deepEqual(await w.request('file.diff.open', { path: outside, file: 'a.txt', group: 'unstaged' }), noWorkspace);
+  assert.deepEqual(
+    await w.request('file.diff.open', { path: outside, file: 'a.txt', changeGroup: 'unstaged' }),
+    noWorkspace,
+  );
   assert.deepEqual(w.host.callsOf('editor.open'), []);
 });
 
@@ -664,7 +715,7 @@ test('file.diff: an untracked file is not read through a symlink out of the repo
   const w = await mount(ws);
 
   await assert.rejects(
-    w.request('file.diff', { path: ws, file: 'link/secret.txt', group: 'untracked' }),
+    w.request('file.diff', { path: ws, file: 'link/secret.txt', changeGroup: 'untracked' }),
     /outside the repository/,
   );
 });
@@ -758,7 +809,7 @@ test('repo.files: lists conflicts first, then staged, unstaged and untracked fil
 
   const res = await w.request('repo.files', { path: ws });
   assert.deepEqual(
-    res.files.map((f) => [f.group, f.path]),
+    res.files.map((f) => [f.changeGroup, f.path]),
     [
       ['conflict', 'c.txt'],
       ['staged', 'a.txt'],
@@ -797,8 +848,8 @@ test('commit.detail and commit.diff: show the message, the files and the change 
   const detail = await w.request('commit.detail', { path: ws, hash });
   assert.equal(detail.body, 'subject\n\nbody line');
   assert.deepEqual(detail.files, [
-    { code: 'A', path: 'b.txt' },
-    { code: 'R', path: 'renamed.txt', origPath: 'a.txt' },
+    { statusLetter: 'A', path: 'b.txt' },
+    { statusLetter: 'R', path: 'renamed.txt', origPath: 'a.txt' },
   ]);
 
   const added = await w.request('commit.diff', { path: ws, hash, file: 'b.txt' });
@@ -813,15 +864,15 @@ test('commit.detail and commit.diff: show the message, the files and the change 
   );
 });
 
-test('file.diff: shows the change of the asked group, and the content of an untracked file', async () => {
+test('file.diff: shows the change of the asked change group, and the content of an untracked file', async () => {
   const ws = repo(join(folder(), 'ws'));
   write(ws, 'a.txt', 'indexed\n');
   git(ws, 'add', 'a.txt');
   write(ws, 'a.txt', 'worktree\n');
   write(ws, 'new.txt', 'brand new\n');
   const w = await mount(ws);
-  const diff = async (file: string, group: 'staged' | 'unstaged' | 'untracked') =>
-    (await w.request('file.diff', { path: ws, file, group })).diff;
+  const diff = async (file: string, changeGroup: 'staged' | 'unstaged' | 'untracked') =>
+    (await w.request('file.diff', { path: ws, file, changeGroup })).diff;
 
   assert.match(await diff('a.txt', 'staged'), /^-a\n\+indexed$/m);
   assert.match(await diff('a.txt', 'unstaged'), /^-indexed\n\+worktree$/m);
@@ -833,7 +884,7 @@ test('file.diff: a diff too large to show is cut and says so', async () => {
   write(ws, 'big.txt', `${'x'.repeat(99)}\n`.repeat(90_000));
   const w = await mount(ws);
 
-  const res = await w.request('file.diff', { path: ws, file: 'big.txt', group: 'untracked' });
+  const res = await w.request('file.diff', { path: ws, file: 'big.txt', changeGroup: 'untracked' });
   assert.equal(res.truncated, true);
   assert.ok(res.diff.length < 8 << 20);
 });
@@ -845,7 +896,7 @@ test('file.diff.open: with a commit, previews the change of that commit', async 
   write(ws, 'a.txt', 'dirty\n');
   const w = await mount(ws);
 
-  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged', hash });
+  const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged', hash });
   assert.deepEqual(res, { opened: true });
   const shown = preview(ws, 'a.txt');
   assert.equal(shown.title, hash.slice(0, 10));
@@ -859,8 +910,8 @@ test('file.diff.open: with diffTabs = single, every diff goes to the same tab', 
   write(ws, 'new.txt', 'brand new\n');
   const w = await mount(ws, { diffTabs: 'single' });
 
-  await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
-  await w.request('file.diff.open', { path: ws, file: 'new.txt', group: 'untracked' });
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged' });
+  await w.request('file.diff.open', { path: ws, file: 'new.txt', changeGroup: 'untracked' });
 
   const opened = { workspaceId: 'w1', path: '.repo-deck/preview.gitdiff' };
   assert.deepEqual(w.host.callsOf('editor.open'), [opened, opened]);
@@ -873,7 +924,7 @@ test('file.diff.open: previews an untracked file', async () => {
   write(ws, 'new.txt', 'brand new\n');
   const w = await mount(ws);
 
-  await w.request('file.diff.open', { path: ws, file: 'new.txt', group: 'untracked' });
+  await w.request('file.diff.open', { path: ws, file: 'new.txt', changeGroup: 'untracked' });
   assert.match(preview(ws, 'new.txt').diff, /^\+brand new$/m);
 });
 
@@ -892,7 +943,7 @@ test('file.diff.open: removes old leftover temporary files and keeps only the la
   for (let i = 1; i <= 20; i++) age(`p${i}.gitdiff`, i);
   const w = await mount(ws);
 
-  await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged' });
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged' });
   assert.equal(existsSync(join(dir, 'old.gitdiff.1.x.tmp')), false);
   assert.equal(existsSync(join(dir, 'fresh.gitdiff.2.y.tmp')), true);
   assert.equal(existsSync(join(dir, 'a.txt.gitdiff')), true);
@@ -907,7 +958,7 @@ test("file.diff.open: the native engine hands the file to Orca's diff and writes
   const w = await mount(ws);
 
   await withOrcaCli({ result: { opened: true } }, async (calls) => {
-    const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'staged', engine: 'native' });
+    const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'staged', engine: 'native' });
     assert.deepEqual(res, { opened: true });
     assert.deepEqual(calls(), [`file diff --path a.txt --worktree path:${ws} --focus --json --staged`]);
   });
@@ -920,7 +971,12 @@ test('file.diff.open: falls back to the preview when Orca cannot show the native
   const w = await mount(ws);
 
   await withOrcaCli({ result: { opened: false } }, async () => {
-    const res = await w.request('file.diff.open', { path: ws, file: 'a.txt', group: 'unstaged', engine: 'native' });
+    const res = await w.request('file.diff.open', {
+      path: ws,
+      file: 'a.txt',
+      changeGroup: 'unstaged',
+      engine: 'native',
+    });
     assert.deepEqual(res, { opened: true });
   });
   assert.match(preview(ws, 'a.txt').diff, /^\+changed$/m);
@@ -943,7 +999,7 @@ test('file.open: without the repo in the active workspace, picks the deepest one
   const root = folder();
   const active = join(root, 'active');
   mkdirSync(active);
-  const api = repo(join(root, 'fallback', 'group', 'api'));
+  const api = repo(join(root, 'fallback', 'changeGroup', 'api'));
   const workspace = (id: string, path: string) => ({
     id,
     kind: 'folder',
@@ -960,7 +1016,7 @@ test('file.open: without the repo in the active workspace, picks the deepest one
       'workspace.list': {
         workspaces: [
           workspace('shallow', join(root, 'fallback')),
-          workspace('deep', join(root, 'fallback', 'group')),
+          workspace('deep', join(root, 'fallback', 'changeGroup')),
           { ...workspace('ws', active), name: 'ws' },
         ],
         truncated: false,
@@ -1022,7 +1078,7 @@ test('file.stage and file.discard: report what git refused', async () => {
 
   for (const res of [
     await w.request('file.stage', { path: ws, files: ['a.txt'], op: 'stage' }),
-    await w.request('file.discard', { path: ws, files: ['a.txt'], group: 'unstaged' }),
+    await w.request('file.discard', { path: ws, files: ['a.txt'], changeGroup: 'unstaged' }),
   ]) {
     assert.equal(res.ok, false);
     assert.match(res.ok ? '' : res.error, /index\.lock/);

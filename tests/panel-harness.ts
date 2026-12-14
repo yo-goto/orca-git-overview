@@ -44,7 +44,7 @@ export const mountPanel = async (
   const win = new Win({ url: 'https://panel.test/' });
   install(win);
   (globalThis as Record<string, unknown>).orca = host.orca;
-  await import('../panel/main');
+  await import('../src/panel/main');
   await settle();
   const document = win.document as unknown as Document;
   const click = async (el: Element | null): Promise<void> => {
@@ -73,7 +73,7 @@ export const mountPanel = async (
     },
     pick: (repo) =>
       click(
-        [...document.querySelectorAll('.item.repo')].find((r) => r.querySelector('.fname')?.textContent === repo) ??
+        [...document.querySelectorAll('.row.repo')].find((r) => r.querySelector('.fname')?.textContent === repo) ??
           null,
       ),
     close: async () => {

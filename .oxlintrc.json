@@ -94,7 +94,7 @@
     },
     {
       "files": [
-        "protocol/requests.ts"
+        "src/protocol/requests.ts"
       ],
       "rules": {
         "typescript/consistent-type-definitions": "off"

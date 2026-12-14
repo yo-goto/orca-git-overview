@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { afterScan, loadsFor } from '../core/panel/selection';
+import { afterScan, loadsFor } from '../src/core/panel/selection';
 
 test('loadsFor: picking a repo reads its files and what the open tab shows', () => {
   assert.deepEqual(loadsFor('select', 'changes', false), ['files']);
@@ -26,15 +26,15 @@ test('loadsFor: switching tabs reads the graph once and the tree every time', ()
 
 const repos = [{ path: '/w/a' }];
 
-test('afterScan: the note is dropped only when another folder is shown', () => {
-  const prev = { root: '/w', selected: undefined, note: 'n' };
-  assert.equal(afterScan(prev, { root: '/w', repos }).note, 'n');
-  assert.equal(afterScan(prev, { root: '/other', repos }).note, '');
-  assert.equal(afterScan({ ...prev, root: '' }, { root: '/w', repos }).note, 'n');
+test('afterScan: the notice is dropped only when another folder is shown', () => {
+  const prev = { root: '/w', selected: undefined, notice: 'n' };
+  assert.equal(afterScan(prev, { root: '/w', repos }).notice, 'n');
+  assert.equal(afterScan(prev, { root: '/other', repos }).notice, '');
+  assert.equal(afterScan({ ...prev, root: '' }, { root: '/w', repos }).notice, 'n');
 });
 
 test('afterScan: the selection is gone when the repo is no longer listed', () => {
-  const at = (selected: string | undefined) => afterScan({ root: '/w', selected, note: '' }, { root: '/w', repos });
+  const at = (selected: string | undefined) => afterScan({ root: '/w', selected, notice: '' }, { root: '/w', repos });
   assert.equal(at('/w/a').selectionGone, false);
   assert.equal(at('/w/b').selectionGone, true);
   assert.equal(at(undefined).selectionGone, false);

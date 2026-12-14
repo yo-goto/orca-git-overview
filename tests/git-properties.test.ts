@@ -12,8 +12,9 @@ import {
   isHash,
   isRelPath,
   stageArgs,
-} from '../core/git/args';
-import { unquoteC } from '../core/git/quote';
+} from '../src/core/git/args';
+import { parseHeadCommit } from '../src/core/git/parse';
+import { unquoteC } from '../src/core/git/quote';
 import {
   appendTrustedDir,
   autoTrusts,
@@ -25,7 +26,7 @@ import {
   parseWorktreesZ,
   riskyConfigKeys,
   type ConfigEntry,
-} from '../core/git/safety';
+} from '../src/core/git/safety';
 
 import { quoteC } from './git-quote';
 
@@ -101,9 +102,9 @@ test('stageArgs and discardArgs: plain relative paths, even ones that look like 
       platform,
       fc.constantFrom(...STAGE_OPS),
       fc.constantFrom(...DISCARD_GROUPS),
-      (files, isAbsolute, op, group) => {
+      (files, isAbsolute, op, changeGroup) => {
         assert.equal(stageArgs(op, files, isAbsolute).ok, true);
-        assert.equal(discardArgs(group, files, isAbsolute).ok, true);
+        assert.equal(discardArgs(changeGroup, files, isAbsolute).ok, true);
       },
     ),
   );
@@ -142,10 +143,10 @@ test('diffArgs: the file is the last argument, after a fixed list of options', (
     fc.property(
       relPath,
       fc.constantFrom('staged', 'unstaged', 'untracked', 'conflict') as fc.Arbitrary<'staged'>,
-      (file, group) => {
-        const args = diffArgs(file, group);
+      (file, changeGroup) => {
+        const args = diffArgs(file, changeGroup);
         assert.equal(args.at(-1), file);
-        assert.deepEqual(optionsBeforeSeparator(args), optionsBeforeSeparator(diffArgs(x, group)));
+        assert.deepEqual(optionsBeforeSeparator(args), optionsBeforeSeparator(diffArgs(x, changeGroup)));
       },
     ),
   );
@@ -359,4 +360,17 @@ test('isTrustedDir: a folder that cannot be resolved or followed is refused with
     assert.equal(isTrustedDir('/t/x', location, trust), false);
     assert.equal(locationFailure(location, trust).reason, reason);
   }
+});
+
+test('parseHeadCommit: reads back the number of parents and the message', () => {
+  const parent = fc.constantFrom('a1b2c3d', 'ffff000', '0123456');
+  const message = fc.string().filter((s) => !s.includes('\0'));
+  fc.assert(
+    fc.property(fc.array(parent, { maxLength: 3 }), message, (parents, text) => {
+      assert.deepEqual(parseHeadCommit(`${parents.join(' ')}\0${text}\n`), {
+        parents: parents.length,
+        message: text.trim(),
+      });
+    }),
+  );
 });

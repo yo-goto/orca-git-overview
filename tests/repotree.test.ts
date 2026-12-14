@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { RepoStatus } from '../src/protocol/protocol';
 
-import { groupRepos, leafName, repoTree, type RepoGroup } from '../core/repo/repotree';
+import { folderGroupRepos, leafName, repoTree, type FolderGroup } from '../src/core/repo/repotree';
 
 const repo = (name: string, unstaged = 0): RepoStatus => ({
   name,
@@ -20,10 +20,10 @@ const repo = (name: string, unstaged = 0): RepoStatus => ({
   lastCommitSubject: '',
 });
 
-const shape = (g: RepoGroup): unknown => ({
+const shape = (g: FolderGroup): unknown => ({
   name: g.name,
   repos: g.repos.map((r) => r.name),
-  groups: g.groups.map(shape),
+  folderGroups: g.folderGroups.map(shape),
 });
 
 test('repoTree: groups by folder and merges single-child chains', () => {
@@ -39,29 +39,29 @@ test('repoTree: groups by folder and merges single-child chains', () => {
   assert.deepEqual(shape(tree), {
     name: '',
     repos: ['main'],
-    groups: [
-      { name: 'deep/only', repos: ['deep/only/one'], groups: [] },
+    folderGroups: [
+      { name: 'deep/only', repos: ['deep/only/one'], folderGroups: [] },
       {
         name: 'sub',
         repos: ['sub/b', 'sub/a'],
-        groups: [
+        folderGroups: [
           {
             name: 'z',
             repos: ['sub/z/main'],
-            groups: [{ name: '.wt', repos: ['sub/z/.wt/y', 'sub/z/.wt/x'], groups: [] }],
+            folderGroups: [{ name: '.wt', repos: ['sub/z/.wt/y', 'sub/z/.wt/x'], folderGroups: [] }],
           },
         ],
       },
     ],
   });
-  assert.equal(tree.groups[1]!.groups[0]!.path, 'sub/z');
-  assert.equal(tree.groups[0]!.path, 'deep/only');
+  assert.equal(tree.folderGroups[1]!.folderGroups[0]!.path, 'sub/z');
+  assert.equal(tree.folderGroups[0]!.path, 'deep/only');
 });
 
-test('groupRepos and leafName', () => {
+test('folderGroupRepos and leafName', () => {
   const tree = repoTree([repo('a/b/c'), repo('a/d'), repo('e')]);
   assert.deepEqual(
-    groupRepos(tree.groups[0]!)
+    folderGroupRepos(tree.folderGroups[0]!)
       .map((r) => r.name)
       .sort(),
     ['a/b/c', 'a/d'],

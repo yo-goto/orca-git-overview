@@ -10,10 +10,10 @@ import {
   bookmarksWithHits,
   refineBookmarks,
   sortFiles,
-} from '../core/panel/listquery';
-import { type BookmarkView } from '../core/repo/bookmarks';
+} from '../src/core/panel/listquery';
+import { type BookmarkView } from '../src/core/repo/bookmarks';
 
-const file = (path: string, code?: string) => ({ path, code });
+const file = (path: string, statusLetter?: string) => ({ path, statusLetter });
 const paths = (list: readonly { path: string }[]): string[] => list.map((f) => f.path);
 
 test('matchesQuery: matches any part of the path, ignoring case', () => {
@@ -77,11 +77,15 @@ test('parseSorts: keeps known keys per tab and falls back for the rest', () => {
   assert.deepEqual(parseSorts(null), DEFAULT_SORTS);
 });
 
-const view = (path: string, list: { path: string; code: string | undefined }[], code?: string): BookmarkView => ({
+const view = (
+  path: string,
+  list: { path: string; statusLetter: string | undefined }[],
+  statusLetter?: string,
+): BookmarkView => ({
   path,
   dir: path.endsWith('/'),
   missing: list.length === 0,
-  code,
+  statusLetter,
   files: list,
 });
 

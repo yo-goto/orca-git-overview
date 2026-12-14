@@ -1,6 +1,13 @@
 import type { PluginRequests as Requests } from 'orca';
 
-import type { Branch, ChangedFile, GraphCommit, ReadableRepo, RepoStatus, SkippedRepo } from '../../protocol/protocol';
+import type {
+  Branch,
+  ChangedFile,
+  GraphCommit,
+  ReadableRepo,
+  RepoStatus,
+  SkippedRepo,
+} from '../../src/protocol/protocol';
 type Input<K extends keyof Requests> = Requests[K] extends { input: infer I } ? I : void;
 type Output<K extends keyof Requests> = Requests[K] extends { output: infer O } ? O : never;
 export type Handlers = { [K in keyof Requests]?: (input: Input<K>) => Output<K> };
@@ -11,7 +18,9 @@ export type Scenario = {
   storage: Record<string, unknown>;
   settings: Record<string, unknown>;
   handlers: AsyncHandlers;
-  click?: string;
+  click?: string | readonly string[];
+  dragPreview?: string;
+  dropTarget?: string;
   /** Typed into the search box after `click`, then Enter. */
   search?: string;
 };
@@ -77,18 +86,18 @@ const SKIPPED: SkippedRepo[] = [
 ];
 
 const FILES: ChangedFile[] = [
-  { path: 'src/auth/refresh.ts', code: 'M', group: 'staged' },
-  { path: 'src/auth/token.test.ts', code: 'A', group: 'staged' },
-  { path: 'src/auth/session.ts', code: 'M', group: 'unstaged' },
-  { path: 'src/routes/login.ts', code: 'M', group: 'unstaged' },
-  { path: 'src/legacy/cookie.ts', code: 'D', group: 'unstaged' },
-  { path: 'docs/auth.md', code: '?', group: 'untracked' },
+  { path: 'src/auth/refresh.ts', statusLetter: 'M', changeGroup: 'staged' },
+  { path: 'src/auth/token.test.ts', statusLetter: 'A', changeGroup: 'staged' },
+  { path: 'src/auth/session.ts', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'src/routes/login.ts', statusLetter: 'M', changeGroup: 'unstaged' },
+  { path: 'src/legacy/cookie.ts', statusLetter: 'D', changeGroup: 'unstaged' },
+  { path: 'docs/auth.md', statusLetter: '?', changeGroup: 'untracked' },
 ];
 
 const CONFLICT_FILES: ChangedFile[] = [
-  { path: 'terraform/main.tf', code: 'U', group: 'conflict' },
-  { path: 'terraform/variables.tf', code: 'U', group: 'conflict' },
-  { path: 'README.md', code: 'M', group: 'unstaged' },
+  { path: 'terraform/main.tf', statusLetter: 'U', changeGroup: 'conflict' },
+  { path: 'terraform/variables.tf', statusLetter: 'U', changeGroup: 'conflict' },
+  { path: 'README.md', statusLetter: 'M', changeGroup: 'unstaged' },
 ];
 
 const TREE = [
@@ -190,7 +199,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
   'repo.grep': () => GREP,
   'repo.branches': () => ({ branches: BRANCHES }),
   'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: false }),
-  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', code: 'M' }] }),
+  'commit.detail': () => ({ body: '', files: [{ path: 'src/auth/refresh.ts', statusLetter: 'M' }] }),
   'file.log': () => ({ commits: [], truncated: false }),
   'agents.targets': () => ({ agents: [], chats: 0 }),
 });
@@ -217,6 +226,25 @@ const summaryCrowded: RepoStatus[] = Array.from({ length: 300 }, (_, i) =>
     : repo(`repo-${i}`, { conflicts: i < 200 ? 3 : 0 }),
 );
 
+const DEEP_DIRS = [
+  'packages/web-dashboard/src/features/billing/components/invoice-table/',
+  'packages/admin-console/src/features/billing/components/invoice-table/',
+  'services/payment-gateway/src/main/java/com/example/payment/adapter/persistence/',
+  '.claude/skills/release-automation-workflow-for-marketplace-publishing/',
+  'docs/issues/explorer/',
+];
+const DEEP_FILE = 'android/app/src/androidTest/java/com/example/myapplication/ui/settings/SettingsTest.kt';
+const DEEP_GONE = 'services/payment-gateway/src/main/resources/db/migration/removed.sql';
+const DEEP_PATHS = [...DEEP_DIRS.map((dir) => `${dir}index.ts`), DEEP_FILE];
+
+/** Folders, a file and a missing path too long for the sidebar, two of them alike but for one folder. */
+const bookmarkPaths = (bookmarkPathDisplay: string): Scenario => ({
+  title: `Long bookmark paths (${bookmarkPathDisplay})`,
+  storage: selected('api', 'bookmarks', { bookmarks: { [`${ROOT}/api`]: [...DEEP_DIRS, DEEP_FILE, DEEP_GONE] } }),
+  settings: { bookmarkPathDisplay },
+  handlers: { ...base(REPOS), 'repo.tree': () => ({ paths: DEEP_PATHS, dirs: [], total: DEEP_PATHS.length }) },
+});
+
 export const SCENARIOS = {
   summaryCrowded: {
     title: 'Three-digit repo total and exception counts',
@@ -241,7 +269,7 @@ export const SCENARIOS = {
     storage: selected('api', 'changes'),
     settings: {},
     handlers: base(REPOS, { skipped: SKIPPED }),
-    click: '.note.warn button[aria-label="Dismiss"]',
+    click: '.notice.warn button[aria-label="Dismiss"]',
   },
   conflict: {
     title: 'Repo with conflicts, flat lists',
@@ -267,6 +295,38 @@ export const SCENARIOS = {
     settings: { fileIcons: 'material' },
     handlers: base(REPOS),
   },
+  'tab-drop-before': {
+    title: 'Tab drop marker before a target',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="graph"]',
+    dropTarget: '.tab[data-tab="bookmarks"]',
+  },
+  'tab-drop-after': {
+    title: 'Tab drop marker after a target',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="explorer"]',
+    dropTarget: '.tab[data-tab="branches"]',
+  },
+  'tab-drag-preview': {
+    title: 'Compact tab drag preview',
+    storage: selected('api', 'bookmarks'),
+    settings: {},
+    handlers: base(REPOS),
+    dragPreview: '.tab[data-tab="bookmarks"]',
+  },
+  'tab-order': {
+    title: 'Custom tab order',
+    storage: selected('api', 'bookmarks', {
+      tabOrder: ['graph', 'explorer', 'branches', 'bookmarks', 'changes'],
+      bookmarks: { [`${ROOT}/api`]: ['README.md'] },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
   bookmarks: {
     title: 'Bookmarks',
     storage: selected('api', 'bookmarks', {
@@ -274,6 +334,39 @@ export const SCENARIOS = {
     }),
     settings: {},
     handlers: base(REPOS),
+  },
+  'bookmark-paths': bookmarkPaths('start'),
+  'bookmark-paths-middle': bookmarkPaths('middle'),
+  'bookmark-paths-initials': bookmarkPaths('initials'),
+  'all-bookmarks': {
+    title: 'Bookmarks of all repos',
+    storage: selected('api', 'changes', {
+      allBookmarks: true,
+      bookmarks: {
+        [`${ROOT}/api`]: ['src/auth/', 'README.md'],
+        [`${ROOT}/web`]: ['package.json'],
+        [`${ROOT}/docs`]: ['docs/'],
+        [`${ROOT}/infra`]: ['README.md', 'src/gone.ts'],
+      },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'content-search-all-bookmarks': {
+    title: 'Bookmarks of all repos searching the contents',
+    storage: selected('api', 'changes', {
+      allBookmarks: true,
+      bookmarks: {
+        [`${ROOT}/api`]: ['src/auth/', 'README.md'],
+        [`${ROOT}/web`]: ['package.json'],
+        [`${ROOT}/docs`]: ['docs/'],
+        [`${ROOT}/infra`]: ['README.md', 'src/gone.ts'],
+      },
+    }),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search the contents of the files"]',
+    search: 'token',
   },
   'sort-explorer': {
     title: 'Explorer sorted by status',
@@ -372,6 +465,13 @@ export const SCENARIOS = {
     },
     click: '.grow:not(.unc)',
   },
+  undoCommitConfirm: {
+    title: 'Changes asking before undoing the last commit',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: '.commit-actions .btn:not(.primary)',
+  },
   discardConfirm: {
     title: 'Changes asking before deleting an untracked file',
     storage: selected('api', 'changes'),
@@ -419,6 +519,29 @@ export const SCENARIOS = {
     }),
     settings: {},
     handlers: base(REPOS),
+  },
+  untrust: {
+    title: 'Repository trust revocation confirmation',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: base(REPOS),
+    click: ['.trust-menu-btn', '.menu-item.danger'],
+  },
+  trustRevoked: {
+    title: 'Explicitly revoked trust can be restored',
+    storage: {},
+    settings: {},
+    handlers: base([], {
+      skipped: [
+        {
+          name: 'api',
+          path: ROOT + '/api',
+          reason: 'trust-revoked',
+          detail: ROOT + '/api',
+          revocation: { scope: 'tree', path: ROOT + '/api' },
+        },
+      ],
+    }),
   },
   blocked: {
     title: 'No trusted folders',

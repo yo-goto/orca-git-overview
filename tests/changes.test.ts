@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { ChangedFile, FileGroup } from '../protocol/protocol';
+import type { ChangedFile, ChangeGroup } from '../src/protocol/protocol';
 
 import {
   changeSections,
@@ -13,12 +13,12 @@ import {
   opensFile,
   stageRequest,
   stageable,
-} from '../core/repo/changes';
+} from '../src/core/repo/changes';
 
-const file = (path: string, group: FileGroup, code = 'M', origPath?: string): ChangedFile => ({
+const file = (path: string, changeGroup: ChangeGroup, statusLetter = 'M', origPath?: string): ChangedFile => ({
   path,
-  group,
-  code,
+  changeGroup,
+  statusLetter,
   ...(origPath !== undefined ? { origPath } : {}),
 });
 
@@ -33,18 +33,18 @@ const shape = (layout: 'split' | 'vscode') =>
 
 test('changeSections: vscode puts untracked files under Changes, sorted by path', () => {
   assert.deepEqual(shape('vscode'), [
-    ['groupConflicts', ['d.ts']],
-    ['groupStaged', ['c.ts']],
-    ['groupChanges', ['a.txt', 'b.ts']],
+    ['changeGroupConflicts', ['d.ts']],
+    ['changeGroupStaged', ['c.ts']],
+    ['changeGroupChanges', ['a.txt', 'b.ts']],
   ]);
 });
 
 test('changeSections: split keeps untracked files apart', () => {
   assert.deepEqual(shape('split'), [
-    ['groupConflicts', ['d.ts']],
-    ['groupStaged', ['c.ts']],
-    ['groupChanges', ['b.ts']],
-    ['groupUntracked', ['a.txt']],
+    ['changeGroupConflicts', ['d.ts']],
+    ['changeGroupStaged', ['c.ts']],
+    ['changeGroupChanges', ['b.ts']],
+    ['changeGroupUntracked', ['a.txt']],
   ]);
 });
 
@@ -94,7 +94,7 @@ test('hasHistory: untracked files have none', () => {
 
 test('discardable: only unstaged and untracked files, and untracked ones warn about deletion', () => {
   assert.deepEqual(
-    (['staged', 'unstaged', 'untracked', 'conflict'] as FileGroup[]).map((g) => discardable(file('a', g))),
+    (['staged', 'unstaged', 'untracked', 'conflict'] as ChangeGroup[]).map((g) => discardable(file('a', g))),
     [false, true, true, false],
   );
   assert.equal(discardPrompt(file('a', 'unstaged')), 'confirmDiscard');
@@ -110,8 +110,8 @@ test('discardRequests: changed files first, then untracked ones, never staged or
     file('d/b.ts', 'unstaged', 'D'),
   ];
   assert.deepEqual(discardRequests(list), [
-    { group: 'unstaged', files: ['d/a.ts', 'd/b.ts'] },
-    { group: 'untracked', files: ['d/new.ts'] },
+    { changeGroup: 'unstaged', files: ['d/a.ts', 'd/b.ts'] },
+    { changeGroup: 'untracked', files: ['d/new.ts'] },
   ]);
   assert.deepEqual(discardRequests([file('d/a.ts', 'staged')]), []);
 });

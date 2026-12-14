@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { CURRENT_BRANCH, graphRows, splitMessage } from '../core/graph/layout';
+import { CURRENT_BRANCH, graphRows, splitMessage } from '../src/core/graph/layout';
 
 const commits = [
   { hash: 'b', parents: ['a'] },

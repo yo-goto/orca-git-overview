@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { clampLimit } from '../core/git/args';
+import { clampLimit } from '../src/core/git/args';
 import {
   capDiff,
   gitErrorLine,
@@ -12,9 +12,9 @@ import {
   parseNameStatus,
   parseRefs,
   parseStatus,
-} from '../core/git/parse';
+} from '../src/core/git/parse';
 
-import { assertHash, assertRel, discardArgs, stageArgs } from '../worker/args';
+import { assertHash, assertRel, discardArgs, stageArgs } from '../src/worker/args';
 
 test('parseStatus: branch, upstream, ahead/behind and counts', () => {
   const out = [
@@ -44,7 +44,7 @@ test('parseFiles: a file that is staged and modified appears twice; spaces in na
   ].join('\n');
   const files = parseFiles(out);
   assert.deepEqual(
-    files.map((f) => [f.path, f.group, f.code]),
+    files.map((f) => [f.path, f.changeGroup, f.statusLetter]),
     [
       ['src/a b.ts', 'staged', 'M'],
       ['src/a b.ts', 'unstaged', 'M'],
@@ -99,7 +99,7 @@ test('parseFileLog: takes the path of the file in the commit (renames)', () => {
 test('parseNameStatus: a rename with two paths', () => {
   const f = parseNameStatus('M\ta.ts\nR100\told.ts\tnew.ts\n');
   assert.deepEqual(
-    f.map((x) => [x.code, x.path, x.origPath]),
+    f.map((x) => [x.statusLetter, x.path, x.origPath]),
     [
       ['M', 'a.ts', undefined],
       ['R', 'new.ts', 'old.ts'],

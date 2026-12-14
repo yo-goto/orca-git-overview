@@ -3,12 +3,12 @@ import { join } from 'node:path';
 import stylelint from 'stylelint';
 import { test } from 'vitest';
 
-import type { ReadableRepo } from '../protocol/protocol';
+import type { ReadableRepo } from '../src/protocol/protocol';
 
-import { summaryChips, repoCounts } from '../core/panel/present';
-import { statusOfCode } from '../core/status';
+import { summaryChips, repoCounts } from '../src/core/panel/present';
+import { statusOfLetter } from '../src/core/status';
 
-import { STYLE } from '../panel/style';
+import { STYLE } from '../src/panel/style';
 
 const CONFIG = join(import.meta.dirname, '..', '.stylelintrc.json');
 
@@ -61,7 +61,7 @@ test('every status the panel can show has a color for the place that shows it', 
   const classes = [
     ...[...summaryChips(everything), ...summaryChips(nothing)].map((c) => c.status && `.chip.c-${c.status}`),
     ...repoCounts(repo).map((c) => c.status && `.p-${c.status}`),
-    ...['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map((code) => `.st-${statusOfCode(code)}`),
+    ...['M', 'A', '?', 'D', 'R', 'C', 'U', 'T'].map((code) => `.st-${statusOfLetter(code)}`),
     // The values of RepoState other than 'err', which has its own .d-err.
     ...['danger', 'warn', 'info', 'ok'].map((state) => `.d-${state}`),
   ].filter((c) => c !== undefined);

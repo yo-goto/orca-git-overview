@@ -39,8 +39,8 @@ const $ = (selector: string, root: ParentNode = panel.document): HTMLElement | n
 const $$ = (selector: string): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>(selector)];
 const button = (label: string, root?: ParentNode) => $(`button[aria-label="${label}"]`, root);
 const tab = (label: string) => panel.click($(`button.tab[aria-label="${label}"]`));
-const item = (name: string): HTMLElement =>
-  $$('.item').find((i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name)!;
+const rowNamed = (name: string): HTMLElement =>
+  $$('.row').find((i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name)!;
 const folder = (name: string): HTMLElement =>
   $$('details.dir > summary').find((s) => s.querySelector('.stitle')?.textContent === name)!;
 const text = () => $('#app')!.textContent;
@@ -57,13 +57,13 @@ const choose = async (value: string): Promise<void> => {
 };
 
 test('panel: a changed file row stages, opens and shows the native diff', async () => {
-  await panel.click(button('Stage (git add)', item('session.ts')));
+  await panel.click(button('Stage (git add)', rowNamed('session.ts')));
   assert.deepEqual(panel.requests('file.stage'), [{ path: API, op: 'stage', files: ['src/auth/session.ts'] }]);
-  await panel.click(button('Open file', item('session.ts')));
+  await panel.click(button('Open file', rowNamed('session.ts')));
   assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'src/auth/session.ts' }]);
-  await panel.click(button("Native diff: Orca's diff view in a tab", item('session.ts')));
+  await panel.click(button("Native diff: Orca's diff view in a tab", rowNamed('session.ts')));
   assert.deepEqual(panel.requests('file.diff.open'), [
-    { path: API, file: 'src/auth/session.ts', group: 'unstaged', engine: 'native' },
+    { path: API, file: 'src/auth/session.ts', changeGroup: 'unstaged', engine: 'native' },
   ]);
 });
 
@@ -75,7 +75,7 @@ test('panel: the open button asks for the repo workspace', async () => {
 test('panel: the list and tree buttons are remembered for files and repos', async () => {
   await panel.click(button('Flat list'));
   assert.equal(panel.storage.get('fileView'), 'flat');
-  assert.equal(item('session.ts').querySelector('.desc')?.textContent, 'src/auth');
+  assert.equal(rowNamed('session.ts').querySelector('.desc')?.textContent, 'src/auth');
   await panel.click(button('Tree by folder'));
   assert.equal(panel.storage.get('fileView'), 'tree');
   await panel.click(button('Flat list of repos'));
@@ -86,19 +86,19 @@ test('panel: the list and tree buttons are remembered for files and repos', asyn
 
 test('panel: an explorer file can be opened, revealed and dragged', async () => {
   await tab('Explorer');
-  await panel.click(item('README.md'));
-  await panel.click(button("Reveal in Orca's Explorer (also opens the file)", item('README.md')));
+  await panel.click(rowNamed('README.md'));
+  await panel.click(button("Reveal in Orca's Explorer (also opens the file)", rowNamed('README.md')));
   assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'README.md' }]);
   assert.deepEqual(panel.requests('file.reveal'), [{ repoPath: API, file: 'README.md' }]);
   const data: Record<string, string> = {};
-  await fire(item('README.md'), 'dragstart', {
+  await fire(rowNamed('README.md'), 'dragstart', {
     dataTransfer: { setData: (k: string, v: string) => (data[k] = v) },
   });
   assert.deepEqual(data, { 'text/plain': '@api/README.md' });
 });
 
 test('panel: sending a file goes to the only agent, or asks which one', async () => {
-  const send = () => panel.click(item('README.md').querySelector('button'));
+  const send = () => panel.click(rowNamed('README.md').querySelector('button'));
   await send();
   assert.match(text(), /agent/i);
   assert.deepEqual(panel.requests('file.sendToAgent'), []);
@@ -115,17 +115,17 @@ test('panel: sending a file goes to the only agent, or asks which one', async ()
 });
 
 test('panel: bookmarks can be added, listed, filtered and removed', async () => {
-  await panel.click(button('Bookmark: show it in the Bookmarks tab', item('README.md')));
+  await panel.click(button('Bookmark: show it in the Bookmarks tab', rowNamed('README.md')));
   await panel.click(button('Bookmark: show it in the Bookmarks tab', folder('src')));
   assert.deepEqual(panel.storage.get('bookmarks'), { [API]: ['README.md', 'src/'] });
   await tab('Bookmarks');
   assert.notEqual(folder('src'), undefined);
-  assert.notEqual(item('README.md'), undefined);
-  await panel.click(button('Only with changes'));
+  assert.notEqual(rowNamed('README.md'), undefined);
+  await panel.click(button('Only with changes', $('.pane-repo')!));
   assert.equal(panel.storage.get('bookmarksChanged'), true);
-  assert.equal(item('README.md'), undefined);
-  await panel.click(button('Only with changes'));
-  await panel.click(button('Remove the bookmark', item('README.md')));
+  assert.equal(rowNamed('README.md'), undefined);
+  await panel.click(button('Only with changes', $('.pane-repo')!));
+  await panel.click(button('Remove the bookmark', rowNamed('README.md')));
   await panel.click(button('Remove the bookmark', folder('src')));
   assert.deepEqual(panel.storage.get('bookmarks'), {});
   assert.match(text(), /No bookmarks\./);
@@ -134,9 +134,9 @@ test('panel: bookmarks can be added, listed, filtered and removed', async () => 
 test('panel: a graph file opens its diff at that commit', async () => {
   await tab('Graph');
   await panel.click($$('.grow').find((r) => r.textContent.includes('describe the session lifetime'))!);
-  await panel.click(item('refresh.ts'));
+  await panel.click(rowNamed('refresh.ts'));
   assert.deepEqual(panel.requests('file.diff.open'), [
-    { path: API, engine: 'plugin', file: 'src/auth/refresh.ts', group: 'unstaged', hash: 'c6' },
+    { path: API, engine: 'plugin', file: 'src/auth/refresh.ts', changeGroup: 'unstaged', hash: 'c6' },
   ]);
 });
 
@@ -165,21 +165,41 @@ test('panel: the uncommitted row goes to the changes tab', async () => {
 });
 
 test('panel: hiding a repo is remembered and can be shown again', async () => {
-  await panel.click(item('docs').querySelector('.hide-btn'));
+  await panel.click(rowNamed('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), [`${ROOT}/docs`]);
-  assert.equal(item('docs'), undefined);
-  await panel.click($$('button').find((b) => /hidden/i.test(b.textContent))!);
-  assert.ok(item('docs').classList.contains('hidden'));
-  await panel.click(item('docs').querySelector('.hide-btn'));
+  assert.equal(rowNamed('docs'), undefined);
+  const counter = () => $('.pane-repos > .pane-head button[aria-label^="1 hidden"]');
+  assert.equal(counter()!.textContent, '1');
+  assert.equal(counter()!.getAttribute('aria-pressed'), 'false');
+  await panel.click(counter());
+  assert.equal(counter()!.getAttribute('aria-pressed'), 'true');
+  assert.ok(rowNamed('docs').classList.contains('hidden'));
+  await panel.click(rowNamed('docs').querySelector('.hide-btn'));
   assert.deepEqual(panel.storage.get('hidden'), []);
 });
 
-test('panel: "only with changes" hides clean repos', async () => {
-  await panel.click($('#app input[type="checkbox"]'));
+test('panel: "only with changes" in the Repositories header hides clean repos', async () => {
+  const filter = () => button('Only with changes', $('.pane-repos .pane-head')!);
+  assert.equal(filter()!.getAttribute('aria-pressed'), 'false');
+  await panel.click(filter());
+  assert.equal(filter()!.getAttribute('aria-pressed'), 'true');
   assert.equal(panel.storage.get('onlyDirty'), true);
-  assert.equal(item('docs'), undefined);
-  await panel.click($('#app input[type="checkbox"]'));
-  assert.notEqual(item('docs'), undefined);
+  assert.equal(rowNamed('docs'), undefined);
+  await panel.click(filter());
+  assert.equal(filter()!.getAttribute('aria-pressed'), 'false');
+  assert.notEqual(rowNamed('docs'), undefined);
+});
+
+test('panel: only toggle buttons have a pressed state, and disclosure buttons an expanded one', async () => {
+  assert.equal(button('Refresh all repos')!.hasAttribute('aria-pressed'), false);
+  const history = () =>
+    button('File history: commits that touched this file (follows renames)', rowNamed('session.ts'))!;
+  assert.equal(history().getAttribute('aria-expanded'), 'false');
+  assert.equal(history().hasAttribute('aria-pressed'), false);
+  await panel.click(history());
+  assert.equal(history().getAttribute('aria-expanded'), 'true');
+  await panel.click(history());
+  assert.equal(history().getAttribute('aria-expanded'), 'false');
 });
 
 test('panel: trusting a skipped folder adds it and rescans', async () => {
@@ -213,7 +233,7 @@ const fetchAllCountingNoteTimers = async (): Promise<number> => {
   return scheduled;
 };
 
-test('panel: the fetch note goes away by itself only when every repo succeeded', async () => {
+test('panel: the fetch notice goes away by itself only when every repo succeeded', async () => {
   assert.equal(await fetchAllCountingNoteTimers(), 1);
 
   fetchFailsFor = '/api';

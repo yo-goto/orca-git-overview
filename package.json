@@ -1,7 +1,7 @@
 {
   "name": "orca-repo-deck",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Orca plugin: one panel with the git status of every independent repo (own .git, no shared parent) in the active workspace folder.",
   "scripts": {
     "types": "orca plugin types .",
@@ -9,9 +9,9 @@
     "test": "vitest run",
     "validate": "orca plugin validate .",
     "lint": "oxlint --type-aware --deny-warnings",
-    "lint:functional": "eslint --no-error-on-unmatched-pattern --report-unused-disable-directives --max-warnings 0 core",
-    "format": "oxfmt core protocol worker panel editor dom tests tools",
-    "format:check": "oxfmt --check core protocol worker panel editor dom tests tools"
+    "lint:functional": "eslint --report-unused-disable-directives --max-warnings 0 src/core",
+    "format": "oxfmt src tests tools",
+    "format:check": "oxfmt --check src tests tools"
   },
   "devDependencies": {
     "@mizchi/mutator": "0.5.8",

@@ -8,9 +8,9 @@ const ROOT = join(import.meta.dirname, '..');
 const PROBE = join(ROOT, 'tests/git-types.probe.ts');
 
 const HEADER = `
-import { isHash, isRefName, isRelPath } from '../core/git/args';
-import { isRepoDir, isTrustedDir } from '../core/git/safety';
-import { git, readConfig } from '../worker/git';
+import { isHash, isRefName, isRelPath } from '../src/core/git/args';
+import { isRepoDir, isTrustedDir } from '../src/core/git/safety';
+import { git, readConfig } from '../src/worker/git';
 declare const text: string;
 declare const isAbsolute: (p: string) => boolean;
 `;

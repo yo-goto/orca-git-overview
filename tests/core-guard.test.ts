@@ -6,8 +6,9 @@ import ts from 'typescript';
 import { test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
+const SRC = join(ROOT, 'src');
 // projectService は実在するファイルしか扱えないので、中身だけを差し替える
-const PROBE = join(ROOT, 'core/result.ts');
+const PROBE = join(SRC, 'core/result.ts');
 
 // The lists are written out here on purpose: deriving them from the config would hide a removal.
 const BANNED_GLOBALS = [
@@ -100,7 +101,7 @@ for (const name of BANNED_GLOBALS) {
 
 // Type checks the real core program with one file's contents replaced by `source`.
 const typeErrors = (source: string): string[] => {
-  const config = ts.getParsedCommandLineOfConfigFile(join(ROOT, 'core/tsconfig.json'), undefined, {
+  const config = ts.getParsedCommandLineOfConfigFile(join(SRC, 'core/tsconfig.json'), undefined, {
     ...ts.sys,
     onUnRecoverableConfigFileDiagnostic: (d) => assert.fail(ts.flattenDiagnosticMessageText(d.messageText, '\n')),
   });

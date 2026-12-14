@@ -2,7 +2,7 @@ import { Window } from 'happy-dom';
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, test } from 'vitest';
 
-import type { SkippedRepo } from '../protocol/protocol';
+import type { SkippedRepo } from '../src/protocol/protocol';
 
 import { SCENARIOS } from '../tools/preview/fixtures';
 
@@ -20,17 +20,20 @@ beforeAll(async () => {
 });
 afterAll(() => panel.close());
 
-const notice = (): Element | null => panel.document.querySelector('.note.warn');
+const notice = (): Element | null => panel.document.querySelector('.notice.warn');
 const chip = (): HTMLElement | null => panel.document.querySelector('.skip-btn');
-const dismiss = (): Element | null => panel.document.querySelector('.note.warn button[aria-label="Dismiss"]');
-const rescan = (): Promise<void> => panel.click(panel.document.querySelector('button[aria-label="Refresh"]'));
+const dismiss = (): Element | null => panel.document.querySelector('.notice.warn button[aria-label="Dismiss"]');
+const rescan = (): Promise<void> => panel.click(panel.document.querySelector('button[aria-label="Refresh all repos"]'));
 const trustButtons = (): HTMLElement[] => [...panel.document.querySelectorAll<HTMLElement>('.trust-btn')];
 
 test('panel: dismissing the skipped notice leaves a counter, and a rescan keeps it dismissed', async () => {
   assert.match(notice()?.textContent ?? '', /Skipped 2 repositories/);
   await panel.click(dismiss());
   assert.equal(notice(), null);
-  assert.equal(chip()?.textContent, '2 skipped');
+  assert.equal(chip()?.textContent, '2');
+  assert.match(chip()?.getAttribute('aria-label') ?? '', /^2 skipped/);
+  assert.ok(chip()?.closest('.pane-repos > .pane-head'));
+  assert.equal(chip()?.getAttribute('aria-expanded'), 'false');
   await rescan();
   assert.equal(notice(), null);
   assert.equal((panel.storage.get('skipSeen') as string[]).length, 2);

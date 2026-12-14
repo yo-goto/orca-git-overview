@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { DEFAULT_SORTS } from '../core/panel/listquery';
-import { parsePrefs, parseViewSettings, usesTree } from '../core/panel/prefs';
+import { DEFAULT_SORTS } from '../src/core/panel/listquery';
+import { parsePrefs, parseViewSettings, usesTree } from '../src/core/panel/prefs';
 
 const defaults = {
   onlyDirty: false,
@@ -11,9 +11,11 @@ const defaults = {
   repoView: 'tree',
   fileView: 'tree',
   tab: 'changes',
+  tabOrder: ['explorer', 'bookmarks', 'changes', 'branches', 'graph'],
   graphRemotes: true,
   bookmarks: {},
   bookmarksChanged: false,
+  allBookmarks: false,
   sort: DEFAULT_SORTS,
   reposR: 0.4,
   paneR: 0.55,
@@ -35,9 +37,11 @@ test('parsePrefs: restores what was saved', () => {
     repoView: 'flat',
     fileView: 'flat',
     tab: 'graph',
+    tabOrder: ['graph', 'branches', 'changes', 'bookmarks', 'explorer'],
     graphRemotes: false,
     bookmarks: { '/b': ['src/'] },
     bookmarksChanged: true,
+    allBookmarks: true,
     reposR: 0.2,
     paneR: 0.3,
     sort: { changes: 'status', explorer: 'name', bookmarks: 'ext' },
@@ -51,6 +55,7 @@ test('parsePrefs: ignores values of the wrong shape', () => {
   const bad = {
     bookmarks: ['x'],
     bookmarksChanged: 'yes',
+    allBookmarks: 'yes',
     onlyDirty: 'yes',
     hidden: [1],
     skipSeen: 'k',
@@ -63,11 +68,17 @@ test('parsePrefs: ignores values of the wrong shape', () => {
 });
 
 test('parseViewSettings: unknown values fall back to the defaults', () => {
-  assert.deepEqual(parseViewSettings({}), { changesLayout: 'vscode', clickOpens: false, fileIcons: false });
+  assert.deepEqual(parseViewSettings({}), {
+    changesLayout: 'vscode',
+    clickOpens: false,
+    fileIcons: false,
+    bookmarkPathDisplay: 'start',
+  });
   assert.deepEqual(parseViewSettings({ changesLayout: 'split', changesClick: 'open', fileIcons: 'material' }), {
     changesLayout: 'split',
     clickOpens: true,
     fileIcons: true,
+    bookmarkPathDisplay: 'start',
   });
 });
 
@@ -83,4 +94,10 @@ test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
 test('parsePrefs: ignores stored view values of the wrong type', () => {
   const p = parsePrefs({ tab: 'nope', view: { selected: 5, scroll: '3', closed: ['a', 1, null] } });
   assert.deepEqual([p.tab, p.selected, p.scroll, p.closed], ['changes', undefined, undefined, ['a']]);
+});
+
+test('the display of bookmark paths is one of the three offered, the front cut off by default', () => {
+  assert.equal(parseViewSettings({ bookmarkPathDisplay: 'middle' }).bookmarkPathDisplay, 'middle');
+  assert.equal(parseViewSettings({ bookmarkPathDisplay: 'initials' }).bookmarkPathDisplay, 'initials');
+  assert.equal(parseViewSettings({ bookmarkPathDisplay: 'end' }).bookmarkPathDisplay, 'start');
 });

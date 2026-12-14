@@ -34,7 +34,7 @@ beforeEach(() => {
 afterAll(() => panel.close());
 
 const $ = (selector: string): HTMLElement | null => panel.document.querySelector(selector);
-const refresh = () => panel.click($('button[aria-label="Refresh"]'));
+const refresh = () => panel.click($('button[aria-label="Refresh all repos"]'));
 const tab = (label: string) => panel.click($(`button.tab[aria-label="${label}"]`));
 const row = (subject: string): Element | null =>
   [...panel.document.querySelectorAll('.grow')].find((r) => r.querySelector('.gsub')?.textContent === subject) ?? null;
@@ -44,7 +44,7 @@ test('panel: rescan reloads the files and the graph at its current size', async 
   await panel.click([...panel.document.querySelectorAll('button')].find((b) => /more/i.test(b.textContent)) ?? null);
   panel.calls.length = 0;
   await refresh();
-  assert.deepEqual(names().sort(), ['repo.files', 'repo.graph', 'repos.list']);
+  assert.deepEqual(names().sort(), ['repo.branches', 'repo.files', 'repo.graph', 'repos.list']);
   assert.equal((panel.requests('repo.graph')[0] as { limit: number }).limit, 600);
 });
 
@@ -60,7 +60,7 @@ test('panel: the explorer reads the tree, and the graph is not read twice', asyn
   assert.deepEqual(names(), ['repo.tree']);
   panel.calls.length = 0;
   await refresh();
-  assert.deepEqual(names().sort(), ['repo.files', 'repo.tree', 'repos.list']);
+  assert.deepEqual(names().sort(), ['repo.branches', 'repo.files', 'repo.tree', 'repos.list']);
   panel.calls.length = 0;
   await tab('Graph');
   assert.deepEqual(names(), []);
@@ -83,15 +83,15 @@ test('panel: the commit detail closes when the commit disappears', async () => {
 test('panel: a selected repo that disappears is deselected', async () => {
   repos = scan.repos.filter((r) => r.path !== API);
   await refresh();
-  assert.equal($('.item.repo.cur'), null);
+  assert.equal($('.row.repo.cur'), null);
   assert.equal($('.tabs'), null);
   assert.deepEqual(names(), ['repos.list']);
 });
 
 const button = (label: string, root: ParentNode = panel.document): Element | null =>
   root.querySelector(`button[aria-label="${label}"]`);
-const item = (name: string): Element | null =>
-  [...panel.document.querySelectorAll('.item')].find(
+const rowNamed = (name: string): Element | null =>
+  [...panel.document.querySelectorAll('.row')].find(
     (i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name,
   ) ?? null;
 const text = () => $('#app')!.textContent ?? '';
@@ -101,19 +101,19 @@ test('panel: a diff or file that does not open says why', async () => {
   await refresh();
   await panel.pick('api');
   await tab('Changes');
-  await panel.click(item('session.ts'));
+  await panel.click(rowNamed('session.ts'));
   assert.match(text(), /No Orca workspace registered for \/Users\/dev\/work\/api/);
-  await panel.click($('.note.warn[data-tip], .note.warn[title]'));
+  await panel.click($('.notice.warn[data-tip], .notice.warn[title]'));
   assert.doesNotMatch(text(), /No Orca workspace registered/);
-  await panel.click(button('Open file', item('session.ts')!));
+  await panel.click(button('Open file', rowNamed('session.ts')!));
   assert.match(text(), /No Orca workspace registered for \/Users\/dev\/work\/api/);
 });
 
 test('panel: the history button opens and closes the file history', async () => {
-  await panel.click(button(HISTORY, item('session.ts')!));
+  await panel.click(button(HISTORY, rowNamed('session.ts')!));
   assert.match(text(), /History of src\/auth\/session\.ts/);
   assert.match(text(), /No commits for this file\./);
-  await panel.click(button(HISTORY, item('session.ts')!));
+  await panel.click(button(HISTORY, rowNamed('session.ts')!));
   assert.doesNotMatch(text(), /History of/);
 });
 
@@ -125,16 +125,16 @@ test('panel: a repo without changes says so', async () => {
 test('panel: picking a branch asks to switch, picking the current one cancels', async () => {
   await panel.pick('api');
   await tab('Branches');
-  await panel.click(item('main'));
+  await panel.click(rowNamed('main'));
   assert.match(text(), /Switch to main\?/);
-  assert.equal(item('main')?.classList.contains('cur'), true);
-  await panel.click(item('feat/auth-refresh'));
+  assert.equal(rowNamed('main')?.classList.contains('cur'), true);
+  await panel.click(rowNamed('feat/auth-refresh'));
   assert.doesNotMatch(text(), /Switch to main\?/);
-  assert.notEqual(item('main')?.classList.contains('cur'), true);
+  assert.notEqual(rowNamed('main')?.classList.contains('cur'), true);
 });
 
 test('panel: a switch request that fails leaves no "Switching..." behind', async () => {
-  await panel.click(item('main'));
+  await panel.click(rowNamed('main'));
   await panel.click([...panel.document.querySelectorAll('.confirm button')][0]!);
   assert.match(text(), /Switch: worker timed out/);
   assert.doesNotMatch(text(), /Switching\.\.\./);

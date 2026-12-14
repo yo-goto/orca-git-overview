@@ -35,11 +35,11 @@ test('panes: the repositories and the selected repo, then the commit once one is
 test('panes: a header collapses its pane and remembers it, and opens it again', async () => {
   await panel.click(toggle('repos'));
   assert.equal(toggle('repos').getAttribute('aria-expanded'), 'false');
-  assert.equal($('.item.repo'), null);
+  assert.equal($('.row.repo'), null);
   await saved();
   assert.ok(closed().includes('pane:repos'));
   await panel.click(toggle('repos'));
-  assert.ok($('.item.repo'));
+  assert.ok($('.row.repo'));
   await saved();
   assert.ok(!closed().includes('pane:repos'));
 });
@@ -89,11 +89,11 @@ test('theme: the class Orca puts on the root wins over the background', async ()
   assert.equal(root.dataset.theme, 'dark');
 });
 
-test('panes: the list and tree buttons are offered only while the list shows', async () => {
+test('panes: the filter, list and tree buttons are offered only while the list shows', async () => {
   const buttons = (): number => el('.pane-repos > .pane-head').querySelectorAll('.ico-btn').length;
-  assert.equal(buttons(), 2);
+  assert.equal(buttons(), 3);
   await panel.click(toggle('repos'));
   assert.equal(buttons(), 0);
   await panel.click(toggle('repos'));
-  assert.equal(buttons(), 2);
+  assert.equal(buttons(), 3);
 });

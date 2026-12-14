@@ -10,7 +10,7 @@ beforeAll(async () => {
   panel = await mountPanel(Window, 'changes', {
     'repo.files': () => {
       if (fail) throw new Error('git status failed');
-      return { files: [{ path: 'README.md', code: 'M', group: 'unstaged' }], total: 1 };
+      return { files: [{ path: 'README.md', statusLetter: 'M', changeGroup: 'unstaged' }], total: 1 };
     },
   });
 });

@@ -25,7 +25,7 @@ const SHELL_GLOBALS = [
 ];
 
 export default defineConfig({
-  files: ['core/**/*.ts'],
+  files: ['src/core/**/*.ts'],
   languageOptions: {
     parser: tseslint.parser,
     parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },

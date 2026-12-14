@@ -16,10 +16,10 @@ afterAll(() => panel.close());
 
 const summary = () => panel.document.querySelector('.summary')!;
 const labels = () => [...summary().children].map((el) => el.textContent);
-const refresh = () => panel.click(panel.document.querySelector('button[aria-label="Refresh"]'));
+const refresh = () => panel.click(panel.document.querySelector('button[aria-label="Refresh all repos"]'));
 const hide = (name: string) =>
   panel.click(
-    [...panel.document.querySelectorAll('.item.repo')]
+    [...panel.document.querySelectorAll('.row.repo')]
       .find((el) => el.querySelector('.fname')?.textContent === name)!
       .querySelector('.hide-btn'),
   );
@@ -27,9 +27,10 @@ const hide = (name: string) =>
 test('panel summary: counts repos with exceptions, independently of the changes filter', async () => {
   assert.deepEqual(labels(), ['7 repos', '1 unreadable', '1 in conflict']);
   assert.equal(summary().querySelector('.summary-total')!.classList.contains('chip'), false);
-  await panel.click(panel.document.querySelector('input[type="checkbox"]'));
+  const filter = () => panel.document.querySelector('.pane-repos button[aria-label="Only with changes"]');
+  await panel.click(filter());
   assert.deepEqual(labels(), ['7 repos', '1 unreadable', '1 in conflict']);
-  await panel.click(panel.document.querySelector('input[type="checkbox"]'));
+  await panel.click(filter());
 });
 
 test('panel summary: hiding exception repos removes them from every count', async () => {
@@ -47,4 +48,9 @@ test('panel summary: one or zero repos has only a plain total', async () => {
   repos = [];
   await refresh();
   assert.deepEqual(labels(), ['0 repos']);
+});
+
+test('panel: the Repositories pane has no row above the list, and no counter at zero', () => {
+  assert.ok(!panel.document.querySelector('.pane-repos .pane-lead'));
+  assert.ok(!panel.document.querySelector('.pane-repos .count-btn'));
 });

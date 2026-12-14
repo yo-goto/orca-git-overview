@@ -2,8 +2,8 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { bookmarksWithHits, matchesQuery, refineBookmarks, SORT_KEYS } from '../core/panel/listquery';
-import { bookmarkViews } from '../core/repo/bookmarks';
+import { bookmarksWithHits, matchesQuery, refineBookmarks, SORT_KEYS } from '../src/core/panel/listquery';
+import { bookmarkViews } from '../src/core/repo/bookmarks';
 
 const name = fc.constantFrom('a', 'b', 'ab', 'x.md');
 const file = fc.array(name, { minLength: 1, maxLength: 3 }).map((p) => p.join('/'));
@@ -11,7 +11,9 @@ const dir = fc.array(name, { minLength: 1, maxLength: 2 }).map((p) => `${p.join(
 const files = fc
   .uniqueArray(file, { maxLength: 8 })
   .chain((paths) =>
-    fc.tuple(...paths.map((path) => fc.constantFrom(undefined, 'M', '?').map((code) => ({ path, code })))),
+    fc.tuple(
+      ...paths.map((path) => fc.constantFrom(undefined, 'M', '?').map((statusLetter) => ({ path, statusLetter }))),
+    ),
   );
 const bookmarks = fc.uniqueArray(fc.oneof(file, dir), { maxLength: 5 });
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { RepoStatus } from '../protocol/protocol';
+import type { GrepResult, RepoStatus } from '../src/protocol/protocol';
 
-import { initialState, update, type Msg, type PanelState } from '../core/panel/model';
+import { initialState, repoChanges, update, type Msg, type PanelState } from '../src/core/panel/model';
 
 const repo = (path: string): RepoStatus => ({
   name: path,
@@ -29,7 +29,7 @@ const scan = (...paths: string[]) => ({
   tookMs: 1,
 });
 const run = (s: PanelState, ...msgs: Msg[]): PanelState => msgs.reduce(update, s);
-const file = { path: 'a', code: 'M', group: 'unstaged' as const };
+const file = { path: 'a', statusLetter: 'M', changeGroup: 'unstaged' as const };
 
 test('update: an answer for a replaced file load is dropped', () => {
   const first = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
@@ -133,7 +133,7 @@ test('update: asking to discard a folder opens its section and cancels a file di
   const s = run(
     initialState,
     { type: 'section', key: 'g:unstaged', closed: true },
-    { type: 'discardAsk', file: { path: 'a', group: 'unstaged' } },
+    { type: 'discardAsk', file: { path: 'a', changeGroup: 'unstaged' } },
     { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' },
   );
   assert.equal(s.discard, undefined);
@@ -142,20 +142,20 @@ test('update: asking to discard a folder opens its section and cancels a file di
   assert.equal(update(s, { type: 'discardAskDir', key: 'd:src', section: 'g:unstaged' }).discardDir, undefined);
 });
 
-test('update: an ok fetch note expires only while it is still shown', () => {
-  const s = update(initialState, { type: 'fetchDone', note: 'ok' });
-  assert.equal(update(s, { type: 'noteExpired', note: 'ok' }).note, '');
-  const replaced = update(s, { type: 'note', note: 'other' });
-  assert.equal(update(replaced, { type: 'noteExpired', note: 'ok' }).note, 'other');
+test('update: an ok fetch notice expires only while it is still shown', () => {
+  const s = update(initialState, { type: 'fetchDone', notice: 'ok' });
+  assert.equal(update(s, { type: 'noticeExpired', notice: 'ok' }).notice, '');
+  const replaced = update(s, { type: 'notice', notice: 'other' });
+  assert.equal(update(replaced, { type: 'noticeExpired', notice: 'ok' }).notice, 'other');
 });
 
 test('update: a history answer applies only to the latest load, even for the same file name', () => {
-  const first = update(initialState, { type: 'historyOpen', file: 'a', note: '…' });
-  const second = run(first, { type: 'select', path: '/w/b' }, { type: 'historyOpen', file: 'a', note: '…' });
+  const first = update(initialState, { type: 'historyOpen', file: 'a', notice: '…' });
+  const second = run(first, { type: 'select', path: '/w/b' }, { type: 'historyOpen', file: 'a', notice: '…' });
   assert.ok(first.hist && second.hist);
-  const answer = { type: 'historyLoaded', commits: [], truncated: false, note: 'none' } as const;
+  const answer = { type: 'historyLoaded', commits: [], truncated: false, notice: 'none' } as const;
   assert.equal(update(second, { ...answer, load: first.hist.load }), second);
-  assert.equal(update(second, { ...answer, load: second.hist.load }).hist?.note, 'none');
+  assert.equal(update(second, { ...answer, load: second.hist.load }).hist?.notice, 'none');
 });
 
 test('update: a branch list answer applies only to the latest load', () => {
@@ -173,26 +173,26 @@ test('update: a failed scan keeps the listed repos and reports the failure', () 
   assert.deepEqual(failed.repos, s.repos);
 });
 
-test('update: a failed graph load stops loading and shows the note, unless a newer load replaced it', () => {
+test('update: a failed graph load stops loading and shows the notice, unless a newer load replaced it', () => {
   const first = update(initialState, { type: 'graphLoading', limit: 300, branch: '' });
   const second = update(first, { type: 'graphLoading', limit: 600, branch: '' });
   assert.ok(first.graph && second.graph);
-  assert.equal(update(second, { type: 'graphFailed', load: first.graph.load, note: 'late' }), second);
-  const failed = update(second, { type: 'graphFailed', load: second.graph.load, note: 'boom' });
+  assert.equal(update(second, { type: 'graphFailed', load: first.graph.load, notice: 'late' }), second);
+  const failed = update(second, { type: 'graphFailed', load: second.graph.load, notice: 'boom' });
   assert.equal(failed.graph?.loading, false);
-  assert.equal(failed.graph?.note, 'boom');
+  assert.equal(failed.graph?.notice, 'boom');
 });
 
-test('update: a failed history load shows the note, unless a newer load replaced it', () => {
-  const first = update(initialState, { type: 'historyOpen', file: 'a', note: '…' });
-  const second = update(first, { type: 'historyOpen', file: 'b', note: '…' });
+test('update: a failed history load shows the notice, unless a newer load replaced it', () => {
+  const first = update(initialState, { type: 'historyOpen', file: 'a', notice: '…' });
+  const second = update(first, { type: 'historyOpen', file: 'b', notice: '…' });
   assert.ok(first.hist && second.hist);
-  assert.equal(update(second, { type: 'historyFailed', load: first.hist.load, note: 'boom' }), second);
-  assert.equal(update(second, { type: 'historyFailed', load: second.hist.load, note: 'boom' }).hist?.note, 'boom');
+  assert.equal(update(second, { type: 'historyFailed', load: first.hist.load, notice: 'boom' }), second);
+  assert.equal(update(second, { type: 'historyFailed', load: second.hist.load, notice: 'boom' }).hist?.notice, 'boom');
 });
 
 test('update: a commit is picked only in an open history', () => {
-  const s = update(initialState, { type: 'historyOpen', file: 'a', note: '' });
+  const s = update(initialState, { type: 'historyOpen', file: 'a', notice: '' });
   assert.equal(update(s, { type: 'historyCommit', hash: 'h1' }).hist?.sel, 'h1');
   assert.equal(update(initialState, { type: 'historyCommit', hash: 'h1' }).hist, undefined);
 });
@@ -280,4 +280,102 @@ test('update: clearing the query, switching the mode or picking another repo dro
   assert.notEqual(update(done, { type: 'query', tab: 'explorer', text: 'needl' }).grep.explorer, undefined);
   assert.equal(update(done, { type: 'searchMode', tab: 'explorer', mode: 'path' }).grep.explorer, undefined);
   assert.equal(update(done, { type: 'select', path: '/w/b' }).grep.explorer, undefined);
+});
+
+test('update: the undo question toggles, and goes away with another repo or a running write', () => {
+  const asked = update(initialState, { type: 'undoAsk', repo: '/w/a' });
+  assert.equal(asked.undoAsk, '/w/a');
+  assert.equal(update(asked, { type: 'undoAsk', repo: '/w/a' }).undoAsk, undefined);
+  assert.equal(update(asked, { type: 'select', path: '/w/b' }).undoAsk, undefined);
+  assert.equal(update(asked, { type: 'committing', on: true }).undoAsk, undefined);
+  assert.equal(update(asked, { type: 'undoing', on: true }).undoAsk, undefined);
+});
+
+test('update: the undone message fills an empty box but never replaces a draft', () => {
+  const undone = { type: 'undone', repo: '/w/a', message: 'old' } as const;
+  assert.equal(update(initialState, undone).commitMsg.get('/w/a'), 'old');
+  const drafted = update(initialState, { type: 'commitMessage', repo: '/w/a', text: 'draft' });
+  assert.equal(update(drafted, undone).commitMsg.get('/w/a'), 'draft');
+});
+
+test('update: showing a path in Changes filters by it and opens what was folded there', () => {
+  const folded = ['g:staged', 't:/w/a:unstaged:src/', 't:/w/a:explorer:src/', 't:/w/b:unstaged:src/', 'bm:/w/a:src/'];
+  const s = run(initialState, ...folded.map((key) => ({ type: 'section', key, closed: true }) as const));
+  const next = update(s, { type: 'showInChanges', repo: '/w/a', path: 'src/auth/' });
+  assert.equal(next.query.changes, 'src/auth/');
+  assert.deepEqual([...next.closed], ['t:/w/a:explorer:src/', 't:/w/b:unstaged:src/', 'bm:/w/a:src/']);
+});
+
+const tree = { paths: ['a'], dirs: [], total: 1 };
+const contentsOf = (path: string, load: number): Msg => ({
+  type: 'contentsLoaded',
+  path,
+  load,
+  value: { files: [file], tree },
+});
+
+test('update: each repo of the all bookmarks view takes only the answer to its latest load', () => {
+  const first = update(initialState, { type: 'contentsLoading', paths: ['/w/a', '/w/b'] });
+  const [a, b] = [first.repoContents['/w/a']!.load, first.repoContents['/w/b']!.load];
+  const second = update(first, { type: 'contentsLoading', paths: ['/w/b'] });
+  const next = run(second, contentsOf('/w/a', a), contentsOf('/w/b', b));
+  assert.equal(next.repoContents['/w/a']!.contents.type, 'ready');
+  assert.equal(next.repoContents['/w/b']!.contents.type, 'loading');
+});
+
+test('update: a failed reload of one repo keeps its rows and reports at the top', () => {
+  const loading = update(initialState, { type: 'contentsLoading', paths: ['/w/a'] });
+  const ready = update(loading, contentsOf('/w/a', loading.repoContents['/w/a']!.load));
+  const again = update(ready, { type: 'contentsLoading', paths: ['/w/a'] });
+  const load = again.repoContents['/w/a']!.load;
+  const next = update(again, { type: 'contentsFailed', path: '/w/a', load, failure: 'f', message: 'm' });
+  assert.equal(next.repoContents['/w/a']!.contents.type, 'ready');
+  assert.equal(next.failure, 'f');
+});
+
+test('update: revoked trust drops what was read of the repo', () => {
+  const loading = update(initialState, { type: 'contentsLoading', paths: ['/w/a', '/w/b'] });
+  const next = update(loading, { type: 'trustRevoked', paths: ['/w/a'] });
+  assert.deepEqual(Object.keys(next.repoContents), ['/w/b']);
+});
+
+test('repoChanges: the Repo pane knows the selected repo, the all bookmarks view each repo it read', () => {
+  const selected = run(initialState, { type: 'select', path: '/w/a' }, { type: 'filesLoading' });
+  const panes = update(selected, {
+    type: 'filesLoaded',
+    path: '/w/a',
+    load: selected.filesLoad,
+    value: { files: [file], total: 1 },
+  });
+  assert.deepEqual(repoChanges(panes, '/w/a'), [file]);
+  assert.deepEqual(repoChanges(panes, '/w/b'), []);
+  const view = run(
+    panes,
+    { type: 'pref', values: { allBookmarks: true } },
+    { type: 'contentsLoading', paths: ['/w/b'] },
+  );
+  assert.deepEqual(repoChanges(view, '/w/a'), []);
+  assert.deepEqual(repoChanges(update(view, contentsOf('/w/b', view.repoContents['/w/b']!.load)), '/w/b'), [file]);
+});
+
+const found: GrepResult = { files: [], truncated: false };
+const viewSearch: Msg[] = [
+  { type: 'allBookmarksSearchMode', mode: 'content' },
+  { type: 'allBookmarksQuery', text: 'token' },
+];
+
+test('update: the content search of the all bookmarks view takes only the latest answer of each repo', () => {
+  const first = run(initialState, ...viewSearch, { type: 'repoGrepStart', paths: ['/w/a'] });
+  const old = first.repoGreps['/w/a']!.load;
+  const second = update(first, { type: 'repoGrepStart', paths: ['/w/a'] });
+  const late = update(second, { type: 'repoGrepLoaded', path: '/w/a', load: old, value: found });
+  assert.equal(late.repoGreps['/w/a']!.result.type, 'loading');
+});
+
+test('update: emptying the box or leaving the content search drops the results of every repo', () => {
+  const searched = run(initialState, ...viewSearch, { type: 'repoGrepStart', paths: ['/w/a', '/w/b'] });
+  assert.deepEqual(update(searched, { type: 'allBookmarksQuery', text: ' ' }).repoGreps, {});
+  assert.deepEqual(update(searched, { type: 'allBookmarksSearchMode', mode: 'path' }).repoGreps, {});
+  const revoked = update(searched, { type: 'trustRevoked', paths: ['/w/a'] });
+  assert.deepEqual(Object.keys(revoked.repoGreps), ['/w/b']);
 });

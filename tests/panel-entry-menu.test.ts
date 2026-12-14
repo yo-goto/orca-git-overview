@@ -31,7 +31,7 @@ const settle = async (): Promise<void> => {
 const body = (): Element => panel.document.querySelector('.pane-repo > .pane-body')!;
 const tab = (label: string) => panel.click(panel.document.querySelector(`button.tab[aria-label="${label}"]`));
 const row = (name: string): Element =>
-  [...body().querySelectorAll('.item')].find((i) => i.querySelector('.fname')?.textContent === name)!;
+  [...body().querySelectorAll('.row')].find((i) => i.querySelector('.fname')?.textContent === name)!;
 const folder = (name: string): Element =>
   [...body().querySelectorAll('details.dir')].find(
     (d) => d.querySelector(':scope > summary .stitle')?.textContent === name,

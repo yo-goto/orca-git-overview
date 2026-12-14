@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { GraphCommit } from '../protocol/protocol';
+import type { GraphCommit } from '../src/protocol/protocol';
 
 import {
   applyGraph,
@@ -12,7 +12,7 @@ import {
   endCommit,
   selectCommitFile,
   type GraphPage,
-} from '../core/graph/state';
+} from '../src/core/graph/state';
 
 const commit = (hash: string): GraphCommit => ({ hash, parents: [], refs: [], author: 'a', at: 0, subject: hash });
 const page = (...hashes: string[]): GraphPage => ({
@@ -20,7 +20,7 @@ const page = (...hashes: string[]): GraphPage => ({
   ...(hashes[0] === undefined ? {} : { head: hashes[0] }),
   hasMore: false,
 });
-const detail = { body: 'b', files: [{ path: 'f', code: 'M' }] };
+const detail = { body: 'b', files: [{ path: 'f', statusLetter: 'M' }] };
 
 const selected = () => {
   const g = endCommit(beginCommit(applyGraph(emptyGraph(300, ''), page('b', 'a')), 'a'), 'a', { detail });
@@ -28,8 +28,8 @@ const selected = () => {
 };
 
 test('beginGraphLoad: records the request and clears the previous graph error', () => {
-  const g = beginGraphLoad({ ...selected(), note: 'Graph: boom', loading: false }, 600, 'main');
-  assert.deepEqual([g.loading, g.limit, g.branch, g.note], [true, 600, 'main', '']);
+  const g = beginGraphLoad({ ...selected(), notice: 'Graph: boom', loading: false }, 600, 'main');
+  assert.deepEqual([g.loading, g.limit, g.branch, g.notice], [true, 600, 'main', '']);
   assert.equal(g.commit?.hash, 'a');
 });
 
@@ -61,12 +61,12 @@ test('endCommit: an answer after closing does not reopen the commit', () => {
 });
 
 test('closeCommit: the graph error stays when the commit closes', () => {
-  const g = closeCommit({ ...selected(), note: 'Graph: boom' });
-  assert.equal(g.note, 'Graph: boom');
+  const g = closeCommit({ ...selected(), notice: 'Graph: boom' });
+  assert.equal(g.notice, 'Graph: boom');
 });
 
 test('selectCommitFile: selects the file of the open commit only', () => {
-  const file = { path: 'g', code: 'A' };
+  const file = { path: 'g', statusLetter: 'A' };
   assert.equal(selectCommitFile(selected(), 'a', file).commit?.fileSel, file);
   assert.deepEqual(selectCommitFile(selected(), 'b', file), selected());
 });
@@ -79,6 +79,6 @@ test('the transitions leave the given graph unchanged', () => {
   beginCommit(g, 'c');
   endCommit(g, 'a', { error: 'boom' });
   closeCommit(g);
-  selectCommitFile(g, 'a', { path: 'g', code: 'A' });
+  selectCommitFile(g, 'a', { path: 'g', statusLetter: 'A' });
   assert.deepEqual(g, before);
 });
