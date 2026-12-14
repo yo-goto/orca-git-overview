@@ -13,7 +13,7 @@ repositories with no common `.git` (for example `project/api`, `project/web`, `p
 - **Play it safe**: only the workspace and the folders you trust are scanned, repositories whose own
   config can run commands are skipped, and the panel never discards your changes.
 
-> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview) as a hardened fork.
+> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview), with hardening.
 > Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
 > folder of a single-repository workspace is no longer scanned, and repositories whose own config can
 > run commands are skipped.
@@ -62,26 +62,22 @@ Everything is read-only except the explicit **Switch**, **Fetch**, **Stage**, **
 
 ## Install
 
-This fork is not listed in Orca's official or community catalogs. Install it on each machine with
-the `orca` CLI, in one of two ways.
+Repo Deck is listed in Orca's community catalog (unreviewed). Install it on each machine with the
+`orca` CLI, in one of two ways.
 
-**Newest commit of `main`.** This repository has no version tags, so without a version Orca installs
-the newest commit of the default branch (`main`), pinned to that commit:
-
-```sh
-orca plugin install yo-goto/orca-git-overview
-```
-
-`orca plugin update` moves it to the newest commit of `main`.
-
-**Pinned commit.** Install one exact commit, for example the `commit` of the newest entry in
-`releases` of [`orca-catalog.json`](orca-catalog.json):
+**Newest release.** Without a version Orca installs the newest `vX.Y.Z` tag, pinned to its commit:
 
 ```sh
-orca plugin install yo-goto/orca-git-overview@<commit>
+orca plugin install yo-goto/orca-repo-deck
 ```
 
-`orca plugin update` never moves a commit pin. To upgrade, install a newer commit the same way.
+**Pinned version.** Install one exact tag or commit:
+
+```sh
+orca plugin install yo-goto/orca-repo-deck@<tag or commit>
+```
+
+`orca plugin update` never moves a commit pin. To upgrade, install a newer one the same way.
 
 Both ways first stop with `approval_required`. Orca prints the access the plugin asks for, the
 publisher (`yo-goto`) and the source repository, with the exact command to re-run with
