@@ -21,7 +21,7 @@ import { system } from '../system';
 
 import type { HandlerContext } from './context';
 
-export const registerWriting = ({ registry, updateStatusBar }: HandlerContext): void => {
+export const registerWriting = ({ registry }: HandlerContext): void => {
   const { assertRepo } = registry;
 
   // `git branch -d` checks the branch against the HEAD of the worktree it runs in (or against its upstream), so
@@ -67,7 +67,6 @@ export const registerWriting = ({ registry, updateStatusBar }: HandlerContext): 
     } catch (e) {
       return { ok: false, error: gitErrorLine(errorMessage(e)) };
     }
-    void updateStatusBar();
     return { ok: true };
   });
 
