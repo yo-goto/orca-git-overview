@@ -37,7 +37,7 @@ const pruneOldPreviews = async (dir: string): Promise<void> => {
 type Preview = {
   readonly path: RepoDir;
   readonly m: WsMatch;
-  readonly payload: Omit<DiffPayload, 'layout' | 'splitMinWidth'>;
+  readonly payload: Omit<DiffPayload, 'layout' | 'splitMinWidth' | 'repoPath' | 'missing'>;
 };
 
 /** Writes the diff to the preview file and opens it in the center tab of the repo's workspace. */
@@ -62,10 +62,13 @@ export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Pre
   if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
   const layout = parseLayout(await orca.settings.get('diffLayout'));
   const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
+  const missing = (await fsIO(() => lstat(join(path, payload.file))).catch(() => undefined)) === undefined;
   // Temporary file + rename: replaces the entry instead of following a possible symlink.
   const tmp = join(dir, `${name}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
   try {
-    await fsIO(() => writeFile(tmp, JSON.stringify({ ...payload, layout, splitMinWidth }), { flag: 'wx' }));
+    await fsIO(() =>
+      writeFile(tmp, JSON.stringify({ ...payload, repoPath: path, missing, layout, splitMinWidth }), { flag: 'wx' }),
+    );
     await fsIO(() => rename(tmp, file));
   } catch (e) {
     await fsIO(() => rm(tmp, { force: true }));

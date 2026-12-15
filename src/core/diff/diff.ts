@@ -3,6 +3,10 @@ export type DiffPayload = {
   readonly title: string;
   readonly file: string;
   readonly diff: string;
+  /** Absolute path of the repository: where `file` can be opened from. Absent in files written by older versions. */
+  readonly repoPath?: string;
+  /** The file is missing from the working tree (checked by the worker, e.g. for a commit diff). */
+  readonly missing?: boolean;
   /** The worker cut the diff at the limit (400 KB): the user must be told. */
   readonly truncated?: boolean;
   readonly layout?: DiffLayout;
@@ -10,7 +14,12 @@ export type DiffPayload = {
 };
 
 const isPayload = (v: unknown): v is DiffPayload =>
-  isRecord(v) && typeof v.title === 'string' && typeof v.file === 'string' && typeof v.diff === 'string';
+  isRecord(v) &&
+  typeof v.title === 'string' &&
+  typeof v.file === 'string' &&
+  typeof v.diff === 'string' &&
+  (v.repoPath === undefined || typeof v.repoPath === 'string') &&
+  (v.missing === undefined || typeof v.missing === 'boolean');
 
 export const parsePayload = (text: string): DiffPayload | undefined => {
   try {
@@ -139,3 +148,16 @@ export const parseUnified = (diff: string): ParsedDiff => {
     deleted: rows.filter((r) => r.kind === 'del' || r.kind === 'mod').length,
   };
 };
+
+/** The diff deletes the file: git says so, or the new side has no line. */
+export const isDeletedDiff = (diff: string): boolean => {
+  if (/^deleted file mode/m.test(diff)) return true;
+  const { rows, binary } = parseUnified(diff);
+  return !binary && rows.length > 0 && rows.every((r) => r.newNo === undefined);
+};
+
+/** The repository to open from, only when the file of the diff is still there to open. */
+export const openableRepo = (p: DiffPayload): string | undefined =>
+  p.repoPath !== undefined && p.repoPath !== '' && p.missing !== true && !isDeletedDiff(p.diff)
+    ? p.repoPath
+    : undefined;
