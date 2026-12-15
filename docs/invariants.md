@@ -107,3 +107,4 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | pr-parse-json-total | core/pr-properties.test.ts |
 | pr-parse-valid-always-ok | core/pr-properties.test.ts |
 | pr-checks-failure-dominates | core/pr-properties.test.ts |
+| pr-outcome-ok-only-when-gh-ran | core/pr-properties.test.ts |

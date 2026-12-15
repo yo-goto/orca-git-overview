@@ -1,29 +1,13 @@
-import { stat } from 'node:fs/promises';
-import { delimiter, join } from 'node:path';
-
 import type { ChangeGroup } from '../protocol/protocol';
 
 import { isRecord } from '../core/unknown';
 
+import { findBinary } from './binary';
 import { run } from './git';
-import { fsIO } from './operations';
 
 const ORCA_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Orca.app/Contents/Resources/bin'];
 
-/** `orca` CLI: first the PATH folders, then the known install locations. Null if not found. */
-const orcaBin = async (): Promise<string | undefined> => {
-  const dirs = [...(process.env.PATH ?? '').split(delimiter).filter(Boolean), ...ORCA_DIRS];
-  for (const d of dirs) {
-    const b = join(d, process.platform === 'win32' ? 'orca.exe' : 'orca');
-    try {
-      await fsIO(() => stat(b));
-      return b;
-    } catch {
-      /* next */
-    }
-  }
-  return undefined;
-};
+const orcaBin = (): Promise<string | undefined> => findBinary('orca', ORCA_DIRS);
 
 /** Orca's native diff (tab of the repo's workspace, brought to the front). Null if not available. */
 export const nativeDiff = async (

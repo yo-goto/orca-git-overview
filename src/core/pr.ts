@@ -1,19 +1,7 @@
+import type { CheckSummary, PrOutcome, PullRequest, PullRequestState } from '../protocol/protocol';
+
 import { err, ok, type Result } from './result';
 import { isRecord } from './unknown';
-
-export type PullRequestState = 'open' | 'closed' | 'merged';
-export type CheckSummary = 'none' | 'pending' | 'passing' | 'failing';
-
-export type PullRequest = {
-  readonly number: number;
-  readonly title: string;
-  readonly state: PullRequestState;
-  readonly isDraft: boolean;
-  readonly url: string;
-  readonly baseRefName: string;
-  readonly headRefName: string;
-  readonly checks: CheckSummary;
-};
 
 // oxfmt-ignore
 export type PullRequestParseError =
@@ -96,4 +84,33 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
     headRefName,
     checks: summarizeChecks(value.statusCheckRollup),
   });
+};
+
+/** What running `gh pr view` came to, as the worker saw it. */
+// oxfmt-ignore
+export type GhResult =
+  | { readonly type: 'missing' }
+  | { readonly type: 'ran'; readonly stdout: string }
+  | { readonly type: 'failed'; readonly code: unknown; readonly stderr: string };
+
+// `gh` exits with 4 when it has no login.
+const GH_EXIT_AUTH = 4;
+
+export const pullRequestOutcome = (result: GhResult): PrOutcome => {
+  switch (result.type) {
+    case 'missing':
+      return { ok: false, reason: 'gh-missing', error: '' };
+    case 'failed': {
+      const error = result.stderr.trim();
+      if (result.code === GH_EXIT_AUTH) return { ok: false, reason: 'unauthenticated', error };
+      const reason = error.includes('no pull requests found') ? 'no-pull-request' : 'failed';
+      return { ok: false, reason, error };
+    }
+    case 'ran': {
+      const parsed = parsePullRequest(result.stdout);
+      if (parsed.ok) return { ok: true, pr: parsed.value };
+      const error = parsed.error.type === 'malformed' ? `malformed: ${parsed.error.field}` : parsed.error.type;
+      return { ok: false, reason: 'unreadable', error };
+    }
+  }
 };

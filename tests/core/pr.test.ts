@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { parsePullRequest } from '../../src/core/pr';
+import { parsePullRequest, pullRequestOutcome } from '../../src/core/pr';
 
 const base = {
   number: 42,
@@ -76,4 +76,47 @@ test('pr: summarizes check runs and status contexts', () => {
   assert.equal(checks([run('COMPLETED', 'TIMED_OUT')]), 'failing');
   assert.equal(checks([]), 'none');
   assert.equal(checks(null), 'none');
+});
+
+const prJson = JSON.stringify(base);
+
+test('pr: an outcome carries the pull request when gh ran', () => {
+  const outcome = pullRequestOutcome({ type: 'ran', stdout: prJson });
+  assert.ok(outcome.ok && outcome.pr.number === 42);
+});
+
+test('pr: reports a missing gh binary', () => {
+  assert.deepEqual(pullRequestOutcome({ type: 'missing' }), { ok: false, reason: 'gh-missing', error: '' });
+});
+
+test('pr: reports a branch without a pull request', () => {
+  const stderr = 'no pull requests found for branch "feat/x"\n';
+  assert.deepEqual(pullRequestOutcome({ type: 'failed', code: 1, stderr }), {
+    ok: false,
+    reason: 'no-pull-request',
+    error: 'no pull requests found for branch "feat/x"',
+  });
+});
+
+test('pr: reports a missing login by the exit code of gh', () => {
+  const stderr = 'To get started with GitHub CLI, please run:  gh auth login\n';
+  const outcome = pullRequestOutcome({ type: 'failed', code: 4, stderr });
+  assert.ok(!outcome.ok && outcome.reason === 'unauthenticated');
+});
+
+test('pr: reports any other gh failure with its message', () => {
+  assert.deepEqual(pullRequestOutcome({ type: 'failed', code: 1, stderr: 'no git remotes found\n' }), {
+    ok: false,
+    reason: 'failed',
+    error: 'no git remotes found',
+  });
+  const timedOut = pullRequestOutcome({ type: 'failed', code: undefined, stderr: '' });
+  assert.ok(!timedOut.ok && timedOut.reason === 'failed');
+});
+
+test('pr: reports output that is not a pull request as unreadable', () => {
+  const outcome = pullRequestOutcome({ type: 'ran', stdout: 'not json' });
+  assert.deepEqual(outcome, { ok: false, reason: 'unreadable', error: 'invalid-json' });
+  const field = pullRequestOutcome({ type: 'ran', stdout: JSON.stringify({ ...base, number: 'x' }) });
+  assert.deepEqual(field, { ok: false, reason: 'unreadable', error: 'malformed: number' });
 });

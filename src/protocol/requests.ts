@@ -14,6 +14,7 @@ import type {
   FileCommit,
   GraphCommit,
   GrepResult,
+  PrOutcome,
 } from './protocol';
 import type { Revocation, TrustScope } from './trust';
 
@@ -164,5 +165,7 @@ declare module 'orca' {
       output: { diff: string; truncated: boolean };
     };
     'repo.open': { input: { path: string }; output: OpenOutcome };
+    /** The pull request of the checked-out branch, read with `gh` (read-only, network). */
+    'repo.pr': { input: { path: string }; output: PrOutcome };
   }
 }

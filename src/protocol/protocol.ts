@@ -73,6 +73,28 @@ export type OpenOutcome =
   | { readonly opened: true }
   | { readonly opened: false; readonly reason: OpenFailure };
 
+export type PullRequestState = 'open' | 'closed' | 'merged';
+export type CheckSummary = 'none' | 'pending' | 'passing' | 'failing';
+
+export type PullRequest = {
+  readonly number: number;
+  readonly title: string;
+  readonly state: PullRequestState;
+  readonly isDraft: boolean;
+  readonly url: string;
+  readonly baseRefName: string;
+  readonly headRefName: string;
+  readonly checks: CheckSummary;
+};
+
+/** Why the pull request of a branch could not be read (the panel turns it into text). */
+export type PrFailure = 'gh-missing' | 'unauthenticated' | 'no-pull-request' | 'unreadable' | 'failed';
+
+// oxfmt-ignore
+export type PrOutcome =
+  | { readonly ok: true; readonly pr: PullRequest }
+  | { readonly ok: false; readonly reason: PrFailure; readonly error: string };
+
 export type SkipReason =
   | 'outside-trusted'
   | 'bad-git'

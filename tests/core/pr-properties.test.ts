@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { parsePullRequest } from '../../src/core/pr';
+import { parsePullRequest, pullRequestOutcome, type GhResult } from '../../src/core/pr';
 
 test('invariant: pr-parse-total: parsing any text returns a result and never throws', () => {
   fc.assert(
@@ -75,6 +75,25 @@ test('invariant: pr-checks-failure-dominates: one failing check makes the summar
         }),
       );
       assert.ok(r.ok && r.value.checks === 'failing');
+    }),
+  );
+});
+
+const ghResult: fc.Arbitrary<GhResult> = fc.oneof(
+  fc.constant<GhResult>({ type: 'missing' }),
+  fc.record({ type: fc.constant('ran' as const), stdout: fc.string() }),
+  fc.record({ type: fc.constant('failed' as const), code: fc.anything(), stderr: fc.string() }),
+);
+
+test('invariant: pr-outcome-ok-only-when-gh-ran: an outcome is a success only for output that gh printed and that parses', () => {
+  fc.assert(
+    fc.property(ghResult, (result) => {
+      const outcome = pullRequestOutcome(result);
+      if (outcome.ok) {
+        assert.equal(result.type, 'ran');
+        assert.ok(parsePullRequest(result.type === 'ran' ? result.stdout : '').ok);
+      }
+      if (result.type === 'missing') assert.equal(!outcome.ok && outcome.reason, 'gh-missing');
     }),
   );
 });
