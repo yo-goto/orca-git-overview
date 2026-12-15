@@ -1,6 +1,6 @@
+import { ESLint } from 'eslint';
 // core/ の純粋さのガード（eslint.config.mjs と core/tsconfig.json）が効いていることを確かめる
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { test } from 'vitest';
@@ -50,30 +50,16 @@ const LINT_CASES: readonly (readonly [rule: string, source: string])[] = [
   ['no-restricted-syntax', 'export const a = await 1;'],
 ];
 
-// Orca's test register rejects the config's npm imports, so ESLint runs in a plain Node process.
-const LINT_SCRIPT = `
-import { readFileSync } from 'node:fs';
-import { ESLint } from 'eslint';
-const eslint = new ESLint();
-const results = [];
-for (const source of JSON.parse(readFileSync(0, 'utf8'))) {
-  const [result] = await eslint.lintText(source, { filePath: ${JSON.stringify(PROBE)} });
-  results.push(result.messages.map((m) => m.ruleId));
-}
-process.stdout.write(JSON.stringify(results));
-`;
-
 const CLEAN = 'export const double = (x: number): number => x * 2;';
 const globalSource = (name: string): string => `export const a = ${name};`;
 const SOURCES = [CLEAN, ...LINT_CASES.map(([, source]) => source), ...BANNED_GLOBALS.map(globalSource)];
 
-const reported = JSON.parse(
-  execFileSync(process.execPath, ['--input-type=module', '-e', LINT_SCRIPT], {
-    cwd: ROOT,
-    input: JSON.stringify(SOURCES),
-    encoding: 'utf8',
-  }),
-) as (string | null)[][];
+const eslint = new ESLint({ cwd: ROOT });
+const reported: (string | null)[][] = [];
+for (const source of SOURCES) {
+  const results = await eslint.lintText(source, { filePath: PROBE });
+  reported.push(results.flatMap((r) => r.messages.map((m) => m.ruleId)));
+}
 
 const reportedRules = (source: string): (string | null)[] => {
   const rules = reported[SOURCES.indexOf(source)];
