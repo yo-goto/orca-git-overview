@@ -1,15 +1,13 @@
-import { type ReadableRepo, type RepoStatus, type SkippedRepo } from '../protocol/protocol';
+import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
 import { PANE_KEYS, type PaneSize } from '../core/panel/panes';
-import { repoCounts } from '../core/panel/present';
+import { repoRowView, type RepoRowStatusLine, type RepoRowLead } from '../core/panel/repo-row';
 import { noticeOpen } from '../core/panel/skipped';
 import {
   emptyReason,
   folderGroupRepos,
   lastSegment,
-  leafName,
-  repoState,
   repoTree,
   shownRepos,
   type FolderGroup,
@@ -35,9 +33,6 @@ export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
   'config-error': 'skipConfigError',
 };
 
-/** The repo's change counters as pills (S = staged, M = modified, ? = untracked, ! = conflicts). */
-const repoPills = (r: ReadableRepo): HTMLElement[] => repoCounts(r).map((c) => pill(c.label, c.status, t(c.title)));
-
 const setHidden = (paths: readonly string[], hide: boolean): void => {
   const before = S.selected;
   dispatch({ type: 'hide', paths, hide });
@@ -48,17 +43,31 @@ const setHidden = (paths: readonly string[], hide: boolean): void => {
 const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
   rowBtn({ icon: hidden ? 'eye' : 'eyeOff', title, onclick: () => setHidden(paths, !hidden) }, 'hide-btn');
 
+const repoLead = (lead: RepoRowLead): HTMLElement =>
+  lead.type === 'spinner'
+    ? h('span', { class: 'spin', title: t(lead.title) })
+    : h('span', { class: `dot ${lead.state === 'err' ? 'd-err' : statusClass('d', lead.state)}` });
+
+const repoStatusLine = (statusLine: RepoRowStatusLine): HTMLElement => {
+  if (statusLine.type === 'error')
+    return h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: statusLine.message }));
+  const branch = statusLine.branch.type === 'detached' ? t('detached') : statusLine.branch.name;
+  return h(
+    'div',
+    { class: 'desc frow' },
+    h('span', { class: 'mono branch', title: branch }, branch),
+    ...statusLine.counts.map((c) => pill(c.label, c.status, t(c.title))),
+    statusLine.noUpstream && h('span', { class: 'dim' }, t('noUpstream')),
+    statusLine.stash !== undefined && h('span', { class: 'dim' }, `stash ${statusLine.stash}`),
+  );
+};
+
 const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
-  const state = repoState(r);
-  const hidden = S.hidden.has(r.path);
-  const arrows =
-    r.error === undefined &&
-    r.ahead + r.behind > 0 &&
-    h('span', { class: 'arrows', title: r.upstream ?? '' }, `↑${r.ahead} ↓${r.behind}`);
+  const v = repoRowView(r, tree, S);
   return h(
     'div',
     {
-      class: 'row repo' + (r.path === S.selected ? ' cur' : '') + (hidden ? ' hidden' : ''),
+      class: 'row repo' + (v.current ? ' cur' : '') + (v.hidden ? ' hidden' : ''),
       onclick: () => {
         dispatch({ type: 'section', key: PANE_KEYS.repo, closed: false });
         void select(r.path);
@@ -67,28 +76,13 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
     h(
       'div',
       { class: 'title frow' },
-      S.fetching.has(r.path)
-        ? h('span', { class: 'spin', title: t('fetchRunning') })
-        : h('span', { class: `dot ${state === 'err' ? 'd-err' : statusClass('d', state)}` }),
-      h('span', { class: 'fname', title: tree ? r.name : undefined }, tree ? leafName(r) : r.name),
-      arrows,
+      repoLead(v.lead),
+      h('span', { class: 'fname', title: v.name.title }, v.name.text),
+      v.arrows && h('span', { class: 'arrows', title: v.arrows.upstream }, `↑${v.arrows.ahead} ↓${v.arrows.behind}`),
       repoTrustButton(r),
-      hideBtn([r.path], hidden, t(hidden ? 'tipUnhideRepo' : 'tipHideRepo')),
+      hideBtn([r.path], v.hidden, t(v.hideTip)),
     ),
-    r.error !== undefined
-      ? h('div', { class: 'desc err-text' }, t('errorPrefix', { msg: r.error.split('\n')[0] ?? '' }))
-      : h(
-          'div',
-          { class: 'desc frow' },
-          h(
-            'span',
-            { class: 'mono branch', title: r.detached ? t('detached') : r.branch },
-            r.detached ? t('detached') : r.branch,
-          ),
-          ...repoPills(r),
-          r.upstream === undefined && !r.detached && h('span', { class: 'dim' }, t('noUpstream')),
-          r.stash > 0 && h('span', { class: 'dim' }, `stash ${r.stash}`),
-        ),
+    repoStatusLine(v.statusLine),
   );
 };
 
