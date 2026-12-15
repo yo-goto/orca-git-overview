@@ -33,7 +33,7 @@ const keyOf = (g: BranchGroup): string => JSON.stringify([g.detached, g.branch])
 const members = (list: readonly RepoStatus[]): ReadonlyMap<string, readonly string[]> =>
   new Map(branchGroups(list).map((g) => [keyOf(g), g.repos]));
 
-test('summarize: no repos count as zero', () => {
+test('invariant: summary-empty-is-zero: summarize: no repos count as zero', () => {
   assert.deepEqual(summarize([]), {
     total: 0,
     dirty: 0,
@@ -45,7 +45,7 @@ test('summarize: no repos count as zero', () => {
   });
 });
 
-test('summarize: each count of two lists together is the sum of their counts', () => {
+test('invariant: summary-counts-add-up: summarize: each count of two lists together is the sum of their counts', () => {
   fc.assert(
     fc.property(repos, repos, (a, b) => {
       const [left, right, both] = [summarize(a), summarize(b), summarize([...a, ...b])];
@@ -54,7 +54,7 @@ test('summarize: each count of two lists together is the sum of their counts', (
   );
 });
 
-test('summarize: the branches of two lists together are the union of their branches', () => {
+test('invariant: summary-branches-union: summarize: the branches of two lists together are the union of their branches', () => {
   fc.assert(
     fc.property(repos, repos, (a, b) => {
       const union = new Set([...members(a).keys(), ...members(b).keys()]);
@@ -63,7 +63,7 @@ test('summarize: the branches of two lists together are the union of their branc
   );
 });
 
-test('branchGroups: two lists together hold, per branch, the repos of the first and then of the second', () => {
+test('invariant: summary-branch-groups-concatenate: branchGroups: two lists together hold, per branch, the repos of the first and then of the second', () => {
   fc.assert(
     fc.property(repos, repos, (a, b) => {
       const [left, right] = [members(a), members(b)];

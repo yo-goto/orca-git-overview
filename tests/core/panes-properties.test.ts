@@ -17,7 +17,7 @@ const inputs: fc.Arbitrary<PaneInput> = fc.record({
 
 const isOpen = (size: PaneSize | undefined): boolean => size !== undefined && size.type !== 'collapsed';
 
-test('open panes never leave the height unused: one of them fills it', () => {
+test('invariant: panes-open-fill-height: open panes never leave the height unused: one of them fills it', () => {
   fc.assert(
     fc.property(inputs, (input) => {
       const { repos, repo, commit } = paneLayout(input);
@@ -30,7 +30,7 @@ test('open panes never leave the height unused: one of them fills it', () => {
   );
 });
 
-test('filling panes below the repositories split exactly the height left', () => {
+test('invariant: panes-below-repos-split-exactly: filling panes below the repositories split exactly the height left', () => {
   fc.assert(
     fc.property(inputs, (input) => {
       const { repo, commit } = paneLayout(input);
@@ -40,7 +40,7 @@ test('filling panes below the repositories split exactly the height left', () =>
   );
 });
 
-test('a pane is collapsed exactly when its key is closed', () => {
+test('invariant: panes-collapsed-iff-closed: a pane is collapsed exactly when its key is closed', () => {
   fc.assert(
     fc.property(inputs, (input) => {
       const layout = paneLayout(input);
@@ -56,7 +56,7 @@ test('a pane is collapsed exactly when its key is closed', () => {
   );
 });
 
-test('a splitter sits only between two open panes', () => {
+test('invariant: panes-splitter-between-open-only: a splitter sits only between two open panes', () => {
   fc.assert(
     fc.property(inputs, (input) => {
       const { repos, repo, commit, reposSplitter, commitSplitter } = paneLayout(input);

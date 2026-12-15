@@ -89,7 +89,7 @@ const branchHeader = fc.record({
   ab: fc.option(fc.tuple(fc.nat(500), fc.nat(500)), { nil: undefined }),
 });
 
-test('parseFiles: every changed file comes back with its path, change group and status letter', () => {
+test('invariant: parse-files-keep-path-group-status: parseFiles: every changed file comes back with its path, change group and status letter', () => {
   fc.assert(
     fc.property(fc.array(statusEntry, { maxLength: 8 }), (entries) => {
       const out = ['# branch.oid ' + H, '# branch.head main', ...entries.map(statusLine), ''].join('\n');
@@ -117,7 +117,7 @@ test('parseFiles: every changed file comes back with its path, change group and 
   );
 });
 
-test('parseStatus: counts and branch match the entries', () => {
+test('invariant: parse-status-counts-match-entries: parseStatus: counts and branch match the entries', () => {
   fc.assert(
     fc.property(branchHeader, fc.array(statusEntry, { maxLength: 8 }), ({ head, upstream, ab }, entries) => {
       const out = [
@@ -204,7 +204,7 @@ const refLine = (e: RefEntry): string => {
   }
 };
 
-test('parseBranches: every branch comes back, the symbolic HEAD of a remote does not', () => {
+test('invariant: parse-branches-all-but-remote-head: parseBranches: every branch comes back, the symbolic HEAD of a remote does not', () => {
   fc.assert(
     fc.property(fc.array(refEntry, { maxLength: 8 }), (entries) => {
       const out = entries.map(refLine).join('\n') + '\n';
@@ -243,7 +243,7 @@ test('parseBranches: every branch comes back, the symbolic HEAD of a remote does
 
 const commitHead = fc.record({ hash: hex(7), author, ct: unixTime, subject }, { noNullPrototype: true });
 
-test('parseFileLog: reads back each commit and the path the file had in it', () => {
+test('invariant: parse-file-log-reads-back: parseFileLog: reads back each commit and the path the file had in it', () => {
   fc.assert(
     fc.property(fc.array(fc.record({ head: commitHead, path }), { maxLength: 5 }), (entries) => {
       // `git log --follow --name-only --format=%x01%h%x09%an%x09%ct%x09%s`
@@ -320,7 +320,7 @@ const graphEntry = fc.record(
   { noNullPrototype: true },
 );
 
-test('parseGraphLog: reads back hash, parents, author, time, references and subject', () => {
+test('invariant: parse-graph-log-reads-back: parseGraphLog: reads back hash, parents, author, time, references and subject', () => {
   fc.assert(
     fc.property(fc.array(graphEntry, { maxLength: 5 }), (entries) => {
       // `git log --format=%x01%H%x09%P%x09%an%x09%ct%x09%D%x09%s`
@@ -359,7 +359,7 @@ const nameStatus: fc.Arbitrary<NameStatus> = fc.oneof(
   }),
 );
 
-test('parseNameStatus: reads back each file, with the old path of a rename or copy', () => {
+test('invariant: parse-name-status-reads-back: parseNameStatus: reads back each file, with the old path of a rename or copy', () => {
   fc.assert(
     fc.property(fc.array(nameStatus, { maxLength: 6 }), (entries) => {
       const out = entries
@@ -379,7 +379,7 @@ test('parseNameStatus: reads back each file, with the old path of a rename or co
   );
 });
 
-test('gitErrorLine: one trimmed line, the fatal or error message when there is one', () => {
+test('invariant: git-error-line-one-trimmed: gitErrorLine: one trimmed line, the fatal or error message when there is one', () => {
   fc.assert(
     fc.property(
       fc.array(
@@ -407,7 +407,7 @@ test('gitErrorLine: one trimmed line, the fatal or error message when there is o
   );
 });
 
-test('capDiff: keeps the start of the diff, at most MAX_DIFF characters, and says when it cut', () => {
+test('invariant: cap-diff-keeps-start-within-max: capDiff: keeps the start of the diff, at most MAX_DIFF characters, and says when it cut', () => {
   fc.assert(
     fc.property(
       fc.oneof(fc.nat(MAX_DIFF * 2), fc.constantFrom(MAX_DIFF - 1, MAX_DIFF, MAX_DIFF + 1)),

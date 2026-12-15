@@ -10,7 +10,7 @@ const path = fc.array(name, { minLength: 1, maxLength: 5 }).map((s) => s.join('/
 const paths = fc.uniqueArray(path, { minLength: 2, maxLength: 5 });
 const mode = fc.constantFrom(...PATH_DISPLAYS);
 
-test('two different paths are never shown as the same text', () => {
+test('invariant: pathfit-different-paths-different-text: two different paths are never shown as the same text', () => {
   fc.assert(
     fc.property(paths, mode, (all, m) => {
       const seen = new Map<string, string>();
@@ -25,7 +25,7 @@ test('two different paths are never shown as the same text', () => {
   );
 });
 
-test('every candidate starts from the full path and keeps the last name', () => {
+test('invariant: pathfit-candidates-keep-full-path-and-last-name: every candidate starts from the full path and keeps the last name', () => {
   fc.assert(
     fc.property(path, paths, mode, (p, peers, m) => {
       const all = pathCandidates(p, peers, m);

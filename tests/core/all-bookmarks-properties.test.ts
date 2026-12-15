@@ -8,7 +8,7 @@ const path = fc.constantFrom('/a', '/b', '/c', '/d');
 const repos = fc.uniqueArray(path).map((paths) => paths.map((p) => ({ path: p })));
 const bookmarks = fc.dictionary(path, fc.subarray(['x', 'y/']));
 
-test('bookmarkedRepos keeps the order of the list and every repo it should', () => {
+test('invariant: all-bookmarks-keep-list-order: bookmarkedRepos keeps the order of the list and every repo it should', () => {
   fc.assert(
     fc.property(repos, fc.subarray(['/a', '/b', '/c', '/d']), bookmarks, (list, hidden, all) => {
       const shown = bookmarkedRepos(list, new Set(hidden), all);

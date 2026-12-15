@@ -17,7 +17,7 @@ const skip: fc.Arbitrary<SkippedRepo> = fc.record({
 });
 const scanned = (s: PanelState, skipped: readonly SkippedRepo[]): PanelState => ({ ...s, skipped });
 
-test('skippedClose: closes the notice, and no list made of dismissed entries opens it again', () => {
+test('invariant: skipped-close-never-reopened-by-dismissed: skippedClose: closes the notice, and no list made of dismissed entries opens it again', () => {
   fc.assert(
     fc.property(fc.array(skip), fc.array(skip), (first, second) => {
       let s = update(scanned(initialState, first), { type: 'skippedClose' });
@@ -28,7 +28,7 @@ test('skippedClose: closes the notice, and no list made of dismissed entries ope
   );
 });
 
-test('noticeOpen: an entry that differs from every dismissed one opens the notice', () => {
+test('invariant: skipped-new-entry-opens-notice: noticeOpen: an entry that differs from every dismissed one opens the notice', () => {
   fc.assert(
     fc.property(fc.array(skip), skip, (dismissed, next) => {
       fc.pre(dismissed.every((r) => r.path !== next.path || r.reason !== next.reason || r.detail !== next.detail));
@@ -38,7 +38,7 @@ test('noticeOpen: an entry that differs from every dismissed one opens the notic
   );
 });
 
-test('skipKey: tells apart entries that differ only in where the fields split', () => {
+test('invariant: skipped-key-distinguishes-field-splits: skipKey: tells apart entries that differ only in where the fields split', () => {
   fc.assert(
     fc.property(skip, skip, (a, b) => {
       const same = a.path === b.path && a.reason === b.reason && a.detail === b.detail;

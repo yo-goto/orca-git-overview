@@ -15,7 +15,7 @@ import { emptyReason } from '../../src/core/repo/repotree';
 const segment = fc.stringMatching(/^[a-z]{1,12}$/);
 const paths = fc.array(segment, { minLength: 1, maxLength: 5 }).map((parts) => '/' + parts.join('/'));
 
-test('the empty list explains revoked trust regardless of the order of skipped repositories', () => {
+test('invariant: revocation-empty-list-explained-any-order: the empty list explains revoked trust regardless of the order of skipped repositories', () => {
   fc.assert(
     fc.property(fc.array(fc.constantFrom('outside-trusted', 'risky-config', 'trust-revoked')), (reasons) => {
       const skipped = [...reasons, 'trust-revoked'].map((reason) => ({ reason }));
@@ -26,7 +26,7 @@ test('the empty list explains revoked trust regardless of the order of skipped r
   );
 });
 
-test('a subtree revocation covers descendants, without matching adjacent folder names', () => {
+test('invariant: revocation-subtree-covers-descendants-only: a subtree revocation covers descendants, without matching adjacent folder names', () => {
   fc.assert(
     fc.property(paths, segment, (path, child) => {
       const rule: Revocation = { scope: 'tree', path };
@@ -37,7 +37,7 @@ test('a subtree revocation covers descendants, without matching adjacent folder 
   );
 });
 
-test('individual worktree revocation never propagates through the common directory', () => {
+test('invariant: revocation-worktree-does-not-propagate: individual worktree revocation never propagates through the common directory', () => {
   fc.assert(
     fc.property(paths, (path) => {
       const rule: Revocation = { scope: 'repo', path };
@@ -47,7 +47,7 @@ test('individual worktree revocation never propagates through the common directo
   );
 });
 
-test('repository revocation follows the common directory wherever the worktree lives', () => {
+test('invariant: revocation-repository-follows-common-dir: repository revocation follows the common directory wherever the worktree lives', () => {
   fc.assert(
     fc.property(paths, paths, (path, commonDir) => {
       const rule: Revocation = { scope: 'repository', path, commonDir, worktrees: [path] };
@@ -58,7 +58,7 @@ test('repository revocation follows the common directory wherever the worktree l
   );
 });
 
-test('explicit revocation removes selection and fetching state without changing unrelated repos', () => {
+test('invariant: revocation-explicit-clears-only-that-repo: explicit revocation removes selection and fetching state without changing unrelated repos', () => {
   fc.assert(
     fc.property(fc.uniqueArray(paths, { minLength: 1, maxLength: 10 }), (all) => {
       const selected = all[0]!;
@@ -75,7 +75,7 @@ test('explicit revocation removes selection and fetching state without changing 
   );
 });
 
-test('invalid rule types and relative paths cannot become revocations', () => {
+test('invariant: revocation-rejects-invalid-rules: invalid rule types and relative paths cannot become revocations', () => {
   assert.deepEqual(
     parseRevocations([
       { scope: 'tree', path: 'relative' },
@@ -86,7 +86,7 @@ test('invalid rule types and relative paths cannot become revocations', () => {
   );
 });
 
-test('restoration identifies the same rule after serialization and changes to discovered worktrees', () => {
+test('invariant: revocation-restoration-identifies-same-rule: restoration identifies the same rule after serialization and changes to discovered worktrees', () => {
   fc.assert(
     fc.property(paths, paths, fc.array(paths), (path, commonDir, worktrees) => {
       const rule: Revocation = { scope: 'repository', path, commonDir };

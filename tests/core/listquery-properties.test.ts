@@ -17,7 +17,7 @@ const files = fc
   );
 const bookmarks = fc.uniqueArray(fc.oneof(file, dir), { maxLength: 5 });
 
-test('bookmarksWithHits: the path search is the content search that finds the paths matching the query', () => {
+test('invariant: listquery-path-search-equals-content-search: bookmarksWithHits: the path search is the content search that finds the paths matching the query', () => {
   fc.assert(
     fc.property(
       files,
@@ -33,7 +33,7 @@ test('bookmarksWithHits: the path search is the content search that finds the pa
   );
 });
 
-test('bookmarksWithHits: keeps only files found, and every bookmark it keeps holds or is one', () => {
+test('invariant: listquery-hits-only-found-files: bookmarksWithHits: keeps only files found, and every bookmark it keeps holds or is one', () => {
   fc.assert(
     fc.property(files, bookmarks, fc.uniqueArray(file), (list, marks, found) => {
       const hits = new Set(found);

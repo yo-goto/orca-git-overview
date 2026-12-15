@@ -72,7 +72,7 @@ const isUnsafe = (file: unknown, isAbsolute: (p: string) => boolean) =>
   isAbsolute(file) ||
   file.split(/[\\/]/).includes('..');
 
-test('stageArgs and discardArgs: files only after --, options never depend on them, unsafe paths rejected', () => {
+test('invariant: stage-discard-paths-after-double-dash: stageArgs and discardArgs: files only after --, options never depend on them, unsafe paths rejected', () => {
   fc.assert(
     fc.property(
       fc.constantFrom(...OPS),
@@ -95,7 +95,7 @@ test('stageArgs and discardArgs: files only after --, options never depend on th
   );
 });
 
-test('stageArgs and discardArgs: plain relative paths, even ones that look like options, are accepted', () => {
+test('invariant: stage-discard-accepts-plain-relative-paths: stageArgs and discardArgs: plain relative paths, even ones that look like options, are accepted', () => {
   fc.assert(
     fc.property(
       fc.array(safePath, { minLength: 1, maxLength: 20 }),
@@ -110,7 +110,7 @@ test('stageArgs and discardArgs: plain relative paths, even ones that look like 
   );
 });
 
-test('isHash: an accepted value is hexadecimal, so never an option', () => {
+test('invariant: hash-accepted-is-hex: isHash: an accepted value is hexadecimal, so never an option', () => {
   fc.assert(
     fc.property(fc.oneof(text(70), fc.stringMatching(/^-?[0-9a-fA-Fg]{0,70}$/)), (h) => {
       if (isHash(h)) assert.match(h, /^[0-9a-f]+$/i);
@@ -118,7 +118,7 @@ test('isHash: an accepted value is hexadecimal, so never an option', () => {
   );
 });
 
-test('commitDiffArgs: the hash comes just before --, and only the given paths after it', () => {
+test('invariant: commit-diff-hash-before-double-dash: commitDiffArgs: the hash comes just before --, and only the given paths after it', () => {
   const ref = commitDiffArgs(zeros, x);
   fc.assert(
     fc.property(
@@ -138,7 +138,7 @@ test('commitDiffArgs: the hash comes just before --, and only the given paths af
   );
 });
 
-test('diffArgs: the file is the last argument, after a fixed list of options', () => {
+test('invariant: diff-file-is-last-argument: diffArgs: the file is the last argument, after a fixed list of options', () => {
   fc.assert(
     fc.property(
       relPath,
@@ -152,7 +152,7 @@ test('diffArgs: the file is the last argument, after a fixed list of options', (
   );
 });
 
-test('clampLimit and clampDepth: always an integer in range', () => {
+test('invariant: clamp-results-integer-in-range: clampLimit and clampDepth: always an integer in range', () => {
   fc.assert(
     fc.property(fc.anything(), fc.integer({ min: 1, max: 1_000_000 }), (v, max) => {
       const limit = clampLimit(v, max);
@@ -168,7 +168,7 @@ const name = fc.string({ unit: 'binary', minLength: 1, maxLength: 6 }).filter(wi
 const absDir = fc.array(name, { minLength: 1, maxLength: 3 }).map((s) => '/' + s.join('/'));
 const trailing = fc.constantFrom('', '/', '//');
 
-test('isInside: children are inside, siblings sharing a prefix and parents are not', () => {
+test('invariant: inside-children-yes-siblings-no: isInside: children are inside, siblings sharing a prefix and parents are not', () => {
   fc.assert(
     fc.property(absDir, trailing, fc.array(name, { minLength: 1, maxLength: 3 }), name, (dir, slash, rest, suffix) => {
       const child = dir + '/' + rest.join('/');
@@ -180,7 +180,7 @@ test('isInside: children are inside, siblings sharing a prefix and parents are n
   );
 });
 
-test('autoTrusts: only the root, plus its direct children at depth 1', () => {
+test('invariant: auto-trust-root-and-depth-one: autoTrusts: only the root, plus its direct children at depth 1', () => {
   fc.assert(
     fc.property(absDir, trailing, fc.constantFrom(0, 1), name, name, (root, slash, depth, a, b) => {
       const auto = { root: root + slash, depth };
@@ -203,7 +203,7 @@ const trustedRaw = fc
   )
   .map((parts) => parts.flat().join(''));
 
-test('parseTrustedDirs: every result is a trimmed absolute path without a separator', () => {
+test('invariant: trusted-dirs-parse-absolute-trimmed: parseTrustedDirs: every result is a trimmed absolute path without a separator', () => {
   fc.assert(
     fc.property(fc.oneof(trustedRaw, text(30), fc.anything()), system, (raw, { d, home }) => {
       for (const dir of parseTrustedDirs(raw, d, home)) {
@@ -215,7 +215,7 @@ test('parseTrustedDirs: every result is a trimmed absolute path without a separa
   );
 });
 
-test('appendTrustedDir: keeps the existing folders and adds the new one last', () => {
+test('invariant: trusted-dir-append-keeps-existing: appendTrustedDir: keeps the existing folders and adds the new one last', () => {
   fc.assert(
     fc.property(fc.oneof(trustedRaw, text(30)), absDir, system, (raw, dir, { d, home }) => {
       fc.pre(dir === dir.trim() && without(['\n', d])(dir));
@@ -262,7 +262,7 @@ const configEntry = fc.record(
 const configZ = (entries: readonly ConfigEntry[]) =>
   entries.map((e) => `${e.scope}\0${e.key}${e.value === undefined ? '' : '\n' + e.value}\0`).join('');
 
-test('parseConfigZ: reads back what git prints', () => {
+test('invariant: config-z-parse-reads-back: parseConfigZ: reads back what git prints', () => {
   fc.assert(
     fc.property(fc.array(configEntry, { maxLength: 6 }), (entries) => {
       assert.deepEqual(parseConfigZ(configZ(entries)), entries);
@@ -283,7 +283,7 @@ const worktree = fc.record(
   { noNullPrototype: true },
 );
 
-test('parseWorktreesZ: reads back what git prints', () => {
+test('invariant: worktrees-z-parse-reads-back: parseWorktreesZ: reads back what git prints', () => {
   fc.assert(
     fc.property(fc.array(worktree, { maxLength: 5 }), (wts) => {
       const out = wts
@@ -306,7 +306,7 @@ test('parseWorktreesZ: reads back what git prints', () => {
   );
 });
 
-test('riskyConfigKeys: only local and worktree scopes count, and more entries never hide a key', () => {
+test('invariant: risky-config-keys-scope-monotonic: riskyConfigKeys: only local and worktree scopes count, and more entries never hide a key', () => {
   fc.assert(
     fc.property(fc.array(configEntry, { maxLength: 6 }), fc.array(configEntry, { maxLength: 6 }), (a, b) => {
       const keys = riskyConfigKeys(a);
@@ -318,7 +318,7 @@ test('riskyConfigKeys: only local and worktree scopes count, and more entries ne
   );
 });
 
-test('riskyConfigKeys: a command-running key in local config is always reported', () => {
+test('invariant: risky-config-key-in-local-reported: riskyConfigKeys: a command-running key in local config is always reported', () => {
   fc.assert(
     fc.property(riskyKey, fc.constantFrom('local', 'worktree'), text(12), (key, scope, value) => {
       assert.ok(riskyConfigKeys([{ scope, key, value }]).includes(key));
@@ -326,7 +326,7 @@ test('riskyConfigKeys: a command-running key in local config is always reported'
   );
 });
 
-test('unquoteC: undoes git quoting, and leaves unquoted paths alone', () => {
+test('invariant: unquote-c-inverts-git-quoting: unquoteC: undoes git quoting, and leaves unquoted paths alone', () => {
   fc.assert(
     fc.property(text(16), fc.boolean(), (s, quotePath) => {
       assert.equal(unquoteC(quoteC(s, quotePath)), s);
@@ -335,7 +335,7 @@ test('unquoteC: undoes git quoting, and leaves unquoted paths alone', () => {
   );
 });
 
-test('isTrustedDir: one git directory outside is enough to refuse, and trusting it accepts again', () => {
+test('invariant: trusted-dir-refused-if-any-git-dir-outside: isTrustedDir: one git directory outside is enough to refuse, and trusting it accepts again', () => {
   fc.assert(
     fc.property(absDir, fc.array(name, { maxLength: 3 }), absDir, (root, rest, other) => {
       fc.pre(!isInside(other, root));
@@ -350,7 +350,7 @@ test('isTrustedDir: one git directory outside is enough to refuse, and trusting 
   );
 });
 
-test('isTrustedDir: a folder that cannot be resolved or followed is refused with its reason', () => {
+test('invariant: trusted-dir-unresolvable-refused-with-reason: isTrustedDir: a folder that cannot be resolved or followed is refused with its reason', () => {
   const trust = { trusted: ['/t'] };
   for (const [location, reason] of [
     [{ real: undefined, gitDirs: undefined }, 'outside-trusted'],
@@ -362,7 +362,7 @@ test('isTrustedDir: a folder that cannot be resolved or followed is refused with
   }
 });
 
-test('parseHeadCommit: reads back the number of parents and the message', () => {
+test('invariant: head-commit-parse-reads-back: parseHeadCommit: reads back the number of parents and the message', () => {
   const parent = fc.constantFrom('a1b2c3d', 'ffff000', '0123456');
   const message = fc.string().filter((s) => !s.includes('\0'));
   fc.assert(

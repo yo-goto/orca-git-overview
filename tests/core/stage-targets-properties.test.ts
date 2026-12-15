@@ -14,7 +14,7 @@ const change: fc.Arbitrary<ChangedFile> = fc.record({
 });
 const target = fc.oneof(path, fc.constantFrom('a/', 'ab/', 'a/c/', 'x/'));
 
-test('stageTargets: every change under the path that is not a conflict lands in exactly one list, nothing else', () => {
+test('invariant: stage-targets-each-change-in-one-list: stageTargets: every change under the path that is not a conflict lands in exactly one list, nothing else', () => {
   fc.assert(
     fc.property(fc.array(change), target, (changes, under) => {
       const { stage, unstage } = stageTargets(changes, under);
@@ -29,7 +29,7 @@ test('stageTargets: every change under the path that is not a conflict lands in 
   );
 });
 
-test('stagedState: agrees with what the buttons of the file can do', () => {
+test('invariant: staged-state-matches-file-buttons: stagedState: agrees with what the buttons of the file can do', () => {
   fc.assert(
     fc.property(fc.array(change), path, (changes, file) => {
       // git reports a conflicted path as that only

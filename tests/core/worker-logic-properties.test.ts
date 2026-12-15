@@ -19,7 +19,7 @@ const changed = fc.record<ChangedFile>({
   changeGroup: fc.constantFrom(...CHANGE_GROUPS),
 });
 
-test('capChanges: keeps the first files of each change group in order, up to the cap', () => {
+test('invariant: cap-changes-keeps-first-per-group: capChanges: keeps the first files of each change group in order, up to the cap', () => {
   fc.assert(
     fc.property(fc.array(changed, { maxLength: 20 }), fc.nat(25), (files, max) => {
       const res = capChanges(files, max);
@@ -32,7 +32,7 @@ test('capChanges: keeps the first files of each change group in order, up to the
 const dir = fc.array(fc.constantFrom('a', 'b', 'c'), { maxLength: 4 }).map((segments) => `/${segments.join('/')}`);
 const isAbsolute = (p: string): boolean => posix.isAbsolute(p);
 
-test('deepestContaining: picks a folder that contains the target, and no deeper one exists', () => {
+test('invariant: deepest-containing-folder: deepestContaining: picks a folder that contains the target, and no deeper one exists', () => {
   fc.assert(
     fc.property(fc.array(dir, { maxLength: 6 }), dir, (folders, target) => {
       const matches = folders.map((folder) => ({ folder, rel: posix.relative(folder, target) }));
@@ -51,7 +51,7 @@ test('deepestContaining: picks a folder that contains the target, and no deeper 
 const maybe = fc.option(fc.string({ maxLength: 4 }), { nil: undefined });
 const agent = fc.record<ListedAgent>({ terminalId: maybe, title: maybe, agent: maybe, state: fc.string() });
 
-test('agentTargetsOf: every agent is either a target or a chat, and targets have no undefined values', () => {
+test('invariant: agent-targets-or-chats: agentTargetsOf: every agent is either a target or a chat, and targets have no undefined values', () => {
   fc.assert(
     fc.property(fc.array(agent, { maxLength: 8 }), (agents) => {
       const res = agentTargetsOf(agents);
@@ -65,7 +65,7 @@ test('agentTargetsOf: every agent is either a target or a chat, and targets have
   );
 });
 
-test('parseCommitShow: reads back the message and the files git joined', () => {
+test('invariant: commit-show-parse-reads-back: parseCommitShow: reads back the message and the files git joined', () => {
   const line = fc.tuple(fc.constantFrom('M', 'A', 'D'), fc.stringMatching(/^[\w./-]{1,8}$/));
   const body = fc.string().filter((s) => !s.includes('\x01'));
   fc.assert(
@@ -78,7 +78,7 @@ test('parseCommitShow: reads back the message and the files git joined', () => {
   );
 });
 
-test('switchArgs: the branch is always one argument after --, never an option', () => {
+test('invariant: switch-args-branch-after-double-dash: switchArgs: the branch is always one argument after --, never an option', () => {
   fc.assert(
     fc.property(fc.string().filter(isRefName), fc.boolean(), (branch, remote) => {
       const args = switchArgs(branch, remote);
@@ -89,7 +89,7 @@ test('switchArgs: the branch is always one argument after --, never an option', 
   );
 });
 
-test('switchedName: a remote branch loses only the name of its remote', () => {
+test('invariant: switched-name-strips-only-remote: switchedName: a remote branch loses only the name of its remote', () => {
   const part = fc.stringMatching(/^[\w.-]{1,6}$/);
   fc.assert(
     fc.property(part, fc.array(part, { minLength: 1, maxLength: 3 }), (remote, parts) => {
@@ -100,7 +100,7 @@ test('switchedName: a remote branch loses only the name of its remote', () => {
   );
 });
 
-test('graphScope: a chosen branch is never read as an option, and remotes are listed only when asked', () => {
+test('invariant: graph-scope-branch-never-option: graphScope: a chosen branch is never read as an option, and remotes are listed only when asked', () => {
   fc.assert(
     fc.property(fc.option(fc.string().filter(isRefName), { nil: undefined }), fc.boolean(), (branch, remotes) => {
       const scope = graphScope({ branch, remotes });
@@ -111,7 +111,7 @@ test('graphScope: a chosen branch is never read as an option, and remotes are li
   );
 });
 
-test('previewsToPrune: what stays is the latest previews, at most the cap', () => {
+test('invariant: previews-to-prune-latest-within-cap: previewsToPrune: what stays is the latest previews, at most the cap', () => {
   const preview = fc.record({ path: fc.string(), mtime: fc.nat(1000) });
   fc.assert(
     fc.property(fc.array(preview, { maxLength: 40, size: 'max' }), (found) => {
@@ -123,7 +123,7 @@ test('previewsToPrune: what stays is the latest previews, at most the cap', () =
   );
 });
 
-test('previewName: one tab shares a name, per file does not, and both are cleaned up as previews', () => {
+test('invariant: preview-name-sharing-and-cleanup: previewName: one tab shares a name, per file does not, and both are cleaned up as previews', () => {
   fc.assert(
     fc.property(fc.string(), fc.string(), (a, b) => {
       assert.equal(previewName(a, 'single'), previewName(b, 'single'));
@@ -134,14 +134,14 @@ test('previewName: one tab shares a name, per file does not, and both are cleane
   );
 });
 
-test('parseDiffTabs: anything but single keeps a tab per file', () => {
+test('invariant: diff-tabs-parse-per-file-unless-single: parseDiffTabs: anything but single keeps a tab per file', () => {
   assert.equal(parseDiffTabs('single'), 'single');
   assert.equal(parseDiffTabs('per-file'), 'per-file');
   assert.equal(parseDiffTabs(undefined), 'per-file');
   assert.equal(parseDiffTabs('tabs'), 'per-file');
 });
 
-test('isStaleTmp: only an old temporary file of a preview', () => {
+test('invariant: stale-tmp-only-old-preview: isStaleTmp: only an old temporary file of a preview', () => {
   const hour = 3_600_000;
   assert.equal(isStaleTmp('a.gitdiff.1.x.tmp', hour + 1), true);
   assert.equal(isStaleTmp('a.gitdiff.1.x.tmp', hour), false);
@@ -154,7 +154,7 @@ test('isStaleTmp: only an old temporary file of a preview', () => {
   );
 });
 
-test('isRefName: an accepted name can never be read as an option or end an argument early', () => {
+test('invariant: ref-name-never-option-or-early-end: isRefName: an accepted name can never be read as an option or end an argument early', () => {
   const candidate = fc.oneof(
     fc.string(),
     fc.string().map((s) => `-${s}`),
