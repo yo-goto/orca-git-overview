@@ -101,3 +101,5 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | diff-open-added-line-is-openable | core/diff-open-properties.test.ts |
 | worktree-role-one-main-first | core/worktree-properties.test.ts |
 | worktree-removal-never-main-others-in-order | core/worktree-properties.test.ts |
+| elapsed-floors-to-its-unit | core/elapsed-properties.test.ts |
+| elapsed-never-younger-with-age | core/elapsed-properties.test.ts |

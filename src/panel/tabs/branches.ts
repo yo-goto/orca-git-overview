@@ -1,9 +1,11 @@
 import { type Branch, type RepoStatus } from '../../protocol/protocol';
 
+import { elapsedSince, elapsedText } from '../../core/panel/elapsed';
 import { isShownBranch } from '../../core/panel/present';
 
 import { h, btn, muted } from '../dom';
 import { remoteView } from '../file-list';
+import { fmtDate } from '../format';
 import { refresh, select } from '../loaders';
 import { call } from '../rpc';
 import { section } from '../section';
@@ -30,19 +32,26 @@ const doSwitch = async (repo: RepoStatus, b: Branch): Promise<void> => {
   }
 };
 
-const branchRow = (b: Branch): HTMLElement => {
+const branchRow = (now: number, b: Branch): HTMLElement => {
   const tg = S.target;
   const cur = isShownBranch(b, tg);
   return h(
     'div',
     {
       class: 'row' + (cur ? ' cur' : ''),
+      ...(b.at === undefined ? {} : { title: fmtDate(b.at) }),
       onclick: () => {
         dispatch({ type: 'target', branch: b.current ? undefined : b });
       },
     },
     h('div', { class: 'title' }, b.name),
-    h('div', { class: 'desc' }, [b.current ? t('current') : '', b.track].filter(Boolean).join(' · ')),
+    h(
+      'div',
+      { class: 'desc' },
+      [b.current ? t('current') : '', b.track, b.at === undefined ? '' : elapsedText(elapsedSince(now, b.at), t)]
+        .filter(Boolean)
+        .join(' · '),
+    ),
   );
 };
 
@@ -54,6 +63,7 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
   const local = branches.filter((b) => !b.remote);
   const remote = branches.filter((b) => b.remote);
   const tg = S.target;
+  const now = Date.now();
   return h(
     'div',
     { class: 'stack' },
@@ -78,13 +88,13 @@ const branchList = (repo: RepoStatus, branches: readonly Branch[]): HTMLElement 
     section({
       key: 'b:local',
       title: t('localBranches'),
-      content: h('div', { class: 'list' }, ...local.map(branchRow)),
+      content: h('div', { class: 'list' }, ...local.map((b) => branchRow(now, b))),
       count: local.length,
     }),
     section({
       key: 'b:remote',
       title: t('remoteBranches'),
-      content: h('div', { class: 'list' }, ...remote.map(branchRow)),
+      content: h('div', { class: 'list' }, ...remote.map((b) => branchRow(now, b))),
       openByDefault: false,
       count: remote.length,
     }),

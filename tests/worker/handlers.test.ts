@@ -490,6 +490,33 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
   assert.equal((await w.request('repo.fetch', { path: ws })).ok, false);
 });
 
+test('repo.branches: lists the branches by last commit time, newest first, with that time', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const commitAt = (branch: string, iso: string): void => {
+    git(ws, 'switch', '-q', '-c', branch, 'main');
+    execFileSync('git', ['commit', '-q', '--allow-empty', '-m', branch], {
+      cwd: ws,
+      env: { ...process.env, GIT_COMMITTER_DATE: iso, GIT_AUTHOR_DATE: iso },
+    });
+  };
+  // the alphabetical order is the reverse of the time order, so a name sort cannot pass
+  commitAt('a-oldest', '2020-01-01T00:00:00Z');
+  commitAt('c-middle', '2021-01-01T00:00:00Z');
+  commitAt('b-newest', '2022-01-01T00:00:00Z');
+  git(ws, 'switch', '-q', 'main');
+  const w = await mount(ws);
+
+  const { branches } = await w.request('repo.branches', { path: ws });
+  assert.deepEqual(
+    branches.map((b) => b.name),
+    ['main', 'b-newest', 'c-middle', 'a-oldest'],
+  );
+  assert.deepEqual(
+    branches.slice(1).map((b) => b.at),
+    [Date.UTC(2022, 0, 1), Date.UTC(2021, 0, 1), Date.UTC(2020, 0, 1)],
+  );
+});
+
 test('repo.branches and repo.switch: a remote branch keeps its full name', async () => {
   const root = folder();
   const origin = repo(join(root, 'origin'));
