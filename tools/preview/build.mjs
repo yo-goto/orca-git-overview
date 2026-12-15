@@ -15,6 +15,19 @@ try {
   await bundle.close();
 }
 
+// The editor entry awaits at the top level, so it is an ES module. Chrome does not load module files
+// from file://, so the script goes into the page.
+const editor = await rolldown({ input: here('editor-entry.ts'), platform: 'browser' });
+try {
+  const { output } = await editor.generate({ format: 'esm', codeSplitting: false });
+  writeFileSync(
+    `${out}editor.html`,
+    `<!doctype html><html><head><meta charset="utf-8"><title>editor</title></head><body><script type="module">${output[0].code.replaceAll('</script', '<\\/script')}</script></body></html>\n`,
+  );
+} finally {
+  await editor.close();
+}
+
 writeFileSync(
   `${out}panel.html`,
   '<!doctype html><html><head><meta charset="utf-8"><title>panel</title></head><body><script src="panel.js"></script></body></html>\n',

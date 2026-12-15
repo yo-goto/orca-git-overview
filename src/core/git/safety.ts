@@ -129,6 +129,7 @@ export type WorktreeEntry = {
   readonly path: string;
   readonly bare: boolean;
   readonly prunable: boolean;
+  readonly branch: string | undefined;
 };
 
 type WorktreeScan = {
@@ -138,9 +139,13 @@ type WorktreeScan = {
 
 const scanWorktree = ({ done, cur }: WorktreeScan, t: string): WorktreeScan => {
   if (t.startsWith('worktree '))
-    return { done: cur ? [...done, cur] : done, cur: { path: t.slice(9), bare: false, prunable: false } };
+    return {
+      done: cur ? [...done, cur] : done,
+      cur: { path: t.slice(9), bare: false, prunable: false, branch: undefined },
+    };
   if (!cur) return { done, cur };
   if (t === 'bare') return { done, cur: { ...cur, bare: true } };
+  if (t.startsWith('branch refs/heads/')) return { done, cur: { ...cur, branch: t.slice(18) } };
   if (t === 'prunable' || t.startsWith('prunable ')) return { done, cur: { ...cur, prunable: true } };
   if (t === '') return { done: [...done, cur], cur: undefined };
   return { done, cur };

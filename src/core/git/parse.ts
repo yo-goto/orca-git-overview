@@ -14,7 +14,7 @@ import { unquoteC } from './quote';
 
 export type StatusCounts = Omit<
   ReadableRepo,
-  'name' | 'path' | 'error' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'
+  'name' | 'path' | 'error' | 'stash' | 'lastCommitAt' | 'lastCommitSubject' | 'linkedWorktree'
 >;
 
 const EMPTY_STATUS: StatusCounts = {
@@ -52,14 +52,21 @@ const statusLine = (r: StatusCounts, line: string): StatusCounts => {
 /** Output of `git status --porcelain=v2 --branch`. */
 export const parseStatus = (out: string): StatusCounts => out.split('\n').reduce(statusLine, EMPTY_STATUS);
 
-/** The useful line of a git error: the first `fatal:`/`error:` (without the prefix), else the last non-empty line. */
+const ERROR_PREFIX = /^(fatal|error):\s*/i;
+const GIT_PREFIX = /^(fatal|error|warning|hint):/i;
+
+/**
+ * The useful line of a git error: the first `fatal:`/`error:` (without the prefix) joined with the unprefixed lines
+ * right after it (git wraps some messages), else the last non-empty line.
+ */
 export const gitErrorLine = (message: string): string => {
-  const lines = message
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const hit = lines.find((l) => /^(fatal|error):/i.test(l));
-  return (hit !== undefined ? hit.replace(/^(fatal|error):\s*/i, '') : lines.at(-1)) ?? '';
+  const lines = message.split('\n').map((l) => l.trim());
+  const at = lines.findIndex((l) => ERROR_PREFIX.test(l));
+  if (at === -1) return lines.filter(Boolean).at(-1) ?? '';
+  const rest = lines.slice(at + 1);
+  const end = rest.findIndex((l) => l === '' || GIT_PREFIX.test(l));
+  const continuation = end === -1 ? rest : rest.slice(0, end);
+  return [lines[at]?.replace(ERROR_PREFIX, '') ?? '', ...continuation].join(' ');
 };
 
 type HeadCommit = { readonly parents: number; readonly message: string };

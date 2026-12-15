@@ -63,7 +63,7 @@ const reaches = (links: readonly Edge[], from: Point, done: (p: Point) => boolea
   return (next.get(key(from)) ?? []).some(walk);
 };
 
-test('layoutGraph: one node per commit, on its row and on a lane inside the width', () => {
+test('invariant: graph-one-node-per-commit-on-row-and-lane: layoutGraph: one node per commit, on its row and on a lane inside the width', () => {
   fc.assert(
     fc.property(history, (commits) => {
       const layout = layoutGraph(commits, commits[0]?.hash);
@@ -80,7 +80,7 @@ test('layoutGraph: one node per commit, on its row and on a lane inside the widt
   );
 });
 
-test('layoutGraph: every commit is linked down to each parent, or to the bottom edge for one beyond the page', () => {
+test('invariant: graph-rows-link-to-each-parent: layoutGraph: every commit is linked down to each parent, or to the bottom edge for one beyond the page', () => {
   fc.assert(
     fc.property(history, (commits) => {
       const layout = layoutGraph(commits, undefined);
@@ -101,7 +101,7 @@ test('layoutGraph: every commit is linked down to each parent, or to the bottom 
   );
 });
 
-test('layoutGraph: lines neither start nor stop between commits', () => {
+test('invariant: graph-lines-continuous-between-commits: layoutGraph: lines neither start nor stop between commits', () => {
   fc.assert(
     fc.property(history, (commits) => {
       const layout = layoutGraph(commits, undefined);
@@ -117,7 +117,7 @@ test('layoutGraph: lines neither start nor stop between commits', () => {
   );
 });
 
-test('layoutGraph: only the uncommitted row and its link are drawn as uncommitted', () => {
+test('invariant: graph-uncommitted-only-top-row-and-link: layoutGraph: only the uncommitted row and its link are drawn as uncommitted', () => {
   fc.assert(
     fc.property(history, (commits) => {
       const { rows } = graphRows(commits, commits[0]?.hash, { branch: '', dirty: true });
@@ -128,7 +128,7 @@ test('layoutGraph: only the uncommitted row and its link are drawn as uncommitte
   );
 });
 
-test('layoutGraph: a first parent nobody else waits for continues straight down the lane of the commit', () => {
+test('invariant: graph-first-parent-continues-straight: layoutGraph: a first parent nobody else waits for continues straight down the lane of the commit', () => {
   fc.assert(
     fc.property(history, (commits) => {
       const layout = layoutGraph(commits, undefined);
@@ -148,7 +148,7 @@ test('layoutGraph: a first parent nobody else waits for continues straight down 
   );
 });
 
-test('layoutGraph: with the whole history loaded, no line runs off the bottom edge', () => {
+test('invariant: graph-full-history-no-line-off-bottom: layoutGraph: with the whole history loaded, no line runs off the bottom edge', () => {
   fc.assert(
     fc.property(pageOf(0), (commits) => {
       const layout = layoutGraph(commits, undefined);

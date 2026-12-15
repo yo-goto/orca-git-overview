@@ -52,4 +52,4 @@ Guidelines for the look and interaction of the Repo Deck panel (`src/panel/`) an
 
 - For the look, capture dark and light with `nu scripts/preview.nu <worktree name> --shots <dir>` and look at them
 - For a change that must not alter the look, confirm that `--styles` is identical before and after
-- For a change that uses Orca's theme variables, check the real Orca as well as the preview (the values in `tools/preview/fake-orca.ts` match Orca's default theme only for the variables the panel uses)
+- For a change that uses Orca's theme variables, check the real Orca as well as the preview (the values in `tools/preview/theme.ts` match Orca's default theme only for the variables the panel uses)

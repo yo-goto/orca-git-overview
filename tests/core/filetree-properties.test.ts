@@ -18,7 +18,7 @@ const nodeAt = <T>(root: TreeNode<T>, dir: string): TreeNode<T> | undefined =>
 
 const dirname = (path: string) => path.split('/').slice(0, -1).join('/');
 
-test('buildTree: every file sits once, in the folder of its path', () => {
+test('invariant: filetree-every-file-once-in-its-folder: buildTree: every file sits once, in the folder of its path', () => {
   fc.assert(
     fc.property(fileList, (files) => {
       const tree = buildTree(files);
@@ -28,7 +28,7 @@ test('buildTree: every file sits once, in the folder of its path', () => {
   );
 });
 
-test('buildTree: an extra folder adds no file, and is reachable', () => {
+test('invariant: filetree-extra-folder-adds-no-file: buildTree: an extra folder adds no file, and is reachable', () => {
   fc.assert(
     fc.property(fileList, fc.array(dirPath, { maxLength: 4 }), (files, dirs) => {
       const tree = buildTree(
@@ -41,7 +41,7 @@ test('buildTree: an extra folder adds no file, and is reachable', () => {
   );
 });
 
-test('childDirs: sorted, chains of single folders merged, and no file lost', () => {
+test('invariant: filetree-child-dirs-sorted-merged-lossless: childDirs: sorted, chains of single folders merged, and no file lost', () => {
   fc.assert(
     fc.property(fileList, (files) => {
       const visit = (node: TreeNode<File>): void => {
@@ -65,7 +65,7 @@ test('childDirs: sorted, chains of single folders merged, and no file lost', () 
   );
 });
 
-test('subtree: holds exactly the files below the folder', () => {
+test('invariant: filetree-subtree-holds-files-below: subtree: holds exactly the files below the folder', () => {
   fc.assert(
     fc.property(fileList, dirPath, (files, dir) => {
       const below = files.filter((f) => f.path.startsWith(dir + '/'));
@@ -74,7 +74,7 @@ test('subtree: holds exactly the files below the folder', () => {
   );
 });
 
-test('emptyDirs: the untracked folders with no listed path below them', () => {
+test('invariant: filetree-empty-dirs-have-no-listed-path-below: emptyDirs: the untracked folders with no listed path below them', () => {
   fc.assert(
     fc.property(
       fc.array(

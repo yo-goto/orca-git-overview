@@ -10,9 +10,29 @@
   },
   "screenshots": [
     {
-      "path": "assets/screenshot-overview.png",
-      "alt": "Summary bar (5 repos, 3 with changes, 1 behind, 1 ahead) over the five repos, with the commit graph and a commit's files of the selected repo",
-      "caption": "All the repos of a folder at once: pending changes, ahead/behind, branch, and the history of the one you pick"
+      "path": "assets/screenshot-changes.png",
+      "alt": "Five repos with their branch and change counts, above the Changes tab of one repo with staged and changed files and a commit box",
+      "caption": "Every repo in one panel: what changed in each, then stage and commit"
+    },
+    {
+      "path": "assets/screenshot-explorer.png",
+      "alt": "The Explorer tab of one repo: a file tree with folders open and each changed file marked with its state",
+      "caption": "Browse the files of a repo and see the state of each one"
+    },
+    {
+      "path": "assets/screenshot-bookmarks.png",
+      "alt": "Bookmarked files and folders of five repos in one list, grouped by repo and marked with stars",
+      "caption": "Star files and folders and find them across repos"
+    },
+    {
+      "path": "assets/screenshot-graph.png",
+      "alt": "Commit graph with branch and tag labels, above the files of the selected commit",
+      "caption": "Follow the history of a repo and open the files of a commit"
+    },
+    {
+      "path": "assets/screenshot-diff.png",
+      "alt": "A diff of one TypeScript file, the old and new versions side by side with syntax colors",
+      "caption": "Read a diff side by side or in one column, in its own tab"
     }
   ],
   "version": "0.9.0",

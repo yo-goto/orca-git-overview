@@ -14,7 +14,7 @@ const repos = fc
 
 const byPath = (list: readonly RepoStatus[]) => [...list].sort((a, b) => a.path.localeCompare(b.path));
 
-test('repoTree: the tree holds every repo exactly once', () => {
+test('invariant: repotree-holds-every-repo-once: repoTree: the tree holds every repo exactly once', () => {
   fc.assert(
     fc.property(repos, (list) => {
       assert.deepEqual(byPath(folderGroupRepos(repoTree(list))), byPath(list));

@@ -6,7 +6,7 @@ import { summaryChips } from '../../src/core/panel/present';
 
 const count = fc.nat();
 
-test('summaryChips: routine state and total do not affect exception chips', () => {
+test('invariant: present-routine-state-keeps-exception-chips: summaryChips: routine state and total do not affect exception chips', () => {
   fc.assert(
     fc.property(
       fc.record({ total: count, dirty: count, behind: count, ahead: count, branches: count }),

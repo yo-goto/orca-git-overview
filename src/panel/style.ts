@@ -16,16 +16,16 @@ export const STYLE = `
 
 .menu { position:fixed; z-index:900; min-width:160px; max-width:280px; padding:4px; border-radius:var(--radius); display:flex; flex-direction:column;
   color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
-.trust-dialog { gap:6px; padding:8px; width:260px; max-width:calc(100vw - 24px) }
-.trust-path { overflow-wrap:anywhere; font-size:var(--text-2xs) }
-.trust-explain { font-size:var(--text-sm) }
+.menu-dialog { gap:6px; padding:8px; width:260px; max-width:calc(100vw - 24px) }
+.menu-path { overflow-wrap:anywhere; font-size:var(--text-2xs) }
+.menu-explain { font-size:var(--text-sm) }
 .menu-head { font-size:var(--text-2xs); color:var(--dim); padding:2px 8px 4px }
 .menu-item { font:inherit; font-size:var(--text-sm); text-align:left; display:flex; align-items:baseline; gap:8px; padding:4px 8px; border:0; border-radius:var(--radius-sm); color:inherit; background:transparent; cursor:pointer; min-width:0 }
 .menu-item:hover, .menu-item:focus-visible { background:var(--hover); outline:none }
 .menu-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .menu-input { font:inherit; font-size:var(--text-sm); margin:0 4px; padding:3px 8px; border-radius:var(--radius-sm); color:inherit; background:transparent; border:1px solid var(--line) }
 .menu-input:focus { outline:1px solid var(--ring); outline-offset:-1px }
-.trust-dialog .menu-input { margin:0; width:100%; min-width:0 }
+.menu-dialog .menu-input { margin:0; width:100%; min-width:0 }
 .menu-item.danger { color:var(--c-danger) } .menu-sep { height:1px; margin:4px 0; background:var(--line) }
 .menu-err { font-size:var(--text-2xs); padding:2px 8px; overflow-wrap:anywhere } .menu-err:empty { display:none }
 

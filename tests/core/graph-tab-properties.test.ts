@@ -1,0 +1,145 @@
+import fc from 'fast-check';
+import assert from 'node:assert/strict';
+import { test } from 'vitest';
+
+import type { Branch, GraphCommit, ReadableRepo } from '../../src/protocol/protocol';
+
+import { UNCOMMITTED } from '../../src/core/graph/layout';
+import { emptyGraph, type GraphData } from '../../src/core/graph/state';
+import { graphTabView, type GraphTabInput } from '../../src/core/panel/graph-tab';
+import { LOADING } from '../../src/core/remote';
+
+const count = fc.nat({ max: 3 });
+const name = fc.stringMatching(/^[a-z0-9]{1,5}$/);
+
+const repos: fc.Arbitrary<ReadableRepo> = fc.record({
+  name: fc.constant('app'),
+  path: name,
+  branch: name,
+  detached: fc.boolean(),
+  ahead: fc.constant(0),
+  behind: fc.constant(0),
+  staged: count,
+  unstaged: count,
+  untracked: count,
+  conflicts: count,
+  stash: fc.constant(0),
+  lastCommitSubject: fc.constant(''),
+  linkedWorktree: fc.constant(false),
+});
+
+const commits: fc.Arbitrary<readonly GraphCommit[]> = fc.uniqueArray(name, { maxLength: 8 }).map((hashes) =>
+  hashes.map((hash, i): GraphCommit => ({
+    hash,
+    author: 'a',
+    at: 0,
+    subject: hash,
+    parents: hashes.slice(i + 1, i + 2),
+    refs: [],
+  })),
+);
+
+// Names other than the two the tab uses for its own choices.
+const branchNames = fc.uniqueArray(
+  name.filter((n) => n !== 'HEAD'),
+  { maxLength: 5 },
+);
+
+const branches = (names: readonly string[], remote: boolean): readonly Branch[] =>
+  names.map((n) => ({ name: n, remote, current: false, track: '' }));
+
+const inputs = fc
+  .record({
+    repo: repos,
+    commits,
+    locals: branchNames,
+    remoteNames: branchNames,
+    branch: fc.oneof(fc.constantFrom('', 'HEAD'), name),
+    openHash: fc.option(name, { nil: undefined }),
+    hasHead: fc.boolean(),
+    remotes: fc.boolean(),
+  })
+  .map(({ repo, commits, locals, remoteNames, branch, openHash, hasHead, remotes }) => {
+    const graph: GraphData = {
+      ...emptyGraph(300, branch),
+      loading: false,
+      commits,
+      head: hasHead ? commits[0]?.hash : undefined,
+      commit: openHash === undefined ? undefined : { hash: openHash, detail: LOADING, fileSel: undefined },
+    };
+    const input: GraphTabInput = {
+      graph,
+      repo,
+      branches: [...branches(locals, false), ...branches(remoteNames, true)],
+      remotes,
+    };
+    return { input, locals, graph, repo };
+  });
+
+const readyOf = (input: GraphTabInput) => {
+  const view = graphTabView(input);
+  return view.type === 'ready' ? view : assert.fail('not ready');
+};
+
+test('invariant: graph-tab-lines-match-layout-rows: every line has one layout row, in the same order', () => {
+  fc.assert(
+    fc.property(inputs, ({ input }) => {
+      const view = readyOf(input);
+      assert.equal(view.lines.length, view.layout.rows.length);
+      for (const [i, line] of view.lines.entries()) {
+        assert.equal(view.layout.rows[i]?.hash, line.type === 'commit' ? line.commit.hash : UNCOMMITTED);
+      }
+    }),
+  );
+});
+
+test('invariant: graph-tab-commit-lines-keep-order: the commit lines are the commits, in their order', () => {
+  fc.assert(
+    fc.property(inputs, ({ input, graph }) => {
+      const hashes = readyOf(input).lines.flatMap((l) => (l.type === 'commit' ? [l.commit.hash] : []));
+      assert.deepEqual(
+        hashes,
+        graph.commits.map((c) => c.hash),
+      );
+    }),
+  );
+});
+
+test('invariant: graph-tab-uncommitted-line: one uncommitted line comes first, exactly when changes sit on a known HEAD of the branch shown', () => {
+  fc.assert(
+    fc.property(inputs, ({ input, graph, repo }) => {
+      const { lines } = readyOf(input);
+      const dirty = repo.staged + repo.unstaged + repo.untracked + repo.conflicts;
+      const expected = dirty > 0 && graph.head !== undefined && (graph.branch === '' || graph.branch === 'HEAD');
+      assert.deepEqual(
+        lines.flatMap((l, i) => (l.type === 'uncommitted' ? [i] : [])),
+        expected ? [0] : [],
+      );
+      if (expected) assert.deepEqual(lines[0], { type: 'uncommitted', files: dirty });
+    }),
+  );
+});
+
+test('invariant: graph-tab-current-line-is-open-commit: the current line is the open commit, and there is at most one', () => {
+  fc.assert(
+    fc.property(inputs, ({ input, graph }) => {
+      const current = readyOf(input).lines.flatMap((l) => (l.type === 'commit' && l.current ? [l.commit.hash] : []));
+      const open = graph.commit?.hash;
+      assert.deepEqual(current, open !== undefined && graph.commits.some((c) => c.hash === open) ? [open] : []);
+    }),
+  );
+});
+
+test('invariant: graph-tab-branch-choices-select-one: the choices are all, current and the local branches, and the branch shown selects at most one', () => {
+  fc.assert(
+    fc.property(inputs, ({ input, graph, locals }) => {
+      const { branches: options } = readyOf(input);
+      assert.deepEqual(
+        options.map((o) => o.value),
+        ['', 'HEAD', ...locals],
+      );
+      const selected = options.filter((o) => o.selected).map((o) => o.value);
+      assert.deepEqual(selected, ['', 'HEAD', ...locals].includes(graph.branch) ? [graph.branch] : []);
+    }),
+  );
+});

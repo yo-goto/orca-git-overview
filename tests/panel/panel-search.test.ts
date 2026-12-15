@@ -106,3 +106,10 @@ test('explorer: shows empty folders, and keeps them when the query matches them'
   await panel.type(search(), 'auth');
   assert.ok(!folders().includes('assets'));
 });
+
+test('explorer: folders start collapsed', async () => {
+  await open('Explorer');
+  const folders = [...panel.document.querySelectorAll<HTMLDetailsElement>('.pane-repo details.dir')];
+  assert.ok(folders.length > 0);
+  assert.equal(folders.filter((d) => d.open).length, 0);
+});

@@ -18,6 +18,8 @@ export type ReadableRepo = RepoRef & {
   readonly stash: number;
   readonly lastCommitAt?: number;
   readonly lastCommitSubject: string;
+  /** A worktree git lists after the main one: only these can be removed. */
+  readonly linkedWorktree: boolean;
 };
 
 export type RepoStatus = ReadableRepo | UnreadableRepo;
@@ -39,6 +41,17 @@ export type WriteOutcome =
 // oxfmt-ignore
 export type UndoOutcome =
   | { readonly ok: true; readonly message: string }
+  | { readonly ok: false; readonly error: string };
+
+// oxfmt-ignore
+export type BranchDeletion =
+  | { readonly deleted: true }
+  | { readonly deleted: false; readonly reason: string };
+
+/** Outcome of removing a worktree: `branch` is undefined when its branch was not to be deleted, or it had none. */
+// oxfmt-ignore
+export type RemoveWorktreeOutcome =
+  | { readonly ok: true; readonly branch: BranchDeletion | undefined }
   | { readonly ok: false; readonly error: string };
 
 // oxfmt-ignore

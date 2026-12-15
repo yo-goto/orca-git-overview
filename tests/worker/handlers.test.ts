@@ -1,78 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { mockHost, mountWorker } from 'orca/testing';
-import { afterAll, test, vi } from 'vitest';
+import { test } from 'vitest';
 
-Object.assign(process.env, {
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_NOSYSTEM: '1',
-  GIT_AUTHOR_NAME: 't',
-  GIT_AUTHOR_EMAIL: 't@example.invalid',
-  GIT_COMMITTER_NAME: 't',
-  GIT_COMMITTER_EMAIL: 't@example.invalid',
-});
-vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-const worker = await import('../../src/worker/main');
-
-const base = realpathSync(mkdtempSync(join(tmpdir(), 'repo-deck-handlers-')));
-afterAll(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
-
-const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-
-const write = (dir: string, file: string, text: string): void => {
-  writeFileSync(join(dir, file), text);
-};
-
-const repo = (dir: string): string => {
-  mkdirSync(dir, { recursive: true });
-  git(dir, 'init', '-q', '-b', 'main');
-  write(dir, 'a.txt', 'a\n');
-  git(dir, 'add', '.');
-  git(dir, 'commit', '-q', '-m', 'init');
-  return dir;
-};
-
-let seq = 0;
-const folder = (): string => {
-  const dir = join(base, `case-${++seq}`);
-  mkdirSync(dir);
-  return dir;
-};
-
-const mount = async (ws: string, settings: Record<string, string> = {}, results: Record<string, unknown> = {}) => {
-  const host = mockHost({
-    settings: { trustedDirs: base, ...settings },
-    results: {
-      'workspace.readContext': { workspaceId: 'w1', displayName: 'ws', branch: 'main', terminals: [] },
-      'workspace.list': {
-        workspaces: [{ id: 'w1', kind: 'folder', name: 'ws', path: ws, branch: 'main', hostId: 'local' }],
-        truncated: false,
-      },
-      'workspace.open': { opened: true },
-      'statusBar.update': { ok: true },
-      'editor.open': { opened: true },
-      'agents.list': {
-        agents: [{ terminalId: 't1', title: null, agent: 'claude', state: 'done', stateStartedAt: 0 }],
-      },
-      'terminal.sendText': { accepted: true },
-      ...results,
-    },
-  });
-  return mountWorker(worker, { host });
-};
+import { folder, git, mount, repo, worker, write } from './worker-harness';
 
 const staged = (dir: string): string[] => git(dir, 'diff', '--cached', '--name-only').split('\n').filter(Boolean);
 
@@ -366,6 +299,7 @@ test('repo.tree: lists empty folders apart from the files, but not ignored ones'
   for (const d of ['empty', 'nest/deep/er', 'build/out', 'src/fresh', 'withfile'])
     mkdirSync(join(ws, d), { recursive: true });
   write(ws, 'src/fresh/new.ts', 'x\n');
+  write(ws, 'build/out/ignored.o', 'x\n');
   write(ws, 'withfile/a.md', 'a\n');
   const w = await mount(ws);
 
@@ -554,6 +488,33 @@ test('repo.fetch and a remote switch: updates remote branches without tags, then
 
   rmSync(origin, { recursive: true, force: true });
   assert.equal((await w.request('repo.fetch', { path: ws })).ok, false);
+});
+
+test('repo.branches: lists the branches by last commit time, newest first, with that time', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  const commitAt = (branch: string, iso: string): void => {
+    git(ws, 'switch', '-q', '-c', branch, 'main');
+    execFileSync('git', ['commit', '-q', '--allow-empty', '-m', branch], {
+      cwd: ws,
+      env: { ...process.env, GIT_COMMITTER_DATE: iso, GIT_AUTHOR_DATE: iso },
+    });
+  };
+  // the alphabetical order is the reverse of the time order, so a name sort cannot pass
+  commitAt('a-oldest', '2020-01-01T00:00:00Z');
+  commitAt('c-middle', '2021-01-01T00:00:00Z');
+  commitAt('b-newest', '2022-01-01T00:00:00Z');
+  git(ws, 'switch', '-q', 'main');
+  const w = await mount(ws);
+
+  const { branches } = await w.request('repo.branches', { path: ws });
+  assert.deepEqual(
+    branches.map((b) => b.name),
+    ['main', 'b-newest', 'c-middle', 'a-oldest'],
+  );
+  assert.deepEqual(
+    branches.slice(1).map((b) => b.at),
+    [Date.UTC(2022, 0, 1), Date.UTC(2021, 0, 1), Date.UTC(2020, 0, 1)],
+  );
 });
 
 test('repo.branches and repo.switch: a remote branch keeps its full name', async () => {
@@ -786,7 +747,10 @@ const withOrcaCli = async (answer: unknown, run: (calls: () => string[]) => Prom
   }
 };
 
-const preview = (ws: string, name: string): { title: string; file: string; diff: string; truncated: boolean } =>
+const preview = (
+  ws: string,
+  name: string,
+): { title: string; file: string; diff: string; truncated: boolean; repoPath: string; missing: boolean } =>
   JSON.parse(readFileSync(join(ws, '.repo-deck', `${name}.gitdiff`), 'utf8'));
 
 test('repo.files: lists conflicts first, then staged, unstaged and untracked files', async () => {
@@ -902,6 +866,21 @@ test('file.diff.open: with a commit, previews the change of that commit', async 
   assert.equal(shown.title, hash.slice(0, 10));
   assert.match(shown.diff, /^\+second$/m);
   assert.doesNotMatch(shown.diff, /dirty/);
+});
+
+test('file.diff.open: the preview names the repository and whether the file is still there', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged' });
+  assert.equal(preview(ws, 'a.txt').repoPath, ws);
+  assert.equal(preview(ws, 'a.txt').missing, false);
+
+  const hash = commit(ws, 'second');
+  rmSync(join(ws, 'a.txt'));
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged', hash });
+  assert.equal(preview(ws, 'a.txt').missing, true);
 });
 
 test('file.diff.open: with diffTabs = single, every diff goes to the same tab', async () => {
@@ -1176,4 +1155,26 @@ test('repo.grep: past the cap, says lines are missing and keeps long lines short
     assert.ok(f.hits.length <= 20, 'at most MAX_HITS_PER_FILE lines of a file');
     for (const h of f.hits) assert.ok(h.text.includes('needle') && h.text.length <= 200);
   }
+});
+
+test('file.log: lists the newest 200 commits and says when there are more', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  for (let i = 0; i < 200; i++) {
+    write(ws, 'a.txt', `${i}\n`);
+    git(ws, 'commit', '-q', '-a', '-m', `change ${i}`);
+  }
+  const w = await mount(ws);
+  const log = await w.request('file.log', { path: ws, file: 'a.txt' });
+  assert.equal(log.commits.length, 200);
+  assert.equal(log.commits[0]?.subject, 'change 199');
+  assert.equal(log.truncated, true);
+});
+
+test('repo.tree: lists at most 5000 files and keeps the real total', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  for (let i = 0; i < 5000; i++) write(ws, `f${i}`, '');
+  const w = await mount(ws);
+  const tree = await w.request('repo.tree', { path: ws });
+  assert.equal(tree.paths.length, 5000);
+  assert.equal(tree.total, 5001);
 });

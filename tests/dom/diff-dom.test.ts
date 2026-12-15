@@ -103,6 +103,55 @@ test('renderDiff: no layout buttons without a callback or for binary files', () 
   assert.equal(root.querySelector('.dl'), null);
 });
 
+const openBtn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('button.open');
+const OPENABLE = { title: 't', file: 'x', diff: DIFF, repoPath: '/r' };
+
+test('renderDiff: the open button calls back when the file can be opened', () => {
+  const root = mountRoot(1000);
+  let n = 0;
+  renderDiff(root, OPENABLE, {
+    onOpenFile: async () => {
+      n++;
+      return '';
+    },
+  });
+  assert.equal(openBtn(root)?.disabled, false);
+  openBtn(root)?.click();
+  assert.equal(n, 1);
+});
+
+test('renderDiff: the open button is disabled for a deleted or missing file or an old payload', () => {
+  const onOpenFile = async () => '';
+  const deleted = ['deleted file mode 100644', '--- a/x', '+++ /dev/null', '@@ -1 +0,0 @@', '-one'].join('\n');
+  for (const p of [
+    { ...OPENABLE, diff: deleted },
+    { ...OPENABLE, missing: true },
+    { title: 't', file: 'x', diff: DIFF },
+  ]) {
+    const root = mountRoot(1000);
+    renderDiff(root, p, { onOpenFile });
+    assert.equal(openBtn(root)?.disabled, true);
+  }
+});
+
+test('renderDiff: the open button also shows for binary files, and a failure is written next to it', async () => {
+  const root = mountRoot(1000);
+  renderDiff(
+    root,
+    { ...OPENABLE, diff: 'Binary files a/x and b/x differ' },
+    { onOpenFile: async () => 'No workspace' },
+  );
+  openBtn(root)?.click();
+  await settle();
+  assert.equal(root.querySelector('[role=status]')?.textContent, 'No workspace');
+});
+
+test('renderDiff: no open button without a callback', () => {
+  const root = mountRoot(1000);
+  renderDiff(root, OPENABLE, { mode: 'split' });
+  assert.equal(openBtn(root), null);
+});
+
 test('renderWithPierre: fixed layouts ignore the width', async () => {
   const root = mountRoot(300);
   renderWithPierre(root, { title: 't', file: 'x.ts', diff: DIFF, layout: 'split' });

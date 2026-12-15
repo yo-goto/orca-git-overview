@@ -8,7 +8,7 @@ import { tabDropSide, moveTab, parseTabOrder, TABS } from '../../src/core/panel/
 const tab = fc.constantFrom(...TABS);
 const orders = fc.shuffledSubarray([...TABS], { minLength: TABS.length });
 
-test('tab order: any stored value yields each tab exactly once and normalization is idempotent', () => {
+test('invariant: tab-order-each-tab-once-idempotent: tab order: any stored value yields each tab exactly once and normalization is idempotent', () => {
   fc.assert(
     fc.property(fc.oneof(fc.jsonValue(), fc.array(fc.oneof(tab, fc.jsonValue()))), (raw) => {
       const order = parseTabOrder(raw);
@@ -20,7 +20,7 @@ test('tab order: any stored value yields each tab exactly once and normalization
   );
 });
 
-test('tab order: moving preserves membership, other tabs, the input and unrelated panel state', () => {
+test('invariant: tab-order-move-preserves-others: tab order: moving preserves membership, other tabs, the input and unrelated panel state', () => {
   fc.assert(
     fc.property(orders, tab, tab, (order, source, target) => {
       const before = [...order];
@@ -38,7 +38,7 @@ test('tab order: moving preserves membership, other tabs, the input and unrelate
   );
 });
 
-test('tab drop marker: its edge always matches the moved tab next to the target', () => {
+test('invariant: tab-drop-marker-matches-move: tab drop marker: its edge always matches the moved tab next to the target', () => {
   fc.assert(
     fc.property(orders, tab, tab, (order, source, target) => {
       const side = tabDropSide(order, source, target);

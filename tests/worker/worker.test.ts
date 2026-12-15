@@ -140,6 +140,19 @@ test('gitErrorLine: takes the fatal line, not the last line of the hint', () => 
   assert.equal(gitErrorLine(''), '');
 });
 
+test('gitErrorLine: joins the lines that continue the fatal line', () => {
+  const locked = [
+    'Command failed: git worktree remove /r/feat',
+    'fatal: cannot remove a locked working tree;',
+    "use 'remove -f -f' to override or unlock first",
+  ].join('\n');
+  assert.equal(
+    gitErrorLine(locked),
+    "cannot remove a locked working tree; use 'remove -f -f' to override or unlock first",
+  );
+  assert.equal(gitErrorLine('error: bad thing\nhint: try this\nhint: or that'), 'bad thing');
+});
+
 test('capDiff: below the limit it does not truncate, above it does and reports it', () => {
   assert.deepEqual(capDiff('abc'), { diff: 'abc', truncated: false });
   const big = capDiff('x'.repeat(400_001));

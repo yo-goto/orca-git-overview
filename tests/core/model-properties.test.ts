@@ -23,6 +23,7 @@ const repo = (path: string): ReadableRepo => ({
   conflicts: 0,
   stash: 0,
   lastCommitSubject: '',
+  linkedWorktree: false,
 });
 
 const FILES: readonly ChangedFile[] = [
@@ -428,7 +429,7 @@ const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = STA
 
 const steps = fc.array(step, { maxLength: 40, size: 'large' });
 
-test('update: invariants hold, and only answers to the latest request for the selected repo apply', () => {
+test('invariant: model-state-invariants-and-latest-answer-only: update: invariants hold, and only answers to the latest request for the selected repo apply', () => {
   fc.assert(
     fc.property(steps, (list) => {
       replay(list, (prev, next, r, msg) => {
@@ -452,7 +453,7 @@ test('update: invariants hold, and only answers to the latest request for the se
   );
 });
 
-test('update: a content search follows the box, and only the latest answer for the selected repo applies', () => {
+test('invariant: model-content-search-follows-box: update: a content search follows the box, and only the latest answer for the selected repo applies', () => {
   const searchStep: fc.Arbitrary<Step> = fc.oneof(
     { arbitrary: searchMsg.map((msg): Step => ({ kind: 'msg', msg })), weight: 4 },
     searchEndMsg.map((msg): Step => ({ kind: 'msg', msg })),
@@ -478,7 +479,7 @@ test('update: a content search follows the box, and only the latest answer for t
   );
 });
 
-test('update: reading one repo again ends where a rescan that finds only that repo changed ends', () => {
+test('invariant: model-single-repo-reread-equals-rescan: update: reading one repo again ends where a rescan that finds only that repo changed ends', () => {
   fc.assert(
     fc.property(steps, readRepo, (list, read) => {
       const { s } = replay(list);
@@ -573,7 +574,7 @@ const openState = fc
     return replay([...again.map(asStep), ...after], undefined, answered);
   });
 
-test('update: responses about different data give the same state in either order', () => {
+test('invariant: model-responses-commute: update: responses about different data give the same state in either order', () => {
   fc.assert(
     fc.property(
       openState,

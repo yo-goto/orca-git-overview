@@ -3,8 +3,8 @@ import { crc32 } from 'node:zlib';
 
 export const CANVAS = { width: 1600, height: 1000 } as const;
 const MARGIN = 40;
-const BACKGROUND = '#ffb020';
-const INK = '#1d2340';
+export const BACKGROUND = '#ffb020';
+export const INK = '#1d2340';
 const STAR = INK;
 const BACK_CARD = '#ffd98a';
 const MIDDLE_CARD = '#ffebbd';
@@ -21,7 +21,8 @@ export type Box = {
 };
 type Size = { readonly width: number; readonly height: number };
 
-const escapeXml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+export const escapeXml = (s: string): string =>
+  s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 type Line = { readonly box: string; readonly y: number; readonly size: number; readonly value: string };
 
@@ -87,12 +88,11 @@ export const iconSvg = (): string =>
     repoCard(ICON_DECK),
   ]);
 
-// Shown at tab size, so it keeps only one upright card and its star.
+// Shown at tab size, where cards are too small to read, so it keeps only the star.
 export const tabIconSvg = (): string =>
   document({ width: 128, height: 128, viewBox: SQUARE }, [
     `<rect width="512" height="512" rx="112" fill="${BACKGROUND}"/>`,
-    `<rect x="116" y="64" width="280" height="384" rx="48" fill="#fff"/>`,
-    star(256, 262, 112),
+    star(256, 274, 190),
   ]);
 
 export const coverSvg = (name: string): string =>
