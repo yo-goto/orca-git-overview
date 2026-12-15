@@ -385,7 +385,7 @@ test('invariant: git-error-line-one-trimmed: gitErrorLine: one trimmed line, the
       fc.array(
         fc.oneof(
           fc.string({ maxLength: 12 }),
-          fc.constantFrom('fatal: not a git repository', '  error: bad  ', 'hint: x'),
+          fc.constantFrom('fatal: not a git repository', '  error: bad  ', 'hint: x', 'use -f to override'),
         ),
         {
           maxLength: 5,
@@ -395,13 +395,39 @@ test('invariant: git-error-line-one-trimmed: gitErrorLine: one trimmed line, the
         const line = gitErrorLine(lines.join('\n'));
         assert.ok(!line.includes('\n'));
         assert.equal(line, line.trim());
-        const hit = lines.map((l) => l.trim()).find((l) => /^(fatal|error):/i.test(l));
-        const last =
-          lines
-            .map((l) => l.trim())
-            .filter((l) => l !== '')
-            .at(-1) ?? '';
-        assert.equal(line, hit === undefined ? last : hit.replace(/^(fatal|error):\s*/i, ''));
+        const trimmed = lines.flatMap((l) => l.split('\n')).map((l) => l.trim());
+        const hit = trimmed.find((l) => /^(fatal|error):/i.test(l));
+        const last = trimmed.filter((l) => l !== '').at(-1) ?? '';
+        if (hit === undefined) assert.equal(line, last);
+        else assert.ok(line.startsWith(hit.replace(/^(fatal|error):\s*/i, '')));
+      },
+    ),
+  );
+});
+
+const GIT_PREFIX = /^(fatal|error|warning|hint):/i;
+const oneLine = fc.string({ maxLength: 10 }).filter((s) => !s.includes('\n'));
+const plainLine = oneLine.map((s) => s.trim()).filter((s) => s !== '' && !GIT_PREFIX.test(s));
+const notHit = oneLine.filter((s) => !/^(fatal|error):/i.test(s.trim()));
+// What may follow the continuation: nothing, a blank line, or another prefixed line
+const stop = fc.oneof(
+  fc.constant([]),
+  fc
+    .tuple(fc.constantFrom('', '  ', 'hint: x', 'fatal: y', 'warning: z'), fc.array(oneLine, { maxLength: 3 }))
+    .map(([first, more]) => [first, ...more]),
+);
+
+test('invariant: git-error-line-joins-continuation: gitErrorLine: the unprefixed lines right after the fatal or error line are joined to it, up to a blank or prefixed line', () => {
+  fc.assert(
+    fc.property(
+      fc.array(notHit, { maxLength: 3 }),
+      fc.constantFrom('fatal', 'error', 'FATAL'),
+      plainLine,
+      fc.array(plainLine, { maxLength: 3 }),
+      stop,
+      (before, prefix, head, continuation, after) => {
+        const message = [...before, `${prefix}: ${head}`, ...continuation, ...after].join('\n');
+        assert.equal(gitErrorLine(message), [head, ...continuation].join(' '));
       },
     ),
   );
