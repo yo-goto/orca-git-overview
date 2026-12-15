@@ -88,12 +88,11 @@ export const iconSvg = (): string =>
     repoCard(ICON_DECK),
   ]);
 
-// Shown at tab size, so it keeps only one upright card and its star.
+// Shown at tab size, where cards are too small to read, so it keeps only the star.
 export const tabIconSvg = (): string =>
   document({ width: 128, height: 128, viewBox: SQUARE }, [
     `<rect width="512" height="512" rx="112" fill="${BACKGROUND}"/>`,
-    `<rect x="116" y="64" width="280" height="384" rx="48" fill="#fff"/>`,
-    star(256, 262, 112),
+    star(256, 274, 190),
   ]);
 
 export const coverSvg = (name: string): string =>
