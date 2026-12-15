@@ -109,3 +109,8 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | repo-row-detached-never-lacks-upstream | core/repo-row-properties.test.ts |
 | elapsed-floors-to-its-unit | core/elapsed-properties.test.ts |
 | elapsed-never-younger-with-age | core/elapsed-properties.test.ts |
+| graph-tab-lines-match-layout-rows | core/graph-tab-properties.test.ts |
+| graph-tab-commit-lines-keep-order | core/graph-tab-properties.test.ts |
+| graph-tab-uncommitted-line | core/graph-tab-properties.test.ts |
+| graph-tab-current-line-is-open-commit | core/graph-tab-properties.test.ts |
+| graph-tab-branch-choices-select-one | core/graph-tab-properties.test.ts |
