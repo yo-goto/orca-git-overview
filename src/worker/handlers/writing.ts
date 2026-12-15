@@ -1,10 +1,13 @@
 import { lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import type { UndoOutcome, WriteOutcome } from '../../protocol/protocol';
+import type { BranchDeletion, RemoveWorktreeOutcome, UndoOutcome, WriteOutcome } from '../../protocol/protocol';
 
 import { isRefName, switchArgs, switchedName } from '../../core/git/args';
 import { gitErrorLine, parseHeadCommit } from '../../core/git/parse';
+import { parseWorktreesZ } from '../../core/git/safety';
+import type { RefName } from '../../core/git/types';
+import { removalPlan } from '../../core/git/worktree';
 import { t } from '../../core/i18n/i18n';
 import { newEntryPath } from '../../core/repo/newentry';
 import { nonEmpty } from '../../core/text';
@@ -20,6 +23,42 @@ import type { HandlerContext } from './context';
 
 export const registerWriting = ({ registry, updateStatusBar }: HandlerContext): void => {
   const { assertRepo } = registry;
+
+  // `git branch -d` checks the branch against the HEAD of the worktree it runs in (or against its upstream), so
+  // a branch merged only into dev is kept when run from main: try each other worktree until one accepts.
+  const deleteMergedBranch = async (branch: RefName, others: readonly string[]): Promise<BranchDeletion> => {
+    let reason: string | undefined;
+    for (const other of others) {
+      const dir = await assertRepo(other).catch(() => undefined);
+      if (dir === undefined) continue;
+      try {
+        await git(dir, ['branch', '-d', branch], { mode: 'write' });
+        return { deleted: true };
+      } catch (e) {
+        reason ??= gitErrorLine(errorMessage(e));
+      }
+    }
+    return { deleted: false, reason: reason ?? t('branchNoWorktreeLeft') };
+  };
+
+  registry.handle('worktree.remove', async ({ path, deleteBranch }): Promise<RemoveWorktreeOutcome> => {
+    const repo = await assertRepo(path);
+    const real = await fsIO(() => realpath(repo));
+    const plan = removalPlan(parseWorktreesZ(await git(repo, ['worktree', 'list', '--porcelain', '-z'])), real);
+    if (!plan.ok)
+      throw new Error(plan.error === 'main-worktree' ? 'the main worktree cannot be removed' : 'not a worktree');
+    try {
+      // Never --force: git refuses local changes, untracked files and a lock, and we report it.
+      await git(repo, ['worktree', 'remove', '.'], { mode: 'write' });
+    } catch (e) {
+      return { ok: false, error: gitErrorLine(errorMessage(e)) };
+    }
+    const { branch, others } = plan.value;
+    return {
+      ok: true,
+      branch: deleteBranch && branch !== undefined ? await deleteMergedBranch(branch, others) : undefined,
+    };
+  });
 
   registry.handle('repo.fetch', async ({ path }): Promise<WriteOutcome> => {
     const repo = await assertRepo(path);

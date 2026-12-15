@@ -23,7 +23,14 @@ const readable = fc
     untracked: count,
     conflicts: count,
   })
-  .map(({ head: at, ...r }): RepoStatus => ({ ...r, ...at, path: `/w/${r.name}`, stash: 0, lastCommitSubject: '' }));
+  .map(({ head: at, ...r }): RepoStatus => ({
+    ...r,
+    ...at,
+    path: `/w/${r.name}`,
+    stash: 0,
+    lastCommitSubject: '',
+    linkedWorktree: false,
+  }));
 const unreadable = fc.string().map((name): RepoStatus => ({ name, path: `/w/${name}`, error: 'e' }));
 const repos = fc.array(fc.oneof({ arbitrary: readable, weight: 4 }, { arbitrary: unreadable, weight: 1 }));
 

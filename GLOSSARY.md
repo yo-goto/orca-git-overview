@@ -34,6 +34,10 @@ _Avoid_: group, status
 Removing the last commit of a repo and putting its changes back in staged.
 _Avoid_: amend, revert, uncommit
 
+**Remove worktree**:
+Taking a linked worktree off the disk with git, never forced, and, if asked, deleting its branch when it is merged.
+_Avoid_: delete worktree, clean up
+
 **Status**:
 What a state means to the reader (success, warning, information, danger, conflict or retyped). It chooses the color.
 _Avoid_: severity, level
