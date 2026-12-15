@@ -97,3 +97,16 @@ test('agentRef: a file outside the workspace keeps its absolute path, quoted whe
   assert.equal(agentRef('/w', '/r/$(x).ts'), "'/r/$(x).ts'");
   assert.equal(agentRef('/w', "/r/it's.md"), "'/r/it'\\''s.md'");
 });
+
+test('explorerFiles: the origin of a rename in the working tree is left out (git add -N)', () => {
+  assert.deepEqual(explorerFiles(['a', 'keep'], [change('b', 'R', 'unstaged', 'a')]), [
+    { path: 'keep', statusLetter: undefined },
+  ]);
+});
+
+test('explorerFiles: the origin of a copy stays listed', () => {
+  assert.deepEqual(explorerFiles(['a', 'b'], [change('b', 'C', 'unstaged', 'a')]), [
+    { path: 'a', statusLetter: undefined },
+    { path: 'b', statusLetter: 'C' },
+  ]);
+});
