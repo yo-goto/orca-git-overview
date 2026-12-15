@@ -2,7 +2,6 @@
   "manifestVersion": 2,
   "id": "repo-deck",
   "name": "Repo Deck",
-  "publisher": "yo-goto",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
