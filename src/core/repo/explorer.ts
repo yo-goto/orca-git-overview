@@ -27,7 +27,14 @@ export const explorerFiles = (paths: readonly string[], changes: readonly Change
     changes.filter((c) => c.statusLetter !== 'D').map((c) => [c.path, c.statusLetter] as const),
   );
   const untracked = new Set(changes.filter((c) => c.statusLetter === '?').map((c) => c.path));
-  const gone = new Set(changes.filter((c) => c.statusLetter === 'D' && !untracked.has(c.path)).map((c) => c.path));
+  // `git add -N` leaves the old path in the index, and status reports no `D` for it.
+  const movedAway = changes.flatMap((c) =>
+    c.statusLetter === 'R' && c.changeGroup === 'unstaged' && c.origPath !== undefined ? [c.origPath] : [],
+  );
+  const gone = new Set([
+    ...changes.filter((c) => c.statusLetter === 'D' && !untracked.has(c.path)).map((c) => c.path),
+    ...movedAway,
+  ]);
   return [...new Set(paths)]
     .filter((path) => !gone.has(path))
     .map((path) => ({ path, statusLetter: statusLetters.get(path) }))
