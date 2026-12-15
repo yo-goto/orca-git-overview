@@ -18,6 +18,7 @@ const repo = (path: string): RepoStatus => ({
   conflicts: 0,
   stash: 0,
   lastCommitSubject: '',
+  linkedWorktree: false,
 });
 const scan = (...paths: string[]) => ({
   root: '/w',

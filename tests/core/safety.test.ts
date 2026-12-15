@@ -220,9 +220,9 @@ test('parseWorktreesZ: bare, prunable and normal entries', () => {
     '',
   ].join('\0');
   assert.deepEqual(parseWorktreesZ(out), [
-    { path: '/p/.bare', bare: true, prunable: false },
-    { path: '/p/main', bare: false, prunable: false },
-    { path: '/p/gone', bare: false, prunable: true },
+    { path: '/p/.bare', bare: true, prunable: false, branch: undefined },
+    { path: '/p/main', bare: false, prunable: false, branch: 'main' },
+    { path: '/p/gone', bare: false, prunable: true, branch: undefined },
   ]);
 });
 

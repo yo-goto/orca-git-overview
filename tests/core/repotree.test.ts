@@ -18,6 +18,7 @@ const repo = (name: string, unstaged = 0): RepoStatus => ({
   conflicts: 0,
   stash: 0,
   lastCommitSubject: '',
+  linkedWorktree: false,
 });
 
 const shape = (g: FolderGroup): unknown => ({

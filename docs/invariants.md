@@ -93,6 +93,9 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | parse-graph-log-reads-back | core/parse-properties.test.ts |
 | parse-name-status-reads-back | core/parse-properties.test.ts |
 | git-error-line-one-trimmed | core/parse-properties.test.ts |
+| git-error-line-joins-continuation | core/parse-properties.test.ts |
 | cap-diff-keeps-start-within-max | core/parse-properties.test.ts |
 | pathfit-different-paths-different-text | core/pathfit-properties.test.ts |
 | pathfit-candidates-keep-full-path-and-last-name | core/pathfit-properties.test.ts |
+| worktree-role-one-main-first | core/worktree-properties.test.ts |
+| worktree-removal-never-main-others-in-order | core/worktree-properties.test.ts |
