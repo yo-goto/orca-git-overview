@@ -278,7 +278,8 @@ const worktree = fc.record(
     prunable: fc.option(fc.constantFrom('prunable', 'prunable gitdir file points to non-existent location'), {
       nil: undefined,
     }),
-    extra: fc.subarray(['HEAD 0123abcd', 'branch refs/heads/main', 'detached', 'locked', 'locked some reason']),
+    branch: fc.option(text(8).filter(without(['\0'])), { nil: undefined }),
+    extra: fc.subarray(['HEAD 0123abcd', 'locked', 'locked some reason']),
   },
   { noNullPrototype: true },
 );
@@ -292,6 +293,7 @@ test('invariant: worktrees-z-parse-reads-back: parseWorktreesZ: reads back what 
             [
               `worktree ${w.path}`,
               ...(w.bare ? ['bare'] : []),
+              ...(w.branch === undefined ? ['detached'] : [`branch refs/heads/${w.branch}`]),
               ...w.extra,
               ...(w.prunable === undefined ? [] : [w.prunable]),
               '',
@@ -300,7 +302,7 @@ test('invariant: worktrees-z-parse-reads-back: parseWorktreesZ: reads back what 
         .join('');
       assert.deepEqual(
         parseWorktreesZ(out),
-        wts.map(({ path, bare, prunable }) => ({ path, bare, prunable: prunable !== undefined })),
+        wts.map(({ path, bare, prunable, branch }) => ({ path, bare, prunable: prunable !== undefined, branch })),
       );
     }),
   );

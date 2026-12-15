@@ -97,3 +97,5 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | cap-diff-keeps-start-within-max | core/parse-properties.test.ts |
 | pathfit-different-paths-different-text | core/pathfit-properties.test.ts |
 | pathfit-candidates-keep-full-path-and-last-name | core/pathfit-properties.test.ts |
+| worktree-role-one-main-first | core/worktree-properties.test.ts |
+| worktree-removal-never-main-others-in-order | core/worktree-properties.test.ts |

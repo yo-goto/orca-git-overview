@@ -15,6 +15,7 @@ export type GrepPattern = Brand<'grep-pattern'>;
 
 type GitWord =
   | 'add'
+  | 'branch'
   | 'clean'
   | 'commit'
   | 'config'
@@ -26,6 +27,7 @@ type GitWord =
   | 'log'
   | 'ls-files'
   | 'remote'
+  | 'remove'
   | 'reset'
   | 'restore'
   | 'rev-parse'
@@ -34,6 +36,7 @@ type GitWord =
   | 'status'
   | 'switch'
   | 'worktree'
+  | '.'
   | 'HEAD'
   | 'HEAD~1'
   | '/dev/null'

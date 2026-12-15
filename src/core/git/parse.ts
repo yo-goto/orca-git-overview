@@ -14,7 +14,7 @@ import { unquoteC } from './quote';
 
 export type StatusCounts = Omit<
   ReadableRepo,
-  'name' | 'path' | 'error' | 'stash' | 'lastCommitAt' | 'lastCommitSubject'
+  'name' | 'path' | 'error' | 'stash' | 'lastCommitAt' | 'lastCommitSubject' | 'linkedWorktree'
 >;
 
 const EMPTY_STATUS: StatusCounts = {

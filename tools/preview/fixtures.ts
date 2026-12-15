@@ -43,6 +43,7 @@ export const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRe
   stash: 0,
   lastCommitAt: NOW - 5 * HOUR,
   lastCommitSubject: 'chore: update dependencies',
+  linkedWorktree: false,
   ...over,
 });
 

@@ -22,6 +22,7 @@ const repo = (over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   conflicts: 0,
   stash: 0,
   lastCommitSubject: '',
+  linkedWorktree: false,
   ...over,
 });
 

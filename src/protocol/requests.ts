@@ -10,6 +10,7 @@ import type {
   ChangedFile,
   Branch,
   UndoOutcome,
+  RemoveWorktreeOutcome,
   FileCommit,
   GraphCommit,
   GrepResult,
@@ -130,6 +131,15 @@ declare module 'orca' {
     'file.trash': {
       input: { path: string; file: string };
       output: WriteOutcome;
+    };
+    /**
+     * Removes a linked worktree (`git worktree remove`, never forced: git refuses local changes, untracked files and
+     * a lock). With `deleteBranch`, then deletes its branch only if merged (`git branch -d`, tried from each other
+     * worktree). Refuses the main worktree. Only on an explicit user action.
+     */
+    'worktree.remove': {
+      input: { path: string; deleteBranch: boolean };
+      output: RemoveWorktreeOutcome;
     };
     'repo.branches': { input: { path: string }; output: { branches: readonly Branch[] } };
     /** Writes to .git (changes the branch): only on an explicit user action. */

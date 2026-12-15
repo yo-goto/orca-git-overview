@@ -23,6 +23,7 @@ const repo = (path: string): ReadableRepo => ({
   conflicts: 0,
   stash: 0,
   lastCommitSubject: '',
+  linkedWorktree: false,
 });
 
 const FILES: readonly ChangedFile[] = [

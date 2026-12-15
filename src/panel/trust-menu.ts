@@ -8,6 +8,7 @@ import { refresh, trustChanged } from './loaders';
 import { openPopup, type Popup } from './menu';
 import { req } from './rpc';
 import { msg, t } from './state';
+import { confirmRemoveWorktree } from './worktree-menu';
 
 const SCOPE: Readonly<Record<TrustScope, Key>> = {
   repo: 'untrustRepo',
@@ -24,7 +25,7 @@ const confirmTrust = ({ path, restore }: TrustDialog, popup: Popup): void => {
   const title = t(restore ? 'trustAgain' : 'lblUntrust');
   popup.menu.setAttribute('role', 'dialog');
   popup.menu.setAttribute('aria-label', title);
-  popup.menu.classList.add('trust-dialog');
+  popup.menu.classList.add('menu-dialog');
   const scope = h(
     'select',
     { class: 'menu-input', 'aria-label': t('untrustScope') },
@@ -74,9 +75,9 @@ const confirmTrust = ({ path, restore }: TrustDialog, popup: Popup): void => {
   };
   popup.menu.replaceChildren(
     h('div', { class: 'menu-head' }, title),
-    h('div', { class: 'trust-path mono' }, restore?.path ?? path),
+    h('div', { class: 'menu-path mono' }, restore?.path ?? path),
     ...(restore ? [h('div', {}, t(SCOPE[restore.scope]))] : [scope]),
-    h('div', { class: 'trust-explain' }, t(restore ? 'trustRestoreExplain' : 'untrustExplain')),
+    h('div', { class: 'menu-explain' }, t(restore ? 'trustRestoreExplain' : 'untrustExplain')),
     h('div', { class: 'hstack' }, cancel, submit),
     err,
   );
@@ -92,6 +93,15 @@ export const repoTrustButton = (repo: RepoStatus): HTMLElement => {
       onclick: () => {
         const popup = openPopup({ anchor: button }, t('repoActions'), []);
         popup.menu.append(
+          ...(repo.error === undefined && repo.linkedWorktree
+            ? [
+                h(
+                  'button',
+                  { class: 'menu-item danger', role: 'menuitem', onclick: () => confirmRemoveWorktree(repo, popup) },
+                  t('removeWorktree'),
+                ),
+              ]
+            : []),
           h(
             'button',
             { class: 'menu-item danger', role: 'menuitem', onclick: () => confirmTrust({ path: repo.path }, popup) },

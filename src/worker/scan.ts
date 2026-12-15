@@ -26,6 +26,7 @@ import {
   trustsPath,
 } from '../core/git/safety';
 import type { RepoDir } from '../core/git/types';
+import { worktreeRole } from '../core/git/worktree';
 import { err, ok, type Result } from '../core/result';
 import { errorMessage } from '../core/unknown';
 
@@ -40,10 +41,12 @@ export type Repo = { name: string; path: RepoDir };
 
 export const repoStatus = async ({ name, path }: Repo): Promise<RepoStatus> => {
   try {
-    const [st, stash, log] = await Promise.all([
+    const [st, stash, log, worktrees, real] = await Promise.all([
       git(path, ['status', '--porcelain=v2', '--branch', '--ignore-submodules=all']),
       git(path, ['stash', 'list']),
       git(path, ['log', '-1', '--format=%ct%x09%s']).catch(() => ''),
+      git(path, ['worktree', 'list', '--porcelain', '-z']).catch(() => ''),
+      fsIO(() => realpath(path)).catch(() => path),
     ]);
     const [ct, ...subj] = log.trim().split('\t');
     return {
@@ -53,6 +56,7 @@ export const repoStatus = async ({ name, path }: Repo): Promise<RepoStatus> => {
       stash: stash.split('\n').filter(Boolean).length,
       ...(ct === undefined || ct === '' ? {} : { lastCommitAt: Number(ct) * 1000 }),
       lastCommitSubject: subj.join('\t'),
+      linkedWorktree: worktreeRole(parseWorktreesZ(worktrees), real) === 'linked',
     };
   } catch (e) {
     return {
