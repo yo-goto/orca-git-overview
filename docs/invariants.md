@@ -96,3 +96,5 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | cap-diff-keeps-start-within-max | core/parse-properties.test.ts |
 | pathfit-different-paths-different-text | core/pathfit-properties.test.ts |
 | pathfit-candidates-keep-full-path-and-last-name | core/pathfit-properties.test.ts |
+| diff-open-deletion-has-no-new-side | core/diff-open-properties.test.ts |
+| diff-open-added-line-is-openable | core/diff-open-properties.test.ts |

@@ -787,7 +787,10 @@ const withOrcaCli = async (answer: unknown, run: (calls: () => string[]) => Prom
   }
 };
 
-const preview = (ws: string, name: string): { title: string; file: string; diff: string; truncated: boolean } =>
+const preview = (
+  ws: string,
+  name: string,
+): { title: string; file: string; diff: string; truncated: boolean; repoPath: string; missing: boolean } =>
   JSON.parse(readFileSync(join(ws, '.repo-deck', `${name}.gitdiff`), 'utf8'));
 
 test('repo.files: lists conflicts first, then staged, unstaged and untracked files', async () => {
@@ -903,6 +906,21 @@ test('file.diff.open: with a commit, previews the change of that commit', async 
   assert.equal(shown.title, hash.slice(0, 10));
   assert.match(shown.diff, /^\+second$/m);
   assert.doesNotMatch(shown.diff, /dirty/);
+});
+
+test('file.diff.open: the preview names the repository and whether the file is still there', async () => {
+  const ws = repo(join(folder(), 'ws'));
+  write(ws, 'a.txt', 'changed\n');
+  const w = await mount(ws);
+
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged' });
+  assert.equal(preview(ws, 'a.txt').repoPath, ws);
+  assert.equal(preview(ws, 'a.txt').missing, false);
+
+  const hash = commit(ws, 'second');
+  rmSync(join(ws, 'a.txt'));
+  await w.request('file.diff.open', { path: ws, file: 'a.txt', changeGroup: 'unstaged', hash });
+  assert.equal(preview(ws, 'a.txt').missing, true);
 });
 
 test('file.diff.open: with diffTabs = single, every diff goes to the same tab', async () => {

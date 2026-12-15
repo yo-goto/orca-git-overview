@@ -244,6 +244,8 @@ const en = {
   diffFold: '··· {n} unchanged lines ···',
   diffSplit: 'Split',
   diffUnified: 'Unified',
+  diffOpenFile: 'Open file',
+  diffOpenFileGone: 'The file is not in the working tree.',
 };
 
 export type Key = keyof typeof en;
