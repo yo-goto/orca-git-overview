@@ -101,5 +101,11 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | diff-open-added-line-is-openable | core/diff-open-properties.test.ts |
 | worktree-role-one-main-first | core/worktree-properties.test.ts |
 | worktree-removal-never-main-others-in-order | core/worktree-properties.test.ts |
+| repo-row-error-excludes-status | core/repo-row-properties.test.ts |
+| repo-row-spinner-iff-fetching | core/repo-row-properties.test.ts |
+| repo-row-flags-follow-state | core/repo-row-properties.test.ts |
+| repo-row-name-title-is-full-name | core/repo-row-properties.test.ts |
+| repo-row-arrows-iff-out-of-sync | core/repo-row-properties.test.ts |
+| repo-row-detached-never-lacks-upstream | core/repo-row-properties.test.ts |
 | elapsed-floors-to-its-unit | core/elapsed-properties.test.ts |
 | elapsed-never-younger-with-age | core/elapsed-properties.test.ts |
