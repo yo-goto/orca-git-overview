@@ -5,13 +5,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'vitest';
 
+import { HAS_PROJECT_NOTES, rationaleExists, rationalePaths } from './rationale';
+
 const ROOT = join(import.meta.dirname, '..', '..');
 const OXLINT = join(ROOT, 'node_modules', '.bin', 'oxlint');
 
-type Diagnostic = { readonly code: string; readonly labels: readonly { readonly span: { readonly line: number } }[] };
+type Diagnostic = {
+  readonly code: string;
+  readonly message: string;
+  readonly labels: readonly { readonly span: { readonly line: number } }[];
+};
 
-// Lines where `rule` reports, one line per case in `source`.
-const reportedLines = (rule: string, source: string): number[] => {
+const diagnosticsOf = (rule: string, source: string): Diagnostic[] => {
   const dir = mkdtempSync(join(tmpdir(), 'lint-rules-'));
   try {
     const config = join(dir, '.oxlintrc.json');
@@ -29,14 +34,17 @@ const reportedLines = (rule: string, source: string): number[] => {
       }
     };
     const out = JSON.parse(run()) as { diagnostics: Diagnostic[] };
-    return out.diagnostics
-      .filter((d) => d.code === `local(${rule})`)
-      .flatMap((d) => d.labels.map((l) => l.span.line))
-      .sort((a, b) => a - b);
+    return out.diagnostics.filter((d) => d.code === `local(${rule})`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 };
+
+// Lines where `rule` reports, one line per case in `source`.
+const reportedLines = (rule: string, source: string): number[] =>
+  diagnosticsOf(rule, source)
+    .flatMap((d) => d.labels.map((l) => l.span.line))
+    .sort((a, b) => a - b);
 
 test('no-inline-param-type flags object types written in a parameter', () => {
   const source = [
@@ -65,4 +73,26 @@ test('no-inline-param-type allows named types, callbacks, return types and local
     'export type Fn = (p: { readonly x: number }) => void;',
   ].join('\n');
   assert.deepEqual(reportedLines('no-inline-param-type', source), []);
+});
+
+const VIOLATIONS: Record<string, string> = {
+  'no-inline-param-type': 'export const f = (p: { readonly x: number }): number => p.x;',
+  // Both messages: the members are not one per line, and `// oxfmt-ignore` is missing.
+  'multiline-union': 'export type U = { readonly a: 1 } | { readonly b: 2 };',
+};
+
+test('lint rules: violation messages point to their rationale', () => {
+  for (const [rule, source] of Object.entries(VIOLATIONS)) {
+    const messages = diagnosticsOf(rule, source).map((d) => d.message);
+    assert.notEqual(messages.length, 0, rule);
+    for (const message of messages) assert.notDeepEqual(rationalePaths(message), [], `${rule}: ${message}`);
+  }
+});
+
+test.skipIf(!HAS_PROJECT_NOTES)('lint rules: rationale references point to existing files', () => {
+  for (const [rule, source] of Object.entries(VIOLATIONS)) {
+    for (const message of diagnosticsOf(rule, source).map((d) => d.message)) {
+      for (const path of rationalePaths(message)) assert.ok(rationaleExists(path), `${rule}: ${path} does not exist`);
+    }
+  }
 });

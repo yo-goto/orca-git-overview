@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { test } from 'vitest';
 
+import { HAS_PROJECT_NOTES, rationaleExists, rationalePaths } from './rationale';
+
 const ROOT = join(import.meta.dirname, '..', '..');
 const SRC = join(ROOT, 'src');
 const EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mts', '.mjs'];
@@ -62,6 +64,11 @@ const forbiddenImports = (file: string, text: string): string[] => {
   return broken;
 };
 
+const WHY = 'Why: docs/issues/dev/core-shell-restructure.md';
+
+const assertNoBroken = (broken: readonly string[], what: string): void =>
+  assert.deepEqual(broken, [], `${what}\n${WHY}`);
+
 test('every relative import resolves the way Orca loads plugin files', () => {
   const broken: string[] = [];
   for (const file of sources) {
@@ -69,14 +76,32 @@ test('every relative import resolves the way Orca loads plugin files', () => {
       if (!candidates(join(dirname(file), spec!)).some((c) => existsSync(c))) broken.push(`${file}: ${spec}`);
     }
   }
-  assert.deepEqual(broken, []);
+  assertNoBroken(broken, 'These relative imports do not resolve the way Orca loads plugin files.');
 });
 
 test('every layer imports only what its row of ALLOWED lists', () => {
-  assert.deepEqual(
+  assertNoBroken(
     sources.flatMap((file) => forbiddenImports(file, readFileSync(file, 'utf8'))),
-    [],
+    'These imports go against the layer rows of ALLOWED.',
   );
+});
+
+const failureMessage = (): string => {
+  try {
+    assertNoBroken(['core/x.ts: ../panel/state'], 'x');
+  } catch (e) {
+    assert.ok(e instanceof Error);
+    return e.message;
+  }
+  return assert.fail('assertNoBroken did not throw');
+};
+
+test('imports: failure messages point to their rationale', () => {
+  assert.notDeepEqual(rationalePaths(failureMessage()), []);
+});
+
+test.skipIf(!HAS_PROJECT_NOTES)('imports: rationale references point to existing files', () => {
+  for (const path of rationalePaths(failureMessage())) assert.ok(rationaleExists(path), `${path} does not exist`);
 });
 
 test('the layer check rejects a forbidden import', () => {
