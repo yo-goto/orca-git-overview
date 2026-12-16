@@ -8,7 +8,7 @@ import './build.mjs';
 
 import { chrome, flags, limit, run } from '../brand/chrome.mjs';
 
-import { cropOf, GUTTER, markdown, overlaySvg, SCALE, screenTerms, sourceStamp } from './anatomy-page.ts';
+import { cropOf, GUTTER, markdown, overlaySvg, SCALE, screenTerms } from './anatomy-page.ts';
 import { FIGURES, PANEL_WIDTH } from './anatomy-parts.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -82,7 +82,7 @@ try {
   mkdirSync(join(root, 'docs/anatomy'), { recursive: true });
   for (const { name, png } of images) writeFileSync(join(root, `docs/anatomy/${name}.png`), png);
   const terms = screenTerms(readFileSync(join(root, 'GLOSSARY.md'), 'utf8'));
-  writeFileSync(join(root, 'docs/anatomy.md'), markdown(terms, sourceStamp(root)));
+  writeFileSync(join(root, 'docs/anatomy.md'), markdown(terms));
   console.log(`wrote docs/anatomy.md and ${images.length} images`);
 } finally {
   rmSync(work, { recursive: true, force: true });

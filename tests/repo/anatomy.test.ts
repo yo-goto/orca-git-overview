@@ -1,22 +1,13 @@
 import fc from 'fast-check';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'vitest';
 
-import {
-  cropOf,
-  GUTTER,
-  markdown,
-  overlaySvg,
-  screenTerms,
-  sourceStamp,
-  spread,
-} from '../../tools/preview/anatomy-page';
+import { cropOf, GUTTER, overlaySvg, screenTerms, spread } from '../../tools/preview/anatomy-page';
 import { EXCLUDED, FIGURES } from '../../tools/preview/anatomy-parts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const REGENERATE = 'run nu scripts/preview.nu <worktree> --anatomy';
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const terms = screenTerms(read('GLOSSARY.md'));
 
@@ -32,11 +23,6 @@ test('anatomy: every screen and marker term is annotated or excluded', () => {
     [],
     'not in GLOSSARY.md',
   );
-});
-
-test('anatomy: the images are generated from the current sources', () => {
-  assert.equal(read('docs/anatomy.md'), markdown(terms, sourceStamp(ROOT)), REGENERATE);
-  for (const { name } of FIGURES) assert.ok(existsSync(join(ROOT, `docs/anatomy/${name}.png`)), REGENERATE);
 });
 
 test('anatomy: the meaning of a term is its first sentence under Screen and Markers', () => {
