@@ -1,4 +1,4 @@
-import type { Branch, GraphCommit, ReadableRepo } from '../../protocol/protocol';
+import type { Branch, GraphCommit, GraphRef, ReadableRepo } from '../../protocol/protocol';
 
 import { REMOTE_REFS } from '../git/parse';
 import { CURRENT_BRANCH, graphRows } from '../graph/layout';
@@ -53,6 +53,12 @@ type BranchName = { readonly name: string; readonly remote: boolean };
 
 /** What the graph load takes to show one branch. A local branch may have the name of a remote one, so a remote one goes by its full ref. */
 export const graphFilter = ({ name, remote }: BranchName): string => (remote ? `${REMOTE_REFS}${name}` : name);
+
+/** The branch a ref label offers to switch to: none for a tag and for the checked out branch. */
+export const switchTarget = (ref: GraphRef, branches: readonly Branch[]): Branch | undefined =>
+  ref.kind === 'tag'
+    ? undefined
+    : branches.find((b) => b.name === ref.name && b.remote === (ref.kind === 'remote') && !b.current);
 
 const listedOptions = (graph: GraphData, repo: ReadableRepo, branches: readonly Branch[]): readonly BranchOption[] => [
   { value: '', selected: !graph.branch, label: { type: 'all' } },

@@ -2,11 +2,11 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import type { Branch, GraphCommit, ReadableRepo } from '../../src/protocol/protocol';
+import type { Branch, GraphCommit, GraphRef, ReadableRepo } from '../../src/protocol/protocol';
 
 import { UNCOMMITTED } from '../../src/core/graph/layout';
 import { emptyGraph, type GraphData } from '../../src/core/graph/state';
-import { graphFilter, graphTabView, type GraphTabInput } from '../../src/core/panel/graph-tab';
+import { graphFilter, graphTabView, switchTarget, type GraphTabInput } from '../../src/core/panel/graph-tab';
 import { LOADING } from '../../src/core/remote';
 
 const count = fc.nat({ max: 3 });
@@ -143,6 +143,27 @@ test('invariant: graph-tab-branch-choices-select-one: the choices are all, curre
         options.filter((o) => o.selected).map((o) => o.value),
         [graph.branch],
       );
+    }),
+  );
+});
+
+test('invariant: graph-tab-switch-target-matches-label: a label leads only to a branch with its name and kind that is not checked out', () => {
+  const branch: fc.Arbitrary<Branch> = fc.record({
+    name: fc.constantFrom('a', 'b', 'o/a'),
+    remote: fc.boolean(),
+    current: fc.boolean(),
+    track: fc.constant(''),
+  });
+  const ref: fc.Arbitrary<GraphRef> = fc.record({
+    name: fc.constantFrom('a', 'b', 'o/a'),
+    kind: fc.constantFrom('head' as const, 'remote' as const, 'tag' as const),
+  });
+  fc.assert(
+    fc.property(ref, fc.array(branch, { maxLength: 6 }), (ref, branches) => {
+      const fits = branches.filter(
+        (b) => ref.kind !== 'tag' && b.name === ref.name && b.remote === (ref.kind === 'remote') && !b.current,
+      );
+      assert.equal(switchTarget(ref, branches), fits[0]);
     }),
   );
 });

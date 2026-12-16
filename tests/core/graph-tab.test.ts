@@ -4,7 +4,7 @@ import { test } from 'vitest';
 import type { Branch, GraphCommit, ReadableRepo } from '../../src/protocol/protocol';
 
 import { emptyGraph, type GraphData } from '../../src/core/graph/state';
-import { graphFilter, graphTabView, type GraphTabInput } from '../../src/core/panel/graph-tab';
+import { graphFilter, graphTabView, switchTarget, type GraphTabInput } from '../../src/core/panel/graph-tab';
 import { LOADING } from '../../src/core/remote';
 
 const repo = (over: Partial<ReadableRepo> = {}): ReadableRepo => ({
@@ -145,4 +145,13 @@ test('graphTabView: a shown branch that is not a local branch is added to the ch
 test('graphFilter: a remote branch is named by its full ref, a local one by its name', () => {
   assert.equal(graphFilter(branch('main')), 'main');
   assert.equal(graphFilter(branch('origin/main', { remote: true })), 'refs/remotes/origin/main');
+});
+
+test('switchTarget: a label leads to the branch of its kind, except the current one and tags', () => {
+  const branches = [branch('main'), branch('dev', { current: true }), branch('origin/main', { remote: true })];
+  assert.equal(switchTarget({ name: 'main', kind: 'head' }, branches), branches[0]);
+  assert.equal(switchTarget({ name: 'origin/main', kind: 'remote' }, branches), branches[2]);
+  assert.equal(switchTarget({ name: 'dev', kind: 'head', current: true }, branches), undefined);
+  assert.equal(switchTarget({ name: 'main', kind: 'tag' }, branches), undefined);
+  assert.equal(switchTarget({ name: 'refs/stash', kind: 'head' }, branches), undefined);
 });

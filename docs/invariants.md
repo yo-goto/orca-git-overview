@@ -114,6 +114,7 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | graph-tab-uncommitted-line | core/graph-tab-properties.test.ts |
 | graph-tab-current-line-is-open-commit | core/graph-tab-properties.test.ts |
 | graph-tab-branch-choices-select-one | core/graph-tab-properties.test.ts |
+| graph-tab-switch-target-matches-label | core/graph-tab-properties.test.ts |
 | graph-tab-filter-names-one-branch | core/graph-tab-properties.test.ts |
 | repos-pane-body-lists-shown-repos | core/repos-pane-properties.test.ts |
 | repos-pane-folder-counts | core/repos-pane-properties.test.ts |
