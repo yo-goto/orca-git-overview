@@ -1,5 +1,5 @@
 const IGNORE = '// oxfmt-ignore';
-const WHY = 'Why: .claude/rules/code-style.md';
+const WHY = 'Why: ../.claude/rules/code-style.md';
 
 const rule = {
   meta: {

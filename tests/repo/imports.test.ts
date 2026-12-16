@@ -64,7 +64,7 @@ const forbiddenImports = (file: string, text: string): string[] => {
   return broken;
 };
 
-const WHY = 'Why: docs/issues/dev/core-shell-restructure.md';
+const WHY = 'Why: ../docs/repo-deck/issues/dev/core-shell-restructure.md';
 
 const assertNoBroken = (broken: readonly string[], what: string): void =>
   assert.deepEqual(broken, [], `${what}\n${WHY}`);

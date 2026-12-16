@@ -24,7 +24,7 @@ export default {
         if (fn === undefined || isCallback(fn)) return;
         context.report({
           node,
-          message: 'Name this parameter type with a type alias. Why: .claude/rules/code-style.md',
+          message: 'Name this parameter type with a type alias. Why: ../.claude/rules/code-style.md',
         });
       },
     };

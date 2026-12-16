@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-// The plugin's worktree sits at <project>/repos/<name>; rules and issue notes live in the project root.
+// The plugin's worktree sits at <workspace>/<project>/repos/<name>. The project root has its own rules; shared rules and
+// all issue notes sit one level above it, in the workspace.
 const PROJECT = join(import.meta.dirname, '..', '..', '..', '..');
 
 // Paths a message gives after "Why: ", relative to the project root.
