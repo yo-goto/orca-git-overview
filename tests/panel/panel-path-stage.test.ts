@@ -110,7 +110,7 @@ test('explorer: rows and folders have the same buttons', async () => {
 test('explorer: with the path filter on, a folder stages only the matching changes', async () => {
   await tab('Explorer');
   await panel.type(body().querySelector('#q-explorer'), 'session');
-  await panel.click(folderBtn('src/auth', 'Stage folder'));
+  await panel.click(folderBtn('auth', 'Stage folder'));
   assert.deepEqual(panel.requests('file.stage'), [{ path: API, files: ['src/auth/session.ts'], op: 'stage' }]);
   await panel.type(body().querySelector('#q-explorer'), '');
 });

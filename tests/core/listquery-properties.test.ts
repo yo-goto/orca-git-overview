@@ -2,8 +2,15 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { bookmarksWithHits, matchesQuery, refineBookmarks, SORT_KEYS } from '../../src/core/panel/listquery';
+import {
+  bookmarksWithHits,
+  filterBookmarked,
+  matchesQuery,
+  refineBookmarks,
+  SORT_KEYS,
+} from '../../src/core/panel/listquery';
 import { bookmarkViews } from '../../src/core/repo/bookmarks';
+import { hiddenStaged } from '../../src/core/repo/changes';
 
 const name = fc.constantFrom('a', 'b', 'ab', 'x.md');
 const file = fc.array(name, { minLength: 1, maxLength: 3 }).map((p) => p.join('/'));
@@ -41,6 +48,34 @@ test('invariant: listquery-hits-only-found-files: bookmarksWithHits: keeps only 
         assert.ok(b.files.every((f) => hits.has(f.path)));
         assert.ok(b.dir ? b.files.length > 0 : hits.has(b.path));
       }
+    }),
+  );
+});
+
+test('invariant: bookmark-filter-subset: filtering by bookmarks keeps a stable subset', () => {
+  fc.assert(
+    fc.property(files, bookmarks, (list, marks) => {
+      const kept = filterBookmarked(list, marks);
+      assert.deepEqual(
+        kept,
+        list.filter((f) => kept.includes(f)),
+      );
+      assert.deepEqual(filterBookmarked(kept, marks), kept);
+    }),
+  );
+});
+
+test('invariant: bookmark-filter-hidden-staged: hiddenStaged: the staged files shown and hidden make up the staged files', () => {
+  const change = fc.record({
+    path: file,
+    changeGroup: fc.constantFrom('staged' as const, 'unstaged' as const),
+    statusLetter: fc.constant('M'),
+  });
+  fc.assert(
+    fc.property(fc.array(change, { maxLength: 8 }), bookmarks, (list, marks) => {
+      const shown = filterBookmarked(list, marks);
+      const staged = (l: typeof list) => l.filter((f) => f.changeGroup === 'staged').length;
+      assert.equal(hiddenStaged(list, shown) + staged([...shown]), staged(list));
     }),
   );
 });

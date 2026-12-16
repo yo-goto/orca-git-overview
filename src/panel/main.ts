@@ -41,6 +41,7 @@ void (async () => {
         'tabOrder',
         'bookmarks',
         'bookmarksChanged',
+        'changesBookmarked',
         'allBookmarks',
         'sort',
         'graphRemotes',

@@ -41,24 +41,17 @@ test('invariant: filetree-extra-folder-adds-no-file: buildTree: an extra folder 
   );
 });
 
-test('invariant: filetree-child-dirs-sorted-merged-lossless: childDirs: sorted, chains of single folders merged, and no file lost', () => {
+test('invariant: filetree-child-dirs-sorted-lossless: childDirs: sorted, and no file lost', () => {
   fc.assert(
     fc.property(fileList, (files) => {
       const visit = (node: TreeNode<File>): void => {
         const children = childDirs(node);
-        const names = children.map((c) => c.name);
         assert.deepEqual(
-          names.map((n) => n.split('/')[0]),
+          children.map((c) => c.name),
           [...node.dirs.keys()].sort((a, b) => a.localeCompare(b)),
         );
-        assert.deepEqual(
-          new Set([...node.files, ...children.flatMap((c) => allFiles(c.node))]),
-          new Set(allFiles(node)),
-        );
-        for (const c of children) {
-          assert.ok(c.node.files.length > 0 || c.node.dirs.size !== 1, `${c.name} could merge further`);
-          visit(c.node);
-        }
+        assert.deepEqual(new Set([...node.files, ...children.flatMap((c) => allFiles(c))]), new Set(allFiles(node)));
+        for (const c of children) visit(c);
       };
       visit(buildTree(files));
     }),

@@ -32,7 +32,7 @@ export type TreeRender<T> = {
   readonly look?: (n: TreeNode<T>, name: string, path: string) => DirLook;
 };
 
-/** Collapsible folders (chains of single-child folders merged: `src/a/b`), then the files. */
+/** Collapsible folders, one level each, then the files. */
 export const treeNodes = <T extends { path: string }>(
   node: TreeNode<T>,
   render: TreeRender<T>,
@@ -40,7 +40,8 @@ export const treeNodes = <T extends { path: string }>(
 ): Node[] => {
   const { scope, row, look = plainDir } = render;
   const out: Node[] = [];
-  for (const { name, node: cur } of childDirs(node)) {
+  for (const cur of childDirs(node)) {
+    const { name } = cur;
     const path = `${prefix}${name}/`;
     const { open, title, count, extra, head, menu } = look(cur, name, path);
     const d = folderDisclosure({

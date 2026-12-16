@@ -89,6 +89,13 @@ export const FIGURES: readonly Figure[] = [
     parts: [{ term: 'Staged mark', selector: '.staged-mark', side: 'right' }],
   },
   {
+    name: 'bookmark-filter',
+    title: 'Bookmark filter',
+    scenario: 'changes-bookmark-filter',
+    height: 700,
+    parts: [{ term: 'Bookmark filter', selector: '.pane-repo button[aria-label="Only bookmarked"]', side: 'right' }],
+  },
+  {
     name: 'shortened-path',
     title: 'Shortened path',
     scenario: 'bookmark-paths',

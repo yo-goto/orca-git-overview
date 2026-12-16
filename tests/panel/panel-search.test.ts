@@ -102,7 +102,7 @@ test('explorer: shows empty folders, and keeps them when the query matches them'
   await open('Explorer');
   assert.deepEqual(folders(), ['assets', 'docs', 'src']);
   await panel.type(search(), 'old');
-  assert.deepEqual(folders(), ['src/legacy/old']);
+  assert.deepEqual(folders(), ['src', 'legacy', 'old']);
   await panel.type(search(), 'auth');
   assert.ok(!folders().includes('assets'));
 });

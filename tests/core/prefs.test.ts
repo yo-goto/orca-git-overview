@@ -15,6 +15,7 @@ const defaults = {
   graphRemotes: true,
   bookmarks: {},
   bookmarksChanged: false,
+  changesBookmarked: false,
   allBookmarks: false,
   sort: DEFAULT_SORTS,
   reposR: 0.4,
@@ -41,6 +42,7 @@ test('parsePrefs: restores what was saved', () => {
     graphRemotes: false,
     bookmarks: { '/b': ['src/'] },
     bookmarksChanged: true,
+    changesBookmarked: true,
     allBookmarks: true,
     reposR: 0.2,
     paneR: 0.3,
@@ -55,6 +57,7 @@ test('parsePrefs: ignores values of the wrong shape', () => {
   const bad = {
     bookmarks: ['x'],
     bookmarksChanged: 'yes',
+    changesBookmarked: 'yes',
     allBookmarks: 'yes',
     onlyDirty: 'yes',
     hidden: [1],

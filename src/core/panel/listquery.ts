@@ -31,6 +31,12 @@ export const filterFiles = <T extends { readonly path: string }>(files: readonly
 export const filterDirs = (dirs: readonly string[], query: string): readonly string[] =>
   terms(query).length ? dirs.filter((d) => matchesQuery(d, query)) : dirs;
 
+/** A bookmarked folder ends with `/` and covers everything under it. */
+export const filterBookmarked = <T extends { readonly path: string }>(
+  files: readonly T[],
+  bookmarks: readonly string[],
+): readonly T[] => files.filter((f) => bookmarks.some((b) => (b.endsWith('/') ? f.path.startsWith(b) : f.path === b)));
+
 const baseName = (path: string): string => {
   const p = path.endsWith('/') ? path.slice(0, -1) : path;
   return p.slice(p.lastIndexOf('/') + 1);
