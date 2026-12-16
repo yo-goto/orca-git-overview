@@ -155,12 +155,17 @@ export const iconBtn = ({ icon, title, onclick, active, expanded }: IconButton):
 export const rowBtn = (button: IconButton, cls: string): HTMLElement => {
   const b = iconBtn(button);
   b.classList.add('row-btn', cls);
+  keepFromRow(b);
+  return b;
+};
+
+/** A button on a row or a section header: pressing it must not also press or toggle what holds it. */
+export const keepFromRow = (b: HTMLElement): void => {
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     e.preventDefault();
   });
   b.addEventListener('keydown', (e) => e.stopPropagation());
-  return b;
 };
 
 // ---- views

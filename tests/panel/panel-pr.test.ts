@@ -18,7 +18,8 @@ const pr = (over: Partial<Extract<PrOutcome, { ok: true }>['pr']> = {}): PrOutco
     headRefName: 'feat/refresh',
     headRefOid: 'a'.repeat(40),
     totalFiles: 1,
-    files: ['src/auth.ts'],
+    files: [{ path: 'src/auth.ts', statusLetter: 'M', additions: 12, deletions: 3 }],
+    commits: [{ oid: 'b'.repeat(40), headline: 'feat: refresh early', author: 'yo' }],
     body: 'Why this change',
     checks: [],
     ...over,
@@ -129,7 +130,7 @@ test('panel: opening a PR file requests the PR diff', async () => {
   answer = () => ({ ...pr(), unpushed: 2 });
   await panel.pick('api');
   panel.calls.length = 0;
-  await panel.click(panel.document.querySelector('.pr-file'));
+  await panel.click(panel.document.querySelector('.pr-files .list .row'));
   assert.deepEqual(panel.requests('pr.diff.open'), [{ path: '/Users/dev/work/api', number: 7, file: 'src/auth.ts' }]);
   assert.match(tabBody(), /2 unpushed commits/);
 });
@@ -190,4 +191,33 @@ test('pr: the title link and a check row open their page on GitHub', async () =>
     'https://github.com/o/r/pull/7',
     'https://github.com/o/r/actions/runs/1',
   ]);
+});
+
+test('pr: a file row shows its status and line counts', async () => {
+  answer = () => pr();
+  await reload();
+  const row = panel.document.querySelector('.pr-files .list .row')?.textContent ?? '';
+  for (const part of [/auth\.ts/, /\+12/, /−3/, /M/]) assert.match(row, part);
+});
+
+test('pr: the files switch between a tree and a flat list like the changes', async () => {
+  answer = () => pr();
+  await reload();
+  const folders = (): number => panel.document.querySelectorAll('.pr-files details.dir').length;
+  const view = (name: string) => panel.document.querySelector(`.pr-files > summary button[aria-label="${name}"]`);
+  await panel.click(view('Tree by folder'));
+  assert.equal(folders(), 1);
+  await panel.click(view('Flat list'));
+  assert.equal(folders(), 0);
+});
+
+test('pr: the commits are listed closed, with the unpushed count on the heading', async () => {
+  answer = () => ({ ...pr(), unpushed: 2 });
+  await reload();
+  const commits = panel.document.querySelector<HTMLDetailsElement>('details.pr-commits');
+  assert.match(commits?.querySelector('summary')?.textContent ?? '', /2 unpushed/);
+  assert.equal(commits?.open, false);
+  await toggle(commits, true);
+  assert.match(commits?.textContent ?? '', /feat: refresh early/);
+  assert.match(commits?.textContent ?? '', /bbbbbbb/);
 });

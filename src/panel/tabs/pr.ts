@@ -1,12 +1,12 @@
-import type { Check, CheckState, PrFailure, PrOutcome, PullRequest } from '../../protocol/protocol';
+import type { Check, CheckState, PrCommit, PrFailure, PrFile, PrOutcome, PullRequest } from '../../protocol/protocol';
 
 import { openOutcomeNotice } from '../../core/panel/present';
-import { checkSummary, countChecks, pullRequestStatus, type PullRequestStatus } from '../../core/pr';
+import { checkSummary, countChecks, lineTotals, pullRequestStatus, type PullRequestStatus } from '../../core/pr';
 import type { SemanticStatus } from '../../core/status';
 
-import { btn, h, iconBtn, muted, statusClass } from '../dom';
-import { remoteView } from '../file-list';
-import { duration } from '../format';
+import { btn, h, iconBtn, keepFromRow, muted, statusClass } from '../dom';
+import { fileList, fileViewToggle, remoteView } from '../file-list';
+import { duration, fmtDate } from '../format';
 import { assertNever } from '../never';
 import { call } from '../rpc';
 import { section } from '../section';
@@ -158,6 +158,20 @@ const checksSection = (checks: readonly Check[]): HTMLElement => {
   );
 };
 
+const lineCounts = ({ additions, deletions }: Pick<PrFile, 'additions' | 'deletions'>): HTMLElement =>
+  h(
+    'span',
+    { class: 'pr-lines mono' },
+    h('span', { class: statusClass('st', 'ok') }, `+${additions}`),
+    h('span', { class: statusClass('st', 'danger') }, `−${deletions}`),
+  );
+
+const headerViewToggle = (): HTMLElement => {
+  const toggle = fileViewToggle();
+  for (const button of toggle.querySelectorAll('button')) keepFromRow(button);
+  return toggle;
+};
+
 const filesSection = (pr: PullRequest): HTMLElement =>
   classed(
     'pr-files',
@@ -165,22 +179,52 @@ const filesSection = (pr: PullRequest): HTMLElement =>
       key: 'pr:files',
       title: t('prSectionFiles'),
       count: pr.files.length,
+      extra: [lineCounts(lineTotals(pr.files)), headerViewToggle()],
       content: () =>
         pr.files.length === 0
           ? muted(t('prNoFiles'))
-          : h(
-              'div',
-              { class: 'list' },
-              ...pr.files.map((file) =>
-                h(
-                  'div',
-                  { class: 'row pr-file', title: file, onclick: () => void openPrDiff(pr, file) },
-                  h('div', { class: 'title frow' }, h('span', { class: 'fname' }, file)),
-                ),
-              ),
-            ),
+          : fileList(pr.files, {
+              scope: 'pr',
+              isSelected: () => false,
+              onSelect: (file) => void openPrDiff(pr, file.path),
+              actions: (file) => [lineCounts(file)],
+            }),
     }),
   );
+
+// `gh pr view` lists at most this many commits.
+const GH_COMMIT_LIMIT = 100;
+
+const commitRow = ({ oid, headline, author, time }: PrCommit): HTMLElement =>
+  h(
+    'div',
+    { class: 'pr-commit', title: headline },
+    h('div', { class: 'title' }, headline),
+    h(
+      'div',
+      { class: 'desc' },
+      [oid.slice(0, 7), author, time === undefined ? '' : fmtDate(time)].filter((part) => part !== '').join(' · '),
+    ),
+  );
+
+const commitsSection = (commits: readonly PrCommit[], unpushed: number | undefined): HTMLElement => {
+  const count = commits.length >= GH_COMMIT_LIMIT ? `${GH_COMMIT_LIMIT}+` : String(commits.length);
+  return classed(
+    'pr-commits',
+    section({
+      key: 'pr:commits',
+      title: t('prSectionCommits'),
+      openByDefault: false,
+      extra: [
+        unpushed !== undefined &&
+          unpushed > 0 &&
+          h('span', { class: `pr-summary ${statusClass('st', 'warn')}` }, t('prCommitsUnpushed', { n: unpushed })),
+        h('span', { class: 'cnt' }, count),
+      ],
+      content: () => h('div', { class: 'list' }, ...commits.map(commitRow)),
+    }),
+  );
+};
 
 const openDescription = async (pr: PullRequest): Promise<void> => {
   const path = S.selected;
@@ -217,6 +261,7 @@ const outcomeView = (outcome: PrOutcome): HTMLElement => {
         : undefined,
     descriptionSection(pr),
     checksSection(pr.checks),
+    commitsSection(pr.commits, unpushed),
     filesSection(pr),
   );
 };

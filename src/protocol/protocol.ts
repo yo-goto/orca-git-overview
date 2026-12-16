@@ -86,6 +86,19 @@ export type Check = {
   readonly seconds?: number;
 };
 
+export type PrFile = FileEntry & {
+  readonly additions: number;
+  readonly deletions: number;
+};
+
+export type PrCommit = {
+  readonly oid: string;
+  readonly headline: string;
+  readonly author: string;
+  /** Commit time in ms. */
+  readonly time?: number;
+};
+
 export type PullRequest = {
   readonly number: number;
   readonly title: string;
@@ -95,7 +108,8 @@ export type PullRequest = {
   readonly baseRefName: string;
   readonly headRefName: string;
   readonly headRefOid: string;
-  readonly files: readonly string[];
+  readonly files: readonly PrFile[];
+  readonly commits: readonly PrCommit[];
   readonly totalFiles: number;
   readonly body: string;
   readonly checks: readonly Check[];

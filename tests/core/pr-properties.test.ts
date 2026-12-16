@@ -12,6 +12,7 @@ import {
   type GhResult,
   checkSummary,
   countChecks,
+  lineTotals,
   prDescriptionMarkdown,
 } from '../../src/core/pr';
 
@@ -60,6 +61,7 @@ test('invariant: pr-parse-valid-always-ok: a well-formed pull request parses wha
             headRefName: 'x',
             headRefOid: 'a'.repeat(40),
             files: [],
+            commits: [],
             changedFiles: 0,
             statusCheckRollup: rollup,
             body: title,
@@ -89,6 +91,7 @@ test('invariant: pr-checks-failure-dominates: one failing check makes the summar
           headRefName: 'x',
           headRefOid: 'a'.repeat(40),
           files: [],
+          commits: [],
           changedFiles: 0,
           statusCheckRollup: [...before, failing, ...after],
         }),
@@ -142,11 +145,34 @@ test('invariant: pr-unpushed-count-roundtrip: nonnegative commit counts survive 
   fc.assert(fc.property(fc.nat(), (count) => assert.equal(unpushedCount(`${count}\n`), count)));
 });
 
+const apiFile = fc.record({ filename: fc.string(), additions: fc.nat(1000), deletions: fc.nat(1000) });
+
 test('invariant: pr-file-pages-order: file pagination preserves every path in page order', () => {
   fc.assert(
-    fc.property(fc.array(fc.array(fc.string())), (pages) => {
-      const result = parsePrFilePages(JSON.stringify(pages.map((page) => page.map((filename) => ({ filename })))));
-      assert.deepEqual(result, { ok: true, value: pages.flat() });
+    fc.property(fc.array(fc.array(apiFile)), (pages) => {
+      const result = parsePrFilePages(
+        JSON.stringify(pages.map((page) => page.map((file) => ({ ...file, status: 'modified' })))),
+      );
+      assert.ok(result.ok);
+      assert.deepEqual(
+        result.value.map((file) => file.path),
+        pages.flat().map((file) => file.filename),
+      );
+    }),
+  );
+});
+
+test('invariant: pr-line-totals-split: totals of two file lists add up to the totals of both together', () => {
+  const files = fc.array(
+    fc.record({ path: fc.string(), statusLetter: fc.constant('M'), additions: fc.nat(1000), deletions: fc.nat(1000) }),
+  );
+  fc.assert(
+    fc.property(files, files, (a, b) => {
+      const [left, right, both] = [lineTotals(a), lineTotals(b), lineTotals([...a, ...b])];
+      assert.equal(both.additions, left.additions + right.additions);
+      assert.equal(both.deletions, left.deletions + right.deletions);
+      const swapped = lineTotals(a.map((f) => ({ ...f, additions: f.deletions, deletions: f.additions })));
+      assert.deepEqual(swapped, { additions: left.deletions, deletions: left.additions });
     }),
   );
 });

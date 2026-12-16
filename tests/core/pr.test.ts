@@ -10,6 +10,7 @@ import {
   pullRequestOutcome,
   checkSummary,
   countChecks,
+  lineTotals,
 } from '../../src/core/pr';
 
 const base = {
@@ -21,7 +22,8 @@ const base = {
   baseRefName: 'main',
   headRefName: 'feat/pr',
   headRefOid: 'a'.repeat(40),
-  files: [{ path: 'src/pr.ts' }],
+  files: [{ path: 'src/pr.ts', changeType: 'MODIFIED', additions: 3, deletions: 1 }],
+  commits: [],
   changedFiles: 1,
   statusCheckRollup: [],
   body: 'Why this change',
@@ -41,7 +43,8 @@ test('pr: parses the gh pr view output into a pull request', () => {
       baseRefName: 'main',
       headRefName: 'feat/pr',
       headRefOid: 'a'.repeat(40),
-      files: ['src/pr.ts'],
+      files: [{ path: 'src/pr.ts', statusLetter: 'M', additions: 3, deletions: 1 }],
+      commits: [],
       totalFiles: 1,
       body: 'Why this change',
       checks: [],
@@ -219,7 +222,14 @@ test('pr: ignores the header separator tab after a path with spaces', () => {
 });
 
 test('pr: parses every page of the API file list and rejects malformed pages', () => {
-  assert.deepEqual(parsePrFilePages('[[{"filename":"a"}],[{"filename":"b"}]]'), { ok: true, value: ['a', 'b'] });
+  const file = (filename: string, status: string) => ({ filename, status, additions: 2, deletions: 0 });
+  assert.deepEqual(parsePrFilePages(JSON.stringify([[file('a', 'added')], [file('b', 'removed')]])), {
+    ok: true,
+    value: [
+      { path: 'a', statusLetter: 'A', additions: 2, deletions: 0 },
+      { path: 'b', statusLetter: 'D', additions: 2, deletions: 0 },
+    ],
+  });
   for (const text of ['invalid', '{}', '[null]', '[[{"filename":4}]]']) assert.equal(parsePrFilePages(text).ok, false);
 });
 
@@ -230,4 +240,49 @@ test('pr: counts the checks by state', () => {
     pending: 0,
     failing: 1,
   });
+});
+
+test('pr: maps each change type to the status letter of the file', () => {
+  const types = ['ADDED', 'MODIFIED', 'DELETED', 'RENAMED', 'COPIED', 'CHANGED'];
+  const files = types.map((changeType) => ({ path: changeType, changeType, additions: 0, deletions: 0 }));
+  const r = parse({ ...base, files });
+  assert.ok(r.ok);
+  assert.deepEqual(
+    r.value.files.map((f) => f.statusLetter),
+    ['A', 'M', 'D', 'R', 'C', 'M'],
+  );
+});
+
+test('pr: parses the commits with their author and time', () => {
+  const r = parse({
+    ...base,
+    commits: [
+      {
+        oid: 'b'.repeat(40),
+        messageHeadline: 'feat: one',
+        committedDate: '2026-12-16T10:00:00Z',
+        authors: [{ login: 'yo', name: 'Yo' }],
+      },
+      {
+        oid: 'c'.repeat(40),
+        messageHeadline: 'two',
+        committedDate: 'never',
+        authors: [{ login: '', name: 'No Login' }],
+      },
+    ],
+  });
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.commits, [
+    { oid: 'b'.repeat(40), headline: 'feat: one', author: 'yo', time: Date.parse('2026-12-16T10:00:00Z') },
+    { oid: 'c'.repeat(40), headline: 'two', author: 'No Login' },
+  ]);
+  assert.deepEqual(parse({ ...base, commits: [{ oid: 4 }] }), {
+    ok: false,
+    error: { type: 'malformed', field: 'commits' },
+  });
+});
+
+test('pr: adds up the changed lines of the files', () => {
+  const file = (additions: number, deletions: number) => ({ path: 'a', statusLetter: 'M', additions, deletions });
+  assert.deepEqual(lineTotals([file(3, 1), file(4, 2)]), { additions: 7, deletions: 3 });
 });

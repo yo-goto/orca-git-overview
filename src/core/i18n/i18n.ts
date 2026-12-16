@@ -129,6 +129,8 @@ const en = {
   prSectionDescription: 'Description',
   prSectionChecks: 'Checks',
   prSectionFiles: 'Files',
+  prSectionCommits: 'Commits',
+  prCommitsUnpushed: '{n} unpushed',
   prNoDescription: 'No description.',
   prOpenDescription: 'Open full text',
   prChecksNone: 'none',

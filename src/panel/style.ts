@@ -160,6 +160,9 @@ details:not(.dir) > .list { padding-left:12px }
 .ref.tag { color:var(--c-warn); border-color:color-mix(in srgb, var(--c-warn) 55%, transparent) } .ref.cur { font-weight:700 }
 .pr-branches { flex:1; min-width:0 }
 .pr-body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--text-sm); margin:2px 0 6px }
+.pr-lines { flex:none; display:inline-flex; gap:4px; font-size:var(--text-2xs); font-weight:400 }
+.pr-commit { padding:3px 0 }
+details.pr-files > summary .ico-btn { padding:0 3px; margin:-3px 0 }
 .pr-summary { font-size:var(--text-2xs); font-weight:600 }
 details.pr-files > summary { position:sticky; top:0; z-index:1; background:var(--surface) }
 .tree { margin-left:10px; padding-left:6px; border-left:1px solid var(--line) }

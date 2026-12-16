@@ -19,7 +19,8 @@ const PR = {
   baseRefName: 'main',
   headRefName: 'feat',
   headRefOid: 'a'.repeat(40),
-  files: [{ path: 'a.txt' }],
+  files: [{ path: 'a.txt', changeType: 'MODIFIED', additions: 1, deletions: 0 }],
+  commits: [],
   changedFiles: 1,
   statusCheckRollup: [],
   body: 'Why',
@@ -127,12 +128,15 @@ test('repo.pr: follows API pages when gh pr view omits files after the first hun
   const initial = JSON.stringify({ ...PR, changedFiles: 2 });
   writeFileSync(
     binary,
-    `#!/bin/sh\necho "$*" >> '${gh.marker}'\ncase "$1" in\npr) printf '%s' '${initial}';;\napi) printf '%s' '[[{"filename":"a.txt"}],[{"filename":"b.txt"}]]';;\nesac\n`,
+    `#!/bin/sh\necho "$*" >> '${gh.marker}'\ncase "$1" in\npr) printf '%s' '${initial}';;\napi) printf '%s' '[[{"filename":"a.txt","status":"modified","additions":1,"deletions":0}],[{"filename":"b.txt","status":"added","additions":2,"deletions":0}]]';;\nesac\n`,
   );
   const w = await mount(dir);
   const result = await w.request('repo.pr', { path: dir });
   assert.ok(result.ok);
-  assert.deepEqual(result.pr.files, ['a.txt', 'b.txt']);
+  assert.deepEqual(
+    result.pr.files.map((f) => `${f.statusLetter} ${f.path}`),
+    ['M a.txt', 'A b.txt'],
+  );
   assert.match(
     readFileSync(gh.marker, 'utf8'),
     /api --paginate --slurp --hostname github.com repos\/o\/r\/pulls\/7\/files\?per_page=100/,

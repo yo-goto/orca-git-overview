@@ -9,7 +9,7 @@ import { run } from './process';
 
 const GH_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
 const PR_FIELDS =
-  'number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body';
+  'number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body,commits';
 
 // No prompts, no update notices, no pager: gh runs without a terminal.
 const GH_ENV = {

@@ -258,8 +258,26 @@ const PULL_REQUEST = {
     baseRefName: 'main',
     headRefName: 'feat/token-refresh',
     headRefOid: 'a'.repeat(40),
-    totalFiles: 2,
-    files: ['src/auth/refresh.ts', 'tests/auth/refresh.test.ts'],
+    totalFiles: 3,
+    files: [
+      { path: 'src/auth/clock.ts', statusLetter: 'A', additions: 18, deletions: 0 },
+      { path: 'src/auth/refresh.ts', statusLetter: 'M', additions: 41, deletions: 9 },
+      { path: 'tests/auth/refresh.test.ts', statusLetter: 'M', additions: 25, deletions: 3 },
+    ],
+    commits: [
+      {
+        oid: '1a2b3c4'.padEnd(40, '0'),
+        headline: 'feat(auth): refresh the token before it expires',
+        author: 'mika',
+        time: Date.parse('2026-12-14T09:20:00Z'),
+      },
+      {
+        oid: '5d6e7f8'.padEnd(40, '0'),
+        headline: 'test(auth): cover the retry after a 401',
+        author: 'mika',
+        time: Date.parse('2026-12-15T02:05:00Z'),
+      },
+    ],
     body: '## Summary\n\nRefresh the token 60 seconds before it expires, so that long sessions no longer fail.\n\n- add a clock that tests can move\n- retry once after a 401',
     checks: [
       { name: 'typecheck', state: 'passing', url: 'https://github.com/acme/api/actions/runs/1', seconds: 41 },
@@ -338,6 +356,13 @@ export const SCENARIOS = {
       }),
     },
     click: '.pr-description > summary',
+  },
+  prCommits: {
+    title: 'Pull request with the commits open',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+    click: '.pr-commits > summary',
   },
   prDisabled: {
     title: 'PR support disabled',

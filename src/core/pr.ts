@@ -1,4 +1,13 @@
-import type { Check, CheckState, CheckSummary, PrOutcome, PullRequest, PullRequestState } from '../protocol/protocol';
+import type {
+  Check,
+  CheckState,
+  CheckSummary,
+  PrCommit,
+  PrFile,
+  PrOutcome,
+  PullRequest,
+  PullRequestState,
+} from '../protocol/protocol';
 
 import { isHash } from './git/args';
 import { unquoteC } from './git/quote';
@@ -80,7 +89,54 @@ export const checkSummary = (checks: readonly Check[]): CheckSummary => {
   return pending > 0 ? 'pending' : 'passing';
 };
 
-/** Reads the output of `gh pr view --json number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body`. */
+// GitHub spells these in capitals in GraphQL and in lower case in REST; anything else is a modification.
+const STATUS_LETTER: Readonly<Record<string, string>> = {
+  added: 'A',
+  deleted: 'D',
+  removed: 'D',
+  renamed: 'R',
+  copied: 'C',
+};
+
+type RawFile = { readonly path: unknown; readonly status: unknown; readonly raw: Readonly<Record<string, unknown>> };
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+
+const parseFile = ({ path, status, raw }: RawFile): PrFile | undefined => {
+  const { additions, deletions } = raw;
+  if (typeof path !== 'string' || typeof status !== 'string' || !isCount(additions) || !isCount(deletions))
+    return undefined;
+  const key = status.toLowerCase();
+  const statusLetter = Object.hasOwn(STATUS_LETTER, key) ? (STATUS_LETTER[key] ?? 'M') : 'M';
+  return { path, statusLetter, additions, deletions };
+};
+
+const parseCommit = (raw: unknown): PrCommit | undefined => {
+  if (!isRecord(raw)) return undefined;
+  const { oid, messageHeadline, committedDate, authors } = raw;
+  if (typeof oid !== 'string' || !isHash(oid) || typeof messageHeadline !== 'string') return undefined;
+  const first: unknown = Array.isArray(authors) ? authors[0] : undefined;
+  const author = isRecord(first) ? [first.login, first.name].find((v) => typeof v === 'string' && v !== '') : undefined;
+  const time = typeof committedDate === 'string' ? Date.parse(committedDate) : Number.NaN;
+  return {
+    oid,
+    headline: messageHeadline,
+    author: typeof author === 'string' ? author : '',
+    ...(Number.isNaN(time) ? {} : { time }),
+  };
+};
+
+const allOf = <T>(list: readonly (T | undefined)[]): readonly T[] | undefined => {
+  const found = list.filter((v) => v !== undefined);
+  return found.length === list.length ? found : undefined;
+};
+
+export const lineTotals = (files: readonly PrFile[]): Pick<PrFile, 'additions' | 'deletions'> => ({
+  additions: files.reduce((sum, file) => sum + file.additions, 0),
+  deletions: files.reduce((sum, file) => sum + file.deletions, 0),
+});
+
+/** Reads the output of `gh pr view --json number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body,commits`. */
 export const parsePullRequest = (text: string): Result<PullRequest, PullRequestParseError> => {
   const value = ((): unknown => {
     try {
@@ -91,7 +147,20 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
   })();
   if (value === undefined) return err({ type: 'invalid-json' });
   if (!isRecord(value) || Array.isArray(value)) return malformed('root');
-  const { number, title, state, isDraft, url, baseRefName, headRefName, headRefOid, files, changedFiles, body } = value;
+  const {
+    number,
+    title,
+    state,
+    isDraft,
+    url,
+    baseRefName,
+    headRefName,
+    headRefOid,
+    files,
+    changedFiles,
+    body,
+    commits,
+  } = value;
   if (typeof number !== 'number' || !Number.isInteger(number)) return malformed('number');
   if (typeof title !== 'string') return malformed('title');
   const parsedState = parseState(state);
@@ -101,12 +170,19 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
   if (typeof baseRefName !== 'string') return malformed('baseRefName');
   if (typeof headRefName !== 'string') return malformed('headRefName');
   if (typeof headRefOid !== 'string' || !isHash(headRefOid)) return malformed('headRefOid');
-  if (!Array.isArray(files) || !files.every((f: unknown) => isRecord(f) && typeof f.path === 'string'))
-    return malformed('files');
+  const parsedFiles = Array.isArray(files)
+    ? allOf(
+        files.map((f: unknown) =>
+          isRecord(f) ? parseFile({ path: f.path, status: f.changeType, raw: f }) : undefined,
+        ),
+      )
+    : undefined;
+  if (parsedFiles === undefined) return malformed('files');
+  const parsedCommits = Array.isArray(commits) ? allOf(commits.map(parseCommit)) : undefined;
+  if (parsedCommits === undefined) return malformed('commits');
   if (typeof changedFiles !== 'number' || !Number.isSafeInteger(changedFiles) || changedFiles < 0)
     return malformed('changedFiles');
   if (body !== undefined && body !== null && typeof body !== 'string') return malformed('body');
-  const paths = files.flatMap((f: unknown) => (isRecord(f) && typeof f.path === 'string' ? [f.path] : []));
   return ok({
     number,
     title,
@@ -116,7 +192,8 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
     baseRefName,
     headRefName,
     headRefOid,
-    files: paths,
+    files: parsedFiles,
+    commits: parsedCommits,
     totalFiles: changedFiles,
     body: typeof body === 'string' ? body : '',
     checks: Array.isArray(value.statusCheckRollup) ? value.statusCheckRollup.map(parseCheck) : [],
@@ -198,13 +275,16 @@ export const prDescriptionMarkdown = (text: string, number: number): Result<stri
   }
 };
 
-export const parsePrFilePages = (text: string): Result<readonly string[], 'invalid-files'> => {
+export const parsePrFilePages = (text: string): Result<readonly PrFile[], 'invalid-files'> => {
   try {
     const pages: unknown = JSON.parse(text);
     if (!Array.isArray(pages) || !pages.every((page: unknown) => Array.isArray(page))) return err('invalid-files');
-    const files: readonly unknown[] = pages.flat();
-    if (!files.every((file) => isRecord(file) && typeof file.filename === 'string')) return err('invalid-files');
-    return ok(files.flatMap((file) => (isRecord(file) && typeof file.filename === 'string' ? [file.filename] : [])));
+    const files = allOf(
+      pages
+        .flat()
+        .map((f: unknown) => (isRecord(f) ? parseFile({ path: f.filename, status: f.status, raw: f }) : undefined)),
+    );
+    return files === undefined ? err('invalid-files') : ok(files);
   } catch {
     return err('invalid-files');
   }
