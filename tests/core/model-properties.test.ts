@@ -55,10 +55,23 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
     .map((tabOrder): Msg => ({ type: 'pref', values: { tabOrder } })),
   fc.subarray(PATHS).map((paths): Msg => ({ type: 'trustRevoked', paths })),
   readRepo.map((r): Msg => ({ type: 'repoRead', repo: r })),
-  fc.subarray(PATHS, { minLength: 1 }).map((paths): Msg => ({
-    type: 'scanned',
-    scan: { root: '/w', source: '', workspacePath: '/w', blocked: '', repos: paths.map(repo), skipped: [], tookMs: 1 },
-  })),
+  fc
+    .tuple(fc.subarray(PATHS, { minLength: 1 }), fc.constantFrom(undefined, 'a', 'b'))
+    .map(([paths, workspaceId]): Msg => ({
+      type: 'scanned',
+      scan: {
+        root: '/w',
+        source: '',
+        workspacePath: '/w',
+        workspaceId,
+        blocked: '',
+        repos: paths.map(repo),
+        skipped: [],
+        tookMs: 1,
+      },
+    })),
+  fc.constant<Msg>({ type: 'workspaceSaved', scroll: { scroll: 3, reposScroll: 4 } }),
+  fc.constant<Msg>({ type: 'reposScrollRestored' }),
   fc.option(path, { nil: undefined }).map((p): Msg => ({ type: 'select', path: p })),
   fc.constant<Msg>({ type: 'filesLoading' }),
   fc.constant<Msg>({ type: 'treeLoading' }),
@@ -518,11 +531,11 @@ test('invariant: model-single-repo-reread-equals-rescan: update: reading one rep
       const { s } = replay(list);
       // The panel selects only listed repos; a selection without a scan is not a state it reaches
       fc.pre(s.selected === undefined || s.repos.some((x) => x.path === s.selected));
-      const { root, source, workspacePath, blocked, skipped, tookMs } = s;
+      const { root, source, workspacePath, workspaceId, blocked, skipped, tookMs } = s;
       const repos = s.repos.map((x) => (x.path === read.path ? read : x));
       const rescanned = update(s, {
         type: 'scanned',
-        scan: { root, source, workspacePath, blocked, repos, skipped, tookMs },
+        scan: { root, source, workspacePath, workspaceId, blocked, repos, skipped, tookMs },
       });
       assert.deepEqual({ ...update(s, { type: 'repoRead', repo: read }), failure: undefined }, rescanned);
     }),
@@ -618,11 +631,55 @@ test('invariant: model-responses-commute: update: responses about different data
       ({ s, r }, [a, b]) => {
         const x = toMsg(s, r, aim(s, a));
         const y = toMsg(s, r, aim(s, b));
-        // The banner holds one message, so the response that arrives last decides it
-        const apply = (first: Msg, second: Msg) => ({ ...update(update(s, first), second), failure: undefined });
+        // The banner holds one message, so the response that arrives last decides it.
+        // What is remembered of a workspace being left holds the responses that arrived before the switch.
+        const apply = (first: Msg, second: Msg) => ({
+          ...update(update(s, first), second),
+          failure: undefined,
+          workspaces: undefined,
+        });
         assert.deepEqual(apply(x, y), apply(y, x));
       },
     ),
     { numRuns: 1000 },
+  );
+});
+
+// What a user can do between two switches of workspace
+const inPanel = fc.array(
+  fc.oneof(
+    path.map((p): Msg => ({ type: 'select', path: p })),
+    fc.constantFrom(...TABS).map((tab): Msg => ({ type: 'pref', values: { tab } })),
+    fc
+      .record({ key: fc.constantFrom('repos', 'repo', 'commit'), closed: fc.boolean() })
+      .map((v): Msg => ({ type: 'section', ...v })),
+    fc.string().map((text): Msg => ({ type: 'query', tab: 'explorer', text })),
+  ),
+  { maxLength: 8 },
+);
+
+const inWorkspace = (workspaceId: string): Msg => ({
+  type: 'scanned',
+  scan: {
+    root: '/w',
+    source: '',
+    workspacePath: '/w',
+    workspaceId,
+    blocked: '',
+    repos: PATHS.map(repo),
+    skipped: [],
+    tookMs: 1,
+  },
+});
+
+const remembered = ({ selected, tab, closed, query }: PanelState) => ({ selected, tab, closed, query });
+
+test('invariant: model-workspace-round-trip: update: going back to a workspace shows what was left there', () => {
+  fc.assert(
+    fc.property(inPanel, inPanel, (inA, inB) => {
+      const a = [inWorkspace('a'), ...inA].reduce(update, initialState);
+      const back = [inWorkspace('b'), ...inB, inWorkspace('a')].reduce(update, a);
+      assert.deepEqual(remembered(back), remembered(a));
+    }),
   );
 });

@@ -26,6 +26,9 @@ _Avoid_: project, package
 A folder opened in Orca. It is not a git worktree.
 _Avoid_: project
 
+**Workspace state**:
+What the panel remembers of each workspace and brings back when it becomes active again: the selected repo, the tab, the scroll and the closed sections, and while the panel lives also the searches, the selected file and the graph.
+
 **Worktree**:
 A git worktree, never an Orca workspace.
 

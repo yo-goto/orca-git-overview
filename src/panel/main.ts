@@ -1,11 +1,12 @@
 // HTML panel (DOM) of Repo Deck: repos, changes with side-by-side diff, branches, history.
 import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
+import { parseWorkspaces } from '../core/panel/workspace-state';
 
 import { h } from './dom';
-import { refresh, select, trustChanged } from './loaders';
-import { app, holdScroll, paneBody, saveView } from './persist';
+import { refresh, trustChanged } from './loaders';
+import { app, holdScroll, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
-import { S, dispatch, dispatchQuietly, activeRepos, render, setRenderer } from './state';
+import { S, dispatch, render, setRenderer } from './state';
 import { STYLE } from './style';
 import { tip } from './tooltip';
 
@@ -56,6 +57,7 @@ void (async () => {
     (k) => orca.settings.get(k),
     ['pullRequests', 'changesLayout', 'changesClick', 'fileIcons', 'bookmarkPathDisplay'],
   );
+  const workspaces = parseWorkspaces(await orca.storage.get('workspaces'));
   dispatch({
     type: 'start',
     values: {
@@ -64,20 +66,18 @@ void (async () => {
       hidden: new Set(hidden),
       skipSeen: new Set(skipSeen),
       closed: new Set(closed),
+      workspaces,
+      selected,
+      restoreScroll: selected === undefined ? undefined : scroll,
+      restoreReposScroll: reposScroll,
     },
   });
   holdScroll({ scroll: scroll ?? 0, reposScroll: reposScroll ?? 0 });
   await refresh();
-  const repos = paneBody('repos');
-  if (repos && reposScroll !== undefined) repos.scrollTop = reposScroll;
-  if (selected !== undefined && activeRepos().some((r) => r.path === selected)) {
-    dispatchQuietly({ type: 'restoreScroll', scroll });
-    await select(selected);
-  }
   // Capture: the panes scroll, and scroll events do not bubble.
   app.addEventListener('scroll', saveView, true);
-  let debounce: ReturnType<typeof setTimeout> | undefined;
   orca.plugin.on('trust.changed', ({ paths }) => trustChanged(paths));
+  let debounce: ReturnType<typeof setTimeout> | undefined;
   orca.on('workspace.changed', () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => void refresh(), 300);

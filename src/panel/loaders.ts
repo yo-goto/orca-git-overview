@@ -77,8 +77,16 @@ export const refreshManually = async (): Promise<void> => {
 const refreshOnce = async (): Promise<void> => {
   try {
     const scan = await req('repos.list');
-    dispatch({ type: 'scanned', scan });
-    if (S.selected !== undefined) reloadSelected(S.selected);
+    const before = { root: S.root, selected: S.selected, workspaceId: S.workspaceId };
+    dispatch({ type: 'scanned', scan, left: paneScroll() });
+    const switched = S.workspaceId !== before.workspaceId;
+    // A pane that is new on screen is read as a selection reads it, a shown one as a rescan does.
+    if (S.selected !== undefined && (switched || before.root === '')) openSelected(S.selected);
+    else if (S.selected !== undefined) reloadSelected(S.selected);
+    if (switched) {
+      saveView();
+      if (Object.keys(S.repoGreps).length > 0) void searchAllBookmarks();
+    }
     // Awaited: a refresh that starts before the reads end would drop their answers every time.
     if (S.allBookmarks) await loadAllBookmarks();
   } catch (e) {
@@ -100,6 +108,14 @@ export const refreshRepo = async (path: string): Promise<void> => {
 export const refreshRepoManually = async (path: string): Promise<void> => {
   await refreshRepo(path);
   if (S.selected === path && S.tab === 'pr') await loadPr(path);
+};
+
+const openSelected = (path: string): void => {
+  void loadBranches(path);
+  const loads = loadsFor('select', S.tab, false);
+  // A graph kept from the workspace is read again even if another tab is shown: opening its tab does not read it.
+  runLoads(path, S.graph && !loads.includes('graph') ? [...loads, 'graph'] : loads, S.graph?.limit);
+  for (const tab of ['explorer', 'bookmarks'] as const) if (S.grep[tab]) void searchContents(tab);
 };
 
 const reloadSelected = (path: string): void => {

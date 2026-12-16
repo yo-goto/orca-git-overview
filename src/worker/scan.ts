@@ -259,6 +259,7 @@ export type Discovery = {
   root: string;
   source: string;
   workspacePath: string;
+  workspaceId?: string;
   blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
   repos: Repo[];
   skipped: SkippedRepo[];
@@ -272,10 +273,14 @@ export const discover = async (orca: OrcaWorkerApi): Promise<Discovery> => {
   let root = typeof rootDir === 'string' ? rootDir : '';
   let source = 'setting';
   let workspacePath = '';
+  let workspaceId: string | undefined;
   const depth = clampDepth(await orca.settings.get('scanDepth'));
   try {
     const pick = await pickActive(orca);
-    if (pick.kind === 'found') workspacePath = pick.ws.path;
+    if (pick.kind === 'found') {
+      workspacePath = pick.ws.path;
+      workspaceId = pick.ws.id;
+    }
     if (pick.kind === 'ambiguous') source = 'ambiguous';
     else if (pick.kind === 'found' && (await findRepos(pick.ws.path, depth)).length > 0) {
       root = pick.ws.path;
@@ -284,7 +289,8 @@ export const discover = async (orca: OrcaWorkerApi): Promise<Discovery> => {
   } catch {
     // no context: use the setting
   }
-  const none: Omit<Discovery, 'blocked'> = { root, source, workspacePath, repos: [], skipped: [] };
+  const active = { workspacePath, ...(workspaceId === undefined ? {} : { workspaceId }) };
+  const none: Omit<Discovery, 'blocked'> = { root, source, ...active, repos: [], skipped: [] };
   const realRoot = root ? await fsIO(() => realpath(root)).catch(() => undefined) : undefined;
   const auto: AutoTrust | undefined =
     realRoot !== undefined && autoDepth !== undefined && source.startsWith('workspace:')
@@ -296,7 +302,7 @@ export const discover = async (orca: OrcaWorkerApi): Promise<Discovery> => {
   return {
     root,
     source,
-    workspacePath,
+    ...active,
     blocked: '',
     ...(await collectRepos(root, depth, { trusted, auto, revocations })),
   };

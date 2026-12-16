@@ -14,9 +14,10 @@ export const registerRepos = ({ orca, registry, updateStatusBar }: HandlerContex
 
   registry.handle('repos.list', async () => {
     const t0 = Date.now();
-    const { root, source, workspacePath, blocked, repos, skipped } = await registry.scan();
+    const { root, source, workspacePath, workspaceId, blocked, repos, skipped } = await registry.scan();
     void updateStatusBar(repos);
-    return { root, source, workspacePath, blocked, repos, skipped, tookMs: Date.now() - t0 };
+    const id = workspaceId === undefined ? {} : { workspaceId };
+    return { root, source, workspacePath, ...id, blocked, repos, skipped, tookMs: Date.now() - t0 };
   });
 
   registry.handle('repo.status', async ({ path }) => {

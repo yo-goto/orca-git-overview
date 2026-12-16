@@ -28,6 +28,7 @@ declare module 'orca' {
         root: string;
         source: string;
         workspacePath: string;
+        workspaceId?: string;
         blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
         repos: readonly RepoStatus[];
         skipped: readonly SkippedRepo[];
