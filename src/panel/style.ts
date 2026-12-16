@@ -148,6 +148,7 @@ details:not(.dir) > .list { padding-left:12px }
 .cmsg-one { font-size:var(--text-sm); opacity:.9 }
 .gscroll { flex:1 1 0; overflow:auto; scrollbar-gutter:stable; min-height:80px; container-type:inline-size; border:1px solid var(--line); border-radius:var(--radius) }
 .ginner { position:relative }
+.gmore { position:sticky; left:0; box-sizing:border-box; width:100cqw; display:flex; flex-direction:column; padding:4px }
 .gsvg { position:absolute; left:0; top:0; overflow:hidden; pointer-events:none }
 .grow { display:flex; align-items:center; gap:6px; box-sizing:border-box; padding-right:8px; cursor:pointer; white-space:nowrap }
 .grow:hover { background:var(--hover) } .grow.cur { background:var(--sel) }
