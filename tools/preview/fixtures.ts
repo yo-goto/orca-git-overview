@@ -297,6 +297,15 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS),
   },
+  'deep-tree': {
+    title: 'Changes many folders down',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.files': () => ({ files: [{ path: DEEP_FILE, statusLetter: 'M', changeGroup: 'unstaged' }], total: 1 }),
+    },
+  },
   explorer: {
     title: 'Explorer with file icons',
     storage: selected('api', 'explorer', { bookmarks: { [`${ROOT}/api`]: ['src/auth/refresh.ts'] } }),
