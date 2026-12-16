@@ -1,4 +1,5 @@
 import type { Window } from 'happy-dom';
+import { vi } from 'vitest';
 
 import { SCENARIOS } from '../../tools/preview/fixtures';
 import { fakeOrca, type FakeHost } from '../../tools/preview/host';
@@ -14,6 +15,8 @@ export type MountedPanel = FakeHost & {
 };
 
 let mounted = false;
+// Globals that an earlier window put there: replaced by the next window. Others (Node's own) are kept.
+const installed = new Set<string>();
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
@@ -22,9 +25,10 @@ const settle = async (): Promise<void> => {
 const install = (win: Window): void => {
   const g = globalThis as Record<string, unknown>;
   for (const k of Object.getOwnPropertyNames(win)) {
-    if (k in g) continue;
+    if (k in g && !installed.has(k)) continue;
     try {
       g[k] = (win as unknown as Record<string, unknown>)[k];
+      installed.add(k);
     } catch {
       continue;
     }
@@ -39,7 +43,8 @@ export const mountPanel = async (
   extra: Record<string, (input: unknown) => unknown> = {},
   settings: Record<string, unknown> = {},
 ): Promise<MountedPanel> => {
-  if (mounted) throw new Error('mountPanel: the panel module loads once per test file');
+  // The panel module starts on import, so a second panel in the same file needs a fresh module.
+  if (mounted) vi.resetModules();
   mounted = true;
   const host = fakeOrca(SCENARIOS[name], extra, settings);
   const win = new Win({ url: 'https://panel.test/' });

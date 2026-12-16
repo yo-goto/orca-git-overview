@@ -327,6 +327,13 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS),
   },
+  'graph-switch': {
+    title: 'Commit graph asking before switching to a branch',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button.ref-switch',
+  },
   branches: {
     title: 'Branches',
     storage: selected('api', 'branches'),

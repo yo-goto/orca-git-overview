@@ -72,7 +72,10 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
     .map((v): Msg => ({ type: 'prViewed', ...v })),
   fc.constantFrom('a', 'b').map((file): Msg => ({ type: 'historyOpen', file, notice: '' })),
   fc.constant<Msg>({ type: 'historyClose' }),
-  fc.constant<Msg>({ type: 'graphLoading', limit: 300, branch: '' }),
+  fc
+    .constantFrom('', 'HEAD', 'a', 'refs/remotes/origin/a')
+    .map((branch): Msg => ({ type: 'graphLoading', limit: 300, branch })),
+  fc.constantFrom(...TABS).map((tab): Msg => ({ type: 'pref', values: { tab } })),
   fc.tuple(fc.subarray(PATHS), fc.boolean()).map(([paths, hide]): Msg => ({ type: 'hide', paths, hide })),
   fc.boolean().map((on): Msg => ({ type: 'showHidden', on })),
   fileSel.map((file): Msg => ({ type: 'selectFile', file })),

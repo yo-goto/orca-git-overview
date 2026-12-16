@@ -1,8 +1,14 @@
 import { type GraphCommit, type ReadableRepo } from '../../protocol/protocol';
 
-import { CURRENT_BRANCH, graphRows, layoutGraph, type GraphLayout } from '../../core/graph/layout';
+import { layoutGraph, type GraphLayout } from '../../core/graph/layout';
+import {
+  graphTabView,
+  switchTarget,
+  type BranchOption,
+  type GraphLine as GraphTabLine,
+  type GraphTabView,
+} from '../../core/panel/graph-tab';
 import { PANE_KEYS } from '../../core/panel/panes';
-import { dirtyCount } from '../../core/repo/summary';
 
 import { renderGraphSvg } from '../../dom/graph-svg';
 
@@ -12,6 +18,7 @@ import { loadGraph } from '../loaders';
 import { setPref } from '../persist';
 import { req } from '../rpc';
 import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg } from '../state';
+import { switchPrompt } from '../switch';
 
 import { refLabel } from './commit-detail';
 
@@ -19,7 +26,9 @@ const GRAPH_MAX_WIDTH = 120;
 
 const GRAPH_ROW = 24;
 
-type GraphLine = { readonly cls: string; readonly onclick: () => void; readonly title: string };
+type ReadyView = Extract<GraphTabView, { readonly type: 'ready' }>;
+
+type LineOptions = { readonly cls: string; readonly onclick: () => void; readonly title: string };
 
 /** SVG already built for the layout: reused until the layout changes. */
 let drawn: { readonly key: string; readonly layout: GraphLayout; readonly svg: SVGSVGElement } | undefined;
@@ -37,121 +46,133 @@ const selectCommit = async (repoPath: string, c: GraphCommit): Promise<void> => 
   }
 };
 
+const branchOptionLabel = (label: BranchOption['label']): string => {
+  if (label.type === 'all') return t('allBranches');
+  if (label.type === 'named') return label.name;
+  return t('currentBranch', { name: label.branch.type === 'detached' ? t('detached') : label.branch.name });
+};
+
+const toolbar = (repo: ReadableRepo, v: ReadyView): HTMLElement =>
+  h(
+    'div',
+    { class: 'hstack between' },
+    h(
+      'span',
+      { class: 'hstack' },
+      h(
+        'span',
+        { class: 'select' },
+        h(
+          'select',
+          {
+            class: 'btn',
+            title: t('tipBranchSel'),
+            onchange: (e: Event) => {
+              if (e.target instanceof HTMLSelectElement) void loadGraph(repo.path, v.limit, e.target.value);
+            },
+          },
+          ...v.branches.map((b) => h('option', { value: b.value, selected: b.selected }, branchOptionLabel(b.label))),
+        ),
+      ),
+      checkbox(t('remotesLabel'), v.remotes, (on) => {
+        setPref('graphRemotes', on);
+        void loadGraph(repo.path, v.limit);
+      }),
+    ),
+    v.loading && h('span', { class: 'muted' }, t('loading')),
+  );
+
+const graphRef = (hash: string, ref: GraphCommit['refs'][number]): HTMLElement => {
+  const target = switchTarget(ref, knownBranches());
+  if (target === undefined) return refLabel(ref);
+  const title = t('tipSwitchBranch', { name: ref.name });
+  return h(
+    'button',
+    {
+      class: `ref ${ref.kind} ref-switch`,
+      title,
+      'aria-label': title,
+      'data-key': `ref:${hash}:${ref.kind}:${ref.name}`,
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        dispatch({ type: 'target', branch: target });
+      },
+    },
+    ref.name,
+  );
+};
+
+const graphLine = (line: GraphTabLine, repo: ReadableRepo, gw: number): HTMLElement => {
+  if (line.type === 'uncommitted')
+    return lineBox(
+      [h('span', { class: 'gsub' }, t('uncommitted')), h('span', { class: 'gmeta' }, t('nFiles', { n: line.files }))],
+      {
+        cls: 'unc',
+        onclick: () => {
+          setPref('tab', 'changes');
+        },
+        title: t('tipOpenChanges'),
+      },
+      gw,
+    );
+  const c = line.commit;
+  return lineBox(
+    [
+      h('span', { class: 'gsub' }, c.subject),
+      ...c.refs.map((ref) => graphRef(c.hash, ref)),
+      h('span', { class: 'gmeta' }, c.author),
+      h('span', { class: 'gmeta' }, fmtDate(c.at)),
+      h('span', { class: 'gmeta mono' }, c.hash.slice(0, 7)),
+    ],
+    {
+      cls: line.current ? 'cur' : '',
+      onclick: () => void selectCommit(repo.path, c),
+      title: `${c.hash.slice(0, 7)} · ${c.author} · ${fmtDate(c.at)}`,
+    },
+    gw,
+  );
+};
+
+const lineBox = (children: Child[], { cls, onclick, title }: LineOptions, gw: number): HTMLElement =>
+  h(
+    'div',
+    {
+      class: 'grow ' + cls,
+      style: `height:${GRAPH_ROW}px;padding-left:${gw + 8}px`,
+      title,
+      onclick,
+    },
+    ...children,
+  );
+
 export const viewGraph = (repo: ReadableRepo): HTMLElement => {
-  const G = S.graph;
+  const v = graphTabView({ graph: S.graph, repo, branches: knownBranches(), remotes: S.graphRemotes });
   const root = h('div', { class: 'stack gfill' });
-  if (!G) {
+  if (v.type === 'loading') {
     root.append(muted(t('loading')));
     return root;
   }
-  const locals = knownBranches().filter((b) => !b.remote);
-  root.append(
-    h(
-      'div',
-      { class: 'hstack between' },
-      h(
-        'span',
-        { class: 'hstack' },
-        h(
-          'span',
-          { class: 'select' },
-          h(
-            'select',
-            {
-              class: 'btn',
-              title: t('tipBranchSel'),
-              onchange: (e: Event) => {
-                if (e.target instanceof HTMLSelectElement) void loadGraph(repo.path, G.limit, e.target.value);
-              },
-            },
-            h('option', { value: '', selected: !G.branch }, t('allBranches')),
-            h(
-              'option',
-              { value: CURRENT_BRANCH, selected: G.branch === CURRENT_BRANCH },
-              t('currentBranch', { name: repo.detached ? t('detached') : repo.branch }),
-            ),
-            ...locals.map((b) => h('option', { value: b.name, selected: G.branch === b.name }, b.name)),
-          ),
-        ),
-        checkbox(t('remotesLabel'), S.graphRemotes, (on) => {
-          setPref('graphRemotes', on);
-          void loadGraph(repo.path, G.limit);
-        }),
-      ),
-      G.loading && h('span', { class: 'muted' }, t('loading')),
-    ),
-  );
-  if (G.notice) root.append(h('div', { class: 'notice warn' }, G.notice));
+  root.append(toolbar(repo, v), ...switchPrompt(repo));
+  if (v.notice !== undefined) root.append(h('div', { class: 'notice warn' }, v.notice));
 
-  const {
-    rows,
-    uncommitted: dirty,
-    key,
-  } = graphRows(G.commits, G.head, { branch: G.branch, dirty: dirtyCount(repo) > 0 });
-  if (drawn?.key !== key) {
-    const layout = layoutGraph(rows, G.head);
-    drawn = { key, layout, svg: renderGraphSvg(layout) };
+  if (drawn?.key !== v.layout.key) {
+    const layout = layoutGraph(v.layout.rows, v.layout.head);
+    drawn = { key: v.layout.key, layout, svg: renderGraphSvg(layout) };
   }
   const { layout, svg } = drawn;
   const gw = Math.min(layout.width, GRAPH_MAX_WIDTH);
 
   const svgBox = h('div', { class: 'gsvg', style: `width:${gw}px;height:${layout.height}px` }, svg);
-  const line = (children: Child[], { cls, onclick, title }: GraphLine) =>
+  root.append(
     h(
       'div',
-      {
-        class: 'grow ' + cls,
-        style: `height:${GRAPH_ROW}px;padding-left:${gw + 8}px`,
-        title,
-        onclick,
-      },
-      ...children,
-    );
-  const items: HTMLElement[] = [];
-  if (dirty) {
-    items.push(
-      line(
-        [
-          h('span', { class: 'gsub' }, t('uncommitted')),
-          h('span', { class: 'gmeta' }, t('nFiles', { n: dirtyCount(repo) })),
-        ],
-        {
-          cls: 'unc',
-          onclick: () => {
-            setPref('tab', 'changes');
-          },
-          title: t('tipOpenChanges'),
-        },
-      ),
-    );
-  }
-  for (const c of G.commits) {
-    items.push(
-      line(
-        [
-          h('span', { class: 'gsub' }, c.subject),
-          ...c.refs.map(refLabel),
-          h('span', { class: 'gmeta' }, c.author),
-          h('span', { class: 'gmeta' }, fmtDate(c.at)),
-          h('span', { class: 'gmeta mono' }, c.hash.slice(0, 7)),
-        ],
-        {
-          cls: G.commit?.hash === c.hash ? 'cur' : '',
-          onclick: () => void selectCommit(repo.path, c),
-          title: `${c.hash.slice(0, 7)} · ${c.author} · ${fmtDate(c.at)}`,
-        },
-      ),
-    );
-  }
-  const list = h(
-    'div',
-    { class: 'gscroll', 'data-scroll': `graph:${repo.path}:${G.branch}` },
-    h('div', { class: 'ginner' }, svgBox, ...items),
+      { class: 'gscroll', 'data-scroll': v.scrollKey },
+      h('div', { class: 'ginner' }, svgBox, ...v.lines.map((line) => graphLine(line, repo, gw))),
+    ),
   );
-  root.append(list);
-  if (G.hasMore)
+  if (v.hasMore)
     root.append(
-      btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, G.limit + GRAPH_PAGE) }),
+      btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, v.limit + GRAPH_PAGE) }),
     );
   return root;
 };

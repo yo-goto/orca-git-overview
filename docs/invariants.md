@@ -101,6 +101,12 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | diff-open-added-line-is-openable | core/diff-open-properties.test.ts |
 | worktree-role-one-main-first | core/worktree-properties.test.ts |
 | worktree-removal-never-main-others-in-order | core/worktree-properties.test.ts |
+| repo-row-error-excludes-status | core/repo-row-properties.test.ts |
+| repo-row-spinner-iff-fetching | core/repo-row-properties.test.ts |
+| repo-row-flags-follow-state | core/repo-row-properties.test.ts |
+| repo-row-name-title-is-full-name | core/repo-row-properties.test.ts |
+| repo-row-arrows-iff-out-of-sync | core/repo-row-properties.test.ts |
+| repo-row-detached-never-lacks-upstream | core/repo-row-properties.test.ts |
 | elapsed-floors-to-its-unit | core/elapsed-properties.test.ts |
 | elapsed-never-younger-with-age | core/elapsed-properties.test.ts |
 | pr-parse-total | core/pr-properties.test.ts |
@@ -117,3 +123,14 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | pr-description-markdown | core/pr-properties.test.ts |
 | pr-line-totals-split | core/pr-properties.test.ts |
 | pr-viewed-answer | core/pr-viewed-properties.test.ts |
+| graph-tab-lines-match-layout-rows | core/graph-tab-properties.test.ts |
+| graph-tab-commit-lines-keep-order | core/graph-tab-properties.test.ts |
+| graph-tab-uncommitted-line | core/graph-tab-properties.test.ts |
+| graph-tab-current-line-is-open-commit | core/graph-tab-properties.test.ts |
+| graph-tab-branch-choices-select-one | core/graph-tab-properties.test.ts |
+| graph-tab-switch-target-matches-label | core/graph-tab-properties.test.ts |
+| graph-tab-filter-names-one-branch | core/graph-tab-properties.test.ts |
+| repos-pane-body-lists-shown-repos | core/repos-pane-properties.test.ts |
+| repos-pane-folder-counts | core/repos-pane-properties.test.ts |
+| repos-pane-trust-offer | core/repos-pane-properties.test.ts |
+| repos-pane-actions-follow-state | core/repos-pane-properties.test.ts |
