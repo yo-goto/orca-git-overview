@@ -243,6 +243,8 @@ const en = {
   agoYear1: '1 year ago',
   // graph
   tipBranchSel: 'Branch to show',
+  tipShowInGraph: 'Show in Graph',
+  tipSwitchBranch: 'Switch to {name}',
   allBranches: 'All branches',
   currentBranch: 'Current ({name})',
   remotesLabel: 'Remotes',

@@ -3,6 +3,7 @@ import { type GraphCommit, type ReadableRepo } from '../../protocol/protocol';
 import { layoutGraph, type GraphLayout } from '../../core/graph/layout';
 import {
   graphTabView,
+  switchTarget,
   type BranchOption,
   type GraphLine as GraphTabLine,
   type GraphTabView,
@@ -17,6 +18,7 @@ import { loadGraph } from '../loaders';
 import { setPref } from '../persist';
 import { req } from '../rpc';
 import { t, GRAPH_PAGE, S, dispatch, knownBranches, msg } from '../state';
+import { switchPrompt } from '../switch';
 
 import { refLabel } from './commit-detail';
 
@@ -80,6 +82,26 @@ const toolbar = (repo: ReadableRepo, v: ReadyView): HTMLElement =>
     v.loading && h('span', { class: 'muted' }, t('loading')),
   );
 
+const graphRef = (hash: string, ref: GraphCommit['refs'][number]): HTMLElement => {
+  const target = switchTarget(ref, knownBranches());
+  if (target === undefined) return refLabel(ref);
+  const title = t('tipSwitchBranch', { name: ref.name });
+  return h(
+    'button',
+    {
+      class: `ref ${ref.kind} ref-switch`,
+      title,
+      'aria-label': title,
+      'data-key': `ref:${hash}:${ref.kind}:${ref.name}`,
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        dispatch({ type: 'target', branch: target });
+      },
+    },
+    ref.name,
+  );
+};
+
 const graphLine = (line: GraphTabLine, repo: ReadableRepo, gw: number): HTMLElement => {
   if (line.type === 'uncommitted')
     return lineBox(
@@ -97,7 +119,7 @@ const graphLine = (line: GraphTabLine, repo: ReadableRepo, gw: number): HTMLElem
   return lineBox(
     [
       h('span', { class: 'gsub' }, c.subject),
-      ...c.refs.map(refLabel),
+      ...c.refs.map((ref) => graphRef(c.hash, ref)),
       h('span', { class: 'gmeta' }, c.author),
       h('span', { class: 'gmeta' }, fmtDate(c.at)),
       h('span', { class: 'gmeta mono' }, c.hash.slice(0, 7)),
@@ -130,7 +152,7 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
     root.append(muted(t('loading')));
     return root;
   }
-  root.append(toolbar(repo, v));
+  root.append(toolbar(repo, v), ...switchPrompt(repo));
   if (v.notice !== undefined) root.append(h('div', { class: 'notice warn' }, v.notice));
 
   if (drawn?.key !== v.layout.key) {

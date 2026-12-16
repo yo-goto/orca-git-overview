@@ -94,13 +94,15 @@ graph).
 
 - Local branches and remote branches are listed. The remote ones start collapsed.
 - Picking a branch asks before switching to it.
+- The button on a row opens the Graph tab with the history of that branch.
 - Switching is never forced: when git refuses, the panel shows why.
 - Switching to a remote branch creates a local branch that tracks it.
 
 ## Graph
 
 - The commit graph has lanes, and branch and tag labels on the commits.
-- It shows the history of the current branch at first. A selector shows one local branch or all branches.
+- It shows the history of the current branch at first. A selector shows one local branch or all branches. A remote branch is shown from the Branches tab.
+- Clicking a branch label asks before switching to that branch.
 - With all branches shown, the **Remotes** checkbox includes or leaves out the remote ones.
 - Uncommitted changes are a row on top, which opens the Changes tab.
 - **Load 300 more** extends the list.
