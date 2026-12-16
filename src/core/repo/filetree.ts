@@ -46,16 +46,8 @@ export const emptyDirs = (untracked: readonly string[], paths: readonly string[]
 
 export const allFiles = <T>(n: TreeNode<T>): readonly T[] => [...n.files, ...[...n.dirs.values()].flatMap(allFiles)];
 
-const collapse = <T>(name: string, node: TreeNode<T>): { readonly name: string; readonly node: TreeNode<T> } => {
-  const [only] = node.dirs.values();
-  return node.files.length === 0 && node.dirs.size === 1 && only
-    ? collapse(`${name}/${only.name}`, only)
-    : { name, node };
-};
-
-export const childDirs = <T>(node: TreeNode<T>): readonly { readonly name: string; readonly node: TreeNode<T> }[] => {
-  return [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name)).map((d) => collapse(d.name, d));
-};
+export const childDirs = <T>(node: TreeNode<T>): readonly TreeNode<T>[] =>
+  [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name));
 
 export const subtree = <T extends { readonly path: string }>(
   files: readonly T[],

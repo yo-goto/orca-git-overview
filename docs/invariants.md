@@ -17,7 +17,7 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | staged-state-matches-file-buttons | core/stage-targets-properties.test.ts |
 | filetree-every-file-once-in-its-folder | core/filetree-properties.test.ts |
 | filetree-extra-folder-adds-no-file | core/filetree-properties.test.ts |
-| filetree-child-dirs-sorted-merged-lossless | core/filetree-properties.test.ts |
+| filetree-child-dirs-sorted-lossless | core/filetree-properties.test.ts |
 | filetree-subtree-holds-files-below | core/filetree-properties.test.ts |
 | filetree-empty-dirs-have-no-listed-path-below | core/filetree-properties.test.ts |
 | summary-empty-is-zero | core/summary-properties.test.ts |

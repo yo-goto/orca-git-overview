@@ -5,23 +5,25 @@ import { allFiles, buildTree, childDirs, emptyDirs, subtree } from '../../src/co
 
 const tree = (...paths: string[]) => buildTree(paths.map((path) => ({ path })));
 
-test('childDirs: merges chains of single folders and sorts by name', () => {
+test('childDirs: a chain of single folders is one level each', () => {
   const root = tree('z/file', 'src/a/b/one', 'src/a/b/two', 'top');
-  assert.deepEqual(
-    childDirs(root).map((d) => d.name),
-    ['src/a/b', 'z'],
-  );
+  const names = (node: typeof root) => childDirs(node).map((d) => d.name);
+  assert.deepEqual(names(root), ['src', 'z']);
+  const [src] = childDirs(root);
+  assert.deepEqual(names(src!), ['a']);
+  const [a] = childDirs(src!);
+  assert.deepEqual(names(a!), ['b']);
   assert.deepEqual(
     root.files.map((f) => f.path),
     ['top'],
   );
 });
 
-test('childDirs: a folder with its own files or several folders is not merged', () => {
+test('childDirs: folders in one folder are sorted by name', () => {
   const [src] = childDirs(tree('src/own', 'src/a/x', 'src/b/y'));
   assert.equal(src!.name, 'src');
   assert.deepEqual(
-    childDirs(src!.node).map((d) => d.name),
+    childDirs(src!).map((d) => d.name),
     ['a', 'b'],
   );
 });
@@ -29,7 +31,7 @@ test('childDirs: a folder with its own files or several folders is not merged', 
 test('allFiles: lists every file below a folder', () => {
   const [src] = childDirs(tree('src/own', 'src/a/x', 'top'));
   assert.deepEqual(
-    allFiles(src!.node).map((f) => f.path),
+    allFiles(src!).map((f) => f.path),
     ['src/own', 'src/a/x'],
   );
 });
@@ -50,15 +52,15 @@ test('subtree: a folder with no files left is empty', () => {
   assert.deepEqual(allFiles(subtree([], 'src/a/')), []);
 });
 
-test('buildTree: adds empty folders, merging a chain of them like any other', () => {
+test('buildTree: adds empty folders, a level for each like any other', () => {
   const root = buildTree([{ path: 'src/a.ts' }], ['empty/', 'src/new/', 'deep/er/']);
   assert.deepEqual(
     childDirs(root).map((d) => d.name),
-    ['deep/er', 'empty', 'src'],
+    ['deep', 'empty', 'src'],
   );
   const src = childDirs(root).find((d) => d.name === 'src')!;
   assert.deepEqual(
-    childDirs(src.node).map((d) => d.name),
+    childDirs(src).map((d) => d.name),
     ['new'],
   );
   assert.deepEqual(allFiles(root), [{ path: 'src/a.ts' }]);

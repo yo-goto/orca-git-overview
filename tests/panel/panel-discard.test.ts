@@ -109,7 +109,7 @@ test('panel: a failed discard says why', async () => {
 test('panel: folders of changes offer to discard, staged folders do not', () => {
   assert.ok(folderDiscard('Changes', 'src'));
   assert.ok(folderDiscard('Changes', 'docs'));
-  assert.equal(folderDiscard('Staged', 'src/auth'), null);
+  assert.equal(folderDiscard('Staged', 'auth'), null);
 });
 
 test('panel: discarding a folder asks first with the counts, and cancel sends nothing', async () => {
