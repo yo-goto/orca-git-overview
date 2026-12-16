@@ -1,6 +1,6 @@
 import { usesTree, type Tab } from './prefs';
 
-export type Load = 'files' | 'graph' | 'tree';
+export type Load = 'files' | 'graph' | 'tree' | 'pr';
 
 export const loadsFor = (event: 'select' | 'rescan' | 'tab', tab: Tab, hasGraph: boolean): readonly Load[] => {
   const graphDue = event === 'select' || hasGraph === (event === 'rescan');
@@ -8,6 +8,8 @@ export const loadsFor = (event: 'select' | 'rescan' | 'tab', tab: Tab, hasGraph:
     ...(event === 'tab' ? [] : (['files'] as const)),
     ...(tab === 'graph' && graphDue ? (['graph'] as const) : []),
     ...(usesTree(tab) ? (['tree'] as const) : []),
+    // gh asks GitHub: only for the tab that shows the answer
+    ...(tab === 'pr' && event !== 'rescan' ? (['pr'] as const) : []),
   ];
 };
 

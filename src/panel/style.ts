@@ -159,6 +159,16 @@ details:not(.dir) > .list { padding-left:12px }
 .ref.head { color:var(--c-info); border-color:color-mix(in srgb, var(--c-info) 60%, transparent) } .ref.remote { color:var(--c-purple); border-color:color-mix(in srgb, var(--c-purple) 55%, transparent) }
 button.ref-switch { font-family:inherit; line-height:inherit; background:transparent; cursor:pointer } button.ref-switch:hover { background:var(--hover) }
 .ref.tag { color:var(--c-warn); border-color:color-mix(in srgb, var(--c-warn) 55%, transparent) } .ref.cur { font-weight:700 }
+.pr-branches { flex:1; min-width:0 }
+.pr-body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--text-sm); margin:2px 0 6px }
+.pr-lines { flex:none; display:inline-flex; gap:4px; font-size:var(--text-2xs); font-weight:400 }
+.pr-viewed { flex:none; width:14px; height:14px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--dim); border-radius:var(--radius-sm); background:transparent; color:inherit; font-size:var(--text-2xs); line-height:1; cursor:pointer }
+.pr-viewed[aria-checked='true'] { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
+.pr-viewed:focus-visible { outline:1px solid var(--ring); outline-offset:1px }
+.pr-commit { padding:3px 0 }
+details.pr-files > summary .ico-btn { padding:0 3px; margin:-3px 0 }
+.pr-summary { font-size:var(--text-2xs); font-weight:600 }
+details.pr-files > summary { position:sticky; top:0; z-index:1; background:var(--surface) }
 .tree { margin-left:10px; padding-left:6px; border-left:1px solid var(--line) }
 .cmsg { margin:0; white-space:pre-wrap; font:var(--text-sm) var(--font-mono); opacity:.9 }
 .histlist { max-height:30vh; overflow:auto }

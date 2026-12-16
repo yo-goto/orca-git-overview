@@ -83,6 +83,42 @@ export const diffArgs = (file: RelPath, changeGroup: ChangeGroup): readonly GitA
   }
 };
 
+type PrRange = { readonly base: Hash; readonly head: Hash };
+
+// What a pull request shows: the changes of `head` since it left `base`.
+const prDiffBase = [
+  '--literal-pathspecs',
+  'diff',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--ignore-submodules=all',
+  '--find-renames',
+  '--merge-base',
+] as const satisfies readonly GitArg[];
+
+/** git arguments listing the files a pull request changes, renames with both paths. */
+export const prNameStatusArgs = ({ base, head }: PrRange): readonly GitArg[] => [
+  ...prDiffBase,
+  '--name-status',
+  base,
+  head,
+];
+
+type PrFilePatch = PrRange & { readonly paths: readonly RelPath[] };
+
+/** git arguments for one file of a pull request, in the shape of GitHub's diff whatever the user's config says. */
+export const prPatchArgs = ({ base, head, paths }: PrFilePatch): readonly GitArg[] => [
+  ...prDiffBase,
+  '--unified=3',
+  '--inter-hunk-context=0',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+  base,
+  head,
+  '--',
+  ...paths,
+];
+
 /** git arguments for the diff of a file inside a commit (merge: against the first parent). */
 export const commitDiffArgs = (hash: Hash, file: RelPath, origFile?: RelPath): readonly GitArg[] => {
   const paths = origFile !== undefined && origFile !== '' && origFile !== file ? [origFile, file] : [file];

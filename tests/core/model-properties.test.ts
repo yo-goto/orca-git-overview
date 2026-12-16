@@ -63,6 +63,13 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constant<Msg>({ type: 'filesLoading' }),
   fc.constant<Msg>({ type: 'treeLoading' }),
   fc.constant<Msg>({ type: 'branchesLoading' }),
+  fc.constant<Msg>({ type: 'prLoading' }),
+  fc
+    .record({ id: fc.constantFrom('PR_a', 'PR_b'), file: fc.constantFrom('a', 'b'), viewed: fc.boolean() })
+    .map((v): Msg => ({ type: 'prViewing', ...v })),
+  fc
+    .record({ id: fc.constantFrom('PR_a', 'PR_b'), file: fc.constantFrom('a', 'b'), ok: fc.boolean() })
+    .map((v): Msg => ({ type: 'prViewed', ...v })),
   fc.constantFrom('a', 'b').map((file): Msg => ({ type: 'historyOpen', file, notice: '' })),
   fc.constant<Msg>({ type: 'historyClose' }),
   fc
@@ -133,6 +140,8 @@ type Step =
   | { readonly kind: 'treeLoaded'; readonly path: string; readonly which: Which }
   | { readonly kind: 'branchesLoaded'; readonly path: string; readonly which: Which }
   | { readonly kind: 'branchesFailed'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'prLoaded'; readonly path: string; readonly which: Which }
+  | { readonly kind: 'prFailed'; readonly path: string; readonly which: Which }
   | { readonly kind: 'historyLoaded'; readonly which: Which }
   | { readonly kind: 'historyFailed'; readonly which: Which }
   | { readonly kind: 'treeFailed'; readonly path: string; readonly which: Which }
@@ -161,6 +170,8 @@ const loadAnswer: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant('repoGrepFailed' as const), path, which }),
   fc.record({ kind: fc.constant('branchesLoaded' as const), path, which }),
   fc.record({ kind: fc.constant('branchesFailed' as const), path, which }),
+  fc.record({ kind: fc.constant('prLoaded' as const), path, which }),
+  fc.record({ kind: fc.constant('prFailed' as const), path, which }),
   fc.record({ kind: fc.constant('historyLoaded' as const), which }),
   fc.record({ kind: fc.constant('historyFailed' as const), which }),
   fc.record({ kind: fc.constant('graphLoaded' as const), which, hashes: fc.subarray(['h1', 'h2']) }),
@@ -185,6 +196,7 @@ type Requests = {
   readonly tree: number;
   readonly graph: number;
   readonly branches: number;
+  readonly pr: number;
   readonly history: number;
   readonly contents: Readonly<Record<string, number>>;
   readonly grep: { readonly explorer: number; readonly bookmarks: number };
@@ -208,6 +220,7 @@ const requested = (r: Requests, msg: Msg, started: boolean): Requests => {
   if (msg.type === 'treeLoading') return { ...r, last: id, tree: id };
   if (msg.type === 'graphLoading') return { ...r, last: id, graph: id };
   if (msg.type === 'branchesLoading') return { ...r, last: id, branches: id };
+  if (msg.type === 'prLoading') return { ...r, last: id, pr: id };
   if (msg.type === 'historyOpen') return { ...r, last: id, history: id };
   return r;
 };
@@ -270,6 +283,15 @@ const toMsg = (s: PanelState, r: Requests, st: Step): Msg => {
         failure: 'f',
         message: 'm',
       };
+    case 'prLoaded':
+      return {
+        type: 'prLoaded',
+        path: st.path,
+        load: loadNumber(r.pr, st.which),
+        outcome: { ok: false, reason: 'no-pull-request', error: '' },
+      };
+    case 'prFailed':
+      return { type: 'prFailed', path: st.path, load: loadNumber(r.pr, st.which), failure: 'f', message: 'm' };
     case 'historyLoaded':
       return {
         type: 'historyLoaded',
@@ -368,6 +390,12 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
   }
   if (msg.type === 'branchesFailed' && (msg.path !== prev.selected || msg.load !== r.branches))
     assert.equal(next, prev);
+  if (msg.type === 'prLoaded') {
+    if (msg.path === prev.selected && msg.load === r.pr)
+      assert.deepEqual(next.pr, { type: 'ready', value: msg.outcome });
+    else assert.equal(next, prev);
+  }
+  if (msg.type === 'prFailed' && (msg.path !== prev.selected || msg.load !== r.pr)) assert.equal(next, prev);
   if (msg.type === 'historyLoaded' || msg.type === 'historyFailed') {
     if (prev.hist === undefined || msg.load !== r.history) assert.equal(next, prev);
     else assert.equal(next.hist?.notice, msg.notice);
@@ -393,7 +421,7 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
     assert.deepEqual(next, { ...prev, repos: prev.repos.map((x) => (x.path === msg.repo.path ? msg.repo : x)) });
   if (msg.type === 'select') {
     assert.equal(next.selected, msg.path);
-    assert.deepEqual([next.files, next.tree, next.branches], [LOADING, LOADING, LOADING]);
+    assert.deepEqual([next.files, next.tree, next.branches, next.pr], [LOADING, LOADING, LOADING, LOADING]);
     assert.deepEqual([next.graph, next.hist, next.selFile, next.discard], [undefined, undefined, undefined, undefined]);
   }
 };
@@ -414,6 +442,7 @@ const START: Run = {
     tree: 0,
     graph: 0,
     branches: 0,
+    pr: 0,
     history: 0,
     contents: {},
     grep: { explorer: 0, bookmarks: 0 },
@@ -508,6 +537,8 @@ const DATA: Partial<Record<Msg['type'], string>> = {
   treeFailed: 'tree',
   branchesLoaded: 'branches',
   branchesFailed: 'branches',
+  prLoaded: 'pr',
+  prFailed: 'pr',
   historyLoaded: 'history',
   historyFailed: 'history',
   graphLoaded: 'graph',
@@ -548,6 +579,7 @@ const loadings: readonly Msg[] = [
   { type: 'filesLoading' },
   { type: 'treeLoading' },
   { type: 'branchesLoading' },
+  { type: 'prLoading' },
   { type: 'graphLoading', limit: 300, branch: '' },
 ];
 
