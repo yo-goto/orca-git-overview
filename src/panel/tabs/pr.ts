@@ -287,7 +287,7 @@ const openPrDiff = async (pr: PullRequest, file: string): Promise<void> => {
   if (path === undefined) return;
   const result = await call(
     'pr.diff.open',
-    { path, number: pr.number, file },
+    { path, number: pr.number, base: pr.baseRefOid, head: pr.headRefOid, file },
     { label: t('lblDiff'), timeoutMs: 40_000 },
   );
   if (result && !result.opened) dispatch({ type: 'notice', notice: openOutcomeNotice(result, path, t) });

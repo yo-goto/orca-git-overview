@@ -9,7 +9,7 @@ import { run } from './process';
 
 const GH_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
 const PR_FIELDS =
-  'id,number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,changedFiles,body,commits';
+  'id,number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,baseRefOid,headRefOid,changedFiles,body,commits';
 
 // `gh pr view` neither lists more than 100 files nor tells which were viewed.
 const FILES_QUERY = `query($owner:String!,$repo:String!,$number:Int!,$endCursor:String){
@@ -121,10 +121,14 @@ export const writeFileViewed = async (
   );
 };
 
+export const assertPrNumber = (number: number): void => {
+  if (!Number.isSafeInteger(number) || number <= 0) throw new Error('invalid pull request number');
+};
+
 type PrCommand = { readonly repo: RepoDir; readonly number: number; readonly args: (number: string) => string[] };
 
 const runForPr = async ({ repo, number, args }: PrCommand): Promise<string> => {
-  if (!Number.isSafeInteger(number) || number <= 0) throw new Error('invalid pull request number');
+  assertPrNumber(number);
   const bin = await findBinary('gh', GH_DIRS);
   if (bin === undefined) throw new Error('GitHub CLI (gh) was not found');
   const { stdout } = await run(bin, args(String(number)), {

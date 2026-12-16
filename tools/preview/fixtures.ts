@@ -258,6 +258,7 @@ const PULL_REQUEST = {
     url: 'https://github.com/acme/api/pull/42',
     baseRefName: 'main',
     headRefName: 'feat/token-refresh',
+    baseRefOid: 'c'.repeat(40),
     headRefOid: 'a'.repeat(40),
     totalFiles: 3,
     files: [

@@ -113,6 +113,7 @@ export type PullRequest = {
   readonly url: string;
   readonly baseRefName: string;
   readonly headRefName: string;
+  readonly baseRefOid: string;
   readonly headRefOid: string;
   readonly files: readonly PrFile[];
   readonly commits: readonly PrCommit[];

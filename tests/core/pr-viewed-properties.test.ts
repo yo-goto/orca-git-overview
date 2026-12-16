@@ -30,6 +30,7 @@ const withPr = (files: readonly PrFile[]): PanelState => ({
       url: 'https://github.com/o/r/pull/1',
       baseRefName: 'main',
       headRefName: 'x',
+      baseRefOid: 'c'.repeat(40),
       headRefOid: 'a'.repeat(40),
       totalFiles: files.length,
       files,

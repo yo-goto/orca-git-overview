@@ -167,9 +167,9 @@ declare module 'orca' {
     'repo.open': { input: { path: string }; output: OpenOutcome };
     /** Opens the description of a pull request as Markdown in the editor. */
     'pr.description.open': { input: { path: string; number: number }; output: OpenOutcome };
-    /** Opens the base diff of one PR file in the existing diff editor. */
+    /** Opens the base diff of one PR file in the existing diff editor. `base` and `head` are the PR's commits. */
     'pr.diff.open': {
-      input: { path: string; number: number; file: string };
+      input: { path: string; number: number; base: string; head: string; file: string };
       output: OpenOutcome;
     };
     /** Writes to GitHub: marks one PR file as viewed or not, only on an explicit user action. */

@@ -23,6 +23,7 @@ const base = {
   url: 'https://github.com/o/r/pull/42',
   baseRefName: 'main',
   headRefName: 'feat/pr',
+  baseRefOid: 'c'.repeat(40),
   headRefOid: 'a'.repeat(40),
   commits: [],
   changedFiles: 1,
@@ -44,6 +45,7 @@ test('pr: parses the gh pr view output into a pull request', () => {
       url: 'https://github.com/o/r/pull/42',
       baseRefName: 'main',
       headRefName: 'feat/pr',
+      baseRefOid: 'c'.repeat(40),
       headRefOid: 'a'.repeat(40),
       commits: [],
       totalFiles: 1,
@@ -181,7 +183,12 @@ test('pr: draft status applies only to open pull requests', () => {
 });
 
 test('pr: rejects invalid node ids and PR head hashes', () => {
-  for (const over of [{ id: undefined }, { id: '@/etc/passwd' }, { headRefOid: 'not-a-hash' }]) {
+  for (const over of [
+    { id: undefined },
+    { id: '@/etc/passwd' },
+    { headRefOid: 'not-a-hash' },
+    { baseRefOid: '--output=x' },
+  ]) {
     assert.equal(parse({ ...base, ...over }).ok, false);
   }
 });

@@ -17,6 +17,7 @@ const pr = (over: Partial<Extract<PrOutcome, { ok: true }>['pr']> = {}): PrOutco
     url: 'https://github.com/o/r/pull/7',
     baseRefName: 'main',
     headRefName: 'feat/refresh',
+    baseRefOid: 'c'.repeat(40),
     headRefOid: 'a'.repeat(40),
     totalFiles: 1,
     files: [{ path: 'src/auth.ts', statusLetter: 'M', additions: 12, deletions: 3, viewed: 'unviewed' }],
@@ -137,7 +138,9 @@ test('panel: opening a PR file requests the PR diff', async () => {
   await panel.pick('api');
   panel.calls.length = 0;
   await panel.click(panel.document.querySelector('.pr-files .list .row'));
-  assert.deepEqual(panel.requests('pr.diff.open'), [{ path: '/Users/dev/work/api', number: 7, file: 'src/auth.ts' }]);
+  assert.deepEqual(panel.requests('pr.diff.open'), [
+    { path: '/Users/dev/work/api', number: 7, base: 'c'.repeat(40), head: 'a'.repeat(40), file: 'src/auth.ts' },
+  ]);
   assert.match(tabBody(), /2 unpushed commits/);
 });
 

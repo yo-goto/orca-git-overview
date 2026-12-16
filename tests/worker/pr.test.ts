@@ -19,12 +19,16 @@ const PR = {
   url: 'https://github.com/o/r/pull/7',
   baseRefName: 'main',
   headRefName: 'feat',
+  baseRefOid: 'b'.repeat(40),
   headRefOid: 'a'.repeat(40),
   commits: [],
   changedFiles: 1,
   statusCheckRollup: [],
   body: 'Why',
 };
+
+/** Commits that no test repo has, so the diff comes from `gh`. */
+const ABSENT = { base: 'b'.repeat(40), head: 'a'.repeat(40) };
 
 type FakeGh = { readonly marker: string };
 
@@ -114,12 +118,14 @@ test('repo.pr: counts local commits absent from the PR head without fetching', a
   assert.ok(outcome.ok && outcome.unpushed === 1);
 });
 
-test('pr.diff.open: opens only the selected PR file through the diff editor', async () => {
+test('pr.diff.open: asks gh when the commits of the pull request are not in the repo', async () => {
   const diff = 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+remote\n';
   const gh = fakeGh({ stdout: diff, code: 0 });
   const dir = repo(join(folder(), 'r'));
   const w = await mount(dir);
-  assert.deepEqual(await w.request('pr.diff.open', { path: dir, number: 7, file: 'a.txt' }), { opened: true });
+  assert.deepEqual(await w.request('pr.diff.open', { path: dir, number: 7, ...ABSENT, file: 'a.txt' }), {
+    opened: true,
+  });
   const args = readFileSync(gh.marker, 'utf8');
   assert.ok(args.includes('pr diff 7 --color never'));
   const payload = JSON.parse(readFileSync(join(dir, '.repo-deck', 'a.txt.gitdiff'), 'utf8'));
@@ -127,17 +133,80 @@ test('pr.diff.open: opens only the selected PR file through the diff editor', as
   assert.equal(payload.title, 'PR #7');
 });
 
+/** A base branch that moved on after the pull request branched off, and a head that is behind the checkout. */
+const branchedRepo = () => {
+  const dir = repo(join(folder(), 'r'));
+  const lines = Array.from({ length: 20 }, (_, i) => `line ${i}`);
+  write(dir, 'old name.txt', lines.join('\n'));
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-m', 'start');
+  git(dir, 'switch', '-c', 'feat');
+  git(dir, 'mv', 'old name.txt', 'new name.txt');
+  write(dir, 'new name.txt', lines.map((l, i) => (i === 10 ? 'from the pull request' : l)).join('\n'));
+  git(dir, 'commit', '-am', 'head');
+  const head = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'switch', 'main');
+  write(dir, 'base-only.txt', 'base');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-m', 'base moved on');
+  const base = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'switch', 'feat');
+  write(dir, 'new name.txt', lines.map((l, i) => (i === 10 ? 'not pushed' : l)).join('\n'));
+  git(dir, 'commit', '-am', 'unpushed');
+  write(dir, 'new name.txt', 'uncommitted');
+  return { dir, base, head };
+};
+
+const payloadOf = (dir: string, name: string) =>
+  JSON.parse(readFileSync(join(dir, '.repo-deck', `${name}.gitdiff`), 'utf8'));
+
+test('pr.diff.open: reads the diff from the local commits of the pull request without gh', async () => {
+  const gh = fakeGh({ stdout: '', code: 0 });
+  const { dir, base, head } = branchedRepo();
+  // The user's settings must not change what is shown.
+  git(dir, 'config', 'diff.noprefix', 'true');
+  git(dir, 'config', 'diff.renames', 'false');
+  git(dir, 'config', 'diff.context', '0');
+  const w = await mount(dir);
+  const outcome = await w.request('pr.diff.open', { path: dir, number: 7, base, head, file: 'new name.txt' });
+  assert.deepEqual(outcome, { opened: true });
+  const { diff, title } = payloadOf(dir, 'new name.txt');
+  assert.equal(title, 'PR #7');
+  assert.match(diff, /rename from old name\.txt\nrename to new name\.txt\n/);
+  assert.match(diff, /^--- a\/old name\.txt/m);
+  assert.match(diff, /^ line 7\n line 8\n line 9\n-line 10\n\+from the pull request\n line 11/m);
+  assert.doesNotMatch(diff, /not pushed|uncommitted|base-only/);
+  assert.equal(existsSync(gh.marker), false);
+});
+
+test('pr.diff.open: asks gh when the local commits do not change the file', async () => {
+  const diff =
+    'diff --git a/base-only.txt b/base-only.txt\n--- a/base-only.txt\n+++ b/base-only.txt\n@@ -1 +1 @@\n-a\n+b\n';
+  fakeGh({ stdout: diff, code: 0 });
+  const { dir, base, head } = branchedRepo();
+  const w = await mount(dir);
+  await w.request('pr.diff.open', { path: dir, number: 7, base, head, file: 'base-only.txt' });
+  assert.equal(payloadOf(dir, 'base-only.txt').diff, diff);
+});
+
 test('pr.diff.open: rejects untrusted repos, unsafe paths, invalid numbers and disabled support before gh', async () => {
   const gh = fakeGh({ stdout: '', code: 0 });
   const dir = repo(join(folder(), 'r'));
   const trusted = await mount(dir);
-  for (const over of [{ number: -1 }, { number: 1.5 }, { file: '../escape' }]) {
-    await assert.rejects(trusted.request('pr.diff.open', { path: dir, number: 7, file: 'a.txt', ...over }));
+  const input = { path: dir, number: 7, ...ABSENT, file: 'a.txt' };
+  for (const over of [
+    { number: -1 },
+    { number: 1.5 },
+    { file: '../escape' },
+    { base: '--output=x' },
+    { head: 'HEAD' },
+  ]) {
+    await assert.rejects(trusted.request('pr.diff.open', { ...input, ...over }));
   }
   const disabled = await mount(dir, { pullRequests: 'off' });
-  await assert.rejects(disabled.request('pr.diff.open', { path: dir, number: 7, file: 'a.txt' }));
+  await assert.rejects(disabled.request('pr.diff.open', input));
   const untrusted = await mount(dir, { trustedDirs: '', autoTrustWorkspace: 'off' });
-  await assert.rejects(untrusted.request('pr.diff.open', { path: dir, number: 7, file: 'a.txt' }));
+  await assert.rejects(untrusted.request('pr.diff.open', input));
   assert.equal(existsSync(gh.marker), false);
 });
 

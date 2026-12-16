@@ -147,7 +147,7 @@ export const lineTotals = (files: readonly PrFile[]): Pick<PrFile, 'additions' |
 /** What `gh pr view` tells; the files come from `parsePrFilePages`. */
 export type PullRequestHead = Omit<PullRequest, 'files'>;
 
-/** Reads the output of `gh pr view --json id,number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,changedFiles,body,commits`. */
+/** Reads the output of `gh pr view --json id,number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,baseRefOid,headRefOid,changedFiles,body,commits`. */
 export const parsePullRequest = (text: string): Result<PullRequestHead, PullRequestParseError> => {
   const value = ((): unknown => {
     try {
@@ -158,8 +158,8 @@ export const parsePullRequest = (text: string): Result<PullRequestHead, PullRequ
   })();
   if (value === undefined) return err({ type: 'invalid-json' });
   if (!isRecord(value) || Array.isArray(value)) return malformed('root');
-  const { id, number, title, state, isDraft, url, baseRefName, headRefName, headRefOid, changedFiles, body, commits } =
-    value;
+  const { id, number, title, state, isDraft, url, baseRefName, headRefName, changedFiles, body, commits } = value;
+  const { baseRefOid, headRefOid } = value;
   if (typeof id !== 'string' || !isNodeId(id)) return malformed('id');
   if (typeof number !== 'number' || !Number.isInteger(number)) return malformed('number');
   if (typeof title !== 'string') return malformed('title');
@@ -169,6 +169,7 @@ export const parsePullRequest = (text: string): Result<PullRequestHead, PullRequ
   if (typeof url !== 'string') return malformed('url');
   if (typeof baseRefName !== 'string') return malformed('baseRefName');
   if (typeof headRefName !== 'string') return malformed('headRefName');
+  if (typeof baseRefOid !== 'string' || !isHash(baseRefOid)) return malformed('baseRefOid');
   if (typeof headRefOid !== 'string' || !isHash(headRefOid)) return malformed('headRefOid');
   const parsedCommits = Array.isArray(commits) ? allOf(commits.map(parseCommit)) : undefined;
   if (parsedCommits === undefined) return malformed('commits');
@@ -184,6 +185,7 @@ export const parsePullRequest = (text: string): Result<PullRequestHead, PullRequ
     url,
     baseRefName,
     headRefName,
+    baseRefOid,
     headRefOid,
     commits: parsedCommits,
     totalFiles: changedFiles,
