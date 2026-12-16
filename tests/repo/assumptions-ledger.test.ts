@@ -1,4 +1,4 @@
-// docs/dev/assumptions.md (in the project's notes repo) lists what the plugin assumes about Orca, git and the browser.
+// docs/repo-deck/dev/assumptions.md (in the workspace's notes repo) lists what the plugin assumes about Orca, git and the browser.
 // Every entry must say how to check it, and the files and tests it names must exist.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { test } from 'vitest';
 import { HAS_PROJECT_NOTES } from './rationale';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const LEDGER = join(ROOT, '..', '..', 'docs', 'dev', 'assumptions.md');
+const LEDGER = join(ROOT, '..', '..', '..', 'docs', 'repo-deck', 'dev', 'assumptions.md');
 
 const STATES = ['有効', '要確認', '崩れた'];
 
@@ -105,7 +105,10 @@ test('assumptions: the next section does not belong to the last entry', () => {
   assert.deepEqual(ledgerProblems(md, NONE), []);
 });
 
-// The notes repo is not part of the plugin's own repo: outside the project layout the real ledger is not there.
-test.skipIf(!HAS_PROJECT_NOTES)('assumptions: the ledger in docs/dev/assumptions.md agrees with the code', () => {
-  assert.deepEqual(ledgerProblems(readFileSync(LEDGER, 'utf8'), FILES), []);
-});
+// The notes repo is not part of the plugin's own repo: outside the workspace layout the real ledger is not there.
+test.skipIf(!HAS_PROJECT_NOTES)(
+  'assumptions: the ledger in docs/repo-deck/dev/assumptions.md agrees with the code',
+  () => {
+    assert.deepEqual(ledgerProblems(readFileSync(LEDGER, 'utf8'), FILES), []);
+  },
+);
