@@ -21,25 +21,25 @@ const key = (id: string, name: string, altKey = true) => {
 };
 
 test('tabs: restores saved order and keyboard reordering preserves selection, content and focus', async () => {
-  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes']);
+  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes', 'pr']);
   const selected = panel.document.querySelector('.tab.on')?.getAttribute('data-tab');
   const content = panel.document.querySelector('.pane-repo > .pane-body')?.textContent;
   panel.calls.length = 0;
   key('bookmarks', 'ArrowLeft');
-  assert.deepEqual(order(), ['graph', 'explorer', 'bookmarks', 'branches', 'changes']);
+  assert.deepEqual(order(), ['graph', 'explorer', 'bookmarks', 'branches', 'changes', 'pr']);
   assert.deepEqual(panel.storage.get('tabOrder'), order());
   assert.equal(panel.document.activeElement, tab('bookmarks'));
   assert.equal(panel.document.querySelector('.tab.on')?.getAttribute('data-tab'), selected);
   assert.equal(panel.document.querySelector('.pane-repo > .pane-body')?.textContent, content);
   assert.deepEqual(panel.calls, []);
   key('bookmarks', 'ArrowRight');
-  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes']);
+  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes', 'pr']);
   key('graph', 'ArrowLeft');
-  key('changes', 'ArrowRight');
+  key('pr', 'ArrowRight');
   key('graph', 'ArrowRight', false);
-  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes']);
+  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes', 'pr']);
   await panel.pick('web');
-  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes']);
+  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes', 'pr']);
 });
 
 test('tabs: drag and drop moves a tab and ignores unrelated drops', () => {
@@ -63,7 +63,7 @@ test('tabs: drag and drop moves a tab and ignores unrelated drops', () => {
   tab('graph').dispatchEvent(over);
   assert.equal(over.defaultPrevented, true);
   tab('graph').dispatchEvent(drag('drop', data));
-  assert.deepEqual(order(), ['changes', 'graph', 'explorer', 'branches', 'bookmarks']);
+  assert.deepEqual(order(), ['changes', 'graph', 'explorer', 'branches', 'bookmarks', 'pr']);
   assert.deepEqual(panel.storage.get('tabOrder'), order());
   assert.equal(panel.document.querySelector('.tab-drag-preview'), null);
   const foreign = new win.DataTransfer();
@@ -72,7 +72,7 @@ test('tabs: drag and drop moves a tab and ignores unrelated drops', () => {
   tab('bookmarks').dispatchEvent(unrelated);
   assert.equal(unrelated.defaultPrevented, false);
   tab('bookmarks').dispatchEvent(drag('drop', foreign));
-  assert.deepEqual(order(), ['changes', 'graph', 'explorer', 'branches', 'bookmarks']);
+  assert.deepEqual(order(), ['changes', 'graph', 'explorer', 'branches', 'bookmarks', 'pr']);
 });
 
 test('tabs: ending a drag without a drop removes its preview and leaves the order unchanged', () => {
@@ -131,7 +131,7 @@ test('tabs: dropping at the marker uses its insertion edge and removes drag feed
   tab('bookmarks').dispatchEvent(drag('dragover'));
   assert.equal(tab('bookmarks').dataset.dropSide, 'after');
   tab('bookmarks').dispatchEvent(drag('drop'));
-  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes']);
+  assert.deepEqual(order(), ['graph', 'explorer', 'branches', 'bookmarks', 'changes', 'pr']);
   assert.equal(panel.document.querySelector('[data-drop-side]'), null);
   assert.equal(panel.document.querySelector('[data-dragging]'), null);
 });

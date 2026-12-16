@@ -2,7 +2,15 @@ import fc from 'fast-check';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { parsePullRequest, pullRequestOutcome, type GhResult } from '../../src/core/pr';
+import {
+  prFileDiff,
+  unpushedCount,
+  parsePrFilePages,
+  parsePullRequest,
+  pullRequestStatus,
+  pullRequestOutcome,
+  type GhResult,
+} from '../../src/core/pr';
 
 test('invariant: pr-parse-total: parsing any text returns a result and never throws', () => {
   fc.assert(
@@ -47,6 +55,9 @@ test('invariant: pr-parse-valid-always-ok: a well-formed pull request parses wha
             url: 'https://github.com/o/r/pull/1',
             baseRefName: 'main',
             headRefName: 'x',
+            headRefOid: 'a'.repeat(40),
+            files: [],
+            changedFiles: 0,
             statusCheckRollup: rollup,
           }),
         );
@@ -71,6 +82,9 @@ test('invariant: pr-checks-failure-dominates: one failing check makes the summar
           url: 'u',
           baseRefName: 'main',
           headRefName: 'x',
+          headRefOid: 'a'.repeat(40),
+          files: [],
+          changedFiles: 0,
           statusCheckRollup: [...before, failing, ...after],
         }),
       );
@@ -94,6 +108,40 @@ test('invariant: pr-outcome-ok-only-when-gh-ran: an outcome is a success only fo
         assert.ok(parsePullRequest(result.type === 'ran' ? result.stdout : '').ok);
       }
       if (result.type === 'missing') assert.equal(!outcome.ok && outcome.reason, 'gh-missing');
+    }),
+  );
+});
+
+test('invariant: pr-draft-preserves-terminal-state: a draft flag cannot hide a closed or merged state', () => {
+  fc.assert(
+    fc.property(fc.constantFrom('closed' as const, 'merged' as const), fc.boolean(), (state, isDraft) => {
+      assert.equal(pullRequestStatus({ state, isDraft }), state);
+    }),
+  );
+});
+
+test('invariant: pr-diff-file-isolation: choosing a quoted file never includes another file', () => {
+  fc.assert(
+    fc.property(fc.array(fc.constantFrom('a', ' ', 'b', '日', '"', '\t'), { minLength: 1, maxLength: 30 }), (chars) => {
+      const file = `dir/${chars.join('')}`;
+      const header = `diff --git ${JSON.stringify(`a/${file}`)} ${JSON.stringify(`b/${file}`)}\n`;
+      const patch = `${header}--- ${JSON.stringify(`a/${file}`)}\n+++ ${JSON.stringify(`b/${file}`)}\n@@ -1 +1 @@\n-x\n+y\n`;
+      const other = 'diff --git a/other b/other\n--- a/other\n+++ b/other\n@@ -1 +1 @@\n-a\n+b\n';
+      assert.equal(prFileDiff(other + patch + other, file), patch);
+      assert.equal(prFileDiff(other + patch, 'missing'), undefined);
+    }),
+  );
+});
+
+test('invariant: pr-unpushed-count-roundtrip: nonnegative commit counts survive parsing', () => {
+  fc.assert(fc.property(fc.nat(), (count) => assert.equal(unpushedCount(`${count}\n`), count)));
+});
+
+test('invariant: pr-file-pages-order: file pagination preserves every path in page order', () => {
+  fc.assert(
+    fc.property(fc.array(fc.array(fc.string())), (pages) => {
+      const result = parsePrFilePages(JSON.stringify(pages.map((page) => page.map((filename) => ({ filename })))));
+      assert.deepEqual(result, { ok: true, value: pages.flat() });
     }),
   );
 });

@@ -17,6 +17,14 @@ test('loadsFor: a rescan reloads the graph only if one is already loaded', () =>
   assert.deepEqual(loadsFor('rescan', 'explorer', true), ['files', 'tree']);
 });
 
+test('loadsFor: the pull request is read each time its tab is shown, never in the background', () => {
+  assert.deepEqual(loadsFor('select', 'pr', false), ['files', 'pr']);
+  assert.deepEqual(loadsFor('rescan', 'pr', false), ['files']);
+  assert.deepEqual(loadsFor('tab', 'pr', false), ['pr']);
+  for (const tab of ['changes', 'graph', 'explorer', 'bookmarks', 'branches'] as const)
+    for (const event of ['select', 'rescan', 'tab'] as const) assert.ok(!loadsFor(event, tab, true).includes('pr'));
+});
+
 test('loadsFor: switching tabs reads the graph once and the tree every time', () => {
   assert.deepEqual(loadsFor('tab', 'graph', false), ['graph']);
   assert.deepEqual(loadsFor('tab', 'graph', true), []);

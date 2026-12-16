@@ -167,6 +167,27 @@ test('update: a branch list answer applies only to the latest load', () => {
   assert.equal(update(second, { ...answer, load: second.branchesLoad }).branches.type, 'ready');
 });
 
+test('update: a pull request answer applies only to the latest load and the selected repo', () => {
+  const first = run(initialState, { type: 'select', path: '/w/a' }, { type: 'prLoading' });
+  const second = update(first, { type: 'prLoading' });
+  const outcome = { ok: false, reason: 'no-pull-request', error: '' } as const;
+  const answer = { type: 'prLoaded', path: '/w/a', outcome } as const;
+  assert.equal(update(second, { ...answer, load: first.prLoad }), second);
+  assert.equal(update(second, { ...answer, path: '/w/b', load: second.prLoad }), second);
+  assert.deepEqual(update(second, { ...answer, load: second.prLoad }).pr, { type: 'ready', value: outcome });
+});
+
+test('update: a failed pull request reload keeps the earlier answer', () => {
+  const s = run(initialState, { type: 'select', path: '/w/a' }, { type: 'prLoading' });
+  const outcome = { ok: false, reason: 'gh-missing', error: '' } as const;
+  const ready = update(s, { type: 'prLoaded', path: '/w/a', load: s.prLoad, outcome });
+  const again = update(ready, { type: 'prLoading' });
+  const failed = update(again, { type: 'prFailed', path: '/w/a', load: again.prLoad, failure: 'f', message: 'm' });
+  assert.deepEqual(failed.pr, { type: 'ready', value: outcome });
+  const first = update(s, { type: 'prFailed', path: '/w/a', load: s.prLoad, failure: 'f', message: 'boom' });
+  assert.deepEqual(first.pr, { type: 'failed', message: 'boom' });
+});
+
 test('update: a failed scan keeps the listed repos and reports the failure', () => {
   const s = update(initialState, { type: 'scanned', scan: scan('/w/a') });
   const failed = update(s, { type: 'scanFailed', failure: 'boom' });

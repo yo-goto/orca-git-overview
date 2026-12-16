@@ -31,6 +31,7 @@ type GitWord =
   | 'reset'
   | 'restore'
   | 'rev-parse'
+  | 'rev-list'
   | 'show'
   | 'stash'
   | 'status'

@@ -5,6 +5,7 @@ import type {
   FileEntry,
   ChangeGroup,
   GrepResult,
+  PrOutcome,
   RepoStatus,
   SkippedRepo,
 } from '../../protocol/protocol';
@@ -107,6 +108,7 @@ export type PanelState = {
   readonly discard: FileSelection | undefined;
   readonly discardDir: string | undefined;
   readonly branches: Remote<readonly Branch[]>;
+  readonly pr: Remote<PrOutcome>;
   readonly target: Branch | undefined;
   readonly switchNotice: { readonly ok: boolean; readonly message: string } | undefined;
   readonly graph: GraphView | undefined;
@@ -129,6 +131,7 @@ export type PanelState = {
   readonly grep: Readonly<Record<SearchTab, ContentSearch | undefined>>;
   readonly changesLayout: ChangesLayout;
   readonly clickOpens: boolean;
+  readonly prEnabled: boolean;
   readonly fileIcons: boolean;
   readonly bookmarkPathDisplay: PathDisplay;
   readonly commitMsg: ReadonlyMap<string, string>;
@@ -147,6 +150,7 @@ export type PanelState = {
   readonly filesLoad: number;
   readonly treeLoad: number;
   readonly branchesLoad: number;
+  readonly prLoad: number;
   readonly lastId: number;
 };
 
@@ -179,6 +183,7 @@ export const initialState: PanelState = {
   discard: undefined,
   discardDir: undefined,
   branches: LOADING,
+  pr: LOADING,
   target: undefined,
   switchNotice: undefined,
   graph: undefined,
@@ -198,6 +203,7 @@ export const initialState: PanelState = {
   grep: { explorer: undefined, bookmarks: undefined },
   changesLayout: 'vscode',
   clickOpens: false,
+  prEnabled: true,
   fileIcons: false,
   bookmarkPathDisplay: 'start',
   commitMsg: new Map(),
@@ -213,6 +219,7 @@ export const initialState: PanelState = {
   filesLoad: 0,
   treeLoad: 0,
   branchesLoad: 0,
+  prLoad: 0,
   lastId: 0,
 };
 
@@ -250,6 +257,7 @@ type Startup = Pick<
   | 'closed'
   | 'changesLayout'
   | 'clickOpens'
+  | 'prEnabled'
   | 'fileIcons'
   | 'bookmarkPathDisplay'
 >;
@@ -269,6 +277,9 @@ export type Msg =
   | { readonly type: 'treeLoading' }
   | { readonly type: 'treeLoaded'; readonly path: string; readonly load: number; readonly value: FileTree }
   | { readonly type: 'treeFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
+  | { readonly type: 'prLoading' }
+  | { readonly type: 'prLoaded'; readonly path: string; readonly load: number; readonly outcome: PrOutcome }
+  | { readonly type: 'prFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
   | { readonly type: 'branchesLoading' }
   | { readonly type: 'branchesLoaded'; readonly path: string; readonly load: number; readonly branches: readonly Branch[] }
   | { readonly type: 'branchesFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
@@ -343,6 +354,7 @@ const resetRepoPane = (s: PanelState, path: string | undefined): PanelState => (
   discardDir: undefined,
   undoAsk: undefined,
   branches: LOADING,
+  pr: LOADING,
   target: undefined,
   switchNotice: undefined,
   graph: undefined,
@@ -494,6 +506,15 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       if (s.selected !== msg.path || s.treeLoad !== msg.load) return s;
       const [failure, tree] = failedLoad(s, s.tree, msg);
       return { ...s, failure, tree };
+    }
+    case 'prLoading':
+      return { ...s, pr: reloading(s.pr), prLoad: s.lastId + 1, lastId: s.lastId + 1 };
+    case 'prLoaded':
+      return s.selected === msg.path && s.prLoad === msg.load ? { ...s, pr: loaded(msg.outcome) } : s;
+    case 'prFailed': {
+      if (s.selected !== msg.path || s.prLoad !== msg.load) return s;
+      const [failure, pr] = failedLoad(s, s.pr, msg);
+      return { ...s, failure, pr };
     }
     case 'branchesLoading':
       return { ...s, branches: reloading(s.branches), branchesLoad: s.lastId + 1, lastId: s.lastId + 1 };

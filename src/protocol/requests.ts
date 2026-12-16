@@ -165,6 +165,11 @@ declare module 'orca' {
       output: { diff: string; truncated: boolean };
     };
     'repo.open': { input: { path: string }; output: OpenOutcome };
+    /** Opens the base diff of one PR file in the existing diff editor. */
+    'pr.diff.open': {
+      input: { path: string; number: number; file: string };
+      output: OpenOutcome;
+    };
     /** The pull request of the checked-out branch, read with `gh` (read-only, network). */
     'repo.pr': { input: { path: string }; output: PrOutcome };
   }

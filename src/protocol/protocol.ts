@@ -84,15 +84,18 @@ export type PullRequest = {
   readonly url: string;
   readonly baseRefName: string;
   readonly headRefName: string;
+  readonly headRefOid: string;
+  readonly files: readonly string[];
+  readonly totalFiles: number;
   readonly checks: CheckSummary;
 };
 
 /** Why the pull request of a branch could not be read (the panel turns it into text). */
-export type PrFailure = 'gh-missing' | 'unauthenticated' | 'no-pull-request' | 'unreadable' | 'failed';
+export type PrFailure = 'disabled' | 'gh-missing' | 'unauthenticated' | 'no-pull-request' | 'unreadable' | 'failed';
 
 // oxfmt-ignore
 export type PrOutcome =
-  | { readonly ok: true; readonly pr: PullRequest }
+  | { readonly ok: true; readonly pr: PullRequest; readonly unpushed?: number }
   | { readonly ok: false; readonly reason: PrFailure; readonly error: string };
 
 export type SkipReason =

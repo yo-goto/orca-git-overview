@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { parsePullRequest, pullRequestOutcome } from '../../src/core/pr';
+import {
+  parsePrFilePages,
+  prFileDiff,
+  unpushedCount,
+  parsePullRequest,
+  pullRequestStatus,
+  pullRequestOutcome,
+} from '../../src/core/pr';
 
 const base = {
   number: 42,
@@ -11,6 +18,9 @@ const base = {
   url: 'https://github.com/o/r/pull/42',
   baseRefName: 'main',
   headRefName: 'feat/pr',
+  headRefOid: 'a'.repeat(40),
+  files: [{ path: 'src/pr.ts' }],
+  changedFiles: 1,
   statusCheckRollup: [],
 };
 
@@ -27,6 +37,9 @@ test('pr: parses the gh pr view output into a pull request', () => {
       url: 'https://github.com/o/r/pull/42',
       baseRefName: 'main',
       headRefName: 'feat/pr',
+      headRefOid: 'a'.repeat(40),
+      files: ['src/pr.ts'],
+      totalFiles: 1,
       checks: 'none',
     },
   });
@@ -119,4 +132,58 @@ test('pr: reports output that is not a pull request as unreadable', () => {
   assert.deepEqual(outcome, { ok: false, reason: 'unreadable', error: 'invalid-json' });
   const field = pullRequestOutcome({ type: 'ran', stdout: JSON.stringify({ ...base, number: 'x' }) });
   assert.deepEqual(field, { ok: false, reason: 'unreadable', error: 'malformed: number' });
+});
+
+test('pr: draft status applies only to open pull requests', () => {
+  assert.equal(pullRequestStatus({ state: 'open', isDraft: true }), 'draft');
+  assert.equal(pullRequestStatus({ state: 'open', isDraft: false }), 'open');
+  assert.equal(pullRequestStatus({ state: 'merged', isDraft: true }), 'merged');
+  assert.equal(pullRequestStatus({ state: 'closed', isDraft: true }), 'closed');
+});
+
+test('pr: rejects missing file lists and invalid PR head hashes', () => {
+  for (const over of [{ files: undefined }, { files: [{ path: 4 }] }, { headRefOid: 'not-a-hash' }]) {
+    assert.equal(parse({ ...base, ...over }).ok, false);
+  }
+});
+
+const patch = (file: string, content: string) =>
+  `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n-old\n+${content}\n`;
+
+test('pr: selects only the requested file from a multi-file PR diff', () => {
+  const first = patch('a.txt', 'first');
+  const second = patch('dir/b.txt', 'second');
+  assert.equal(prFileDiff(first + second, 'dir/b.txt'), second);
+  assert.equal(prFileDiff(first + second, 'missing'), undefined);
+});
+
+test('pr: finds deleted, renamed, binary and quoted paths in a PR diff', () => {
+  const deleted = 'diff --git a/gone b/gone\ndeleted file mode 100644\n--- a/gone\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n';
+  const renamed = 'diff --git a/old b/new\nsimilarity index 100%\nrename from old\nrename to new\n';
+  const binary = 'diff --git a/image.png b/image.png\nBinary files a/image.png and b/image.png differ\n';
+  const quoted = 'diff --git "a/a\\tb" "b/a\\tb"\n--- "a/a\\tb"\n+++ "b/a\\tb"\n@@ -1 +1 @@\n-x\n+y\n';
+  for (const [diff, file] of [
+    [deleted, 'gone'],
+    [renamed, 'new'],
+    [binary, 'image.png'],
+    [quoted, 'a\tb'],
+  ]) {
+    assert.equal(prFileDiff(diff!, file!), diff);
+  }
+});
+
+test('pr: flags unpushed commits against the PR head', () => {
+  assert.equal(unpushedCount('3\n'), 3);
+  assert.equal(unpushedCount('0\n'), 0);
+  for (const value of ['', '-1', 'NaN', '1.5', undefined]) assert.equal(unpushedCount(value), undefined);
+});
+
+test('pr: ignores the header separator tab after a path with spaces', () => {
+  const diff = 'diff --git a/a b b/a b\n--- a/a b\t\n+++ b/a b\t\n@@ -1 +1 @@\n-x\n+y\n';
+  assert.equal(prFileDiff(diff, 'a b'), diff);
+});
+
+test('pr: parses every page of the API file list and rejects malformed pages', () => {
+  assert.deepEqual(parsePrFilePages('[[{"filename":"a"}],[{"filename":"b"}]]'), { ok: true, value: ['a', 'b'] });
+  for (const text of ['invalid', '{}', '[null]', '[[{"filename":4}]]']) assert.equal(parsePrFilePages(text).ok, false);
 });

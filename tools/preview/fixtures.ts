@@ -246,6 +246,24 @@ const bookmarkPaths = (bookmarkPathDisplay: string): Scenario => ({
   handlers: { ...base(REPOS), 'repo.tree': () => ({ paths: DEEP_PATHS, dirs: [], total: DEEP_PATHS.length }) },
 });
 
+const PULL_REQUEST = {
+  ok: true,
+  unpushed: 2,
+  pr: {
+    number: 42,
+    title: 'Refresh the session token before it expires',
+    state: 'open',
+    isDraft: false,
+    url: 'https://github.com/acme/api/pull/42',
+    baseRefName: 'main',
+    headRefName: 'feat/token-refresh',
+    headRefOid: 'a'.repeat(40),
+    totalFiles: 2,
+    files: ['src/auth/refresh.ts', 'tests/auth/refresh.test.ts'],
+    checks: 'passing',
+  },
+} as const;
+
 export const SCENARIOS = {
   summaryCrowded: {
     title: 'Three-digit repo total and exception counts',
@@ -289,6 +307,24 @@ export const SCENARIOS = {
     storage: selected('api', 'branches'),
     settings: {},
     handlers: base(REPOS),
+  },
+  pr: {
+    title: 'Pull request',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+  },
+  prDisabled: {
+    title: 'PR support disabled',
+    storage: selected('api', 'pr'),
+    settings: { pullRequests: 'off' },
+    handlers: base(REPOS),
+  },
+  prNone: {
+    title: 'No pull request for the branch',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => ({ ok: false, reason: 'no-pull-request', error: '' }) },
   },
   explorer: {
     title: 'Explorer with file icons',
