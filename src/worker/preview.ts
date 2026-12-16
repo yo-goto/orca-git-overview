@@ -34,14 +34,18 @@ const pruneOldPreviews = async (dir: string): Promise<void> => {
   for (const old of previewsToPrune(found)) await fsIO(() => rm(old.path, { force: true }));
 };
 
-type Preview = {
+type PreviewFile = {
   readonly path: RepoDir;
   readonly m: WsMatch;
-  readonly payload: Omit<DiffPayload, 'layout' | 'splitMinWidth' | 'repoPath' | 'missing'>;
+  readonly name: string;
+  readonly content: string;
 };
 
-/** Writes the diff to the preview file and opens it in the center tab of the repo's workspace. */
-export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Preview): Promise<OpenOutcome> => {
+/** Writes a file under the preview folder and opens it in the center tab of the repo's workspace. */
+export const openPreviewFile = async (
+  orca: OrcaWorkerApi,
+  { path, m, name, content }: PreviewFile,
+): Promise<OpenOutcome> => {
   const gitDir = (await git(path, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
   // Outside `.git`: Orca's watcher ignores that folder, so a tab that is already open
   // would not see the rewrites. The folder is excluded from git via `.git/info/exclude`.
@@ -56,25 +60,19 @@ export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Pre
     const st = await fsIO(() => lstat(join(dir, f))).catch(() => undefined);
     if (st && isStaleTmp(f, Date.now() - st.mtimeMs)) await fsIO(() => rm(join(dir, f), { force: true }));
   }
-  const name = previewName(basename(payload.file), parseDiffTabs(await orca.settings.get('diffTabs')));
   const file = join(dir, name);
   const fileStat = await fsIO(() => lstat(file)).catch(() => undefined);
   if (fileStat && !fileStat.isFile()) return { opened: false, reason: 'preview-dir-unsafe' };
-  const layout = parseLayout(await orca.settings.get('diffLayout'));
-  const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
-  const missing = (await fsIO(() => lstat(join(path, payload.file))).catch(() => undefined)) === undefined;
   // Temporary file + rename: replaces the entry instead of following a possible symlink.
   const tmp = join(dir, `${name}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
   try {
-    await fsIO(() =>
-      writeFile(tmp, JSON.stringify({ ...payload, repoPath: path, missing, layout, splitMinWidth }), { flag: 'wx' }),
-    );
+    await fsIO(() => writeFile(tmp, content, { flag: 'wx' }));
     await fsIO(() => rename(tmp, file));
   } catch (e) {
     await fsIO(() => rm(tmp, { force: true }));
     throw e;
   }
-  await pruneOldPreviews(dir).catch(() => undefined); // never fatal: the diff is already written
+  await pruneOldPreviews(dir).catch(() => undefined); // never fatal: the file is already written
   await io(() => orca.host.call('workspace.open', { workspaceId: m.ws.id }, operationOptions()));
   await io(() =>
     orca.host.call(
@@ -87,4 +85,20 @@ export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Pre
     ),
   );
   return { opened: true };
+};
+
+type Preview = {
+  readonly path: RepoDir;
+  readonly m: WsMatch;
+  readonly payload: Omit<DiffPayload, 'layout' | 'splitMinWidth' | 'repoPath' | 'missing'>;
+};
+
+/** Writes the diff to the preview file and opens it. */
+export const showPreview = async (orca: OrcaWorkerApi, { path, m, payload }: Preview): Promise<OpenOutcome> => {
+  const name = previewName(basename(payload.file), parseDiffTabs(await orca.settings.get('diffTabs')));
+  const layout = parseLayout(await orca.settings.get('diffLayout'));
+  const splitMinWidth = parseSplitMinWidth(await orca.settings.get('diffSplitMinWidth'));
+  const missing = (await fsIO(() => lstat(join(path, payload.file))).catch(() => undefined)) === undefined;
+  const content = JSON.stringify({ ...payload, repoPath: path, missing, layout, splitMinWidth });
+  return openPreviewFile(orca, { path, m, name, content });
 };
