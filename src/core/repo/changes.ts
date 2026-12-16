@@ -50,6 +50,11 @@ export const changeSections = (
   });
 };
 
+export const hiddenStaged = (files: readonly ChangedFile[], shown: readonly ChangedFile[]): number => {
+  const visible = new Set(shown);
+  return files.filter((f) => f.changeGroup === 'staged' && !visible.has(f)).length;
+};
+
 export const stageRequest = (
   list: readonly ChangedFile[],
 ): {

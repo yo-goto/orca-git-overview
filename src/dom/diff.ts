@@ -1,4 +1,4 @@
-import { parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
+import { openableRepo, parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 // Side-by-side/unified renderer, shared by the .gitdiff editor and the panel.
 import { t } from '../core/i18n/i18n';
 
@@ -16,7 +16,11 @@ header.dh { position:sticky; top:0; z-index:1; padding:8px 12px; display:flex; g
   background:var(--orca-background); border-bottom:1px solid var(--diff-line); }
 header.dh b { font-weight:600 } header.dh span { opacity:.7 }
 .add-n { color:var(--diff-add) } .del-n { color:var(--diff-del) }
-header.dh .dl { margin-left:auto; display:flex; border:1px solid var(--diff-line-strong); border-radius:4px; overflow:hidden }
+header.dh .dr { margin-left:auto; display:flex; gap:8px; align-items:baseline }
+header.dh .dr button.open { font:inherit; font-size:11px; padding:1px 8px; border:1px solid var(--diff-line-strong); border-radius:4px; color:inherit; background:none; opacity:.7; cursor:pointer }
+header.dh .dr button.open:hover:enabled { opacity:1 }
+header.dh .dr button.open:disabled { opacity:.4; cursor:default }
+header.dh .dl { display:flex; border:1px solid var(--diff-line-strong); border-radius:4px; overflow:hidden }
 header.dh .dl button { font:inherit; font-size:11px; padding:1px 8px; border:0; color:inherit; background:none; opacity:.7; cursor:pointer }
 header.dh .dl button + button { border-left:1px solid var(--diff-line-strong) }
 header.dh .dl button:hover { opacity:1 }
@@ -88,9 +92,34 @@ export const markMode = (root: HTMLElement, mode: DiffMode): void => {
     b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
 };
 
-type DiffView = { readonly mode?: DiffMode; readonly onMode?: (mode: DiffMode) => void };
+type DiffView = {
+  readonly mode?: DiffMode;
+  readonly onMode?: (mode: DiffMode) => void;
+  /** Opens the file of the diff; resolves to the text to show when it could not be opened ('' when it was). */
+  readonly onOpenFile?: (() => Promise<string>) | undefined;
+};
 
-export const renderDiff = (root: HTMLElement, p: DiffPayload, { mode = 'split', onMode }: DiffView = {}): void => {
+const openButton = (p: DiffPayload, onOpenFile: () => Promise<string>, notice: HTMLElement): HTMLButtonElement => {
+  const btn = document.createElement('button');
+  btn.className = 'open';
+  btn.textContent = t('diffOpenFile');
+  const enabled = openableRepo(p) !== undefined;
+  btn.disabled = !enabled;
+  if (!enabled) btn.title = t('diffOpenFileGone');
+  btn.addEventListener('click', () => {
+    notice.textContent = '';
+    void onOpenFile().then((text) => {
+      notice.textContent = text;
+    });
+  });
+  return btn;
+};
+
+export const renderDiff = (
+  root: HTMLElement,
+  p: DiffPayload,
+  { mode = 'split', onMode, onOpenFile }: DiffView = {},
+): void => {
   root.replaceChildren();
   const { rows, binary, added, deleted } = parseUnified(p.diff);
   const head = document.createElement('header');
@@ -107,6 +136,14 @@ export const renderDiff = (root: HTMLElement, p: DiffPayload, { mode = 'split', 
     part('span', 'add-n', `+${added}`),
     part('span', 'del-n', `-${deleted}`),
   );
+  const actions = document.createElement('div');
+  actions.className = 'dr';
+  if (onOpenFile) {
+    const notice = part('span', 'open-notice', '');
+    notice.setAttribute('role', 'status');
+    actions.append(notice, openButton(p, onOpenFile, notice));
+  }
+  head.append(actions);
   root.append(head);
   if (p.truncated === true) {
     const w = document.createElement('div');
@@ -131,7 +168,7 @@ export const renderDiff = (root: HTMLElement, p: DiffPayload, { mode = 'split', 
       btn.addEventListener('click', () => onMode(m));
       dl.append(btn);
     }
-    head.append(dl);
+    actions.append(dl);
     markMode(root, mode);
   }
   const els = (r: Row): HTMLTableRowElement[] => (mode === 'split' ? [rowEl(r)] : unifiedEls(r));

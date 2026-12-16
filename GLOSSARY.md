@@ -1,8 +1,18 @@
 # Repo Deck
 
-The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `tests/glossary.test.ts` fails when an identifier or a class name uses an alias listed under `_Avoid_`. `DESIGN.md` covers how the parts look and behave.
+The words used for what the panel shows and for the parts it is made of. New names in code and documents follow this list. `tests/repo/glossary.test.ts` fails when an identifier or a class name uses an alias listed under `_Avoid_`. `DESIGN.md` covers how the parts look and behave. [`docs/anatomy.md`](docs/anatomy.md) shows the parts on the panel.
 
 ## Domain
+
+**Pull request**:
+The GitHub request associated with the selected local branch, fetched through `gh`.
+
+**Check**:
+One CI result on the head of a pull request: a GitHub check run or commit status.
+
+**Viewed**:
+The mark GitHub keeps, per user, on one file of a pull request once the user has looked at it. It lapses when the file changes.
+_Avoid_: reviewed
 
 **Root**:
 The folder whose repos the panel lists.
@@ -33,6 +43,10 @@ _Avoid_: group, status
 **Undo commit**:
 Removing the last commit of a repo and putting its changes back in staged.
 _Avoid_: amend, revert, uncommit
+
+**Remove worktree**:
+Taking a linked worktree off the disk with git, never forced, and, if asked, deleting its branch when it is merged.
+_Avoid_: delete worktree, clean up
 
 **Status**:
 What a state means to the reader (success, warning, information, danger, conflict or retyped). It chooses the color.
@@ -74,7 +88,7 @@ The draggable boundary between two panes.
 _Avoid_: sash, divider
 
 **Tab**:
-One of the views of the Repo pane: Explorer, Bookmarks, Changes, Branches or Graph.
+One of the views of the Repo pane: Explorer, Bookmarks, Changes, Branches, Graph or Pull request.
 
 **Section**:
 A collapsible group of rows inside a pane, such as the staged changes.
@@ -110,6 +124,10 @@ _Avoid_: code
 **Staged mark**:
 The `S` before the status letter of a file in the Explorer and Bookmarks tabs: its changes are staged. It is dimmed when more changes are not staged.
 _Avoid_: staged badge
+
+**Bookmark filter**:
+The **Only bookmarked** toggle of the Changes tab: it lists the changes of bookmarked files and of files under bookmarked folders.
+_Avoid_: star filter
 
 **Shortened path**:
 A bookmark path with folders left out or cut to their first letter so that it fits. The last name stays whole.

@@ -23,4 +23,4 @@ export const previewsToPrune = <T extends PreviewFile>(found: readonly T[]): rea
 
 /** A temporary file left by a failed rename (antivirus on Windows, full disk). */
 export const isStaleTmp = (name: string, ageMs: number): boolean =>
-  name.includes('.gitdiff.') && name.endsWith('.tmp') && ageMs > STALE_TMP_MS;
+  (name.includes('.gitdiff.') || name.includes('.md.')) && name.endsWith('.tmp') && ageMs > STALE_TMP_MS;

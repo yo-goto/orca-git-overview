@@ -16,16 +16,16 @@ export const STYLE = `
 
 .menu { position:fixed; z-index:900; min-width:160px; max-width:280px; padding:4px; border-radius:var(--radius); display:flex; flex-direction:column;
   color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
-.trust-dialog { gap:6px; padding:8px; width:260px; max-width:calc(100vw - 24px) }
-.trust-path { overflow-wrap:anywhere; font-size:var(--text-2xs) }
-.trust-explain { font-size:var(--text-sm) }
+.menu-dialog { gap:6px; padding:8px; width:260px; max-width:calc(100vw - 24px) }
+.menu-path { overflow-wrap:anywhere; font-size:var(--text-2xs) }
+.menu-explain { font-size:var(--text-sm) }
 .menu-head { font-size:var(--text-2xs); color:var(--dim); padding:2px 8px 4px }
 .menu-item { font:inherit; font-size:var(--text-sm); text-align:left; display:flex; align-items:baseline; gap:8px; padding:4px 8px; border:0; border-radius:var(--radius-sm); color:inherit; background:transparent; cursor:pointer; min-width:0 }
 .menu-item:hover, .menu-item:focus-visible { background:var(--hover); outline:none }
 .menu-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .menu-input { font:inherit; font-size:var(--text-sm); margin:0 4px; padding:3px 8px; border-radius:var(--radius-sm); color:inherit; background:transparent; border:1px solid var(--line) }
 .menu-input:focus { outline:1px solid var(--ring); outline-offset:-1px }
-.trust-dialog .menu-input { margin:0; width:100%; min-width:0 }
+.menu-dialog .menu-input { margin:0; width:100%; min-width:0 }
 .menu-item.danger { color:var(--c-danger) } .menu-sep { height:1px; margin:4px 0; background:var(--line) }
 .menu-err { font-size:var(--text-2xs); padding:2px 8px; overflow-wrap:anywhere } .menu-err:empty { display:none }
 
@@ -148,6 +148,7 @@ details:not(.dir) > .list { padding-left:12px }
 .cmsg-one { font-size:var(--text-sm); opacity:.9 }
 .gscroll { flex:1 1 0; overflow:auto; scrollbar-gutter:stable; min-height:80px; container-type:inline-size; border:1px solid var(--line); border-radius:var(--radius) }
 .ginner { position:relative }
+.gmore { position:sticky; left:0; box-sizing:border-box; width:100cqw; display:flex; flex-direction:column; padding:4px }
 .gsvg { position:absolute; left:0; top:0; overflow:hidden; pointer-events:none }
 .grow { display:flex; align-items:center; gap:6px; box-sizing:border-box; padding-right:8px; cursor:pointer; white-space:nowrap }
 .grow:hover { background:var(--hover) } .grow.cur { background:var(--sel) }
@@ -157,7 +158,18 @@ details:not(.dir) > .list { padding-left:12px }
 @container (min-width: 560px) { .gmeta { display:inline } }
 .ref { font-size:var(--text-2xs); padding:0 7px; border-radius:var(--radius-pill); border:1px solid var(--line); color:var(--dim); max-width:150px; overflow:hidden; text-overflow:ellipsis; flex:none }
 .ref.head { color:var(--c-info); border-color:color-mix(in srgb, var(--c-info) 60%, transparent) } .ref.remote { color:var(--c-purple); border-color:color-mix(in srgb, var(--c-purple) 55%, transparent) }
+button.ref-switch { font-family:inherit; line-height:inherit; background:transparent; cursor:pointer } button.ref-switch:hover { background:var(--hover) }
 .ref.tag { color:var(--c-warn); border-color:color-mix(in srgb, var(--c-warn) 55%, transparent) } .ref.cur { font-weight:700 }
+.pr-branches { flex:1; min-width:0 }
+.pr-body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--text-sm); margin:2px 0 6px }
+.pr-lines { flex:none; display:inline-flex; gap:4px; font-size:var(--text-2xs); font-weight:400 }
+.pr-viewed { flex:none; width:14px; height:14px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--dim); border-radius:var(--radius-sm); background:transparent; color:inherit; font-size:var(--text-2xs); line-height:1; cursor:pointer }
+.pr-viewed[aria-checked='true'] { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
+.pr-viewed:focus-visible { outline:1px solid var(--ring); outline-offset:1px }
+.pr-commit { padding:3px 0 }
+details.pr-files > summary .ico-btn { padding:0 3px; margin:-3px 0 }
+.pr-summary { font-size:var(--text-2xs); font-weight:600 }
+details.pr-files > summary { position:sticky; top:0; z-index:1; background:var(--surface) }
 .tree { margin-left:10px; padding-left:6px; border-left:1px solid var(--line) }
 .cmsg { margin:0; white-space:pre-wrap; font:var(--text-sm) var(--font-mono); opacity:.9 }
 .histlist { max-height:30vh; overflow:auto }

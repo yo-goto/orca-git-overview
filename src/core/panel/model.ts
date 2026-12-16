@@ -5,6 +5,8 @@ import type {
   FileEntry,
   ChangeGroup,
   GrepResult,
+  PrFile,
+  PrOutcome,
   RepoStatus,
   SkippedRepo,
 } from '../../protocol/protocol';
@@ -107,6 +109,9 @@ export type PanelState = {
   readonly discard: FileSelection | undefined;
   readonly discardDir: string | undefined;
   readonly branches: Remote<readonly Branch[]>;
+  readonly pr: Remote<PrOutcome>;
+  /** Viewed marks sent to GitHub and not answered yet, by `viewedKey`. */
+  readonly prViewing: ReadonlyMap<string, boolean>;
   readonly target: Branch | undefined;
   readonly switchNotice: { readonly ok: boolean; readonly message: string } | undefined;
   readonly graph: GraphView | undefined;
@@ -115,6 +120,7 @@ export type PanelState = {
   readonly fileView: ListView;
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
+  readonly changesBookmarked: boolean;
   /** The all bookmarks view replaces the panes. */
   readonly allBookmarks: boolean;
   readonly allBookmarksQuery: string;
@@ -129,6 +135,7 @@ export type PanelState = {
   readonly grep: Readonly<Record<SearchTab, ContentSearch | undefined>>;
   readonly changesLayout: ChangesLayout;
   readonly clickOpens: boolean;
+  readonly prEnabled: boolean;
   readonly fileIcons: boolean;
   readonly bookmarkPathDisplay: PathDisplay;
   readonly commitMsg: ReadonlyMap<string, string>;
@@ -147,12 +154,28 @@ export type PanelState = {
   readonly filesLoad: number;
   readonly treeLoad: number;
   readonly branchesLoad: number;
+  readonly prLoad: number;
   readonly lastId: number;
 };
 
 type Contents = { readonly files: readonly ChangedFile[]; readonly tree: FileTree };
 
 type RepoContents = { readonly load: number; readonly contents: Remote<Contents> };
+
+export const viewedKey = (id: string, file: string): string => `${id}\n${file}`;
+
+type ViewedAnswer = { readonly id: string; readonly file: string; readonly ok: boolean };
+
+const answerViewed = (s: PanelState, { id, file, ok }: ViewedAnswer): PanelState => {
+  const key = viewedKey(id, file);
+  const viewed = s.prViewing.get(key);
+  if (viewed === undefined) return s;
+  const next = { ...s, prViewing: new Map([...s.prViewing].filter(([k]) => k !== key)) };
+  if (!ok || next.pr.type !== 'ready' || !next.pr.value.ok || next.pr.value.pr.id !== id) return next;
+  const { pr } = next.pr.value;
+  const files = pr.files.map((f): PrFile => (f.path === file ? { ...f, viewed: viewed ? 'viewed' : 'unviewed' } : f));
+  return { ...next, pr: { ...next.pr, value: { ...next.pr.value, pr: { ...pr, files } } } };
+};
 
 export const initialState: PanelState = {
   repos: [],
@@ -179,6 +202,8 @@ export const initialState: PanelState = {
   discard: undefined,
   discardDir: undefined,
   branches: LOADING,
+  pr: LOADING,
+  prViewing: new Map(),
   target: undefined,
   switchNotice: undefined,
   graph: undefined,
@@ -187,6 +212,7 @@ export const initialState: PanelState = {
   fileView: 'tree',
   bookmarks: {},
   bookmarksChanged: false,
+  changesBookmarked: false,
   allBookmarks: false,
   allBookmarksQuery: '',
   allBookmarksSearchMode: 'path',
@@ -198,6 +224,7 @@ export const initialState: PanelState = {
   grep: { explorer: undefined, bookmarks: undefined },
   changesLayout: 'vscode',
   clickOpens: false,
+  prEnabled: true,
   fileIcons: false,
   bookmarkPathDisplay: 'start',
   commitMsg: new Map(),
@@ -213,6 +240,7 @@ export const initialState: PanelState = {
   filesLoad: 0,
   treeLoad: 0,
   branchesLoad: 0,
+  prLoad: 0,
   lastId: 0,
 };
 
@@ -222,6 +250,7 @@ export type Pref =
   | 'tab'
   | 'tabOrder'
   | 'bookmarksChanged'
+  | 'changesBookmarked'
   | 'allBookmarks'
   | 'graphRemotes'
   | 'fileView'
@@ -243,6 +272,7 @@ type Startup = Pick<
   | 'graphRemotes'
   | 'bookmarks'
   | 'bookmarksChanged'
+  | 'changesBookmarked'
   | 'allBookmarks'
   | 'sort'
   | 'reposR'
@@ -250,6 +280,7 @@ type Startup = Pick<
   | 'closed'
   | 'changesLayout'
   | 'clickOpens'
+  | 'prEnabled'
   | 'fileIcons'
   | 'bookmarkPathDisplay'
 >;
@@ -269,6 +300,11 @@ export type Msg =
   | { readonly type: 'treeLoading' }
   | { readonly type: 'treeLoaded'; readonly path: string; readonly load: number; readonly value: FileTree }
   | { readonly type: 'treeFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
+  | { readonly type: 'prLoading' }
+  | { readonly type: 'prViewing'; readonly id: string; readonly file: string; readonly viewed: boolean }
+  | { readonly type: 'prViewed'; readonly id: string; readonly file: string; readonly ok: boolean }
+  | { readonly type: 'prLoaded'; readonly path: string; readonly load: number; readonly outcome: PrOutcome }
+  | { readonly type: 'prFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
   | { readonly type: 'branchesLoading' }
   | { readonly type: 'branchesLoaded'; readonly path: string; readonly load: number; readonly branches: readonly Branch[] }
   | { readonly type: 'branchesFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
@@ -343,6 +379,7 @@ const resetRepoPane = (s: PanelState, path: string | undefined): PanelState => (
   discardDir: undefined,
   undoAsk: undefined,
   branches: LOADING,
+  pr: LOADING,
   target: undefined,
   switchNotice: undefined,
   graph: undefined,
@@ -494,6 +531,19 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       if (s.selected !== msg.path || s.treeLoad !== msg.load) return s;
       const [failure, tree] = failedLoad(s, s.tree, msg);
       return { ...s, failure, tree };
+    }
+    case 'prViewing':
+      return { ...s, prViewing: new Map([...s.prViewing, [viewedKey(msg.id, msg.file), msg.viewed]]) };
+    case 'prViewed':
+      return answerViewed(s, msg);
+    case 'prLoading':
+      return { ...s, pr: reloading(s.pr), prLoad: s.lastId + 1, lastId: s.lastId + 1 };
+    case 'prLoaded':
+      return s.selected === msg.path && s.prLoad === msg.load ? { ...s, pr: loaded(msg.outcome) } : s;
+    case 'prFailed': {
+      if (s.selected !== msg.path || s.prLoad !== msg.load) return s;
+      const [failure, pr] = failedLoad(s, s.pr, msg);
+      return { ...s, failure, pr };
     }
     case 'branchesLoading':
       return { ...s, branches: reloading(s.branches), branchesLoad: s.lastId + 1, lastId: s.lastId + 1 };

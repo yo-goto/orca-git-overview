@@ -25,11 +25,11 @@ export type Scenario = {
   search?: string;
 };
 
-const ROOT = '/Users/dev/work';
+export const ROOT = '/Users/dev/work';
 const NOW = Date.UTC(2026, 11, 10, 9, 0);
 const HOUR = 3_600_000;
 
-const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
+export const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => ({
   name,
   path: `${ROOT}/${name}`,
   branch: 'main',
@@ -43,6 +43,7 @@ const repo = (name: string, over: Partial<ReadableRepo> = {}): ReadableRepo => (
   stash: 0,
   lastCommitAt: NOW - 5 * HOUR,
   lastCommitSubject: 'chore: update dependencies',
+  linkedWorktree: false,
   ...over,
 });
 
@@ -150,7 +151,7 @@ const BRANCHES: Branch[] = [
   { name: 'origin/main', remote: true, current: false, track: '', at: NOW - 20 * HOUR },
 ];
 
-const commit = (
+export const commit = (
   hash: string,
   parents: string[],
   hoursAgo: number,
@@ -158,7 +159,7 @@ const commit = (
   refs: GraphCommit['refs'] = [],
 ): GraphCommit => ({ hash, parents, refs, author: 'Dev', at: NOW - hoursAgo * HOUR, subject });
 
-const GRAPH: GraphCommit[] = [
+export const GRAPH: GraphCommit[] = [
   commit('c9', ['c8'], 5, 'feat: refresh tokens before they expire', [
     { name: 'feat/auth-refresh', kind: 'head', current: true },
   ]),
@@ -175,7 +176,7 @@ const GRAPH: GraphCommit[] = [
   commit('c1', [], 120, 'feat: initial commit'),
 ];
 
-const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Handlers => ({
+export const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Handlers => ({
   'repos.list': () => ({
     root: ROOT,
     source: 'workspace:work',
@@ -206,7 +207,7 @@ const base = (repos: RepoStatus[], over: Partial<Output<'repos.list'>> = {}): Ha
 
 const pending = (): Promise<never> => new Promise(() => {});
 
-const selected = (name: string, tab: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+export const selected = (name: string, tab: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
   tab,
   view: { selected: `${ROOT}/${name}`, scroll: 0, closed: [] },
   ...over,
@@ -244,6 +245,51 @@ const bookmarkPaths = (bookmarkPathDisplay: string): Scenario => ({
   settings: { bookmarkPathDisplay },
   handlers: { ...base(REPOS), 'repo.tree': () => ({ paths: DEEP_PATHS, dirs: [], total: DEEP_PATHS.length }) },
 });
+
+const BOOKMARKED_CHANGES = { [`${ROOT}/api`]: ['src/auth/session.ts', 'src/routes/'] };
+
+const PULL_REQUEST = {
+  ok: true,
+  unpushed: 2,
+  pr: {
+    id: 'PR_preview',
+    number: 42,
+    title: 'Refresh the session token before it expires',
+    state: 'open',
+    isDraft: false,
+    url: 'https://github.com/acme/api/pull/42',
+    baseRefName: 'main',
+    headRefName: 'feat/token-refresh',
+    baseRefOid: 'c'.repeat(40),
+    headRefOid: 'a'.repeat(40),
+    totalFiles: 3,
+    files: [
+      { path: 'src/auth/clock.ts', statusLetter: 'A', additions: 18, deletions: 0, viewed: 'viewed' },
+      { path: 'src/auth/refresh.ts', statusLetter: 'M', additions: 41, deletions: 9, viewed: 'changed' },
+      { path: 'tests/auth/refresh.test.ts', statusLetter: 'M', additions: 25, deletions: 3, viewed: 'unviewed' },
+    ],
+    commits: [
+      {
+        oid: '1a2b3c4'.padEnd(40, '0'),
+        headline: 'feat(auth): refresh the token before it expires',
+        author: 'mika',
+        time: Date.parse('2026-12-14T09:20:00Z'),
+      },
+      {
+        oid: '5d6e7f8'.padEnd(40, '0'),
+        headline: 'test(auth): cover the retry after a 401',
+        author: 'mika',
+        time: Date.parse('2026-12-15T02:05:00Z'),
+      },
+    ],
+    body: '## Summary\n\nRefresh the token 60 seconds before it expires, so that long sessions no longer fail.\n\n- add a clock that tests can move\n- retry once after a 401',
+    checks: [
+      { name: 'typecheck', state: 'passing', url: 'https://github.com/acme/api/actions/runs/1', seconds: 41 },
+      { name: 'lint', state: 'passing', url: 'https://github.com/acme/api/actions/runs/2', seconds: 31 },
+      { name: 'test', state: 'passing', url: 'https://github.com/acme/api/actions/runs/3', seconds: 130 },
+    ],
+  },
+} as const;
 
 export const SCENARIOS = {
   summaryCrowded: {
@@ -283,11 +329,90 @@ export const SCENARIOS = {
     settings: {},
     handlers: base(REPOS),
   },
+  'graph-more': {
+    title: 'Commit graph with more history to load',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: true }) },
+  },
+  'graph-switch': {
+    title: 'Commit graph asking before switching to a branch',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button.ref-switch',
+  },
   branches: {
     title: 'Branches',
     storage: selected('api', 'branches'),
     settings: {},
     handlers: base(REPOS),
+  },
+  'changes-bookmarked': {
+    title: 'Changes with bookmarks',
+    storage: selected('api', 'changes', { bookmarks: BOOKMARKED_CHANGES }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'changes-bookmark-filter': {
+    title: 'Changes filtered by bookmarks, hiding staged files',
+    storage: selected('api', 'changes', { bookmarks: BOOKMARKED_CHANGES, changesBookmarked: true }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'deep-tree': {
+    title: 'Changes many folders down',
+    storage: selected('api', 'changes'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.files': () => ({ files: [{ path: DEEP_FILE, statusLetter: 'M', changeGroup: 'unstaged' }], total: 1 }),
+    },
+  },
+  pr: {
+    title: 'Pull request',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+  },
+  prFailing: {
+    title: 'Pull request with failing checks and an open description',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.pr': () => ({
+        ...PULL_REQUEST,
+        pr: {
+          ...PULL_REQUEST.pr,
+          checks: [
+            { name: 'test', state: 'failing', url: 'https://github.com/acme/api/actions/runs/3', seconds: 130 },
+            { name: 'build', state: 'pending' },
+            { name: 'lint', state: 'passing', seconds: 31 },
+          ],
+        },
+      }),
+    },
+    click: '.pr-description > summary',
+  },
+  prCommits: {
+    title: 'Pull request with the commits open',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+    click: '.pr-commits > summary',
+  },
+  prDisabled: {
+    title: 'PR support disabled',
+    storage: selected('api', 'pr'),
+    settings: { pullRequests: 'off' },
+    handlers: base(REPOS),
+  },
+  prNone: {
+    title: 'No pull request for the branch',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => ({ ok: false, reason: 'no-pull-request', error: '' }) },
   },
   explorer: {
     title: 'Explorer with file icons',

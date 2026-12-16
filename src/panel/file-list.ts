@@ -32,7 +32,7 @@ export type TreeRender<T> = {
   readonly look?: (n: TreeNode<T>, name: string, path: string) => DirLook;
 };
 
-/** Collapsible folders (chains of single-child folders merged: `src/a/b`), then the files. */
+/** Collapsible folders, one level each, then the files. */
 export const treeNodes = <T extends { path: string }>(
   node: TreeNode<T>,
   render: TreeRender<T>,
@@ -40,7 +40,8 @@ export const treeNodes = <T extends { path: string }>(
 ): Node[] => {
   const { scope, row, look = plainDir } = render;
   const out: Node[] = [];
-  for (const { name, node: cur } of childDirs(node)) {
+  for (const cur of childDirs(node)) {
+    const { name } = cur;
     const path = `${prefix}${name}/`;
     const { open, title, count, extra, head, menu } = look(cur, name, path);
     const d = folderDisclosure({
@@ -58,15 +59,20 @@ export const treeNodes = <T extends { path: string }>(
   return out;
 };
 
-type RowState = { readonly selected: boolean; readonly onclick: () => void; readonly actions?: Child[] | undefined };
+type RowState = {
+  readonly key: string;
+  readonly selected: boolean;
+  readonly onclick: () => void;
+  readonly actions?: Child[] | undefined;
+};
 
 /** A file row: icon colored by state, name, folder (flat list only), state letter on the right. */
-const fileRow = (f: FileEntry, tree: boolean, { selected, onclick, actions = [] }: RowState): HTMLElement => {
+const fileRow = (f: FileEntry, tree: boolean, { key, selected, onclick, actions = [] }: RowState): HTMLElement => {
   const i = f.path.lastIndexOf('/');
   const desc = rowDir(f.path, tree, f.origPath);
   return h(
     'div',
-    { class: 'row' + (selected ? ' cur' : ''), onclick },
+    { class: 'row' + (selected ? ' cur' : ''), 'data-key': key, onclick },
     h(
       'div',
       { class: 'title frow' },
@@ -93,7 +99,12 @@ export type FileListView<T> = {
 export const fileList = <T extends FileEntry>(files: readonly T[], view: FileListView<T>): HTMLElement => {
   const { scope, isSelected, onSelect, actions, below, dirActions, dirBelow } = view;
   const row = (f: T, tree: boolean): Node[] => {
-    const r = fileRow(f, tree, { selected: isSelected(f), onclick: () => onSelect(f), actions: actions?.(f) });
+    const r = fileRow(f, tree, {
+      key: `file:${JSON.stringify([scope, f.path])}`,
+      selected: isSelected(f),
+      onclick: () => onSelect(f),
+      actions: actions?.(f),
+    });
     const b = below?.(f);
     return b ? [r, b] : [r];
   };

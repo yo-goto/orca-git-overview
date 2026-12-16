@@ -15,13 +15,13 @@ const isDark = (): boolean => {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 };
 
-export const renderWithPierre = (root: HTMLElement, p: DiffPayload): void => {
+export const renderWithPierre = (root: HTMLElement, p: DiffPayload, onOpenFile?: () => Promise<string>): void => {
   current?.cleanUp();
   current = undefined;
   observer?.disconnect();
   const pick = (): DiffMode => chosen ?? resolveMode(p.layout ?? 'split', root.clientWidth, p.splitMinWidth);
   let mode = pick();
-  let apply = (next: DiffMode): void => renderDiff(root, p, { mode: next, onMode: choose });
+  let apply = (next: DiffMode): void => renderDiff(root, p, { mode: next, onMode: choose, onOpenFile });
   const update = (): void => {
     const next = pick();
     if (next === mode) return;

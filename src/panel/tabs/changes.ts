@@ -1,6 +1,6 @@
 import { type ChangedFile, type ReadableRepo, type RepoStatus } from '../../protocol/protocol';
 
-import { filterFiles } from '../../core/panel/listquery';
+import { filterBookmarked, filterFiles } from '../../core/panel/listquery';
 import { bulkTip, openOutcomeNotice } from '../../core/panel/present';
 import {
   changeSections,
@@ -8,6 +8,7 @@ import {
   discardDirPrompt,
   discardPrompt,
   discardRequests,
+  hiddenStaged,
   historyShown,
   hasHistory,
   opensFile,
@@ -17,10 +18,12 @@ import {
 
 import { previewDiff, openFile, noticeError } from '../actions';
 import { confirmRow } from '../confirm';
-import { type Child, h, rowBtn, muted } from '../dom';
+import { type Child, h, iconBtn, rowBtn, muted } from '../dom';
+import { bookmarkBtn } from '../explorer-row';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
 import { refreshRepo } from '../loaders';
+import { setPref } from '../persist';
 import { call } from '../rpc';
 import { section } from '../section';
 import { stageFiles } from '../stage';
@@ -127,6 +130,7 @@ const clickChanged = (repo: RepoStatus, f: ChangedFile): void => {
 const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   const histOpen = historyShown(S.hist, S.selFile, f);
   return [
+    bookmarkBtn(repo, f.path, 'act-btn'),
     rowBtn({ icon: 'split', title: t('tipNativeDiff'), onclick: () => void openDiff(repo, f, 'native') }, 'act-btn'),
     opensFile(f, S.clickOpens)
       ? rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => showDiff(repo, f) }, 'act-btn')
@@ -148,23 +152,49 @@ const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   ];
 };
 
+const shownChanges = (repo: RepoStatus, files: readonly ChangedFile[]): readonly ChangedFile[] => {
+  const list = S.changesBookmarked ? filterBookmarked(files, S.bookmarks[repo.path] ?? []) : files;
+  return filterFiles(list, S.query.changes);
+};
+
+const hiddenByFilter = (repo: RepoStatus): number => {
+  if (!S.changesBookmarked || S.files.type !== 'ready') return 0;
+  const { files } = S.files.value;
+  return hiddenStaged(files, shownChanges(repo, files));
+};
+
 export const viewChanges = (repo: ReadableRepo): HTMLElement => {
   return h(
     'div',
     { class: 'stack' },
-    viewCommitBox(repo),
+    viewCommitBox(repo, hiddenByFilter(repo)),
     ...[remoteView(S.files, ({ files, total }) => changesList(repo, files, total))].flat(),
   );
 };
+
+const bookmarkedToggle = (): HTMLElement =>
+  iconBtn({
+    icon: 'star',
+    title: t('tipBookmarkedOnly'),
+    onclick: () => {
+      setPref('changesBookmarked', !S.changesBookmarked);
+    },
+    active: S.changesBookmarked,
+  });
+
+const emptyList = (repo: RepoStatus, files: readonly ChangedFile[]): HTMLElement =>
+  S.changesBookmarked && filterBookmarked(files, S.bookmarks[repo.path] ?? []).length === 0
+    ? muted(t('noBookmarkedChanges'))
+    : noMatch('changes');
 
 const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: number): Node[] => {
   if (files.length === 0) return [muted(t('noChanges'))];
   const nodes: Node[] = [
     h('div', { class: 'hstack between' }, h('b', {}, t('nFiles', { n: files.length })), fileViewToggle()),
-    listTools('changes'),
+    listTools('changes', bookmarkedToggle()),
   ];
-  const sections = changeSections(filterFiles(files, S.query.changes), S.changesLayout, S.sort.changes);
-  if (sections.length === 0) nodes.push(noMatch('changes'));
+  const sections = changeSections(shownChanges(repo, files), S.changesLayout, S.sort.changes);
+  if (sections.length === 0) nodes.push(emptyList(repo, files));
   for (const { key, title, items } of sections) {
     const scope = `${repo.path}:${key}`;
     const dirKey = (dir: string): string => `${scope}:${dir}`;
@@ -181,6 +211,7 @@ const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: num
         dirActions: (files, dir) => [
           bulkDiscardBtn({ key: dirKey(dir), open: `t:${scope}:${dir}`, files, dir }),
           bulkStageBtn(repo, files, 'folder'),
+          bookmarkBtn(repo, dir, 'sum-btn'),
         ],
         dirBelow: (files, dir) => viewDiscardDir(repo, { key: dirKey(dir), open: `t:${scope}:${dir}`, files, dir }),
       }),

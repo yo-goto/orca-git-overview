@@ -1,4 +1,5 @@
 const IGNORE = '// oxfmt-ignore';
+const WHY = 'Why: ../.claude/rules/code-style.md';
 
 const rule = {
   meta: {
@@ -21,10 +22,13 @@ const rule = {
         if (!layout)
           context.report({
             node: union,
-            message: 'Put each member of this union on its own line, starting with `| `.',
+            message: `Put each member of this union on its own line, starting with \`| \`. ${WHY}`,
           });
         if (lines[first - 2]?.trim() !== IGNORE)
-          context.report({ node: stmt, message: `Put \`${IGNORE}\` on the line above, or oxfmt joins the members.` });
+          context.report({
+            node: stmt,
+            message: `Put \`${IGNORE}\` on the line above, or oxfmt joins the members. ${WHY}`,
+          });
       },
     };
   },

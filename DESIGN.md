@@ -38,7 +38,7 @@ Guidelines for the look and interaction of the Repo Deck panel (`src/panel/`) an
 
 | Do | Don't |
 |---|---|
-| Write colors as tokens (`var(--c-ok)` and so on) | Write them directly, such as `color:#f00` (`tests/style.test.ts` and `tests/tokens.test.ts` fail) |
+| Write colors as tokens (`var(--c-ok)` and so on) | Write them directly, such as `color:#f00` (`tests/panel/style.test.ts` and `tests/repo/tokens.test.ts` fail) |
 | When a new color is needed, add it to `:root` under a name that says what it means, and decide its light value too | Decide it by looking at the dark theme only |
 | Add tooltips with the `title` attribute | Build a separate tooltip mechanism |
 | When you add a screen for a new state, add a preview scenario (`tools/preview/fixtures.ts`) | Stop after looking at the happy path |
@@ -52,4 +52,4 @@ Guidelines for the look and interaction of the Repo Deck panel (`src/panel/`) an
 
 - For the look, capture dark and light with `nu scripts/preview.nu <worktree name> --shots <dir>` and look at them
 - For a change that must not alter the look, confirm that `--styles` is identical before and after
-- For a change that uses Orca's theme variables, check the real Orca as well as the preview (the values in `tools/preview/fake-orca.ts` match Orca's default theme only for the variables the panel uses)
+- For a change that uses Orca's theme variables, check the real Orca as well as the preview (the values in `tools/preview/theme.ts` match Orca's default theme only for the variables the panel uses)

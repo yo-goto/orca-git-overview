@@ -8,7 +8,7 @@ import { isReadable } from '../core/repo/summary';
 
 import { openRepo } from './actions';
 import { h, svgIcon, iconBtn, type ICONS } from './dom';
-import { refreshRepo, runLoads } from './loaders';
+import { refreshRepoManually, runLoads } from './loaders';
 import { viewPane } from './pane';
 import { setPref, setTabOrder } from './persist';
 import { t, S, dispatch, renderNow, type GraphView } from './state';
@@ -18,6 +18,7 @@ import { viewChanges } from './tabs/changes';
 import { viewCommitDetail } from './tabs/commit-detail';
 import { viewExplorer } from './tabs/explorer';
 import { viewGraph } from './tabs/graph';
+import { prLead, viewPr } from './tabs/pr';
 import { hideTip } from './tooltip';
 
 const unreadable = (error: string): HTMLElement =>
@@ -68,7 +69,6 @@ const reorderTab = (tab: Tab, target: Tab): void => {
   if (order === S.tabOrder) return;
   setTabOrder(order);
   renderNow();
-  document.querySelector<HTMLButtonElement>(`.tab[data-tab="${tab}"]`)?.focus();
 };
 
 const viewTabs = (repo: RepoStatus): HTMLElement => {
@@ -78,6 +78,7 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
     changes: [t('tabChanges'), 'diff'],
     branches: [t('tabBranches'), 'branch'],
     graph: [t('tabGraph'), 'gitGraph'],
+    pr: [t('tabPr'), 'pullRequest'],
   };
   return h(
     'div',
@@ -90,6 +91,7 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
           class: 'tab' + (S.tab === id ? ' on' : ''),
           title: t('tipReorderTab', { tab: label }),
           'data-tab': id,
+          'data-key': `tab:${id}`,
           draggable: 'true',
           ondragstart: (ev: DragEvent) => {
             if (!ev.dataTransfer) return;
@@ -153,6 +155,8 @@ const viewTab = (repo: RepoStatus): HTMLElement => {
       return viewBookmarks(repo);
     case 'explorer':
       return viewExplorer(repo);
+    case 'pr':
+      return viewPr();
   }
 };
 
@@ -170,10 +174,14 @@ export const viewRepoPane = (repo: RepoStatus, size: PaneSize): HTMLElement =>
       size.type === 'collapsed'
         ? []
         : [
-            iconBtn({ icon: 'refresh', title: t('tipRefreshRepo'), onclick: () => void refreshRepo(repo.path) }),
+            iconBtn({
+              icon: 'refresh',
+              title: t('tipRefreshRepo'),
+              onclick: () => void refreshRepoManually(repo.path),
+            }),
             iconBtn({ icon: 'external', title: t('tipOpenWorkspace'), onclick: () => void openRepo(repo) }),
           ],
-    lead: () => [viewTabs(repo)],
+    lead: () => [viewTabs(repo), ...(S.tab === 'pr' ? prLead() : [])],
     body: () => viewTab(repo),
     scrollKey: `repo:${repo.path}:${S.tab}`,
   });

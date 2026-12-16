@@ -5,7 +5,7 @@ import { isRecord } from '../unknown';
 import { parseSorts, type Sorts } from './listquery';
 import { PATH_DISPLAYS, type PathDisplay } from './pathfit';
 
-export const TABS = ['explorer', 'bookmarks', 'changes', 'branches', 'graph'] as const;
+export const TABS = ['explorer', 'bookmarks', 'changes', 'branches', 'graph', 'pr'] as const;
 export type Tab = (typeof TABS)[number];
 export type ListView = 'flat' | 'tree';
 
@@ -25,6 +25,7 @@ export type StoredPrefs = {
   readonly graphRemotes: boolean;
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
+  readonly changesBookmarked: boolean;
   readonly allBookmarks: boolean;
   readonly sort: Sorts;
   readonly reposR: number;
@@ -36,6 +37,7 @@ export type StoredPrefs = {
 };
 
 export type ViewSettings = {
+  readonly prEnabled: boolean;
   readonly changesLayout: ChangesLayout;
   readonly clickOpens: boolean;
   readonly fileIcons: boolean;
@@ -82,6 +84,7 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
     graphRemotes: raw.graphRemotes !== false,
     bookmarks: parseBookmarks(raw.bookmarks),
     bookmarksChanged: raw.bookmarksChanged === true,
+    changesBookmarked: raw.changesBookmarked === true,
     allBookmarks: raw.allBookmarks === true,
     sort: parseSorts(raw.sort),
     reposR: share(raw.reposR, 0.4),
@@ -95,6 +98,7 @@ export const parsePrefs = (raw: Readonly<Record<string, unknown>>): StoredPrefs 
 
 export const parseViewSettings = (raw: Readonly<Record<string, unknown>>): ViewSettings => {
   return {
+    prEnabled: raw.pullRequests !== 'off',
     changesLayout: raw.changesLayout === 'split' ? 'split' : 'vscode',
     clickOpens: raw.changesClick === 'open',
     fileIcons: raw.fileIcons === 'material',

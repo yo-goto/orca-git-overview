@@ -9,12 +9,21 @@ export type FakeHost = {
   orca: unknown;
   calls: Call[];
   storage: Map<string, unknown>;
+  /** Fires an event the panel subscribed to with `orca.on`. */
+  emit: (event: string) => void;
 };
 
-export const fakeOrca = (scenario: Scenario, extra: Record<string, (input: unknown) => unknown> = {}): FakeHost => {
+type Overrides = Record<string, (input: unknown) => unknown>;
+
+export const fakeOrca = (
+  scenario: Scenario,
+  extra: Overrides = {},
+  overrides: Record<string, unknown> = {},
+): FakeHost => {
   const calls: Call[] = [];
   const storage = new Map<string, unknown>(Object.entries(structuredClone(scenario.storage)));
-  const settings: Record<string, unknown> = { refreshSeconds: 0, ...scenario.settings };
+  const settings: Record<string, unknown> = { refreshSeconds: 0, ...scenario.settings, ...overrides };
+  const listeners = new Map<string, () => void>();
   const handlers = { ...scenario.handlers, ...extra } as Record<string, ((input: unknown) => unknown) | undefined>;
   const orca = {
     plugin: {
@@ -33,7 +42,16 @@ export const fakeOrca = (scenario: Scenario, extra: Record<string, (input: unkno
       },
     },
     settings: { get: async (key: string): Promise<unknown> => settings[key] },
-    on: () => ({ dispose: () => {} }),
+    shell: {
+      openExternal: async (url: string): Promise<{ opened: boolean }> => {
+        calls.push({ name: 'shell.openExternal', input: url });
+        return { opened: true };
+      },
+    },
+    on: (event: string, listener: () => void) => {
+      listeners.set(event, listener);
+      return { dispose: () => {} };
+    },
   };
-  return { orca, calls, storage };
+  return { orca, calls, storage, emit: (event) => listeners.get(event)?.() };
 };
