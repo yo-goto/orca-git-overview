@@ -14,6 +14,7 @@ import type {
   FileCommit,
   GraphCommit,
   GrepResult,
+  PrOutcome,
 } from './protocol';
 import type { Revocation, TrustScope } from './trust';
 
@@ -164,5 +165,19 @@ declare module 'orca' {
       output: { diff: string; truncated: boolean };
     };
     'repo.open': { input: { path: string }; output: OpenOutcome };
+    /** Opens the description of a pull request as Markdown in the editor. */
+    'pr.description.open': { input: { path: string; number: number }; output: OpenOutcome };
+    /** Opens the base diff of one PR file in the existing diff editor. `base` and `head` are the PR's commits. */
+    'pr.diff.open': {
+      input: { path: string; number: number; base: string; head: string; file: string };
+      output: OpenOutcome;
+    };
+    /** Writes to GitHub: marks one PR file as viewed or not, only on an explicit user action. */
+    'pr.file.viewed': {
+      input: { path: string; url: string; id: string; file: string; viewed: boolean };
+      output: WriteOutcome;
+    };
+    /** The pull request of the checked-out branch, read with `gh` (read-only, network). */
+    'repo.pr': { input: { path: string }; output: PrOutcome };
   }
 }

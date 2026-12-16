@@ -248,6 +248,49 @@ const bookmarkPaths = (bookmarkPathDisplay: string): Scenario => ({
 
 const BOOKMARKED_CHANGES = { [`${ROOT}/api`]: ['src/auth/session.ts', 'src/routes/'] };
 
+const PULL_REQUEST = {
+  ok: true,
+  unpushed: 2,
+  pr: {
+    id: 'PR_preview',
+    number: 42,
+    title: 'Refresh the session token before it expires',
+    state: 'open',
+    isDraft: false,
+    url: 'https://github.com/acme/api/pull/42',
+    baseRefName: 'main',
+    headRefName: 'feat/token-refresh',
+    baseRefOid: 'c'.repeat(40),
+    headRefOid: 'a'.repeat(40),
+    totalFiles: 3,
+    files: [
+      { path: 'src/auth/clock.ts', statusLetter: 'A', additions: 18, deletions: 0, viewed: 'viewed' },
+      { path: 'src/auth/refresh.ts', statusLetter: 'M', additions: 41, deletions: 9, viewed: 'changed' },
+      { path: 'tests/auth/refresh.test.ts', statusLetter: 'M', additions: 25, deletions: 3, viewed: 'unviewed' },
+    ],
+    commits: [
+      {
+        oid: '1a2b3c4'.padEnd(40, '0'),
+        headline: 'feat(auth): refresh the token before it expires',
+        author: 'mika',
+        time: Date.parse('2026-12-14T09:20:00Z'),
+      },
+      {
+        oid: '5d6e7f8'.padEnd(40, '0'),
+        headline: 'test(auth): cover the retry after a 401',
+        author: 'mika',
+        time: Date.parse('2026-12-15T02:05:00Z'),
+      },
+    ],
+    body: '## Summary\n\nRefresh the token 60 seconds before it expires, so that long sessions no longer fail.\n\n- add a clock that tests can move\n- retry once after a 401',
+    checks: [
+      { name: 'typecheck', state: 'passing', url: 'https://github.com/acme/api/actions/runs/1', seconds: 41 },
+      { name: 'lint', state: 'passing', url: 'https://github.com/acme/api/actions/runs/2', seconds: 31 },
+      { name: 'test', state: 'passing', url: 'https://github.com/acme/api/actions/runs/3', seconds: 130 },
+    ],
+  },
+} as const;
+
 export const SCENARIOS = {
   summaryCrowded: {
     title: 'Three-digit repo total and exception counts',
@@ -319,6 +362,51 @@ export const SCENARIOS = {
       ...base(REPOS),
       'repo.files': () => ({ files: [{ path: DEEP_FILE, statusLetter: 'M', changeGroup: 'unstaged' }], total: 1 }),
     },
+  },
+  pr: {
+    title: 'Pull request',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+  },
+  prFailing: {
+    title: 'Pull request with failing checks and an open description',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.pr': () => ({
+        ...PULL_REQUEST,
+        pr: {
+          ...PULL_REQUEST.pr,
+          checks: [
+            { name: 'test', state: 'failing', url: 'https://github.com/acme/api/actions/runs/3', seconds: 130 },
+            { name: 'build', state: 'pending' },
+            { name: 'lint', state: 'passing', seconds: 31 },
+          ],
+        },
+      }),
+    },
+    click: '.pr-description > summary',
+  },
+  prCommits: {
+    title: 'Pull request with the commits open',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+    click: '.pr-commits > summary',
+  },
+  prDisabled: {
+    title: 'PR support disabled',
+    storage: selected('api', 'pr'),
+    settings: { pullRequests: 'off' },
+    handlers: base(REPOS),
+  },
+  prNone: {
+    title: 'No pull request for the branch',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.pr': () => ({ ok: false, reason: 'no-pull-request', error: '' }) },
   },
   explorer: {
     title: 'Explorer with file icons',

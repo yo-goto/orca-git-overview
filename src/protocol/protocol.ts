@@ -73,6 +73,63 @@ export type OpenOutcome =
   | { readonly opened: true }
   | { readonly opened: false; readonly reason: OpenFailure };
 
+export type PullRequestState = 'open' | 'closed' | 'merged';
+export type CheckState = 'pending' | 'passing' | 'failing';
+export type CheckSummary = 'none' | CheckState;
+
+export type Check = {
+  readonly name: string;
+  readonly state: CheckState;
+  /** The log of the check, an http(s) URL. */
+  readonly url?: string;
+  /** How long the finished check ran. */
+  readonly seconds?: number;
+};
+
+/** `changed`: marked as viewed, then the file changed (GitHub's `DISMISSED`). */
+export type ViewedState = 'unviewed' | 'viewed' | 'changed';
+
+export type PrFile = FileEntry & {
+  readonly viewed: ViewedState;
+  readonly additions: number;
+  readonly deletions: number;
+};
+
+export type PrCommit = {
+  readonly oid: string;
+  readonly headline: string;
+  readonly author: string;
+  /** Commit time in ms. */
+  readonly time?: number;
+};
+
+export type PullRequest = {
+  /** The GraphQL node id, which the viewed mutations take. */
+  readonly id: string;
+  readonly number: number;
+  readonly title: string;
+  readonly state: PullRequestState;
+  readonly isDraft: boolean;
+  readonly url: string;
+  readonly baseRefName: string;
+  readonly headRefName: string;
+  readonly baseRefOid: string;
+  readonly headRefOid: string;
+  readonly files: readonly PrFile[];
+  readonly commits: readonly PrCommit[];
+  readonly totalFiles: number;
+  readonly body: string;
+  readonly checks: readonly Check[];
+};
+
+/** Why the pull request of a branch could not be read (the panel turns it into text). */
+export type PrFailure = 'disabled' | 'gh-missing' | 'unauthenticated' | 'no-pull-request' | 'unreadable' | 'failed';
+
+// oxfmt-ignore
+export type PrOutcome =
+  | { readonly ok: true; readonly pr: PullRequest; readonly unpushed?: number }
+  | { readonly ok: false; readonly reason: PrFailure; readonly error: string };
+
 export type SkipReason =
   | 'outside-trusted'
   | 'bad-git'

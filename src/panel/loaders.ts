@@ -69,6 +69,11 @@ export const openFromAllBookmarks = (path: string): void => {
 
 export const refresh = coalesce(() => refreshOnce());
 
+export const refreshManually = async (): Promise<void> => {
+  await refresh();
+  if (S.selected !== undefined && S.tab === 'pr') await loadPr(S.selected);
+};
+
 const refreshOnce = async (): Promise<void> => {
   try {
     const scan = await req('repos.list');
@@ -92,6 +97,11 @@ export const refreshRepo = async (path: string): Promise<void> => {
   }
 };
 
+export const refreshRepoManually = async (path: string): Promise<void> => {
+  await refreshRepo(path);
+  if (S.selected === path && S.tab === 'pr') await loadPr(path);
+};
+
 const reloadSelected = (path: string): void => {
   void loadBranches(path);
   runLoads(path, loadsFor('rescan', S.tab, S.graph !== undefined), S.graph?.limit);
@@ -105,6 +115,7 @@ export const runLoads = (path: string, loads: readonly Load[], graphLimit?: numb
   for (const load of loads) {
     if (load === 'files') void loadFiles(path);
     else if (load === 'graph') void loadGraph(path, graphLimit);
+    else if (load === 'pr') void loadPr(path);
     else void loadTree(path);
   }
 };
@@ -128,6 +139,18 @@ const loadBranches = async (path: string): Promise<void> => {
     dispatch({ type: 'branchesLoaded', path, load, branches });
   } catch (e) {
     dispatch({ type: 'branchesFailed', path, load, failure: msg(e), message: t('branchesErr', { msg: msg(e) }) });
+  }
+};
+
+const loadPr = async (path: string): Promise<void> => {
+  if (!S.prEnabled) return;
+  dispatch({ type: 'prLoading' });
+  const load = S.prLoad;
+  try {
+    const outcome = await req('repo.pr', { path }, 60_000);
+    dispatch({ type: 'prLoaded', path, load, outcome });
+  } catch (e) {
+    dispatch({ type: 'prFailed', path, load, failure: msg(e), message: t('prErr', { msg: msg(e) }) });
   }
 };
 

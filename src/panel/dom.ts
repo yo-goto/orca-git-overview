@@ -91,6 +91,7 @@ export const ICONS = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  pullRequest: 'M6 9v12M13 6h3a2 2 0 0 1 2 2v7M21 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   external: 'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   sort: 'M3 6h12M3 12h8M3 18h4M18 4v16M14 16l4 4 4-4',
@@ -154,12 +155,17 @@ export const iconBtn = ({ icon, title, onclick, active, expanded }: IconButton):
 export const rowBtn = (button: IconButton, cls: string): HTMLElement => {
   const b = iconBtn(button);
   b.classList.add('row-btn', cls);
+  keepFromRow(b);
+  return b;
+};
+
+/** A button on a row or a section header: pressing it must not also press or toggle what holds it. */
+export const keepFromRow = (b: HTMLElement): void => {
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     e.preventDefault();
   });
   b.addEventListener('keydown', (e) => e.stopPropagation());
-  return b;
 };
 
 // ---- views

@@ -4,6 +4,16 @@ The words used for what the panel shows and for the parts it is made of. New nam
 
 ## Domain
 
+**Pull request**:
+The GitHub request associated with the selected local branch, fetched through `gh`.
+
+**Check**:
+One CI result on the head of a pull request: a GitHub check run or commit status.
+
+**Viewed**:
+The mark GitHub keeps, per user, on one file of a pull request once the user has looked at it. It lapses when the file changes.
+_Avoid_: reviewed
+
 **Root**:
 The folder whose repos the panel lists.
 _Avoid_: group, group folder
@@ -78,7 +88,7 @@ The draggable boundary between two panes.
 _Avoid_: sash, divider
 
 **Tab**:
-One of the views of the Repo pane: Explorer, Bookmarks, Changes, Branches or Graph.
+One of the views of the Repo pane: Explorer, Bookmarks, Changes, Branches, Graph or Pull request.
 
 **Section**:
 A collapsible group of rows inside a pane, such as the staged changes.

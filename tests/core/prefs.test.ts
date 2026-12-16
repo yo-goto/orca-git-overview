@@ -11,7 +11,7 @@ const defaults = {
   repoView: 'tree',
   fileView: 'tree',
   tab: 'changes',
-  tabOrder: ['explorer', 'bookmarks', 'changes', 'branches', 'graph'],
+  tabOrder: ['explorer', 'bookmarks', 'changes', 'branches', 'graph', 'pr'],
   graphRemotes: true,
   bookmarks: {},
   bookmarksChanged: false,
@@ -50,7 +50,7 @@ test('parsePrefs: restores what was saved', () => {
     view: { selected: '/b', scroll: 12, reposScroll: 7, closed: ['g:staged'] },
   };
   const { view, ...rest } = saved;
-  assert.deepEqual(parsePrefs(saved), { ...rest, ...view });
+  assert.deepEqual(parsePrefs(saved), { ...rest, ...view, tabOrder: [...saved.tabOrder, 'pr'] });
 });
 
 test('parsePrefs: ignores values of the wrong shape', () => {
@@ -72,12 +72,14 @@ test('parsePrefs: ignores values of the wrong shape', () => {
 
 test('parseViewSettings: unknown values fall back to the defaults', () => {
   assert.deepEqual(parseViewSettings({}), {
+    prEnabled: true,
     changesLayout: 'vscode',
     clickOpens: false,
     fileIcons: false,
     bookmarkPathDisplay: 'start',
   });
   assert.deepEqual(parseViewSettings({ changesLayout: 'split', changesClick: 'open', fileIcons: 'material' }), {
+    prEnabled: true,
     changesLayout: 'split',
     clickOpens: true,
     fileIcons: true,
@@ -90,7 +92,7 @@ test('parsePrefs: reopens the Bookmarks tab', () => {
 });
 
 test('usesTree: the Explorer and Bookmarks tabs need the file list', () => {
-  const tabs = ['explorer', 'bookmarks', 'changes', 'branches', 'graph'] as const;
+  const tabs = ['explorer', 'bookmarks', 'changes', 'branches', 'graph', 'pr'] as const;
   assert.deepEqual(tabs.filter(usesTree), ['explorer', 'bookmarks']);
 });
 
@@ -103,4 +105,8 @@ test('the display of bookmark paths is one of the three offered, the front cut o
   assert.equal(parseViewSettings({ bookmarkPathDisplay: 'middle' }).bookmarkPathDisplay, 'middle');
   assert.equal(parseViewSettings({ bookmarkPathDisplay: 'initials' }).bookmarkPathDisplay, 'initials');
   assert.equal(parseViewSettings({ bookmarkPathDisplay: 'end' }).bookmarkPathDisplay, 'start');
+});
+
+test('parseViewSettings: PR support can be turned off', () => {
+  assert.equal(parseViewSettings({ pullRequests: 'off' }).prEnabled, false);
 });
