@@ -5,6 +5,7 @@ import type {
   FileEntry,
   ChangeGroup,
   GrepResult,
+  PrFile,
   PrOutcome,
   RepoStatus,
   SkippedRepo,
@@ -109,6 +110,8 @@ export type PanelState = {
   readonly discardDir: string | undefined;
   readonly branches: Remote<readonly Branch[]>;
   readonly pr: Remote<PrOutcome>;
+  /** Viewed marks sent to GitHub and not answered yet, by `viewedKey`. */
+  readonly prViewing: ReadonlyMap<string, boolean>;
   readonly target: Branch | undefined;
   readonly switchNotice: { readonly ok: boolean; readonly message: string } | undefined;
   readonly graph: GraphView | undefined;
@@ -158,6 +161,21 @@ type Contents = { readonly files: readonly ChangedFile[]; readonly tree: FileTre
 
 type RepoContents = { readonly load: number; readonly contents: Remote<Contents> };
 
+export const viewedKey = (id: string, file: string): string => `${id}\n${file}`;
+
+type ViewedAnswer = { readonly id: string; readonly file: string; readonly ok: boolean };
+
+const answerViewed = (s: PanelState, { id, file, ok }: ViewedAnswer): PanelState => {
+  const key = viewedKey(id, file);
+  const viewed = s.prViewing.get(key);
+  if (viewed === undefined) return s;
+  const next = { ...s, prViewing: new Map([...s.prViewing].filter(([k]) => k !== key)) };
+  if (!ok || next.pr.type !== 'ready' || !next.pr.value.ok || next.pr.value.pr.id !== id) return next;
+  const { pr } = next.pr.value;
+  const files = pr.files.map((f): PrFile => (f.path === file ? { ...f, viewed: viewed ? 'viewed' : 'unviewed' } : f));
+  return { ...next, pr: { ...next.pr, value: { ...next.pr.value, pr: { ...pr, files } } } };
+};
+
 export const initialState: PanelState = {
   repos: [],
   root: '',
@@ -184,6 +202,7 @@ export const initialState: PanelState = {
   discardDir: undefined,
   branches: LOADING,
   pr: LOADING,
+  prViewing: new Map(),
   target: undefined,
   switchNotice: undefined,
   graph: undefined,
@@ -278,6 +297,8 @@ export type Msg =
   | { readonly type: 'treeLoaded'; readonly path: string; readonly load: number; readonly value: FileTree }
   | { readonly type: 'treeFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
   | { readonly type: 'prLoading' }
+  | { readonly type: 'prViewing'; readonly id: string; readonly file: string; readonly viewed: boolean }
+  | { readonly type: 'prViewed'; readonly id: string; readonly file: string; readonly ok: boolean }
   | { readonly type: 'prLoaded'; readonly path: string; readonly load: number; readonly outcome: PrOutcome }
   | { readonly type: 'prFailed'; readonly path: string; readonly load: number; readonly failure: string; readonly message: string }
   | { readonly type: 'branchesLoading' }
@@ -507,6 +528,10 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const [failure, tree] = failedLoad(s, s.tree, msg);
       return { ...s, failure, tree };
     }
+    case 'prViewing':
+      return { ...s, prViewing: new Map([...s.prViewing, [viewedKey(msg.id, msg.file), msg.viewed]]) };
+    case 'prViewed':
+      return answerViewed(s, msg);
     case 'prLoading':
       return { ...s, pr: reloading(s.pr), prLoad: s.lastId + 1, lastId: s.lastId + 1 };
     case 'prLoaded':

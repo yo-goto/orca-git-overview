@@ -3,6 +3,7 @@ import { test } from 'vitest';
 
 import {
   parsePrFilePages,
+  prAddress,
   prFileDiff,
   unpushedCount,
   parsePullRequest,
@@ -14,6 +15,7 @@ import {
 } from '../../src/core/pr';
 
 const base = {
+  id: 'PR_kwDOabc',
   number: 42,
   title: 'Add PR tab',
   state: 'OPEN',
@@ -22,7 +24,6 @@ const base = {
   baseRefName: 'main',
   headRefName: 'feat/pr',
   headRefOid: 'a'.repeat(40),
-  files: [{ path: 'src/pr.ts', changeType: 'MODIFIED', additions: 3, deletions: 1 }],
   commits: [],
   changedFiles: 1,
   statusCheckRollup: [],
@@ -35,6 +36,7 @@ test('pr: parses the gh pr view output into a pull request', () => {
   assert.deepEqual(parse(base), {
     ok: true,
     value: {
+      id: 'PR_kwDOabc',
       number: 42,
       title: 'Add PR tab',
       state: 'open',
@@ -43,7 +45,6 @@ test('pr: parses the gh pr view output into a pull request', () => {
       baseRefName: 'main',
       headRefName: 'feat/pr',
       headRefOid: 'a'.repeat(40),
-      files: [{ path: 'src/pr.ts', statusLetter: 'M', additions: 3, deletions: 1 }],
       commits: [],
       totalFiles: 1,
       body: 'Why this change',
@@ -179,8 +180,8 @@ test('pr: draft status applies only to open pull requests', () => {
   assert.equal(pullRequestStatus({ state: 'closed', isDraft: true }), 'closed');
 });
 
-test('pr: rejects missing file lists and invalid PR head hashes', () => {
-  for (const over of [{ files: undefined }, { files: [{ path: 4 }] }, { headRefOid: 'not-a-hash' }]) {
+test('pr: rejects invalid node ids and PR head hashes', () => {
+  for (const over of [{ id: undefined }, { id: '@/etc/passwd' }, { headRefOid: 'not-a-hash' }]) {
     assert.equal(parse({ ...base, ...over }).ok, false);
   }
 });
@@ -221,16 +222,56 @@ test('pr: ignores the header separator tab after a path with spaces', () => {
   assert.equal(prFileDiff(diff, 'a b'), diff);
 });
 
-test('pr: parses every page of the API file list and rejects malformed pages', () => {
-  const file = (filename: string, status: string) => ({ filename, status, additions: 2, deletions: 0 });
-  assert.deepEqual(parsePrFilePages(JSON.stringify([[file('a', 'added')], [file('b', 'removed')]])), {
+const node = (path: string, over: object = {}) => ({
+  path,
+  changeType: 'MODIFIED',
+  additions: 2,
+  deletions: 0,
+  viewerViewedState: 'UNVIEWED',
+  ...over,
+});
+const pages = (...lists: readonly unknown[][]): string =>
+  JSON.stringify(lists.map((nodes) => ({ data: { repository: { pullRequest: { files: { nodes } } } } })));
+
+test('pr: parses every page of the GraphQL file list and rejects malformed pages', () => {
+  const text = pages([node('a', { viewerViewedState: 'VIEWED' })], [node('b', { changeType: 'DELETED' })]);
+  assert.deepEqual(parsePrFilePages(text), {
     ok: true,
     value: [
-      { path: 'a', statusLetter: 'A', additions: 2, deletions: 0 },
-      { path: 'b', statusLetter: 'D', additions: 2, deletions: 0 },
+      { path: 'a', statusLetter: 'M', additions: 2, deletions: 0, viewed: 'viewed' },
+      { path: 'b', statusLetter: 'D', additions: 2, deletions: 0, viewed: 'unviewed' },
     ],
   });
-  for (const text of ['invalid', '{}', '[null]', '[[{"filename":4}]]']) assert.equal(parsePrFilePages(text).ok, false);
+  const bad = [
+    'invalid',
+    '{}',
+    '[null]',
+    pages([{ path: 4 }]),
+    pages([node('a', { viewerViewedState: 'toString' })]),
+    pages([node('a', { additions: -1 })]),
+  ];
+  for (const value of bad) assert.equal(parsePrFilePages(value).ok, false, value);
+});
+
+test('pr: treats a dismissed file as unviewed and changed', () => {
+  const r = parsePrFilePages(pages([node('a', { viewerViewedState: 'DISMISSED' })]));
+  assert.ok(r.ok);
+  assert.equal(r.value[0]?.viewed, 'changed');
+});
+
+test('pr: reads the host and repo of a pull request URL and nothing else', () => {
+  assert.deepEqual(prAddress('https://github.com/o/r.js/pull/42'), {
+    host: 'github.com',
+    owner: 'o',
+    repo: 'r.js',
+    number: 42,
+  });
+  for (const url of [
+    'http://github.com/o/r/pull/1',
+    'https://u@github.com/o/r/pull/1',
+    'https://github.com/o/r/pull/0',
+  ])
+    assert.equal(prAddress(url), undefined, url);
 });
 
 test('pr: counts the checks by state', () => {
@@ -244,11 +285,10 @@ test('pr: counts the checks by state', () => {
 
 test('pr: maps each change type to the status letter of the file', () => {
   const types = ['ADDED', 'MODIFIED', 'DELETED', 'RENAMED', 'COPIED', 'CHANGED'];
-  const files = types.map((changeType) => ({ path: changeType, changeType, additions: 0, deletions: 0 }));
-  const r = parse({ ...base, files });
+  const r = parsePrFilePages(pages(types.map((changeType) => node(changeType, { changeType }))));
   assert.ok(r.ok);
   assert.deepEqual(
-    r.value.files.map((f) => f.statusLetter),
+    r.value.map((f) => f.statusLetter),
     ['A', 'M', 'D', 'R', 'C', 'M'],
   );
 });
@@ -283,6 +323,12 @@ test('pr: parses the commits with their author and time', () => {
 });
 
 test('pr: adds up the changed lines of the files', () => {
-  const file = (additions: number, deletions: number) => ({ path: 'a', statusLetter: 'M', additions, deletions });
+  const file = (additions: number, deletions: number) => ({
+    path: 'a',
+    statusLetter: 'M',
+    additions,
+    deletions,
+    viewed: 'unviewed' as const,
+  });
   assert.deepEqual(lineTotals([file(3, 1), file(4, 2)]), { additions: 7, deletions: 3 });
 });

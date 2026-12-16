@@ -7,6 +7,7 @@ import type {
   PrOutcome,
   PullRequest,
   PullRequestState,
+  ViewedState,
 } from '../protocol/protocol';
 
 import { isHash } from './git/args';
@@ -89,26 +90,33 @@ export const checkSummary = (checks: readonly Check[]): CheckSummary => {
   return pending > 0 ? 'pending' : 'passing';
 };
 
-// GitHub spells these in capitals in GraphQL and in lower case in REST; anything else is a modification.
+// GraphQL's `PatchStatus`; anything not listed is a modification.
 const STATUS_LETTER: Readonly<Record<string, string>> = {
   added: 'A',
   deleted: 'D',
-  removed: 'D',
   renamed: 'R',
   copied: 'C',
 };
 
-type RawFile = { readonly path: unknown; readonly status: unknown; readonly raw: Readonly<Record<string, unknown>> };
+const VIEWED_STATE: Readonly<Record<string, ViewedState>> = {
+  UNVIEWED: 'unviewed',
+  VIEWED: 'viewed',
+  DISMISSED: 'changed',
+};
 
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 
-const parseFile = ({ path, status, raw }: RawFile): PrFile | undefined => {
-  const { additions, deletions } = raw;
-  if (typeof path !== 'string' || typeof status !== 'string' || !isCount(additions) || !isCount(deletions))
+const parseFile = (raw: unknown): PrFile | undefined => {
+  if (!isRecord(raw)) return undefined;
+  const { path, changeType, additions, deletions, viewerViewedState: state } = raw;
+  if (typeof path !== 'string' || typeof changeType !== 'string' || !isCount(additions) || !isCount(deletions))
     return undefined;
-  const key = status.toLowerCase();
+  if (typeof state !== 'string' || !Object.hasOwn(VIEWED_STATE, state)) return undefined;
+  const viewed = VIEWED_STATE[state];
+  if (viewed === undefined) return undefined;
+  const key = changeType.toLowerCase();
   const statusLetter = Object.hasOwn(STATUS_LETTER, key) ? (STATUS_LETTER[key] ?? 'M') : 'M';
-  return { path, statusLetter, additions, deletions };
+  return { path, statusLetter, additions, deletions, viewed };
 };
 
 const parseCommit = (raw: unknown): PrCommit | undefined => {
@@ -136,8 +144,11 @@ export const lineTotals = (files: readonly PrFile[]): Pick<PrFile, 'additions' |
   deletions: files.reduce((sum, file) => sum + file.deletions, 0),
 });
 
-/** Reads the output of `gh pr view --json number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body,commits`. */
-export const parsePullRequest = (text: string): Result<PullRequest, PullRequestParseError> => {
+/** What `gh pr view` tells; the files come from `parsePrFilePages`. */
+export type PullRequestHead = Omit<PullRequest, 'files'>;
+
+/** Reads the output of `gh pr view --json id,number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,changedFiles,body,commits`. */
+export const parsePullRequest = (text: string): Result<PullRequestHead, PullRequestParseError> => {
   const value = ((): unknown => {
     try {
       return JSON.parse(text);
@@ -147,20 +158,9 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
   })();
   if (value === undefined) return err({ type: 'invalid-json' });
   if (!isRecord(value) || Array.isArray(value)) return malformed('root');
-  const {
-    number,
-    title,
-    state,
-    isDraft,
-    url,
-    baseRefName,
-    headRefName,
-    headRefOid,
-    files,
-    changedFiles,
-    body,
-    commits,
-  } = value;
+  const { id, number, title, state, isDraft, url, baseRefName, headRefName, headRefOid, changedFiles, body, commits } =
+    value;
+  if (typeof id !== 'string' || !isNodeId(id)) return malformed('id');
   if (typeof number !== 'number' || !Number.isInteger(number)) return malformed('number');
   if (typeof title !== 'string') return malformed('title');
   const parsedState = parseState(state);
@@ -170,20 +170,13 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
   if (typeof baseRefName !== 'string') return malformed('baseRefName');
   if (typeof headRefName !== 'string') return malformed('headRefName');
   if (typeof headRefOid !== 'string' || !isHash(headRefOid)) return malformed('headRefOid');
-  const parsedFiles = Array.isArray(files)
-    ? allOf(
-        files.map((f: unknown) =>
-          isRecord(f) ? parseFile({ path: f.path, status: f.changeType, raw: f }) : undefined,
-        ),
-      )
-    : undefined;
-  if (parsedFiles === undefined) return malformed('files');
   const parsedCommits = Array.isArray(commits) ? allOf(commits.map(parseCommit)) : undefined;
   if (parsedCommits === undefined) return malformed('commits');
   if (typeof changedFiles !== 'number' || !Number.isSafeInteger(changedFiles) || changedFiles < 0)
     return malformed('changedFiles');
   if (body !== undefined && body !== null && typeof body !== 'string') return malformed('body');
   return ok({
+    id,
     number,
     title,
     state: parsedState,
@@ -192,7 +185,6 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
     baseRefName,
     headRefName,
     headRefOid,
-    files: parsedFiles,
     commits: parsedCommits,
     totalFiles: changedFiles,
     body: typeof body === 'string' ? body : '',
@@ -216,7 +208,12 @@ export type GhResult =
 // `gh` exits with 4 when it has no login.
 const GH_EXIT_AUTH = 4;
 
-export const pullRequestOutcome = (result: GhResult): PrOutcome => {
+// oxfmt-ignore
+export type PrHeadOutcome =
+  | { readonly ok: true; readonly pr: PullRequestHead }
+  | Extract<PrOutcome, { readonly ok: false }>;
+
+export const pullRequestOutcome = (result: GhResult): PrHeadOutcome => {
   switch (result.type) {
     case 'missing':
       return { ok: false, reason: 'gh-missing', error: '' };
@@ -275,17 +272,41 @@ export const prDescriptionMarkdown = (text: string, number: number): Result<stri
   }
 };
 
+/** Reads `gh api graphql --paginate --slurp` of the files of a pull request. */
 export const parsePrFilePages = (text: string): Result<readonly PrFile[], 'invalid-files'> => {
   try {
     const pages: unknown = JSON.parse(text);
-    if (!Array.isArray(pages) || !pages.every((page: unknown) => Array.isArray(page))) return err('invalid-files');
-    const files = allOf(
-      pages
-        .flat()
-        .map((f: unknown) => (isRecord(f) ? parseFile({ path: f.filename, status: f.status, raw: f }) : undefined)),
+    if (!Array.isArray(pages)) return err('invalid-files');
+    const lists = allOf(
+      pages.map((page: unknown) => {
+        const nodes = ['data', 'repository', 'pullRequest', 'files', 'nodes'].reduce(
+          (value: unknown, key) => (isRecord(value) ? value[key] : undefined),
+          page,
+        );
+        return Array.isArray(nodes) ? (nodes as readonly unknown[]) : undefined;
+      }),
     );
+    const files = lists === undefined ? undefined : allOf(lists.flat().map(parseFile));
     return files === undefined ? err('invalid-files') : ok(files);
   } catch {
     return err('invalid-files');
   }
 };
+
+export type PrAddress = {
+  readonly host: string;
+  readonly owner: string;
+  readonly repo: string;
+  readonly number: number;
+};
+
+/** Where the pull request of a web URL lives, for `gh api`. */
+export const prAddress = (url: string): PrAddress | undefined => {
+  const match = /^https:\/\/([A-Za-z0-9.-]+(?::\d+)?)\/([\w.-]+)\/([\w.-]+)\/pull\/([1-9]\d*)$/.exec(url);
+  if (match === null) return undefined;
+  const [, host = '', owner = '', repo = '', number = ''] = match;
+  return { host, owner, repo, number: Number(number) };
+};
+
+/** A GraphQL node id, in the current or the older base64 spelling. */
+export const isNodeId = (id: string): boolean => /^[\w=-]+$/.test(id);

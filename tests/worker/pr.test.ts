@@ -11,6 +11,7 @@ afterEach(() => {
 });
 
 const PR = {
+  id: 'PR_7',
   number: 7,
   title: 'T',
   state: 'OPEN',
@@ -19,7 +20,6 @@ const PR = {
   baseRefName: 'main',
   headRefName: 'feat',
   headRefOid: 'a'.repeat(40),
-  files: [{ path: 'a.txt', changeType: 'MODIFIED', additions: 1, deletions: 0 }],
   commits: [],
   changedFiles: 1,
   statusCheckRollup: [],
@@ -27,6 +27,24 @@ const PR = {
 };
 
 type FakeGh = { readonly marker: string };
+
+const page = (...paths: readonly string[]) => ({
+  data: {
+    repository: {
+      pullRequest: {
+        files: {
+          nodes: paths.map((path) => ({
+            path,
+            changeType: path === 'b.txt' ? 'ADDED' : 'MODIFIED',
+            additions: 1,
+            deletions: 0,
+            viewerViewedState: 'UNVIEWED',
+          })),
+        },
+      },
+    },
+  },
+});
 
 /** A `gh` first in PATH that records its working folder and arguments, then answers like the real one. */
 const fakeGh = (answer: { readonly stdout?: string; readonly stderr?: string; readonly code: number }): FakeGh => {
@@ -36,7 +54,9 @@ const fakeGh = (answer: { readonly stdout?: string; readonly stderr?: string; re
   const marker = join(dir, 'called');
   const script = [
     '#!/bin/sh',
-    `echo "$PWD $*" > '${marker}'`,
+    `echo "$PWD $*" >> '${marker}'`,
+    // The file list is a second call, `gh api`.
+    `if [ "$1" = api ] && [ "$5" = --paginate ]; then printf '%s' '${JSON.stringify([page('a.txt')])}'; exit 0; fi`,
     `printf '%s' '${answer.stdout ?? ''}'`,
     `printf '%s' '${answer.stderr ?? ''}' >&2`,
     `exit ${answer.code}`,
@@ -121,26 +141,69 @@ test('pr.diff.open: rejects untrusted repos, unsafe paths, invalid numbers and d
   assert.equal(existsSync(gh.marker), false);
 });
 
-test('repo.pr: follows API pages when gh pr view omits files after the first hundred', async () => {
+test('repo.pr: reads every page of the files with their viewed state from GraphQL', async () => {
   const dir = repo(join(folder(), 'r'));
   const gh = fakeGh({ stdout: JSON.stringify(PR), code: 0 });
   const binary = join(process.env.PATH!.split(':')[0]!, 'gh');
   const initial = JSON.stringify({ ...PR, changedFiles: 2 });
+  const files = JSON.stringify([page('a.txt'), page('b.txt')]);
   writeFileSync(
     binary,
-    `#!/bin/sh\necho "$*" >> '${gh.marker}'\ncase "$1" in\npr) printf '%s' '${initial}';;\napi) printf '%s' '[[{"filename":"a.txt","status":"modified","additions":1,"deletions":0}],[{"filename":"b.txt","status":"added","additions":2,"deletions":0}]]';;\nesac\n`,
+    `#!/bin/sh\necho "$*" >> '${gh.marker}'\ncase "$1" in\npr) printf '%s' '${initial}';;\napi) printf '%s' '${files}';;\nesac\n`,
   );
   const w = await mount(dir);
   const result = await w.request('repo.pr', { path: dir });
   assert.ok(result.ok);
   assert.deepEqual(
-    result.pr.files.map((f) => `${f.statusLetter} ${f.path}`),
-    ['M a.txt', 'A b.txt'],
+    result.pr.files.map((f) => `${f.statusLetter} ${f.path} ${f.viewed}`),
+    ['M a.txt unviewed', 'A b.txt unviewed'],
   );
-  assert.match(
-    readFileSync(gh.marker, 'utf8'),
-    /api --paginate --slurp --hostname github.com repos\/o\/r\/pulls\/7\/files\?per_page=100/,
-  );
+  const calls = readFileSync(gh.marker, 'utf8');
+  assert.match(calls, /api graphql --hostname github.com --paginate --slurp/);
+  assert.match(calls, /viewerViewedState[\s\S]*-f owner=o -f repo=r -F number=7/);
+});
+
+const viewedInput = (path: string, viewed: boolean) => ({ path, url: PR.url, id: PR.id, file: '@a.txt', viewed });
+
+test('repo.pr: marks a file as viewed on GitHub', async () => {
+  const dir = repo(join(folder(), 'r'));
+  const w = await mount(dir);
+  for (const [viewed, mutation] of [
+    [true, /\{markFileAsViewed\(/],
+    [false, /\{unmarkFileAsViewed\(/],
+  ] as const) {
+    const gh = fakeGh({ stdout: '', code: 0 });
+    assert.deepEqual(await w.request('pr.file.viewed', viewedInput(dir, viewed)), { ok: true });
+    const call = readFileSync(gh.marker, 'utf8');
+    assert.match(call, mutation);
+    assert.match(call, /api graphql --hostname github.com -f query=/);
+    // `-f`, so that gh does not read a file named by the path.
+    assert.match(call, /-f id=PR_7 -f file=@a.txt/);
+  }
+});
+
+test('repo.pr: reports why GitHub refused a viewed mark', async () => {
+  const dir = repo(join(folder(), 'r'));
+  fakeGh({ stderr: 'Resource not accessible', code: 1 });
+  const w = await mount(dir);
+  assert.deepEqual(await w.request('pr.file.viewed', viewedInput(dir, true)), {
+    ok: false,
+    error: 'Resource not accessible',
+  });
+});
+
+test('repo.pr: never writes to GitHub from an untrusted or disabled repo', async () => {
+  const gh = fakeGh({ stdout: '', code: 0 });
+  const dir = repo(join(folder(), 'r'));
+  const trusted = await mount(dir);
+  for (const over of [{ id: '@secret' }, { file: '../escape' }, { url: 'file:///etc/passwd' }]) {
+    await assert.rejects(trusted.request('pr.file.viewed', { ...viewedInput(dir, true), ...over }));
+  }
+  const disabled = await mount(dir, { pullRequests: 'off' });
+  await assert.rejects(disabled.request('pr.file.viewed', viewedInput(dir, true)));
+  const untrusted = await mount(dir, { trustedDirs: '', autoTrustWorkspace: 'off' });
+  await assert.rejects(untrusted.request('pr.file.viewed', viewedInput(dir, true)));
+  assert.equal(existsSync(gh.marker), false);
 });
 
 test('pr.description.open: writes the description as Markdown and opens it in the editor', async () => {

@@ -172,6 +172,11 @@ declare module 'orca' {
       input: { path: string; number: number; file: string };
       output: OpenOutcome;
     };
+    /** Writes to GitHub: marks one PR file as viewed or not, only on an explicit user action. */
+    'pr.file.viewed': {
+      input: { path: string; url: string; id: string; file: string; viewed: boolean };
+      output: WriteOutcome;
+    };
     /** The pull request of the checked-out branch, read with `gh` (read-only, network). */
     'repo.pr': { input: { path: string }; output: PrOutcome };
   }

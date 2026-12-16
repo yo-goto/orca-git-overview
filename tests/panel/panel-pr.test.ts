@@ -9,6 +9,7 @@ import { mountPanel, type MountedPanel } from './panel-harness';
 const pr = (over: Partial<Extract<PrOutcome, { ok: true }>['pr']> = {}): PrOutcome => ({
   ok: true,
   pr: {
+    id: 'PR_7',
     number: 7,
     title: 'Add the token refresh',
     state: 'open',
@@ -18,7 +19,7 @@ const pr = (over: Partial<Extract<PrOutcome, { ok: true }>['pr']> = {}): PrOutco
     headRefName: 'feat/refresh',
     headRefOid: 'a'.repeat(40),
     totalFiles: 1,
-    files: [{ path: 'src/auth.ts', statusLetter: 'M', additions: 12, deletions: 3 }],
+    files: [{ path: 'src/auth.ts', statusLetter: 'M', additions: 12, deletions: 3, viewed: 'unviewed' }],
     commits: [{ oid: 'b'.repeat(40), headline: 'feat: refresh early', author: 'yo' }],
     body: 'Why this change',
     checks: [],
@@ -27,9 +28,14 @@ const pr = (over: Partial<Extract<PrOutcome, { ok: true }>['pr']> = {}): PrOutco
 });
 
 let answer: () => PrOutcome = () => pr();
+let viewedAnswer: () => unknown = () => ({ ok: true });
 let panel: MountedPanel;
 beforeAll(async () => {
-  panel = await mountPanel(Window, 'pr', { 'repo.pr': () => answer(), 'pr.diff.open': () => ({ opened: true }) });
+  panel = await mountPanel(Window, 'pr', {
+    'repo.pr': () => answer(),
+    'pr.diff.open': () => ({ opened: true }),
+    'pr.file.viewed': () => viewedAnswer(),
+  });
 });
 afterAll(() => panel.close());
 
@@ -220,4 +226,61 @@ test('pr: the commits are listed closed, with the unpushed count on the heading'
   await toggle(commits, true);
   assert.match(commits?.textContent ?? '', /feat: refresh early/);
   assert.match(commits?.textContent ?? '', /bbbbbbb/);
+});
+
+const box = (): Element | null => panel.document.querySelector('.pr-files .pr-viewed');
+const filesHeading = (): string => panel.document.querySelector('.pr-files > summary')?.textContent ?? '';
+const viewedFile = (viewed: 'unviewed' | 'viewed' | 'changed') => [
+  { path: 'src/auth.ts', statusLetter: 'M', additions: 1, deletions: 0, viewed },
+];
+
+test('pr: checking a file sends the viewed mark without opening the diff', async () => {
+  answer = () => pr();
+  await reload();
+  assert.match(filesHeading(), /0\/1 viewed/);
+  panel.calls.length = 0;
+  await panel.click(box());
+  assert.deepEqual(panel.requests('pr.file.viewed'), [
+    {
+      path: '/Users/dev/work/api',
+      url: 'https://github.com/o/r/pull/7',
+      id: 'PR_7',
+      file: 'src/auth.ts',
+      viewed: true,
+    },
+  ]);
+  assert.deepEqual(panel.requests('pr.diff.open'), []);
+  assert.equal(box()?.getAttribute('aria-checked'), 'true');
+  assert.match(filesHeading(), /1\/1 viewed/);
+});
+
+test('pr: a failed viewed change is rolled back with a reason', async () => {
+  answer = () => pr({ files: viewedFile('viewed') });
+  for (const [failing, reason] of [
+    [() => ({ ok: false, error: 'not accessible' }), /Viewed was not saved: not accessible/],
+    [
+      () => {
+        throw new Error('worker exploded');
+      },
+      /Viewed was not saved: .*worker exploded/,
+    ],
+  ] as const) {
+    viewedAnswer = failing;
+    await reload();
+    await panel.click(box());
+    assert.equal(box()?.getAttribute('aria-checked'), 'true');
+    assert.match(panel.document.body.textContent ?? '', reason);
+  }
+  viewedAnswer = () => ({ ok: true });
+});
+
+test('pr: a file changed since it was viewed is unchecked and marked until viewed again', async () => {
+  answer = () => pr({ files: viewedFile('changed') });
+  await reload();
+  const row = (): string => panel.document.querySelector('.pr-files .list .row')?.textContent ?? '';
+  assert.equal(box()?.getAttribute('aria-checked'), 'false');
+  assert.match(row(), /Updated/);
+  await panel.click(box());
+  assert.equal(box()?.getAttribute('aria-checked'), 'true');
+  assert.doesNotMatch(row(), /Updated/);
 });

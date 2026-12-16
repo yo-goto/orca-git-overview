@@ -1,5 +1,6 @@
 import type { Check, CheckState, PrCommit, PrFailure, PrFile, PrOutcome, PullRequest } from '../../protocol/protocol';
 
+import { viewedKey } from '../../core/panel/model';
 import { openOutcomeNotice } from '../../core/panel/present';
 import { checkSummary, countChecks, lineTotals, pullRequestStatus, type PullRequestStatus } from '../../core/pr';
 import type { SemanticStatus } from '../../core/status';
@@ -8,9 +9,9 @@ import { btn, h, iconBtn, keepFromRow, muted, statusClass } from '../dom';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { duration, fmtDate } from '../format';
 import { assertNever } from '../never';
-import { call } from '../rpc';
+import { call, req } from '../rpc';
 import { section } from '../section';
-import { t, S, dispatch } from '../state';
+import { t, S, dispatch, msg } from '../state';
 
 const statusText = (status: PullRequestStatus): string => {
   switch (status) {
@@ -172,14 +173,58 @@ const headerViewToggle = (): HTMLElement => {
   return toggle;
 };
 
+const isViewed = (pr: PullRequest, file: PrFile): boolean =>
+  S.prViewing.get(viewedKey(pr.id, file.path)) ?? file.viewed === 'viewed';
+
+const setViewed = async (pr: PullRequest, file: string, viewed: boolean): Promise<void> => {
+  const path = S.selected;
+  if (path === undefined || S.prViewing.has(viewedKey(pr.id, file))) return;
+  dispatch({ type: 'prViewing', id: pr.id, file, viewed });
+  const outcome = await req('pr.file.viewed', { path, url: pr.url, id: pr.id, file, viewed }, 40_000).catch(
+    (e: unknown) => ({ ok: false as const, error: msg(e) }),
+  );
+  dispatch({ type: 'prViewed', id: pr.id, file, ok: outcome.ok });
+  if (!outcome.ok) dispatch({ type: 'notice', notice: t('prViewedFailed', { msg: outcome.error }) });
+};
+
+const viewedBox = (pr: PullRequest, file: PrFile): HTMLElement => {
+  const viewed = isViewed(pr, file);
+  const box = h(
+    'button',
+    {
+      class: 'pr-viewed',
+      role: 'checkbox',
+      'aria-checked': String(viewed),
+      'aria-label': t('tipViewed'),
+      title: t('tipViewed'),
+      onclick: () => void setViewed(pr, file.path, !viewed),
+    },
+    viewed ? '✓' : '',
+  );
+  keepFromRow(box);
+  return box;
+};
+
+const changedMark = (pr: PullRequest, file: PrFile): HTMLElement | false =>
+  file.viewed === 'changed' &&
+  !isViewed(pr, file) &&
+  h('span', { class: `pr-summary ${statusClass('st', 'warn')}`, title: t('tipFileChanged') }, t('prFileChanged'));
+
 const filesSection = (pr: PullRequest): HTMLElement =>
   classed(
     'pr-files',
     section({
       key: 'pr:files',
       title: t('prSectionFiles'),
-      count: pr.files.length,
-      extra: [lineCounts(lineTotals(pr.files)), headerViewToggle()],
+      extra: [
+        lineCounts(lineTotals(pr.files)),
+        headerViewToggle(),
+        h(
+          'span',
+          { class: 'cnt' },
+          t('prViewedCount', { n: pr.files.filter((file) => isViewed(pr, file)).length, total: pr.files.length }),
+        ),
+      ],
       content: () =>
         pr.files.length === 0
           ? muted(t('prNoFiles'))
@@ -187,7 +232,7 @@ const filesSection = (pr: PullRequest): HTMLElement =>
               scope: 'pr',
               isSelected: () => false,
               onSelect: (file) => void openPrDiff(pr, file.path),
-              actions: (file) => [lineCounts(file)],
+              actions: (file) => [changedMark(pr, file), lineCounts(file), viewedBox(pr, file)],
             }),
     }),
   );

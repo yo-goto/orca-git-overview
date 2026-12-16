@@ -250,6 +250,7 @@ const PULL_REQUEST = {
   ok: true,
   unpushed: 2,
   pr: {
+    id: 'PR_preview',
     number: 42,
     title: 'Refresh the session token before it expires',
     state: 'open',
@@ -260,9 +261,9 @@ const PULL_REQUEST = {
     headRefOid: 'a'.repeat(40),
     totalFiles: 3,
     files: [
-      { path: 'src/auth/clock.ts', statusLetter: 'A', additions: 18, deletions: 0 },
-      { path: 'src/auth/refresh.ts', statusLetter: 'M', additions: 41, deletions: 9 },
-      { path: 'tests/auth/refresh.test.ts', statusLetter: 'M', additions: 25, deletions: 3 },
+      { path: 'src/auth/clock.ts', statusLetter: 'A', additions: 18, deletions: 0, viewed: 'viewed' },
+      { path: 'src/auth/refresh.ts', statusLetter: 'M', additions: 41, deletions: 9, viewed: 'changed' },
+      { path: 'tests/auth/refresh.test.ts', statusLetter: 'M', additions: 25, deletions: 3, viewed: 'unviewed' },
     ],
     commits: [
       {

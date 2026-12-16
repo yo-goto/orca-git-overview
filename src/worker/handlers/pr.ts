@@ -1,10 +1,10 @@
-import type { PrOutcome, OpenOutcome } from '../../protocol/protocol';
+import type { PrOutcome, OpenOutcome, WriteOutcome } from '../../protocol/protocol';
 
 import { capDiff } from '../../core/git/parse';
-import { prDescriptionMarkdown, prFileDiff, unpushedCount } from '../../core/pr';
+import { isNodeId, prDescriptionMarkdown, prFileDiff, unpushedCount } from '../../core/pr';
 
 import { assertHash, assertRel } from '../args';
-import { readPullRequest, readPrDescription, readPrDiff } from '../gh';
+import { readPullRequest, readPrDescription, readPrDiff, writeFileViewed } from '../gh';
 import { git } from '../git';
 import { openPreviewFile, showPreview } from '../preview';
 import { findWorkspace } from '../workspace';
@@ -22,6 +22,13 @@ export const registerPr = ({ orca, registry }: HandlerContext): void => {
     }).catch(() => undefined);
     const unpushed = unpushedCount(count);
     return unpushed === undefined ? result : { ...result, unpushed };
+  });
+  registry.handle('pr.file.viewed', async ({ path, url, id, file, viewed }): Promise<WriteOutcome> => {
+    const repo = await registry.assertRepo(path);
+    assertRel(file);
+    if (!isNodeId(id)) throw new Error('invalid pull request id');
+    if ((await orca.settings.get('pullRequests')) === 'off') throw new Error('Pull requests are disabled in settings');
+    return writeFileViewed(repo, { url, id, file, viewed });
   });
   registry.handle('pr.description.open', async ({ path, number }): Promise<OpenOutcome> => {
     const repo = await registry.assertRepo(path);

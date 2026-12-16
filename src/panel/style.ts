@@ -161,6 +161,9 @@ details:not(.dir) > .list { padding-left:12px }
 .pr-branches { flex:1; min-width:0 }
 .pr-body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--text-sm); margin:2px 0 6px }
 .pr-lines { flex:none; display:inline-flex; gap:4px; font-size:var(--text-2xs); font-weight:400 }
+.pr-viewed { flex:none; width:14px; height:14px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--dim); border-radius:var(--radius-sm); background:transparent; color:inherit; font-size:var(--text-2xs); line-height:1; cursor:pointer }
+.pr-viewed[aria-checked='true'] { background:var(--accent); border-color:var(--accent); color:var(--on-accent) }
+.pr-viewed:focus-visible { outline:1px solid var(--ring); outline-offset:1px }
 .pr-commit { padding:3px 0 }
 details.pr-files > summary .ico-btn { padding:0 3px; margin:-3px 0 }
 .pr-summary { font-size:var(--text-2xs); font-weight:600 }

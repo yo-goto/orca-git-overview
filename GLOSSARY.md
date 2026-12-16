@@ -10,6 +10,10 @@ The GitHub request associated with the selected local branch, fetched through `g
 **Check**:
 One CI result on the head of a pull request: a GitHub check run or commit status.
 
+**Viewed**:
+The mark GitHub keeps, per user, on one file of a pull request once the user has looked at it. It lapses when the file changes.
+_Avoid_: reviewed
+
 **Root**:
 The folder whose repos the panel lists.
 _Avoid_: group, group folder

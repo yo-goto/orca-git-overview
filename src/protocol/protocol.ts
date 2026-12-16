@@ -86,7 +86,11 @@ export type Check = {
   readonly seconds?: number;
 };
 
+/** `changed`: marked as viewed, then the file changed (GitHub's `DISMISSED`). */
+export type ViewedState = 'unviewed' | 'viewed' | 'changed';
+
 export type PrFile = FileEntry & {
+  readonly viewed: ViewedState;
   readonly additions: number;
   readonly deletions: number;
 };
@@ -100,6 +104,8 @@ export type PrCommit = {
 };
 
 export type PullRequest = {
+  /** The GraphQL node id, which the viewed mutations take. */
+  readonly id: string;
   readonly number: number;
   readonly title: string;
   readonly state: PullRequestState;

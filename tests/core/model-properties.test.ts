@@ -64,6 +64,12 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constant<Msg>({ type: 'treeLoading' }),
   fc.constant<Msg>({ type: 'branchesLoading' }),
   fc.constant<Msg>({ type: 'prLoading' }),
+  fc
+    .record({ id: fc.constantFrom('PR_a', 'PR_b'), file: fc.constantFrom('a', 'b'), viewed: fc.boolean() })
+    .map((v): Msg => ({ type: 'prViewing', ...v })),
+  fc
+    .record({ id: fc.constantFrom('PR_a', 'PR_b'), file: fc.constantFrom('a', 'b'), ok: fc.boolean() })
+    .map((v): Msg => ({ type: 'prViewed', ...v })),
   fc.constantFrom('a', 'b').map((file): Msg => ({ type: 'historyOpen', file, notice: '' })),
   fc.constant<Msg>({ type: 'historyClose' }),
   fc.constant<Msg>({ type: 'graphLoading', limit: 300, branch: '' }),

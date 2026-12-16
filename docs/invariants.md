@@ -116,3 +116,4 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | pr-check-counts-cover | core/pr-properties.test.ts |
 | pr-description-markdown | core/pr-properties.test.ts |
 | pr-line-totals-split | core/pr-properties.test.ts |
+| pr-viewed-answer | core/pr-viewed-properties.test.ts |
