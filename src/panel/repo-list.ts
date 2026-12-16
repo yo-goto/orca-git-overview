@@ -2,17 +2,8 @@ import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 
 import { type Key } from '../core/i18n/i18n';
 import { PANE_KEYS, type PaneSize } from '../core/panel/panes';
-import { repoRowView, type RepoRowStatusLine, type RepoRowLead } from '../core/panel/repo-row';
-import { noticeOpen } from '../core/panel/skipped';
-import {
-  emptyReason,
-  folderGroupRepos,
-  lastSegment,
-  repoTree,
-  shownRepos,
-  type FolderGroup,
-} from '../core/repo/repotree';
-import { dirtyCount } from '../core/repo/summary';
+import { repoRowView, type RepoRowLead, type RepoRowStatusLine } from '../core/panel/repo-row';
+import { reposPaneView, type FolderGroupView, type ReposActions, type ReposBody } from '../core/panel/repos-pane';
 
 import { noticeError } from './actions';
 import { type Child, type IconButton, h, iconBtn, rowBtn, pill, statusClass, viewToggle } from './dom';
@@ -40,7 +31,7 @@ const setHidden = (paths: readonly string[], hide: boolean): void => {
   if (S.selected !== before) saveView();
 };
 
-const hideBtn = (paths: string[], hidden: boolean, title: string): HTMLElement =>
+const hideBtn = (paths: readonly string[], hidden: boolean, title: string): HTMLElement =>
   rowBtn({ icon: hidden ? 'eye' : 'eyeOff', title, onclick: () => setHidden(paths, !hidden) }, 'hide-btn');
 
 const repoLead = (lead: RepoRowLead): HTMLElement =>
@@ -86,48 +77,34 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   );
 };
 
-const folderGroupNodes = (g: FolderGroup): Node[] => {
-  const out: Node[] = [];
-  for (const sub of g.folderGroups) {
-    const all = folderGroupRepos(sub);
-    const paths = all.map((r) => r.path);
-    const allHidden = paths.every((p) => S.hidden.has(p));
-    const dirty = all.filter((r) => !S.hidden.has(r.path) && dirtyCount(r) > 0).length;
-    const vars = { n: paths.length, folder: sub.path };
-    out.push(
-      folderDisclosure({
-        key: 'r:' + sub.path,
-        title: sub.name,
-        content: h('div', { class: 'tree' }, ...folderGroupNodes(sub)),
-        count: all.length,
-        extra: [
-          dirty > 0 && pill(String(dirty), 'warn', t('sumDirty', { n: dirty })),
-          hideBtn(paths, allHidden, t(allHidden ? 'tipUnhideFolderGroup' : 'tipHideFolderGroup', vars)),
-        ],
-      }),
-    );
-  }
-  out.push(...g.repos.map((r) => repoRow(r, true)));
-  return out;
-};
+const folderGroupNodes = (g: FolderGroupView): Node[] => [
+  ...g.folders.map((f) =>
+    folderDisclosure({
+      key: f.key,
+      title: f.title,
+      content: h('div', { class: 'tree' }, ...folderGroupNodes(f.folderGroup)),
+      count: f.count,
+      extra: [
+        f.dirty > 0 && pill(String(f.dirty), 'warn', t('sumDirty', { n: f.dirty })),
+        hideBtn(f.hide.paths, f.hide.hidden, t(f.hide.tip, { n: f.hide.n, folder: f.hide.folder })),
+      ],
+    }),
+  ),
+  ...g.repos.map((r) => repoRow(r, true)),
+];
 
-/** The open notice has its own button: the empty list offers one only when nothing else does. */
-const offersRootTrust = (): boolean =>
-  S.blocked !== '' || (S.repos.length === 0 && emptyReason(S) === 'noTrustedRepos' && !noticeOpen(S));
-
-const viewRepos = (): HTMLElement => {
-  const shown = shownRepos(S.repos, S);
-  if (shown.length === 0)
+const viewRepos = (body: ReposBody): HTMLElement => {
+  if (body.type === 'empty')
     return h(
       'div',
       { class: 'muted' },
-      t(emptyReason(S), { root: S.root }),
-      offersRootTrust() && S.root && h('div', {}, trustBtn(S.root, t('trustFolder', { name: lastSegment(S.root) }))),
+      t(body.reason, { root: body.root }),
+      body.trust && h('div', {}, trustBtn(body.trust.path, t('trustFolder', { name: body.trust.name }))),
     );
   return h(
     'div',
     { class: 'list repos' },
-    ...(S.repoView === 'tree' ? folderGroupNodes(repoTree(shown)) : shown.map((r) => repoRow(r))),
+    ...(body.type === 'tree' ? folderGroupNodes(body.folderGroup) : body.repos.map((r) => repoRow(r))),
   );
 };
 
@@ -157,11 +134,11 @@ const countBtn = ({ count, ...button }: CountButton): HTMLElement => {
 };
 
 /** Stays while repos are skipped, so that the dismissed notice can be opened again. */
-const skippedCounter = (open: boolean): HTMLElement => {
+const skippedCounter = ({ count, open }: NonNullable<ReposActions['skipped']>): HTMLElement => {
   const b = countBtn({
     icon: 'warning',
-    title: `${t('skippedCount', { n: S.skipped.length })}: ${t('tipShowSkipped')}`,
-    count: S.skipped.length,
+    title: `${t('skippedCount', { n: count })}: ${t('tipShowSkipped')}`,
+    count,
     onclick: () => {
       if (open) return dismissSkipped();
       dispatch({ type: 'skippedOpen' });
@@ -173,12 +150,12 @@ const skippedCounter = (open: boolean): HTMLElement => {
   return b;
 };
 
-const hiddenCounter = (count: number): HTMLElement =>
+const hiddenCounter = ({ count, active }: NonNullable<ReposActions['hidden']>): HTMLElement =>
   countBtn({
     icon: 'eyeOff',
     title: `${t('hiddenCount', { n: count })}: ${t('tipShowHidden')}`,
     count,
-    active: S.showHidden,
+    active,
     onclick: () => {
       const before = S.selected;
       dispatch({ type: 'showHidden', on: !S.showHidden });
@@ -186,31 +163,36 @@ const hiddenCounter = (count: number): HTMLElement =>
     },
   });
 
-const changesFilter = (): HTMLElement =>
+const changesFilter = (active: boolean): HTMLElement =>
   iconBtn({
     icon: 'filter',
     title: t('onlyDirty'),
-    active: S.onlyDirty,
+    active,
     onclick: () => setPref('onlyDirty', !S.onlyDirty),
   });
 
-const repoActions = (hiddenN: number): Child[] => [
-  S.skipped.length > 0 && skippedCounter(noticeOpen(S)),
-  hiddenN > 0 && hiddenCounter(hiddenN),
-  changesFilter(),
-  ...viewToggle(S.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
-];
+const repoActions = (a: ReposActions | undefined): Child[] =>
+  a === undefined
+    ? []
+    : [
+        a.skipped && skippedCounter(a.skipped),
+        a.hidden && hiddenCounter(a.hidden),
+        changesFilter(a.onlyDirty),
+        ...viewToggle(a.repoView, [t('tipRepoFlat'), t('tipRepoTree')], setRepoView),
+      ];
 
-export const viewReposPane = (size: PaneSize, hiddenN: number): HTMLElement =>
-  viewPane({
+export const viewReposPane = (size: PaneSize): HTMLElement => {
+  const v = reposPaneView(S, size.type === 'collapsed');
+  return viewPane({
     id: 'repos',
     size,
     title: t('paneRepos'),
-    count: shownRepos(S.repos, S).length,
-    actions: size.type === 'collapsed' ? [] : repoActions(hiddenN),
-    body: viewRepos,
+    count: v.count,
+    actions: repoActions(v.actions),
+    body: () => viewRepos(v.body),
     scrollKey: 'repos',
   });
+};
 
 export const trustBtn = (path: string, label: string): HTMLElement => {
   return h(

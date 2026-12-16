@@ -62,8 +62,14 @@ test('panel: a folder group shows how many of its repos have changes, and collap
 });
 
 test('panel: hiding a folder hides its repos, and Fetch leaves hidden repos out', async () => {
+  const hideTitle = () => folderGroup('packages').querySelector(':scope > summary .hide-btn')?.getAttribute('title');
+  assert.match(hideTitle() ?? '', /^Hide the 2 repos in /);
   await panel.click(folderGroup('packages').querySelector(':scope > summary .hide-btn'));
   assert.deepEqual((panel.storage.get('hidden') as string[]).sort(), [`${ROOT}/packages/cli`, `${ROOT}/packages/ui`]);
+  assert.equal(row('ui'), undefined);
+  await panel.click(panel.document.querySelector('button[aria-label^="2 hidden"]'));
+  assert.match(hideTitle() ?? '', /^Show the 2 repos in .* again$/);
+  await panel.click(panel.document.querySelector('button[aria-label^="2 hidden"]'));
   assert.equal(row('ui'), undefined);
   await panel.click(panel.document.querySelector('.ico-btn[aria-label^="Fetch"]'));
   const fetched = (panel.requests('repo.fetch') as { path: string }[]).map((i) => i.path).sort();

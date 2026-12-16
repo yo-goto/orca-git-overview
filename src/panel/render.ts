@@ -35,7 +35,7 @@ export const applyColorScheme = (): void => {
 const present = (parts: readonly Child[]): (Node | string)[] =>
   parts.filter((c): c is Node | string => c !== false && c !== undefined && c !== '');
 
-const viewPanes = (hiddenN: number): HTMLElement => {
+const viewPanes = (): HTMLElement => {
   const repo = selectedRepo();
   const commit =
     repo && isReadable(repo) && S.tab === 'graph' && S.graph?.commit
@@ -51,7 +51,7 @@ const viewPanes = (hiddenN: number): HTMLElement => {
     });
   const layout = layoutNow();
   const panes = h('div', { class: 'panes' });
-  const reposPane = viewReposPane(layout.repos, hiddenN);
+  const reposPane = viewReposPane(layout.repos);
   panes.append(reposPane);
   if (!repo || !layout.repo) {
     panes.append(h('div', { class: 'muted pick-hint' }, t('pickRepo')));
@@ -113,7 +113,7 @@ export const draw = (): void => {
     isTextField(focused) && focused.id
       ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd }
       : undefined;
-  app.replaceChildren(header, S.allBookmarks ? viewAllBookmarks() : viewPanes(hiddenN));
+  app.replaceChildren(header, S.allBookmarks ? viewAllBookmarks() : viewPanes());
   for (const el of app.querySelectorAll<HTMLElement>('[data-scroll]'))
     el.scrollTop = scrolls.get(el.dataset.scroll) ?? 0;
   const again = keep ? document.getElementById(keep.id) : undefined;
