@@ -15,6 +15,8 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | listquery-hits-only-found-files | core/listquery-properties.test.ts |
 | stage-targets-each-change-in-one-list | core/stage-targets-properties.test.ts |
 | staged-state-matches-file-buttons | core/stage-targets-properties.test.ts |
+| bookmark-filter-hidden-staged | core/listquery-properties.test.ts |
+| bookmark-filter-subset | core/listquery-properties.test.ts |
 | filetree-every-file-once-in-its-folder | core/filetree-properties.test.ts |
 | filetree-extra-folder-adds-no-file | core/filetree-properties.test.ts |
 | filetree-child-dirs-sorted-lossless | core/filetree-properties.test.ts |

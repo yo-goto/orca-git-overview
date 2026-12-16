@@ -64,6 +64,10 @@ graph).
 - Discard asks first, under the row, or at the top of the folder or section with the number of files.
 - Discarding an unstaged change brings back the staged (or committed) content.
 - Discarding an untracked file deletes it.
+- The star on a file or folder bookmarks it, as in the Explorer. The star of a bookmarked path stays visible.
+- **Only bookmarked**, next to the path search, lists the changes of bookmarked files and of files under bookmarked folders. It works with the path search, and is remembered.
+- While filtered, the folder and section buttons act on the listed files only.
+- When the filter hides staged files, a line under **Commit** says they are committed too.
 
 ## Commit
 

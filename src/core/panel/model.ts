@@ -115,6 +115,7 @@ export type PanelState = {
   readonly fileView: ListView;
   readonly bookmarks: Bookmarks;
   readonly bookmarksChanged: boolean;
+  readonly changesBookmarked: boolean;
   /** The all bookmarks view replaces the panes. */
   readonly allBookmarks: boolean;
   readonly allBookmarksQuery: string;
@@ -187,6 +188,7 @@ export const initialState: PanelState = {
   fileView: 'tree',
   bookmarks: {},
   bookmarksChanged: false,
+  changesBookmarked: false,
   allBookmarks: false,
   allBookmarksQuery: '',
   allBookmarksSearchMode: 'path',
@@ -222,6 +224,7 @@ export type Pref =
   | 'tab'
   | 'tabOrder'
   | 'bookmarksChanged'
+  | 'changesBookmarked'
   | 'allBookmarks'
   | 'graphRemotes'
   | 'fileView'
@@ -243,6 +246,7 @@ type Startup = Pick<
   | 'graphRemotes'
   | 'bookmarks'
   | 'bookmarksChanged'
+  | 'changesBookmarked'
   | 'allBookmarks'
   | 'sort'
   | 'reposR'

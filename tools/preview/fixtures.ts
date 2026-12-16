@@ -246,6 +246,8 @@ const bookmarkPaths = (bookmarkPathDisplay: string): Scenario => ({
   handlers: { ...base(REPOS), 'repo.tree': () => ({ paths: DEEP_PATHS, dirs: [], total: DEEP_PATHS.length }) },
 });
 
+const BOOKMARKED_CHANGES = { [`${ROOT}/api`]: ['src/auth/session.ts', 'src/routes/'] };
+
 export const SCENARIOS = {
   summaryCrowded: {
     title: 'Three-digit repo total and exception counts',
@@ -294,6 +296,18 @@ export const SCENARIOS = {
   branches: {
     title: 'Branches',
     storage: selected('api', 'branches'),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'changes-bookmarked': {
+    title: 'Changes with bookmarks',
+    storage: selected('api', 'changes', { bookmarks: BOOKMARKED_CHANGES }),
+    settings: {},
+    handlers: base(REPOS),
+  },
+  'changes-bookmark-filter': {
+    title: 'Changes filtered by bookmarks, hiding staged files',
+    storage: selected('api', 'changes', { bookmarks: BOOKMARKED_CHANGES, changesBookmarked: true }),
     settings: {},
     handlers: base(REPOS),
   },

@@ -72,7 +72,7 @@ const undoButton = (repo: ReadableRepo): HTMLElement => {
   return button;
 };
 
-export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
+export const viewCommitBox = (repo: ReadableRepo, hidden: number): HTMLElement => {
   const nothing = repo.staged === 0;
   const box = h('textarea', {
     id: 'commit-msg',
@@ -114,6 +114,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
       ),
       undoButton(repo),
     ),
+    hidden > 0 && h('div', { class: 'notice warn hidden-staged' }, t('hiddenStaged', { n: hidden })),
     viewUndoConfirm(repo),
   );
 };

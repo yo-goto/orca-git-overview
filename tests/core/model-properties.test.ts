@@ -77,6 +77,7 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.constant<Msg>({ type: 'discardClear' }),
   path.map((repo): Msg => ({ type: 'showInChanges', repo, path: 'a' })),
   fc.boolean().map((on): Msg => ({ type: 'pref', values: { allBookmarks: on } })),
+  fc.boolean().map((on): Msg => ({ type: 'pref', values: { changesBookmarked: on } })),
   fc.constantFrom('', 'a').map((text): Msg => ({ type: 'allBookmarksQuery', text })),
   fc.subarray(PATHS).map((paths): Msg => ({ type: 'contentsLoading', paths })),
   fc.constantFrom('path' as const, 'content' as const).map((mode): Msg => ({ type: 'allBookmarksSearchMode', mode })),

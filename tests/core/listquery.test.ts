@@ -8,6 +8,7 @@ import {
   matchesQuery,
   parseSorts,
   bookmarksWithHits,
+  filterBookmarked,
   refineBookmarks,
   sortFiles,
 } from '../../src/core/panel/listquery';
@@ -121,4 +122,10 @@ test('bookmarksWithHits: keeps the files found and the bookmarks holding one', (
   assert.deepEqual(paths(out), ['README.md', 'src/']);
   assert.deepEqual(paths(out[1]!.files), ['src/z.ts']);
   assert.deepEqual(bookmarksWithHits(views, new Set(), 'path'), []);
+});
+
+test('listquery: keeps changes that are bookmarked or under a bookmarked folder', () => {
+  const list = ['a.ts', 'src/a.ts', 'src/auth/x.ts', 'src/authx.ts', 'lib/b.ts', 'lib/b.ts.bak'].map((p) => file(p));
+  assert.deepEqual(paths(filterBookmarked(list, ['lib/b.ts', 'src/auth/'])), ['src/auth/x.ts', 'lib/b.ts']);
+  assert.deepEqual(paths(filterBookmarked(list, [])), []);
 });

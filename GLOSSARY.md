@@ -115,6 +115,10 @@ _Avoid_: code
 The `S` before the status letter of a file in the Explorer and Bookmarks tabs: its changes are staged. It is dimmed when more changes are not staged.
 _Avoid_: staged badge
 
+**Bookmark filter**:
+The **Only bookmarked** toggle of the Changes tab: it lists the changes of bookmarked files and of files under bookmarked folders.
+_Avoid_: star filter
+
 **Shortened path**:
 A bookmark path with folders left out or cut to their first letter so that it fits. The last name stays whole.
 _Avoid_: truncated path, abbreviated path
