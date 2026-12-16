@@ -1,3 +1,4 @@
+import { measure } from './anatomy-measure';
 import { SCENARIOS, type Scenario } from './fixtures';
 import { fakeOrca } from './host';
 import { SHOT_SCENARIOS } from './shot-fixtures';
@@ -71,3 +72,6 @@ if (draggedTab !== undefined) {
   };
   setTimeout(preview, 0);
 }
+
+const figure = params.get('anatomy');
+if (figure !== null) measure(figure);

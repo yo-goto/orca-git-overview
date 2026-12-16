@@ -22,3 +22,11 @@ It fails if an SVG contains scripts, event handlers or external references.
 
 To regenerate the Pierre diff bundle and its license notices after installing dependencies, run
 `node tools/pierre/build.mjs` and commit the updated files in `vendor/`.
+
+## Anatomy images
+
+[Anatomy of the panel](anatomy.md) numbers the parts of the panel and names them with the words of
+`GLOSSARY.md`. It is generated, with its images, by `node tools/preview/anatomy.mjs` (needs Google Chrome).
+Run it again after changing the panel; `tests/repo/anatomy.test.ts` fails until you do. The table of parts
+is `tools/preview/anatomy-parts.ts`.
+
