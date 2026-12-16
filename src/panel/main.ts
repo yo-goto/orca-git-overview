@@ -78,8 +78,8 @@ void (async () => {
   app.addEventListener('scroll', saveView, true);
   orca.plugin.on('trust.changed', ({ paths }) => trustChanged(paths));
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  orca.on('workspace.changed', () => {
-    void showActiveWorkspace();
+  orca.on('workspace.changed', ({ context }) => {
+    void showActiveWorkspace(context?.workspaceId);
     clearTimeout(debounce);
     debounce = setTimeout(() => void refresh(), 300);
   });

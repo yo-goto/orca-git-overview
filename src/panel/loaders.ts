@@ -80,22 +80,32 @@ let showingCached = false;
 let switches = 0;
 const activeRequest = latest();
 
-/** Shows a workspace seen before without waiting for the scan, which takes seconds with many repos. */
-export const showActiveWorkspace = async (): Promise<void> => {
-  const current = activeRequest();
-  let workspaceId: string | undefined;
-  try {
-    ({ workspaceId } = await req('workspace.active'));
-  } catch {
-    return; // the scan that follows shows it, and reports what fails
-  }
-  if (!current() || workspaceId === undefined) return;
+const showCached = (workspaceId: string): void => {
   const before = S.workspaceId;
   dispatch({ type: 'switched', workspaceId, left: paneScroll() });
   if (S.workspaceId === before) return;
   switches++;
   showingCached = true;
   saveView();
+};
+
+/**
+ * Shows a workspace seen before without waiting for the scan, which takes seconds with many repos. Orca leaves the id
+ * in the event of a folder workspace; without a remembered one, the worker is asked.
+ */
+export const showActiveWorkspace = async (hint: string | undefined): Promise<void> => {
+  const current = activeRequest();
+  if (hint !== undefined && S.workspaces.has(hint)) {
+    showCached(hint);
+    return;
+  }
+  let workspaceId: string | undefined;
+  try {
+    ({ workspaceId } = await req('workspace.active'));
+  } catch {
+    return; // the scan that follows shows it, and reports what fails
+  }
+  if (current() && workspaceId !== undefined) showCached(workspaceId);
 };
 
 const refreshOnce = async (): Promise<void> => {

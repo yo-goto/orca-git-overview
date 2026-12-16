@@ -76,3 +76,23 @@ test('panel: a scan started before the switch does not bring the old workspace b
   await release();
   assert.equal(shownRepo(), 'web');
 });
+
+test('panel: an id that comes with the change shows the workspace without asking for it', async () => {
+  held = true;
+  panel.calls.length = 0;
+  workspaceId = 'a';
+  panel.emit('workspace.changed', { context: { workspaceId: 'a' } });
+  await pause(50);
+  assert.equal(shownRepo(), 'api');
+  assert.equal(panel.requests('workspace.active').length, 0);
+  await release();
+});
+
+test('panel: an id that is not remembered is asked for', async () => {
+  panel.calls.length = 0;
+  workspaceId = 'b';
+  panel.emit('workspace.changed', { context: { workspaceId: 'identity:other' } });
+  await pause();
+  assert.equal(panel.requests('workspace.active').length, 1);
+  assert.equal(shownRepo(), 'web');
+});
