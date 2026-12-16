@@ -27,6 +27,6 @@ To regenerate the Pierre diff bundle and its license notices after installing de
 
 [Anatomy of the panel](anatomy.md) numbers the parts of the panel and names them with the words of
 `GLOSSARY.md`. It is generated, with its images, by `node tools/preview/anatomy.mjs` (needs Google Chrome).
-Run it again after changing the panel; `tests/repo/anatomy.test.ts` fails until you do. The table of parts
-is `tools/preview/anatomy-parts.ts`.
+Run it whenever you want the images brought up to date; nothing fails when they are behind. The table of
+parts is `tools/preview/anatomy-parts.ts`, which the tests keep in step with the panel and `GLOSSARY.md`.
 
