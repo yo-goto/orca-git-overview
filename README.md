@@ -6,6 +6,8 @@ Orca's Source Control shows one repository at a time. Repo Deck shows them all, 
 panel of [Orca](https://github.com/stablyai/orca). It is for a project folder that holds several
 repositories with no common `.git` (for example `project/api`, `project/web`, `project/docs`).
 
+![Repo Deck listing five repositories with their branches and change counts, above the staged and unstaged files of one of them](assets/screenshot-changes.png)
+
 - **See the whole deck**: changes, ahead/behind, branch and stash of every repository, grouped by
   folder, with a single **Fetch** for all of them.
 - **Pick a card**: diffs, commit graph, file history, explorer and bookmarks for the repository you
@@ -13,27 +15,22 @@ repositories with no common `.git` (for example `project/api`, `project/web`, `p
 - **Play it safe**: only the workspace and the folders you trust are scanned, repositories whose own
   config can run commands are skipped, and the panel discards or deletes nothing without asking.
 
-> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview), with hardening.
-> Only the repository at the active workspace folder and the **Trusted folders** are scanned, the parent
-> folder of a single-repository workspace is no longer scanned, and repositories whose own config can
-> run commands are skipped.
+> Derived from [gino8080/orca-git-overview](https://github.com/gino8080/orca-git-overview), with
+> hardening (see [Security](#security)).
 
-## What it covers, and what it does not
+## When to use it
+
+Repo Deck complements Orca's native Source Control view and does not replace it: review one repository
+in depth there, and use this panel to see all the repositories of a folder and move between them.
 
 | Your setup | Use |
 | --- | --- |
-| A folder whose sub-folders are **independent git repositories** (each with its own `.git`, no `.git` in the parent) | **This plugin.** It finds them by scanning the folder. |
-| A repository that holds other repositories in ignored folders, including bare repositories with worktrees | **This plugin.** Nested repositories are found up to **Scan depth** levels down, with their worktrees. |
-| A folder workspace with **worktrees attached in Orca** | Orca's native Source Control, which builds its per-repo cards from attached-worktree lineage and never scans the disk. |
-| A single repository | Orca's native Source Control. The plugin lists that repository and its worktrees (`git worktree list`). |
+| A folder of **independent git repositories** (each with its own `.git`, none in the parent) | **Repo Deck** |
+| A repository holding others in ignored folders, including bare repositories with worktrees | **Repo Deck**, down to **Scan depth** levels |
+| A folder workspace with **worktrees attached in Orca** | Orca's Source Control |
+| A single repository | Orca's Source Control (Repo Deck lists it and its worktrees) |
 
 The plugin does not manage worktrees. It reads repositories straight from disk.
-
-## How it relates to Orca's Source Control
-
-It **complements** the native Source Control view and does not replace it (Orca's plugin API has no
-extension point for that view). Use the native view to review one repository in depth; use
-this panel to see all the repositories of a folder at once and to move between them.
 
 ## Features
 
@@ -86,9 +83,7 @@ for approval again.
 
 After installing, the repository at the active workspace folder is scanned right away. Other
 repositories are listed as *not trusted yet*: press **Trust** next to one, or **Trust <folder>** to trust
-the whole workspace folder, or set **Trusted folders** in the plugin settings (see [Settings](docs/features.md#settings)).
-The list of skipped repositories can be dismissed: a warning button with their number opens it again, and
-it comes back by itself when a repository is skipped that you have not dismissed, or for a new reason.
+the whole workspace folder, or set **Trusted folders** in the plugin [settings](docs/features.md#settings).
 
 ## Security
 
@@ -106,17 +101,11 @@ Reading is all the panel does on its own, apart from temporary diff files (see
 
 ## Known limitations
 
-- The interface is English only (`src/core/i18n/i18n.ts`).
-- A change of `changesLayout`, `changesClick`, `fileIcons` or `bookmarkPathDisplay` needs a panel reload.
-- The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
-- Diffs larger than 400 KB are truncated.
-- The Changes tab lists at most 2000 changed files.
-- File history lists the newest 200 commits, and the graph at most 2000.
-- A content search shows at most 20 lines per file and 1000 in total.
-- **Delete** needs `/usr/bin/trash`, which recent versions of macOS have. Elsewhere it reports that moving to the Trash is not available.
-- The Explorer and Bookmarks tabs list at most 5000 files (a bookmark beyond that shows as not found), and color only the first 2000 changed files.
-- Hidden repositories are left out of the panel only: the status bar item still counts them.
-- Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
+- The interface is English only.
+- **Delete** needs `/usr/bin/trash`, which recent versions of macOS have.
+- Large diffs and long lists are truncated.
+
+[All limitations](docs/features.md#known-limitations) has the exact numbers and the rest.
 
 ## Develop
 
@@ -128,23 +117,16 @@ See [Development](docs/development.md).
   [gino8080](https://github.com/gino8080): Repo Deck started as a fork of this plugin and builds on its
   design and code. Thank you.
 - [Orca](https://github.com/stablyai/orca): the app and plugin API this runs on.
-- [Pierre Diffs](https://github.com/pierrecomputer/pierre): renders the diffs.
-- [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) and
-  [its Orca port](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons): the
-  optional file icons.
 
 ## License
 
-Repo Deck is licensed under the [MIT License](LICENSE). Bundled third-party components
-retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.txt) for details.
+Repo Deck is licensed under the [MIT License](LICENSE). Bundled components keep their own licenses
+(see [Third-party notices](THIRD_PARTY_NOTICES.txt)):
 
-The diff renderer bundles Pierre Diffs and Highlights under Apache-2.0.
-[The diff bundle's third-party licenses](vendor/pierre-licenses/THIRD_PARTY.txt) contains the
-full license texts and notices for Pierre and its bundled dependencies.
-
-The file icons (`src/core/fileicon/data.ts`) are copied from
-[Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
-which takes them from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme).
-Both are MIT; their copyright and license text are in `THIRD_PARTY_NOTICES.txt`. Some icons are product logos,
-which remain trademarks of their owners and are used only to show a file's type. This plugin is not affiliated
-with those projects.
+- [Pierre Diffs](https://github.com/pierrecomputer/pierre) and Highlights, which render the diffs, are
+  under Apache-2.0. [Their third-party licenses](vendor/pierre-licenses/THIRD_PARTY.txt) have the full texts.
+- The optional file icons are copied from
+  [Material Icon Theme for Orca](https://github.com/stablyai/orca-plugins/tree/main/plugins/material-icons) 1.2.0,
+  which takes them from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme).
+  Both are MIT. Some icons are product logos, which remain trademarks of their owners and are used only to
+  show a file's type. This plugin is not affiliated with those projects.
