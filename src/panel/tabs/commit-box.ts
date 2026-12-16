@@ -76,6 +76,7 @@ export const viewCommitBox = (repo: ReadableRepo): HTMLElement => {
   const nothing = repo.staged === 0;
   const box = h('textarea', {
     id: 'commit-msg',
+    'data-key': 'commit-msg',
     class: 'commit-msg',
     rows: 2,
     placeholder: t('commitPlaceholder'),

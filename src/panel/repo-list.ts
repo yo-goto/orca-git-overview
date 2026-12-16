@@ -67,6 +67,7 @@ const repoRow = (r: RepoStatus, tree = false): HTMLElement => {
   return h(
     'div',
     {
+      'data-key': `repo:${r.path}`,
       class: 'row repo' + (v.current ? ' cur' : '') + (v.hidden ? ' hidden' : ''),
       onclick: () => {
         dispatch({ type: 'section', key: PANE_KEYS.repo, closed: false });

@@ -9,7 +9,6 @@ import { t, S, dispatch, dispatchQuietly } from './state';
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
 export type SearchTools = {
-  /** Id of the search box: the focus is carried over a render by it. */
   readonly id: string;
   readonly query: string;
   /** `composing` while a Japanese conversion is open: redrawing then would end it. */
@@ -62,6 +61,7 @@ export const searchTools = (tools: SearchTools, ...extra: Child[]): HTMLElement 
     contents && contentsToggle(id, contents),
     h('input', {
       id,
+      'data-key': id,
       class: 'search',
       type: 'search',
       value: query,
