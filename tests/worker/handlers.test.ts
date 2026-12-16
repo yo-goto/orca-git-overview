@@ -470,6 +470,21 @@ test('repo.graph: a branch that reads as an option is refused', async () => {
   await assert.rejects(request, /invalid branch/);
 });
 
+test('repo.fetch does not rescan the workspaces for the status bar', async () => {
+  const root = folder();
+  const origin = repo(join(root, 'origin'));
+  const ws = join(root, 'ws');
+  git(root, 'clone', '-q', origin, ws);
+  const w = await mount(ws);
+  await w.request('repos.list');
+  await until(() => w.host.callsOf('statusBar.update').length >= 1);
+  const scans = w.host.callsOf('workspace.list').length;
+
+  assert.deepEqual(await w.request('repo.fetch', { path: ws }), { ok: true });
+  await w.request('repo.status', { path: ws });
+  assert.equal(w.host.callsOf('workspace.list').length, scans);
+});
+
 test('repo.fetch and a remote switch: updates remote branches without tags, then tracks one', async () => {
   const root = folder();
   const origin = repo(join(root, 'origin'));
