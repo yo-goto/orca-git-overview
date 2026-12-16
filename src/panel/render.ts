@@ -110,16 +110,20 @@ export const draw = (): void => {
   const header = h('div', { class: 'header' }, ...present(viewHeader()));
   const focused = document.activeElement;
   const keep =
-    isTextField(focused) && focused.id
-      ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd }
+    focused instanceof HTMLElement && app.contains(focused) && focused.dataset.key !== undefined
+      ? {
+          key: focused.dataset.key,
+          start: isTextField(focused) ? (focused.selectionStart ?? undefined) : undefined,
+          end: isTextField(focused) ? (focused.selectionEnd ?? undefined) : undefined,
+        }
       : undefined;
   app.replaceChildren(header, S.allBookmarks ? viewAllBookmarks() : viewPanes());
   for (const el of app.querySelectorAll<HTMLElement>('[data-scroll]'))
     el.scrollTop = scrolls.get(el.dataset.scroll) ?? 0;
-  const again = keep ? document.getElementById(keep.id) : undefined;
-  if (keep && isTextField(again)) {
+  const again = keep && [...app.querySelectorAll<HTMLElement>('[data-key]')].find((el) => el.dataset.key === keep.key);
+  if (keep && again) {
     again.focus({ preventScroll: true });
-    if (typeof keep.start === 'number') again.setSelectionRange(keep.start, keep.end);
+    if (isTextField(again) && keep.start !== undefined) again.setSelectionRange(keep.start, keep.end ?? keep.start);
   }
   // Restore of the saved scroll: the content grows as the files arrive, so it is applied again until it is done.
   if (S.restoreScroll !== undefined && !S.allBookmarks) {

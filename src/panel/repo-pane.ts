@@ -68,7 +68,6 @@ const reorderTab = (tab: Tab, target: Tab): void => {
   if (order === S.tabOrder) return;
   setTabOrder(order);
   renderNow();
-  document.querySelector<HTMLButtonElement>(`.tab[data-tab="${tab}"]`)?.focus();
 };
 
 const viewTabs = (repo: RepoStatus): HTMLElement => {
@@ -90,6 +89,7 @@ const viewTabs = (repo: RepoStatus): HTMLElement => {
           class: 'tab' + (S.tab === id ? ' on' : ''),
           title: t('tipReorderTab', { tab: label }),
           'data-tab': id,
+          'data-key': `tab:${id}`,
           draggable: 'true',
           ondragstart: (ev: DragEvent) => {
             if (!ev.dataTransfer) return;

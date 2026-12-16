@@ -44,6 +44,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
     'div',
     {
       class: 'row',
+      'data-key': `file:${JSON.stringify([repo.path, f.path])}`,
       draggable: 'true',
       onclick: () => void openFile(repo, f),
       oncontextmenu: entryMenu(repo, f.path),
