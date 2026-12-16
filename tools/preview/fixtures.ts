@@ -159,7 +159,7 @@ export const commit = (
   refs: GraphCommit['refs'] = [],
 ): GraphCommit => ({ hash, parents, refs, author: 'Dev', at: NOW - hoursAgo * HOUR, subject });
 
-const GRAPH: GraphCommit[] = [
+export const GRAPH: GraphCommit[] = [
   commit('c9', ['c8'], 5, 'feat: refresh tokens before they expire', [
     { name: 'feat/auth-refresh', kind: 'head', current: true },
   ]),
@@ -328,6 +328,12 @@ export const SCENARIOS = {
     storage: selected('api', 'graph'),
     settings: {},
     handlers: base(REPOS),
+  },
+  'graph-more': {
+    title: 'Commit graph with more history to load',
+    storage: selected('api', 'graph'),
+    settings: {},
+    handlers: { ...base(REPOS), 'repo.graph': () => ({ commits: GRAPH, head: 'c9', hasMore: true }) },
   },
   'graph-switch': {
     title: 'Commit graph asking before switching to a branch',

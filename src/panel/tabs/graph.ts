@@ -163,16 +163,20 @@ export const viewGraph = (repo: ReadableRepo): HTMLElement => {
   const gw = Math.min(layout.width, GRAPH_MAX_WIDTH);
 
   const svgBox = h('div', { class: 'gsvg', style: `width:${gw}px;height:${layout.height}px` }, svg);
+  const more =
+    v.hasMore &&
+    h(
+      'div',
+      { class: 'gmore' },
+      btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, v.limit + GRAPH_PAGE) }),
+    );
   root.append(
     h(
       'div',
       { class: 'gscroll', 'data-scroll': v.scrollKey },
       h('div', { class: 'ginner' }, svgBox, ...v.lines.map((line) => graphLine(line, repo, gw))),
+      more,
     ),
   );
-  if (v.hasMore)
-    root.append(
-      btn({ label: t('loadMore', { n: GRAPH_PAGE }), onclick: () => void loadGraph(repo.path, v.limit + GRAPH_PAGE) }),
-    );
   return root;
 };
