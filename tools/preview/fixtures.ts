@@ -260,7 +260,12 @@ const PULL_REQUEST = {
     headRefOid: 'a'.repeat(40),
     totalFiles: 2,
     files: ['src/auth/refresh.ts', 'tests/auth/refresh.test.ts'],
-    checks: 'passing',
+    body: '## Summary\n\nRefresh the token 60 seconds before it expires, so that long sessions no longer fail.\n\n- add a clock that tests can move\n- retry once after a 401',
+    checks: [
+      { name: 'typecheck', state: 'passing', url: 'https://github.com/acme/api/actions/runs/1', seconds: 41 },
+      { name: 'lint', state: 'passing', url: 'https://github.com/acme/api/actions/runs/2', seconds: 31 },
+      { name: 'test', state: 'passing', url: 'https://github.com/acme/api/actions/runs/3', seconds: 130 },
+    ],
   },
 } as const;
 
@@ -313,6 +318,26 @@ export const SCENARIOS = {
     storage: selected('api', 'pr'),
     settings: {},
     handlers: { ...base(REPOS), 'repo.pr': () => PULL_REQUEST },
+  },
+  prFailing: {
+    title: 'Pull request with failing checks and an open description',
+    storage: selected('api', 'pr'),
+    settings: {},
+    handlers: {
+      ...base(REPOS),
+      'repo.pr': () => ({
+        ...PULL_REQUEST,
+        pr: {
+          ...PULL_REQUEST.pr,
+          checks: [
+            { name: 'test', state: 'failing', url: 'https://github.com/acme/api/actions/runs/3', seconds: 130 },
+            { name: 'build', state: 'pending' },
+            { name: 'lint', state: 'passing', seconds: 31 },
+          ],
+        },
+      }),
+    },
+    click: '.pr-description > summary',
   },
   prDisabled: {
     title: 'PR support disabled',

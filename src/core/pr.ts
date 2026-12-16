@@ -1,4 +1,4 @@
-import type { CheckSummary, PrOutcome, PullRequest, PullRequestState } from '../protocol/protocol';
+import type { Check, CheckState, CheckSummary, PrOutcome, PullRequest, PullRequestState } from '../protocol/protocol';
 
 import { isHash } from './git/args';
 import { unquoteC } from './git/quote';
@@ -26,8 +26,7 @@ const parseState = (raw: unknown): PullRequestState | undefined => {
 };
 
 // A check is one of two GraphQL shapes (CheckRun, StatusContext); anything unreadable counts as pending.
-const checkSummary = (entry: unknown): Exclude<CheckSummary, 'none'> => {
-  if (!isRecord(entry)) return 'pending';
+const checkState = (entry: Readonly<Record<string, unknown>>): CheckState => {
   if (entry.__typename === 'StatusContext') {
     if (entry.state === 'SUCCESS') return 'passing';
     return entry.state === 'FAILURE' || entry.state === 'ERROR' ? 'failing' : 'pending';
@@ -49,14 +48,39 @@ const checkSummary = (entry: unknown): Exclude<CheckSummary, 'none'> => {
   }
 };
 
-const summarizeChecks = (rollup: unknown): CheckSummary => {
-  if (!Array.isArray(rollup) || rollup.length === 0) return 'none';
-  const all = rollup.map(checkSummary);
-  if (all.includes('failing')) return 'failing';
-  return all.includes('pending') ? 'pending' : 'passing';
+const elapsedSeconds = (from: unknown, to: unknown): number | undefined => {
+  if (typeof from !== 'string' || typeof to !== 'string') return undefined;
+  const ms = Date.parse(to) - Date.parse(from);
+  return ms >= 0 ? Math.round(ms / 1000) : undefined;
 };
 
-/** Reads the output of `gh pr view --json number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles`. */
+const parseCheck = (raw: unknown): Check => {
+  if (!isRecord(raw)) return { name: '', state: 'pending' };
+  const name = [raw.name, raw.context].find((v) => typeof v === 'string');
+  const url = [raw.detailsUrl, raw.targetUrl].find((v) => typeof v === 'string' && /^https?:\/\//.test(v));
+  const state = checkState(raw);
+  const seconds = state === 'pending' ? undefined : elapsedSeconds(raw.startedAt, raw.completedAt);
+  return {
+    name: typeof name === 'string' ? name : '',
+    state,
+    ...(typeof url === 'string' ? { url } : {}),
+    ...(seconds !== undefined ? { seconds } : {}),
+  };
+};
+
+export const countChecks = (checks: readonly Check[]): Readonly<Record<CheckState, number>> => {
+  const count = (state: CheckState): number => checks.filter((check) => check.state === state).length;
+  return { passing: count('passing'), pending: count('pending'), failing: count('failing') };
+};
+
+export const checkSummary = (checks: readonly Check[]): CheckSummary => {
+  if (checks.length === 0) return 'none';
+  const { failing, pending } = countChecks(checks);
+  if (failing > 0) return 'failing';
+  return pending > 0 ? 'pending' : 'passing';
+};
+
+/** Reads the output of `gh pr view --json number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body`. */
 export const parsePullRequest = (text: string): Result<PullRequest, PullRequestParseError> => {
   const value = ((): unknown => {
     try {
@@ -67,7 +91,7 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
   })();
   if (value === undefined) return err({ type: 'invalid-json' });
   if (!isRecord(value) || Array.isArray(value)) return malformed('root');
-  const { number, title, state, isDraft, url, baseRefName, headRefName, headRefOid, files, changedFiles } = value;
+  const { number, title, state, isDraft, url, baseRefName, headRefName, headRefOid, files, changedFiles, body } = value;
   if (typeof number !== 'number' || !Number.isInteger(number)) return malformed('number');
   if (typeof title !== 'string') return malformed('title');
   const parsedState = parseState(state);
@@ -81,6 +105,7 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
     return malformed('files');
   if (typeof changedFiles !== 'number' || !Number.isSafeInteger(changedFiles) || changedFiles < 0)
     return malformed('changedFiles');
+  if (body !== undefined && body !== null && typeof body !== 'string') return malformed('body');
   const paths = files.flatMap((f: unknown) => (isRecord(f) && typeof f.path === 'string' ? [f.path] : []));
   return ok({
     number,
@@ -93,7 +118,8 @@ export const parsePullRequest = (text: string): Result<PullRequest, PullRequestP
     headRefOid,
     files: paths,
     totalFiles: changedFiles,
-    checks: summarizeChecks(value.statusCheckRollup),
+    body: typeof body === 'string' ? body : '',
+    checks: Array.isArray(value.statusCheckRollup) ? value.statusCheckRollup.map(parseCheck) : [],
   });
 };
 
@@ -158,6 +184,19 @@ const patchPath = (patch: string): string | undefined => {
 
 export const prFileDiff = (diff: string, file: string): string | undefined =>
   diff.split(/(?=^diff --git )/m).find((patch) => patch.startsWith('diff --git ') && patchPath(patch) === file);
+
+/** The output of `gh pr view --json title,body` as the Markdown document shown in the editor. */
+export const prDescriptionMarkdown = (text: string, number: number): Result<string, 'invalid-description'> => {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (!isRecord(value) || typeof value.title !== 'string') return err('invalid-description');
+    const body = typeof value.body === 'string' ? value.body : '';
+    const title = value.title.replace(/[\r\n]+/g, ' ');
+    return ok(`# ${title} (#${number})\n\n${body}`.replace(/\r\n?/g, '\n').trimEnd() + '\n');
+  } catch {
+    return err('invalid-description');
+  }
+};
 
 export const parsePrFilePages = (text: string): Result<readonly string[], 'invalid-files'> => {
   try {

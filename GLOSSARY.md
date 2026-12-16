@@ -7,6 +7,9 @@ The words used for what the panel shows and for the parts it is made of. New nam
 **Pull request**:
 The GitHub request associated with the selected local branch, fetched through `gh`.
 
+**Check**:
+One CI result on the head of a pull request: a GitHub check run or commit status.
+
 **Root**:
 The folder whose repos the panel lists.
 _Avoid_: group, group folder

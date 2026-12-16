@@ -9,7 +9,7 @@ import { run } from './process';
 
 const GH_DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
 const PR_FIELDS =
-  'number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles';
+  'number,title,state,isDraft,url,baseRefName,headRefName,statusCheckRollup,headRefOid,files,changedFiles,body';
 
 // No prompts, no update notices, no pager: gh runs without a terminal.
 const GH_ENV = {
@@ -65,11 +65,13 @@ export const readPullRequest = async (repoDir: RepoDir): Promise<PrOutcome> => {
   }
 };
 
-export const readPrDiff = async (repo: RepoDir, number: number): Promise<string> => {
+type PrCommand = { readonly repo: RepoDir; readonly number: number; readonly args: (number: string) => string[] };
+
+const runForPr = async ({ repo, number, args }: PrCommand): Promise<string> => {
   if (!Number.isSafeInteger(number) || number <= 0) throw new Error('invalid pull request number');
   const bin = await findBinary('gh', GH_DIRS);
   if (bin === undefined) throw new Error('GitHub CLI (gh) was not found');
-  const { stdout } = await run(bin, ['pr', 'diff', String(number), '--color', 'never'], {
+  const { stdout } = await run(bin, args(String(number)), {
     cwd: repo,
     env: GH_ENV,
     timeout: 20_000,
@@ -77,3 +79,9 @@ export const readPrDiff = async (repo: RepoDir, number: number): Promise<string>
   });
   return stdout;
 };
+
+export const readPrDiff = (repo: RepoDir, number: number): Promise<string> =>
+  runForPr({ repo, number, args: (n) => ['pr', 'diff', n, '--color', 'never'] });
+
+export const readPrDescription = (repo: RepoDir, number: number): Promise<string> =>
+  runForPr({ repo, number, args: (n) => ['pr', 'view', n, '--json', 'title,body'] });

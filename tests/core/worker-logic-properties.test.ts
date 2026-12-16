@@ -144,6 +144,7 @@ test('invariant: diff-tabs-parse-per-file-unless-single: parseDiffTabs: anything
 test('invariant: stale-tmp-only-old-preview: isStaleTmp: only an old temporary file of a preview', () => {
   const hour = 3_600_000;
   assert.equal(isStaleTmp('a.gitdiff.1.x.tmp', hour + 1), true);
+  assert.equal(isStaleTmp('pr-7.md.1.x.tmp', hour + 1), true);
   assert.equal(isStaleTmp('a.gitdiff.1.x.tmp', hour), false);
   assert.equal(isStaleTmp('a.gitdiff', hour * 2), false);
   assert.equal(isStaleTmp('a.tmp', hour * 2), false);

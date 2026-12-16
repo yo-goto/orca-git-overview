@@ -10,6 +10,9 @@ import {
   pullRequestStatus,
   pullRequestOutcome,
   type GhResult,
+  checkSummary,
+  countChecks,
+  prDescriptionMarkdown,
 } from '../../src/core/pr';
 
 test('invariant: pr-parse-total: parsing any text returns a result and never throws', () => {
@@ -59,11 +62,13 @@ test('invariant: pr-parse-valid-always-ok: a well-formed pull request parses wha
             files: [],
             changedFiles: 0,
             statusCheckRollup: rollup,
+            body: title,
           }),
         );
         assert.ok(r.ok);
         assert.equal(r.value.number, number);
         assert.equal(r.value.title, title);
+        assert.equal(r.value.checks.length, rollup.length);
       },
     ),
   );
@@ -88,7 +93,7 @@ test('invariant: pr-checks-failure-dominates: one failing check makes the summar
           statusCheckRollup: [...before, failing, ...after],
         }),
       );
-      assert.ok(r.ok && r.value.checks === 'failing');
+      assert.ok(r.ok && checkSummary(r.value.checks) === 'failing');
     }),
   );
 });
@@ -142,6 +147,37 @@ test('invariant: pr-file-pages-order: file pagination preserves every path in pa
     fc.property(fc.array(fc.array(fc.string())), (pages) => {
       const result = parsePrFilePages(JSON.stringify(pages.map((page) => page.map((filename) => ({ filename })))));
       assert.deepEqual(result, { ok: true, value: pages.flat() });
+    }),
+  );
+});
+
+test('invariant: pr-check-counts-cover: every check is counted once and the summary agrees with the counts', () => {
+  const checks = fc.array(
+    fc.record({
+      name: fc.string(),
+      state: fc.constantFrom('passing' as const, 'pending' as const, 'failing' as const),
+    }),
+  );
+  fc.assert(
+    fc.property(checks, (list) => {
+      const n = countChecks(list);
+      assert.equal(n.passing + n.pending + n.failing, list.length);
+      const summary = checkSummary(list);
+      assert.equal(summary === 'failing', n.failing > 0);
+      assert.equal(summary === 'none', list.length === 0);
+      assert.equal(summary === 'passing', list.length > 0 && n.passing === list.length);
+    }),
+  );
+});
+
+test('invariant: pr-description-markdown: any title and body become one heading and LF text', () => {
+  const lines = fc.array(fc.constantFrom('a', ' ', '#', '\r', '\n', '\r\n')).map((parts) => parts.join(''));
+  fc.assert(
+    fc.property(lines, lines, fc.string(), (title, body, noise) => {
+      assert.equal(typeof prDescriptionMarkdown(noise, 1).ok, 'boolean');
+      const r = prDescriptionMarkdown(JSON.stringify({ title, body }), 7);
+      assert.ok(r.ok && r.value.startsWith('# ') && r.value.endsWith('\n') && !r.value.includes('\r'));
+      assert.match(r.value.split('\n')[0] ?? '', /\(#7\)/);
     }),
   );
 });

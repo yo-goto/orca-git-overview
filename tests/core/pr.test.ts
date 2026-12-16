@@ -8,6 +8,8 @@ import {
   parsePullRequest,
   pullRequestStatus,
   pullRequestOutcome,
+  checkSummary,
+  countChecks,
 } from '../../src/core/pr';
 
 const base = {
@@ -22,6 +24,7 @@ const base = {
   files: [{ path: 'src/pr.ts' }],
   changedFiles: 1,
   statusCheckRollup: [],
+  body: 'Why this change',
 };
 
 const parse = (value: unknown) => parsePullRequest(JSON.stringify(value));
@@ -40,7 +43,8 @@ test('pr: parses the gh pr view output into a pull request', () => {
       headRefOid: 'a'.repeat(40),
       files: ['src/pr.ts'],
       totalFiles: 1,
-      checks: 'none',
+      body: 'Why this change',
+      checks: [],
     },
   });
 });
@@ -75,20 +79,51 @@ test('pr: returns a malformed error naming the first bad field', () => {
 test('pr: summarizes check runs and status contexts', () => {
   const run = (status: string, conclusion: string) => ({ __typename: 'CheckRun', status, conclusion });
   const ctx = (state: string) => ({ __typename: 'StatusContext', state });
-  const checks = (rollup: unknown) => {
+  const summary = (rollup: unknown) => {
     const r = parse({ ...base, statusCheckRollup: rollup });
-    return r.ok ? r.value.checks : undefined;
+    return r.ok ? checkSummary(r.value.checks) : undefined;
   };
 
-  assert.equal(checks([run('COMPLETED', 'SUCCESS'), ctx('SUCCESS')]), 'passing');
-  assert.equal(checks([run('COMPLETED', 'SKIPPED'), run('COMPLETED', 'NEUTRAL')]), 'passing');
-  assert.equal(checks([run('COMPLETED', 'SUCCESS'), run('IN_PROGRESS', '')]), 'pending');
-  assert.equal(checks([ctx('PENDING')]), 'pending');
-  assert.equal(checks([run('IN_PROGRESS', ''), run('COMPLETED', 'FAILURE')]), 'failing');
-  assert.equal(checks([ctx('ERROR')]), 'failing');
-  assert.equal(checks([run('COMPLETED', 'TIMED_OUT')]), 'failing');
-  assert.equal(checks([]), 'none');
-  assert.equal(checks(null), 'none');
+  assert.equal(summary([run('COMPLETED', 'SUCCESS'), ctx('SUCCESS')]), 'passing');
+  assert.equal(summary([run('COMPLETED', 'SKIPPED'), run('COMPLETED', 'NEUTRAL')]), 'passing');
+  assert.equal(summary([run('COMPLETED', 'SUCCESS'), run('IN_PROGRESS', '')]), 'pending');
+  assert.equal(summary([ctx('PENDING')]), 'pending');
+  assert.equal(summary([run('IN_PROGRESS', ''), run('COMPLETED', 'FAILURE')]), 'failing');
+  assert.equal(summary([ctx('ERROR')]), 'failing');
+  assert.equal(summary([run('COMPLETED', 'TIMED_OUT')]), 'failing');
+  assert.equal(summary([]), 'none');
+  assert.equal(summary(null), 'none');
+});
+
+test('pr: parses the description and each check with its name, log and duration', () => {
+  const r = parse({
+    ...base,
+    statusCheckRollup: [
+      {
+        __typename: 'CheckRun',
+        name: 'test',
+        status: 'COMPLETED',
+        conclusion: 'FAILURE',
+        detailsUrl: 'https://github.com/o/r/actions/runs/1',
+        startedAt: '2026-12-16T10:00:00Z',
+        completedAt: '2026-12-16T10:02:10Z',
+      },
+      { __typename: 'StatusContext', context: 'ci/legacy', state: 'PENDING', targetUrl: 'javascript:alert(1)' },
+      { __typename: 'CheckRun', name: 'build', status: 'IN_PROGRESS', completedAt: '0001-01-01T00:00:00Z' },
+    ],
+  });
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.checks, [
+    { name: 'test', state: 'failing', url: 'https://github.com/o/r/actions/runs/1', seconds: 130 },
+    { name: 'ci/legacy', state: 'pending' },
+    { name: 'build', state: 'pending' },
+  ]);
+});
+
+test('pr: a pull request without a description has an empty one, and a non-text body is malformed', () => {
+  const none = parse({ ...base, body: null });
+  assert.ok(none.ok && none.value.body === '');
+  assert.deepEqual(parse({ ...base, body: 4 }), { ok: false, error: { type: 'malformed', field: 'body' } });
 });
 
 const prJson = JSON.stringify(base);
@@ -186,4 +221,13 @@ test('pr: ignores the header separator tab after a path with spaces', () => {
 test('pr: parses every page of the API file list and rejects malformed pages', () => {
   assert.deepEqual(parsePrFilePages('[[{"filename":"a"}],[{"filename":"b"}]]'), { ok: true, value: ['a', 'b'] });
   for (const text of ['invalid', '{}', '[null]', '[[{"filename":4}]]']) assert.equal(parsePrFilePages(text).ok, false);
+});
+
+test('pr: counts the checks by state', () => {
+  const check = (state: 'passing' | 'pending' | 'failing') => ({ name: state, state });
+  assert.deepEqual(countChecks([check('passing'), check('failing'), check('passing')]), {
+    passing: 2,
+    pending: 0,
+    failing: 1,
+  });
 });

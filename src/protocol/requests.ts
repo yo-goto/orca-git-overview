@@ -165,6 +165,8 @@ declare module 'orca' {
       output: { diff: string; truncated: boolean };
     };
     'repo.open': { input: { path: string }; output: OpenOutcome };
+    /** Opens the description of a pull request as Markdown in the editor. */
+    'pr.description.open': { input: { path: string; number: number }; output: OpenOutcome };
     /** Opens the base diff of one PR file in the existing diff editor. */
     'pr.diff.open': {
       input: { path: string; number: number; file: string };

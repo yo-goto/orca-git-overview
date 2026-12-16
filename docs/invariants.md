@@ -113,3 +113,5 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | pr-diff-file-isolation | core/pr-properties.test.ts |
 | pr-unpushed-count-roundtrip | core/pr-properties.test.ts |
 | pr-file-pages-order | core/pr-properties.test.ts |
+| pr-check-counts-cover | core/pr-properties.test.ts |
+| pr-description-markdown | core/pr-properties.test.ts |

@@ -1,12 +1,15 @@
-import type { CheckSummary, PrFailure, PrOutcome, PullRequest } from '../../protocol/protocol';
+import type { Check, CheckState, PrFailure, PrOutcome, PullRequest } from '../../protocol/protocol';
 
 import { openOutcomeNotice } from '../../core/panel/present';
-import { pullRequestStatus, type PullRequestStatus } from '../../core/pr';
+import { checkSummary, countChecks, pullRequestStatus, type PullRequestStatus } from '../../core/pr';
+import type { SemanticStatus } from '../../core/status';
 
-import { h, muted } from '../dom';
+import { btn, h, iconBtn, muted, statusClass } from '../dom';
 import { remoteView } from '../file-list';
+import { duration } from '../format';
 import { assertNever } from '../never';
 import { call } from '../rpc';
+import { section } from '../section';
 import { t, S, dispatch } from '../state';
 
 const statusText = (status: PullRequestStatus): string => {
@@ -21,21 +24,6 @@ const statusText = (status: PullRequestStatus): string => {
       return t('prStatusMerged');
     default:
       return assertNever(status);
-  }
-};
-
-const checksText = (checks: CheckSummary): string | undefined => {
-  switch (checks) {
-    case 'none':
-      return undefined;
-    case 'pending':
-      return t('prChecksPending');
-    case 'passing':
-      return t('prChecksPassing');
-    case 'failing':
-      return t('prChecksFailing');
-    default:
-      return assertNever(checks);
   }
 };
 
@@ -58,19 +46,152 @@ const failureText = (reason: PrFailure, error: string): string => {
   }
 };
 
-const pullRequest = (pr: PullRequest): HTMLElement =>
+const openLink = async (url: string): Promise<void> => {
+  const result = await orca.shell?.openExternal(url).catch(() => undefined);
+  if (result?.opened !== true) dispatch({ type: 'notice', notice: t('prLinkBlocked', { url }) });
+};
+
+const statusLine = (pr: PullRequest): HTMLElement =>
   h(
     'div',
-    { class: 'row', title: pr.url },
-    h('div', { class: 'title' }, `#${pr.number} ${pr.title}`),
+    { class: 'hstack' },
+    h('span', { class: 'chip' }, statusText(pullRequestStatus(pr))),
+    h('span', { class: 'desc mono pr-branches' }, `${pr.baseRefName} ← ${pr.headRefName}`),
     h(
-      'div',
-      { class: 'desc' },
-      [statusText(pullRequestStatus(pr)), checksText(pr.checks), `${pr.headRefName} → ${pr.baseRefName}`]
-        .filter((part) => part !== undefined)
-        .join(' · '),
+      'span',
+      { class: 'pr-open' },
+      iconBtn({ icon: 'external', title: t('tipOpenPr'), onclick: () => void openLink(pr.url) }),
     ),
   );
+
+/** The title of the pull request, kept above the scrolling sections. */
+export const prLead = (): readonly Node[] => {
+  if (!S.prEnabled || S.pr.type !== 'ready' || !S.pr.value.ok) return [];
+  const { pr } = S.pr.value;
+  const title = `${pr.title} #${pr.number}`;
+  return [h('div', {}, h('div', { class: 'title', title }, title), statusLine(pr))];
+};
+
+const classed = (cls: string, el: HTMLElement): HTMLElement => {
+  el.classList.add(cls);
+  return el;
+};
+
+const descriptionSection = (pr: PullRequest): HTMLElement =>
+  classed(
+    'pr-description',
+    section({
+      key: 'pr:description',
+      title: t('prSectionDescription'),
+      openByDefault: false,
+      content: () =>
+        pr.body.trim() === ''
+          ? muted(t('prNoDescription'))
+          : h(
+              'div',
+              {},
+              h('div', { class: 'pr-body' }, pr.body),
+              h(
+                'span',
+                { class: 'pr-description-open' },
+                btn({ label: t('prOpenDescription'), onclick: () => void openDescription(pr) }),
+              ),
+            ),
+    }),
+  );
+
+const CHECK_LOOK: Readonly<Record<CheckState, { readonly icon: string; readonly status: SemanticStatus }>> = {
+  failing: { icon: '✕', status: 'danger' },
+  pending: { icon: '●', status: 'warn' },
+  passing: { icon: '✓', status: 'ok' },
+};
+
+const checkRow = ({ name, state, url, seconds }: Check): HTMLElement => {
+  const { icon, status } = CHECK_LOOK[state];
+  const label = name === '' ? t('prCheckUnnamed') : name;
+  return h(
+    'div',
+    {
+      class: 'row pr-check',
+      title: label,
+      ...(url !== undefined && { onclick: () => void openLink(url) }),
+    },
+    h(
+      'div',
+      { class: 'title frow' },
+      h('span', { class: statusClass('st', status) }, icon),
+      h('span', { class: 'fname' }, label),
+      seconds !== undefined && h('span', { class: 'cnt' }, duration(seconds)),
+    ),
+  );
+};
+
+const checksHeading = (checks: readonly Check[]): HTMLElement => {
+  const n = countChecks(checks);
+  const part = (count: number, state: CheckState, text: 'prChecksFailed' | 'prChecksRunning' | 'prChecksPassed') =>
+    count > 0 && h('span', { class: statusClass('st', CHECK_LOOK[state].status) }, t(text, { n: count }));
+  // The passed count is noise next to something that needs attention.
+  const quiet = n.failing === 0 && n.pending === 0;
+  return h(
+    'span',
+    { class: 'hstack pr-summary' },
+    checks.length === 0 && h('span', { class: 'dim' }, t('prChecksNone')),
+    part(n.failing, 'failing', 'prChecksFailed'),
+    part(n.pending, 'pending', 'prChecksRunning'),
+    quiet && part(n.passing, 'passing', 'prChecksPassed'),
+  );
+};
+
+const checksSection = (checks: readonly Check[]): HTMLElement => {
+  const summary = checkSummary(checks);
+  const attention = summary === 'failing' || summary === 'pending';
+  return classed(
+    'pr-checks',
+    section({
+      // `section` remembers a toggle relative to the default, which follows the result of the checks.
+      key: attention ? 'pr:checks:attention' : 'pr:checks:quiet',
+      title: t('prSectionChecks'),
+      openByDefault: attention,
+      extra: [checksHeading(checks)],
+      content: () => h('div', { class: 'list' }, ...checks.map(checkRow)),
+    }),
+  );
+};
+
+const filesSection = (pr: PullRequest): HTMLElement =>
+  classed(
+    'pr-files',
+    section({
+      key: 'pr:files',
+      title: t('prSectionFiles'),
+      count: pr.files.length,
+      content: () =>
+        pr.files.length === 0
+          ? muted(t('prNoFiles'))
+          : h(
+              'div',
+              { class: 'list' },
+              ...pr.files.map((file) =>
+                h(
+                  'div',
+                  { class: 'row pr-file', title: file, onclick: () => void openPrDiff(pr, file) },
+                  h('div', { class: 'title frow' }, h('span', { class: 'fname' }, file)),
+                ),
+              ),
+            ),
+    }),
+  );
+
+const openDescription = async (pr: PullRequest): Promise<void> => {
+  const path = S.selected;
+  if (path === undefined) return;
+  const result = await call(
+    'pr.description.open',
+    { path, number: pr.number },
+    { label: t('prSectionDescription'), timeoutMs: 40_000 },
+  );
+  if (result && !result.opened) dispatch({ type: 'notice', notice: openOutcomeNotice(result, path, t) });
+};
 
 const openPrDiff = async (pr: PullRequest, file: string): Promise<void> => {
   const path = S.selected;
@@ -89,25 +210,14 @@ const outcomeView = (outcome: PrOutcome): HTMLElement => {
   return h(
     'div',
     {},
-    pullRequest(pr),
     unpushed === undefined
       ? muted(t('prHeadUnknown'))
       : unpushed > 0
         ? h('div', { class: 'notice warn' }, t('prUnpushed', { n: unpushed }))
         : undefined,
-    pr.files.length === 0
-      ? muted(t('prNoFiles'))
-      : h(
-          'div',
-          { class: 'list' },
-          ...pr.files.map((file) =>
-            h(
-              'div',
-              { class: 'row pr-file', title: file, onclick: () => void openPrDiff(pr, file) },
-              h('div', { class: 'title frow' }, h('span', { class: 'fname' }, file)),
-            ),
-          ),
-        ),
+    descriptionSection(pr),
+    checksSection(pr.checks),
+    filesSection(pr),
   );
 };
 

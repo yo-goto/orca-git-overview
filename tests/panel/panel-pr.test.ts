@@ -19,7 +19,8 @@ const pr = (over: Partial<Extract<PrOutcome, { ok: true }>['pr']> = {}): PrOutco
     headRefOid: 'a'.repeat(40),
     totalFiles: 1,
     files: ['src/auth.ts'],
-    checks: 'none',
+    body: 'Why this change',
+    checks: [],
     ...over,
   },
 });
@@ -31,11 +32,26 @@ beforeAll(async () => {
 });
 afterAll(() => panel.close());
 
-const tabBody = (): string => panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
+const tabBody = (): string =>
+  [...panel.document.querySelectorAll('.pane-repo > .pane-lead, .pane-repo > .pane-body')]
+    .map((el) => el.textContent ?? '')
+    .join('');
+const checksSection = (): HTMLDetailsElement | null => panel.document.querySelector('details.pr-checks');
+const reload = async (): Promise<void> => {
+  await panel.pick('web');
+  await panel.pick('api');
+};
+const toggle = async (details: HTMLDetailsElement | null, open: boolean): Promise<void> => {
+  assert.ok(details !== null);
+  details.open = open;
+  const view = panel.document.defaultView;
+  assert.ok(view !== null);
+  details.dispatchEvent(new view.Event('toggle'));
+};
 const tab = (id: string): Element | null => panel.document.querySelector(`.tab[data-tab="${id}"]`);
 
 test('pr: the tab shows the number, title, state and branches of the pull request of the branch', async () => {
-  answer = () => pr({ checks: 'failing' });
+  answer = () => pr({ checks: [{ name: 'test', state: 'failing' }] });
   await panel.pick('api');
   assert.deepEqual(panel.requests('repo.pr').at(-1), { path: '/Users/dev/work/api' });
   const text = tabBody();
@@ -44,7 +60,7 @@ test('pr: the tab shows the number, title, state and branches of the pull reques
   assert.match(text, /Open/);
   assert.match(text, /feat\/refresh/);
   assert.match(text, /main/);
-  assert.match(text, /failing/i);
+  assert.match(text, /1 failed/);
 });
 
 test('pr: a draft, a merged and a closed pull request are told apart', async () => {
@@ -116,4 +132,62 @@ test('panel: opening a PR file requests the PR diff', async () => {
   await panel.click(panel.document.querySelector('.pr-file'));
   assert.deepEqual(panel.requests('pr.diff.open'), [{ path: '/Users/dev/work/api', number: 7, file: 'src/auth.ts' }]);
   assert.match(tabBody(), /2 unpushed commits/);
+});
+
+test('pr: the title stays above the scrolling sections', async () => {
+  answer = () => pr();
+  await reload();
+  const lead = panel.document.querySelector('.pane-repo > .pane-lead')?.textContent ?? '';
+  assert.match(lead, /Add the token refresh/);
+  const body = panel.document.querySelector('.pane-repo > .pane-body')?.textContent ?? '';
+  assert.doesNotMatch(body, /Add the token refresh/);
+});
+
+test('pr: the checks section opens only when a check is failing or pending', async () => {
+  for (const [state, open] of [
+    ['passing', false],
+    ['failing', true],
+    ['pending', true],
+  ] as const) {
+    answer = () => pr({ checks: [{ name: 'test', state }] });
+    await reload();
+    assert.equal(checksSection()?.open, open, state);
+  }
+});
+
+test('pr: closing failing checks does not open them once they pass', async () => {
+  answer = () => pr({ checks: [{ name: 'test', state: 'failing' }] });
+  await reload();
+  await toggle(checksSection(), false);
+  answer = () => pr({ checks: [{ name: 'test', state: 'passing' }] });
+  await reload();
+  assert.equal(checksSection()?.open, false);
+  answer = () => pr({ checks: [{ name: 'test', state: 'failing' }] });
+  await reload();
+  assert.equal(checksSection()?.open, false);
+  await toggle(checksSection(), true);
+});
+
+test('pr: opening the description requests the full text', async () => {
+  answer = () => pr();
+  await reload();
+  const description = panel.document.querySelector<HTMLDetailsElement>('details.pr-description');
+  assert.equal(description?.open, false);
+  await toggle(description, true);
+  assert.match(description?.textContent ?? '', /Why this change/);
+  panel.calls.length = 0;
+  await panel.click(panel.document.querySelector('.pr-description-open button'));
+  assert.deepEqual(panel.requests('pr.description.open'), [{ path: '/Users/dev/work/api', number: 7 }]);
+});
+
+test('pr: the title link and a check row open their page on GitHub', async () => {
+  answer = () => pr({ checks: [{ name: 'test', state: 'failing', url: 'https://github.com/o/r/actions/runs/1' }] });
+  await reload();
+  panel.calls.length = 0;
+  await panel.click(panel.document.querySelector('.pane-lead .pr-open button'));
+  await panel.click(panel.document.querySelector('.pr-check'));
+  assert.deepEqual(panel.requests('shell.openExternal'), [
+    'https://github.com/o/r/pull/7',
+    'https://github.com/o/r/actions/runs/1',
+  ]);
 });

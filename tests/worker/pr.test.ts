@@ -22,6 +22,7 @@ const PR = {
   files: [{ path: 'a.txt' }],
   changedFiles: 1,
   statusCheckRollup: [],
+  body: 'Why',
 };
 
 type FakeGh = { readonly marker: string };
@@ -136,4 +137,26 @@ test('repo.pr: follows API pages when gh pr view omits files after the first hun
     readFileSync(gh.marker, 'utf8'),
     /api --paginate --slurp --hostname github.com repos\/o\/r\/pulls\/7\/files\?per_page=100/,
   );
+});
+
+test('pr.description.open: writes the description as Markdown and opens it in the editor', async () => {
+  const gh = fakeGh({ stdout: JSON.stringify({ title: 'T', body: '## Summary\r\n\r\nWhy' }), code: 0 });
+  const dir = repo(join(folder(), 'r'));
+  const w = await mount(dir);
+  assert.deepEqual(await w.request('pr.description.open', { path: dir, number: 7 }), { opened: true });
+  assert.ok(readFileSync(gh.marker, 'utf8').includes('pr view 7 --json title,body'));
+  assert.equal(readFileSync(join(dir, '.repo-deck', 'pr-7.md'), 'utf8'), '# T (#7)\n\n## Summary\n\nWhy\n');
+  assert.equal(git(dir, 'status', '--porcelain'), '');
+});
+
+test('pr.description.open: never runs gh for untrusted repos, invalid numbers or disabled support', async () => {
+  const gh = fakeGh({ stdout: '', code: 0 });
+  const dir = repo(join(folder(), 'r'));
+  const trusted = await mount(dir);
+  await assert.rejects(trusted.request('pr.description.open', { path: dir, number: -1 }));
+  const disabled = await mount(dir, { pullRequests: 'off' });
+  await assert.rejects(disabled.request('pr.description.open', { path: dir, number: 7 }));
+  const untrusted = await mount(dir, { trustedDirs: '', autoTrustWorkspace: 'off' });
+  await assert.rejects(untrusted.request('pr.description.open', { path: dir, number: 7 }));
+  assert.equal(existsSync(gh.marker), false);
 });

@@ -42,6 +42,12 @@ export const fakeOrca = (
       },
     },
     settings: { get: async (key: string): Promise<unknown> => settings[key] },
+    shell: {
+      openExternal: async (url: string): Promise<{ opened: boolean }> => {
+        calls.push({ name: 'shell.openExternal', input: url });
+        return { opened: true };
+      },
+    },
     on: (event: string, listener: () => void) => {
       listeners.set(event, listener);
       return { dispose: () => {} };

@@ -18,7 +18,7 @@ import { viewChanges } from './tabs/changes';
 import { viewCommitDetail } from './tabs/commit-detail';
 import { viewExplorer } from './tabs/explorer';
 import { viewGraph } from './tabs/graph';
-import { viewPr } from './tabs/pr';
+import { prLead, viewPr } from './tabs/pr';
 import { hideTip } from './tooltip';
 
 const unreadable = (error: string): HTMLElement =>
@@ -181,7 +181,7 @@ export const viewRepoPane = (repo: RepoStatus, size: PaneSize): HTMLElement =>
             }),
             iconBtn({ icon: 'external', title: t('tipOpenWorkspace'), onclick: () => void openRepo(repo) }),
           ],
-    lead: () => [viewTabs(repo)],
+    lead: () => [viewTabs(repo), ...(S.tab === 'pr' ? prLead() : [])],
     body: () => viewTab(repo),
     scrollKey: `repo:${repo.path}:${S.tab}`,
   });

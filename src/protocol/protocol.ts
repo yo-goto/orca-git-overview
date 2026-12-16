@@ -74,7 +74,17 @@ export type OpenOutcome =
   | { readonly opened: false; readonly reason: OpenFailure };
 
 export type PullRequestState = 'open' | 'closed' | 'merged';
-export type CheckSummary = 'none' | 'pending' | 'passing' | 'failing';
+export type CheckState = 'pending' | 'passing' | 'failing';
+export type CheckSummary = 'none' | CheckState;
+
+export type Check = {
+  readonly name: string;
+  readonly state: CheckState;
+  /** The log of the check, an http(s) URL. */
+  readonly url?: string;
+  /** How long the finished check ran. */
+  readonly seconds?: number;
+};
 
 export type PullRequest = {
   readonly number: number;
@@ -87,7 +97,8 @@ export type PullRequest = {
   readonly headRefOid: string;
   readonly files: readonly string[];
   readonly totalFiles: number;
-  readonly checks: CheckSummary;
+  readonly body: string;
+  readonly checks: readonly Check[];
 };
 
 /** Why the pull request of a branch could not be read (the panel turns it into text). */
