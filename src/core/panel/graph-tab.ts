@@ -1,5 +1,6 @@
 import type { Branch, GraphCommit, ReadableRepo } from '../../protocol/protocol';
 
+import { REMOTE_REFS } from '../git/parse';
 import { CURRENT_BRANCH, graphRows } from '../graph/layout';
 import type { GraphData } from '../graph/state';
 import { dirtyCount } from '../repo/summary';
@@ -48,7 +49,12 @@ export type GraphTabView =
       readonly limit: number;
     };
 
-const branchOptions = (graph: GraphData, repo: ReadableRepo, branches: readonly Branch[]): readonly BranchOption[] => [
+type BranchName = { readonly name: string; readonly remote: boolean };
+
+/** What the graph load takes to show one branch. A local branch may have the name of a remote one, so a remote one goes by its full ref. */
+export const graphFilter = ({ name, remote }: BranchName): string => (remote ? `${REMOTE_REFS}${name}` : name);
+
+const listedOptions = (graph: GraphData, repo: ReadableRepo, branches: readonly Branch[]): readonly BranchOption[] => [
   { value: '', selected: !graph.branch, label: { type: 'all' } },
   {
     value: CURRENT_BRANCH,
@@ -63,6 +69,14 @@ const branchOptions = (graph: GraphData, repo: ReadableRepo, branches: readonly 
       label: { type: 'named', name: b.name },
     })),
 ];
+
+// A remote branch is picked outside the selector: it is added so that the selector names what is shown.
+const branchOptions = (graph: GraphData, repo: ReadableRepo, branches: readonly Branch[]): readonly BranchOption[] => {
+  const options = listedOptions(graph, repo, branches);
+  if (options.some((o) => o.selected)) return options;
+  const name = graph.branch.startsWith(REMOTE_REFS) ? graph.branch.slice(REMOTE_REFS.length) : graph.branch;
+  return [...options, { value: graph.branch, selected: true, label: { type: 'named', name } }];
+};
 
 export const graphTabView = ({ graph, repo, branches, remotes }: GraphTabInput): GraphTabView => {
   if (graph === undefined) return { type: 'loading' };

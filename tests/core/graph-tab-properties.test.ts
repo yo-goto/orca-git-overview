@@ -6,7 +6,7 @@ import type { Branch, GraphCommit, ReadableRepo } from '../../src/protocol/proto
 
 import { UNCOMMITTED } from '../../src/core/graph/layout';
 import { emptyGraph, type GraphData } from '../../src/core/graph/state';
-import { graphTabView, type GraphTabInput } from '../../src/core/panel/graph-tab';
+import { graphFilter, graphTabView, type GraphTabInput } from '../../src/core/panel/graph-tab';
 import { LOADING } from '../../src/core/remote';
 
 const count = fc.nat({ max: 3 });
@@ -130,16 +130,29 @@ test('invariant: graph-tab-current-line-is-open-commit: the current line is the 
   );
 });
 
-test('invariant: graph-tab-branch-choices-select-one: the choices are all, current and the local branches, and the branch shown selects at most one', () => {
+test('invariant: graph-tab-branch-choices-select-one: the choices are all, current, the local branches and the branch shown if it is none of them, and exactly that one is selected', () => {
   fc.assert(
     fc.property(inputs, ({ input, graph, locals }) => {
       const { branches: options } = readyOf(input);
+      const listed = ['', 'HEAD', ...locals];
       assert.deepEqual(
         options.map((o) => o.value),
-        ['', 'HEAD', ...locals],
+        listed.includes(graph.branch) ? listed : [...listed, graph.branch],
       );
-      const selected = options.filter((o) => o.selected).map((o) => o.value);
-      assert.deepEqual(selected, ['', 'HEAD', ...locals].includes(graph.branch) ? [graph.branch] : []);
+      assert.deepEqual(
+        options.filter((o) => o.selected).map((o) => o.value),
+        [graph.branch],
+      );
+    }),
+  );
+});
+
+test('invariant: graph-tab-filter-names-one-branch: local and remote branches never ask for the same ref', () => {
+  // git rejects a branch name that starts with `refs/`
+  const named = fc.record({ name: fc.constantFrom('o/a', 'o/b'), remote: fc.boolean() });
+  fc.assert(
+    fc.property(named, named, (a, b) => {
+      assert.equal(graphFilter(a) === graphFilter(b), a.name === b.name && a.remote === b.remote);
     }),
   );
 });
