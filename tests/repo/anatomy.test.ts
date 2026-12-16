@@ -4,7 +4,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'vitest';
 
-import { GUTTER, markdown, overlaySvg, screenTerms, sourceStamp, spread } from '../../tools/preview/anatomy-page';
+import {
+  cropOf,
+  GUTTER,
+  markdown,
+  overlaySvg,
+  screenTerms,
+  sourceStamp,
+  spread,
+} from '../../tools/preview/anatomy-page';
 import { EXCLUDED, FIGURES } from '../../tools/preview/anatomy-parts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -64,4 +72,25 @@ test('anatomy: a part is numbered in its margin, in the order of the table', () 
   );
   const circles = [...svg.matchAll(/<circle cx="(\d+)"/g)].map((m) => Number(m[1]));
   assert.ok((circles[0] ?? 0) > GUTTER + 380 && (circles[1] ?? GUTTER) < GUTTER);
+});
+
+test('anatomy: a cut image holds its parts with room around them, inside the panel', () => {
+  const band = (y: number, height: number) => ({ x: 0, y, width: 10, height });
+  assert.deepEqual(cropOf([band(300, 20), band(500, 20)], 760), { top: 244, height: 332 });
+  assert.deepEqual(cropOf([band(10, 20)], 760), { top: 0, height: 200 });
+  assert.deepEqual(cropOf([band(740, 20)], 760), { top: 560, height: 200 });
+});
+
+test('anatomy: a cut never loses a part and lands on whole pixels', () => {
+  const rect = fc
+    .tuple(fc.integer({ min: 0, max: 759 }), fc.integer({ min: 1, max: 760 }))
+    .map(([y, h]) => ({ x: 0, y, width: 10, height: Math.min(h, 760 - y) }));
+  fc.assert(
+    fc.property(fc.array(rect, { minLength: 1, maxLength: 6 }), (rects) => {
+      const { top, height } = cropOf(rects, 760);
+      assert.equal(height % 2, 0);
+      assert.ok(top >= 0 && top + height <= 760);
+      assert.ok(rects.every((r) => r.y >= top && r.y + r.height <= top + height));
+    }),
+  );
 });

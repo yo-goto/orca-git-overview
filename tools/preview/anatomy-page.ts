@@ -12,6 +12,11 @@ const COLOR = '#ff2d95';
 // An outline this close around a mark as small as one letter would hide it.
 const SMALL = 20;
 const PAD = 3;
+// What a cut image keeps around its parts, so that the reader still sees where they are.
+const CONTEXT = 56;
+const MIN_HEIGHT = 200;
+/** Device pixels per CSS pixel of the images. */
+export const SCALE = 2;
 
 export type Rect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
@@ -48,6 +53,17 @@ const outline = ({ edge }: Part, rect: Rect): Rect => {
   if (edge === 'left') return { x: rect.x - PAD, y: rect.y, width: PAD * 2, height: rect.height };
   if (rect.width >= SMALL) return { x: rect.x + 1, y: rect.y + 1, width: rect.width - 2, height: rect.height - 2 };
   return { x: rect.x - PAD, y: rect.y - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
+};
+
+export type Crop = { readonly top: number; readonly height: number };
+
+/** The band of the panel an image shows. Its height is even, so that centering it lands on whole pixels. */
+export const cropOf = (rects: readonly Rect[], height: number): Crop => {
+  const first = Math.min(...rects.map((r) => r.y)) - CONTEXT;
+  const last = Math.max(...rects.map((r) => r.y + r.height)) + CONTEXT;
+  const size = Math.min(2 * Math.ceil(Math.max(last - first, MIN_HEIGHT) / 2), height);
+  const centered = Math.round((first + last - size) / 2);
+  return { top: Math.min(Math.max(centered, 0), height - size), height: size };
 };
 
 const anchorY = (rect: Rect) => rect.y + Math.min(rect.height / 2, STEP);
@@ -89,7 +105,8 @@ const section = (figure: Figure, terms: ReadonlyMap<string, string>): string =>
   [
     `## ${figure.title}`,
     '',
-    `![${figure.title}](anatomy/${figure.name}.png)`,
+    // The images have more pixels than they are shown at.
+    `<img src="anatomy/${figure.name}.png" width="${PANEL_WIDTH + GUTTER * 2}" alt="${figure.title}">`,
     '',
     '| # | Term | Meaning |',
     '| --- | --- | --- |',

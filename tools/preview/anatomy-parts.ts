@@ -18,7 +18,9 @@ export type Figure = {
   readonly scenario: keyof typeof SCENARIOS;
   /** Pressed in order after the scenario's own steps. */
   readonly click?: readonly string[];
+  /** Height of the panel. The image is cut down to the parts unless `whole` is set. */
   readonly height: number;
+  readonly whole?: true;
   readonly parts: readonly Part[];
 };
 
@@ -28,6 +30,7 @@ export const FIGURES: readonly Figure[] = [
   {
     name: 'regions',
     title: 'Regions',
+    whole: true,
     scenario: 'changes',
     height: 760,
     parts: [
@@ -44,13 +47,21 @@ export const FIGURES: readonly Figure[] = [
     ],
   },
   {
-    name: 'markers',
-    title: 'Markers on repos and files',
+    name: 'repo-markers',
+    title: 'Markers on repos',
     scenario: 'changes',
     height: 760,
     parts: [
       { term: 'Status dot', selector: '.row.repo .dot', side: 'left' },
       { term: 'Count pill', selector: '.row.repo .pill', side: 'right' },
+    ],
+  },
+  {
+    name: 'file-markers',
+    title: 'Markers on files',
+    scenario: 'changes',
+    height: 760,
+    parts: [
       { term: 'Section count', selector: '.pane-repo details:not(.dir) > summary .cnt', side: 'right' },
       { term: 'Status letter', selector: '.pane-repo .status-letter', side: 'right' },
     ],
