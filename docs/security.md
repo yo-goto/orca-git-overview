@@ -12,6 +12,7 @@ followed. Each repository found also contributes its worktrees
 Bare repositories themselves (for example a folder whose `.git` file points to `.bare`) are not listed.
 Repositories are labelled with their path relative to the workspace folder. If the workspace contains
 no repository, the **Container folder** setting is searched the same way.
+The parent folder of a single-repository workspace is not scanned (the upstream plugin scans it).
 
 For example, with `workspace/` open:
 

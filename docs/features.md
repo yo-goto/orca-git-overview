@@ -23,6 +23,8 @@ graph).
 - A hidden repository is left out of the list, the header counts and Fetch.
 - A button with the number of hidden repositories shows them again, so they can be restored.
 - Hidden repositories stay hidden after the panel reloads.
+- The list of skipped repositories can be dismissed. A warning button with their number opens it again,
+  and it comes back by itself when a repository is skipped that you have not dismissed, or for a new reason.
 
 ## Header and status bar
 
@@ -166,3 +168,17 @@ graph).
 | `fileIcons` | Icons of the file lists (Changes, Explorer and commit files): `off` (default, the generic file icon) or `material` (the file and folder icons of Orca's Material Icons theme, with its light variant on light themes). The icons are bundled with the plugin, so they do not follow the icon theme chosen in Orca. |
 | `bookmarkPathDisplay` | How a bookmark path that does not fit is shortened: `start` (default, `…/components/table`), `middle` (`packages/…/table`) or `initials` (`p/w/s/table`). Folders that tell two listed paths apart stay. Hovering shows the full path. |
 | `refreshSeconds` | Automatic refresh interval; `0` = manual. |
+
+## Known limitations
+
+- The interface is English only (`src/core/i18n/i18n.ts`).
+- A change of `changesLayout`, `changesClick`, `fileIcons` or `bookmarkPathDisplay` needs a panel reload.
+- The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
+- Diffs larger than 400 KB are truncated.
+- The Changes tab lists at most 2000 changed files.
+- File history lists the newest 200 commits, and the graph at most 2000.
+- A content search shows at most 20 lines per file and 1000 in total.
+- **Delete** needs `/usr/bin/trash`, which recent versions of macOS have. Elsewhere it reports that moving to the Trash is not available.
+- The Explorer and Bookmarks tabs list at most 5000 files (a bookmark beyond that shows as not found), and color only the first 2000 changed files.
+- Hidden repositories are left out of the panel only: the status bar item still counts them.
+- Hiding a folder hides the repositories it holds at that moment. Repositories added to it later (a new worktree, for example) are shown.
