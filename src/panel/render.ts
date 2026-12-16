@@ -131,4 +131,9 @@ export const draw = (): void => {
     if (body) body.scrollTop = S.restoreScroll;
     if (S.files.type !== 'loading') dispatchQuietly({ type: 'restoreScroll', scroll: undefined });
   }
+  const repos = paneBody('repos');
+  if (S.restoreReposScroll !== undefined && repos) {
+    repos.scrollTop = S.restoreReposScroll;
+    dispatchQuietly({ type: 'reposScrollRestored' });
+  }
 };

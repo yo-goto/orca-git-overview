@@ -11,6 +11,8 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | model-content-search-follows-box | core/model-properties.test.ts |
 | model-single-repo-reread-equals-rescan | core/model-properties.test.ts |
 | model-responses-commute | core/model-properties.test.ts |
+| model-workspace-round-trip | core/model-properties.test.ts |
+| model-workspace-cached-switch | core/model-properties.test.ts |
 | listquery-path-search-equals-content-search | core/listquery-properties.test.ts |
 | listquery-hits-only-found-files | core/listquery-properties.test.ts |
 | stage-targets-each-change-in-one-list | core/stage-targets-properties.test.ts |
@@ -28,6 +30,7 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | summary-branch-groups-concatenate | core/summary-properties.test.ts |
 | present-routine-state-keeps-exception-chips | core/present-properties.test.ts |
 | tab-order-each-tab-once-idempotent | core/tab-order-properties.test.ts |
+| workspace-state-parse-total | core/prefs-properties.test.ts |
 | tab-order-move-preserves-others | core/tab-order-properties.test.ts |
 | tab-drop-marker-matches-move | core/tab-order-properties.test.ts |
 | revocation-empty-list-explained-any-order | core/revocation-properties.test.ts |

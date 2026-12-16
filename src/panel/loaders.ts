@@ -4,7 +4,7 @@ import { PANE_KEYS } from '../core/panel/panes';
 import { loadsFor, type Load } from '../core/panel/selection';
 import { bookmarkedRepos } from '../core/repo/bookmarks';
 
-import { coalesce, pool } from './async';
+import { coalesce, latest, pool } from './async';
 import { holdScroll, paneScroll, saveView, setPref } from './persist';
 import { req, invalidateRequests } from './rpc';
 import { t, GRAPH_PAGE, S, dispatch, msg } from './state';
@@ -74,11 +74,60 @@ export const refreshManually = async (): Promise<void> => {
   if (S.selected !== undefined && S.tab === 'pr') await loadPr(S.selected);
 };
 
+/** Whether what is on screen was read before the workspace was left, and is still to be read again. */
+let showingCached = false;
+/** Counts the switches to a cached workspace: a scan asked before one of them is of the workspace left. */
+let switches = 0;
+const activeRequest = latest();
+
+const showCached = (workspaceId: string): void => {
+  const before = S.workspaceId;
+  dispatch({ type: 'switched', workspaceId, left: paneScroll() });
+  if (S.workspaceId === before) return;
+  switches++;
+  showingCached = true;
+  saveView();
+};
+
+/**
+ * Shows a workspace seen before without waiting for the scan, which takes seconds with many repos. Orca leaves the id
+ * in the event of a folder workspace; without a remembered one, the worker is asked.
+ */
+export const showActiveWorkspace = async (hint: string | undefined): Promise<void> => {
+  const current = activeRequest();
+  if (hint !== undefined && S.workspaces.has(hint)) {
+    showCached(hint);
+    return;
+  }
+  let workspaceId: string | undefined;
+  try {
+    ({ workspaceId } = await req('workspace.active'));
+  } catch {
+    return; // the scan that follows shows it, and reports what fails
+  }
+  if (current() && workspaceId !== undefined) showCached(workspaceId);
+};
+
 const refreshOnce = async (): Promise<void> => {
+  const asked = switches;
   try {
     const scan = await req('repos.list');
-    dispatch({ type: 'scanned', scan });
-    if (S.selected !== undefined) reloadSelected(S.selected);
+    if (asked !== switches && scan.workspaceId !== S.workspaceId) {
+      void refresh(); // queued after this round: it reads the workspace now shown
+      return;
+    }
+    const before = { root: S.root, selected: S.selected, workspaceId: S.workspaceId };
+    dispatch({ type: 'scanned', scan, left: paneScroll() });
+    const switched = S.workspaceId !== before.workspaceId;
+    const opening = switched || showingCached || before.root === '';
+    showingCached = false;
+    // A pane that is new on screen is read as a selection reads it, a shown one as a rescan does.
+    if (S.selected !== undefined && opening) openSelected(S.selected);
+    else if (S.selected !== undefined) reloadSelected(S.selected);
+    if (switched) {
+      saveView();
+      if (Object.keys(S.repoGreps).length > 0) void searchAllBookmarks();
+    }
     // Awaited: a refresh that starts before the reads end would drop their answers every time.
     if (S.allBookmarks) await loadAllBookmarks();
   } catch (e) {
@@ -100,6 +149,14 @@ export const refreshRepo = async (path: string): Promise<void> => {
 export const refreshRepoManually = async (path: string): Promise<void> => {
   await refreshRepo(path);
   if (S.selected === path && S.tab === 'pr') await loadPr(path);
+};
+
+const openSelected = (path: string): void => {
+  void loadBranches(path);
+  const loads = loadsFor('select', S.tab, false);
+  // A graph kept from the workspace is read again even if another tab is shown: opening its tab does not read it.
+  runLoads(path, S.graph && !loads.includes('graph') ? [...loads, 'graph'] : loads, S.graph?.limit);
+  for (const tab of ['explorer', 'bookmarks'] as const) if (S.grep[tab]) void searchContents(tab);
 };
 
 const reloadSelected = (path: string): void => {

@@ -34,14 +34,19 @@ import type { PathDisplay } from './pathfit';
 import { TABS, type ListView, type Tab } from './prefs';
 import { afterScan } from './selection';
 import { skipKey } from './skipped';
+import {
+  putWorkspace,
+  type FileTree,
+  type PaneScroll,
+  type Scan,
+  type WorkspaceSession,
+  type Workspaces,
+  type WorkspaceState,
+} from './workspace-state';
+
+export { type FileTree, type Scan } from './workspace-state';
 
 export const GRAPH_PAGE = 300;
-
-export type FileTree = {
-  readonly paths: readonly string[];
-  readonly dirs: readonly string[];
-  readonly total: number;
-};
 
 export type FileSelection = {
   readonly path: string;
@@ -71,21 +76,13 @@ export type GraphView = GraphData & {
   readonly load: number;
 };
 
-export type Scan = {
-  readonly root: string;
-  readonly source: string;
-  readonly workspacePath: string;
-  readonly blocked: string;
-  readonly repos: readonly RepoStatus[];
-  readonly skipped: readonly SkippedRepo[];
-  readonly tookMs: number;
-};
-
 export type PanelState = {
   readonly repos: readonly RepoStatus[];
   readonly root: string;
   readonly source: string;
   readonly workspacePath: string;
+  readonly workspaceId: string | undefined;
+  readonly workspaces: Workspaces;
   readonly blocked: string;
   readonly skipped: readonly SkippedRepo[];
   /** Keys (`skipKey`) of the skipped repos whose notice was dismissed. */
@@ -148,6 +145,7 @@ export type PanelState = {
   readonly reposR: number;
   readonly paneR: number;
   readonly restoreScroll: number | undefined;
+  readonly restoreReposScroll: number | undefined;
   /** `<details>` sections the user toggled away from their default. */
   readonly closed: ReadonlySet<string>;
   /** Numbers of the latest file, tree and branch loads, and the last number handed out. */
@@ -182,6 +180,8 @@ export const initialState: PanelState = {
   root: '',
   source: '',
   workspacePath: '',
+  workspaceId: undefined,
+  workspaces: new Map(),
   blocked: '',
   skipped: [],
   skipSeen: new Set(),
@@ -236,6 +236,7 @@ export const initialState: PanelState = {
   reposR: 0.4,
   paneR: 0.55,
   restoreScroll: undefined,
+  restoreReposScroll: undefined,
   closed: new Set(),
   filesLoad: 0,
   treeLoad: 0,
@@ -283,13 +284,17 @@ type Startup = Pick<
   | 'prEnabled'
   | 'fileIcons'
   | 'bookmarkPathDisplay'
->;
+> &
+  Partial<Pick<PanelState, 'workspaces' | 'selected' | 'restoreScroll' | 'restoreReposScroll'>>;
 
 // oxfmt-ignore
 export type Msg =
   | { readonly type: 'start'; readonly values: Startup }
   | { readonly type: 'pref'; readonly values: Prefs }
-  | { readonly type: 'scanned'; readonly scan: Scan }
+  | { readonly type: 'scanned'; readonly scan: Scan; readonly left?: PaneScroll }
+  | { readonly type: 'switched'; readonly workspaceId: string; readonly left: PaneScroll }
+  | { readonly type: 'workspaceSaved'; readonly scroll: PaneScroll }
+  | { readonly type: 'reposScrollRestored' }
   | { readonly type: 'trustRevoked'; readonly paths: readonly string[] }
   | { readonly type: 'scanFailed'; readonly failure: string }
   | { readonly type: 'repoRead'; readonly repo: RepoStatus }
@@ -387,6 +392,151 @@ const resetRepoPane = (s: PanelState, path: string | undefined): PanelState => (
   hist: undefined,
   grep: { explorer: undefined, bookmarks: undefined },
 });
+
+const workspaceState = (s: PanelState, { scroll, reposScroll }: PaneScroll): WorkspaceState => ({
+  view: {
+    selected: s.selected,
+    tab: s.tab,
+    // A scroll still waiting for its content is the position, not the one on screen.
+    scroll: s.restoreScroll ?? scroll,
+    reposScroll: s.restoreReposScroll ?? reposScroll,
+    closed: [...s.closed],
+  },
+  session: {
+    query: s.query,
+    searchMode: s.searchMode,
+    searched: { explorer: s.grep.explorer?.query, bookmarks: s.grep.bookmarks?.query },
+    allBookmarksQuery: s.allBookmarksQuery,
+    allBookmarksSearchMode: s.allBookmarksSearchMode,
+    searchedRepos: Object.fromEntries(Object.entries(s.repoGreps).map(([path, g]) => [path, g.query])),
+    selFile: s.selFile,
+    graph: s.graph,
+    cached: {
+      scan: {
+        root: s.root,
+        source: s.source,
+        workspacePath: s.workspacePath,
+        workspaceId: s.workspaceId,
+        blocked: s.blocked,
+        repos: s.repos,
+        skipped: s.skipped,
+        tookMs: s.tookMs,
+      },
+      pane: { files: s.files, tree: s.tree, branches: s.branches, pr: s.pr },
+    },
+  },
+});
+
+const EMPTY_SESSION: WorkspaceSession = {
+  query: initialState.query,
+  searchMode: initialState.searchMode,
+  searched: { explorer: undefined, bookmarks: undefined },
+  allBookmarksQuery: '',
+  allBookmarksSearchMode: 'path',
+  searchedRepos: {},
+  selFile: undefined,
+  graph: undefined,
+};
+
+/** A commit still being read would wait for an answer that is dropped: it is closed. */
+const resumedGraph = (g: GraphData | undefined, id: number): GraphView | undefined =>
+  g && {
+    ...g,
+    commit: g.commit?.detail.type === 'ready' ? g.commit : undefined,
+    notice: '',
+    session: id,
+    load: id,
+  };
+
+/** Another workspace can list the same repo: the answers to what was asked before the switch must not fill its pane. */
+const dropLoads = (s: PanelState, id: number): PanelState => ({
+  ...s,
+  lastId: id,
+  filesLoad: id,
+  treeLoad: id,
+  branchesLoad: id,
+  prLoad: id,
+});
+
+/** The searches are restored as waiting: the panel runs them again. */
+const resumedSearch = (query: string, load: number): ContentSearch => ({ query, load, result: LOADING });
+
+const restoreWorkspace = (s: PanelState, { view, session = EMPTY_SESSION }: WorkspaceState): PanelState => {
+  const id = s.lastId + 1;
+  const { selected } = view;
+  const gone = selected === undefined || !s.repos.some((r) => r.path === selected);
+  const unlisted = gone || (s.hidden.has(selected) && !s.showHidden);
+  const search = (query: string | undefined): ContentSearch | undefined =>
+    unlisted || query === undefined ? undefined : resumedSearch(query, id);
+  return {
+    ...dropLoads(resetRepoPane(s, unlisted ? undefined : selected), id),
+    tab: view.tab,
+    closed: new Set(view.closed),
+    restoreScroll: unlisted ? undefined : view.scroll,
+    restoreReposScroll: view.reposScroll,
+    query: session.query,
+    searchMode: session.searchMode,
+    grep: { explorer: search(session.searched.explorer), bookmarks: search(session.searched.bookmarks) },
+    allBookmarksQuery: session.allBookmarksQuery,
+    allBookmarksSearchMode: session.allBookmarksSearchMode,
+    repoGreps: Object.fromEntries(
+      Object.entries(session.searchedRepos).map(([path, query]) => [path, resumedSearch(query, id)]),
+    ),
+    selFile: unlisted ? undefined : session.selFile,
+    graph: unlisted ? undefined : resumedGraph(session.graph, id),
+    ...(unlisted ? {} : session.cached?.pane),
+  };
+};
+
+/** Brings back a workspace as it was read last, before it is scanned again. */
+const switched = (s: PanelState, workspaceId: string, left: PaneScroll): PanelState => {
+  const saved = s.workspaces.get(workspaceId);
+  const scan = saved?.session?.cached?.scan;
+  if (workspaceId === s.workspaceId || !saved || !scan) return s;
+  const workspaces =
+    s.workspaceId === undefined ? s.workspaces : putWorkspace(s.workspaces, s.workspaceId, workspaceState(s, left));
+  return restoreWorkspace({ ...s, ...scan, workspaceId, workspaces, notice: '', failure: undefined }, saved);
+};
+
+/** A repo whose trust is revoked must not come back from what was read before. */
+const forgetRead = (all: Workspaces): Workspaces =>
+  new Map(
+    [...all].map(([id, { view, session }]) => [
+      id,
+      { view, ...(session ? { session: { ...session, cached: undefined } } : {}) },
+    ]),
+  );
+
+/** A workspace seen for the first time starts from what is on screen, with nothing searched. */
+const freshWorkspace = (s: PanelState): PanelState => ({
+  ...dropLoads(resetRepoPane(s, s.selected), s.lastId + 1),
+  query: initialState.query,
+  searchMode: initialState.searchMode,
+  allBookmarksQuery: '',
+  allBookmarksSearchMode: 'path',
+  repoGreps: {},
+});
+
+const scanned = (s: PanelState, scan: Scan, left: PaneScroll): PanelState => {
+  const next = afterScan(s, scan);
+  const read: PanelState = {
+    ...s,
+    ...scan,
+    workspaceId: scan.workspaceId,
+    notice: next.notice,
+    failure: undefined,
+  };
+  // The stored selection of a new panel can be a repo hidden since.
+  const dropped = next.selectionGone || (s.root === '' && losesSelection(s.selected, s.hidden, s.showHidden));
+  const kept = dropped ? { ...resetRepoPane(read, undefined), restoreScroll: undefined } : read;
+  if (scan.workspaceId === s.workspaceId) return kept;
+  const workspaces =
+    s.workspaceId === undefined ? s.workspaces : putWorkspace(s.workspaces, s.workspaceId, workspaceState(s, left));
+  const saved = scan.workspaceId === undefined ? undefined : workspaces.get(scan.workspaceId);
+  if (saved) return restoreWorkspace({ ...read, workspaces }, saved);
+  // The first scan of a panel has nothing of another workspace to drop.
+  return { ...(s.workspaceId === undefined ? kept : freshWorkspace(kept)), workspaces };
+};
 
 type LoadFailure = { readonly failure: string; readonly message: string };
 
@@ -486,16 +636,22 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return { ...s, ...msg.values };
     case 'pref':
       return { ...s, ...msg.values };
-    case 'scanned': {
-      const next = afterScan(s, msg.scan);
-      const scanned = { ...s, ...msg.scan, notice: next.notice, failure: undefined };
-      return next.selectionGone ? resetRepoPane(scanned, undefined) : scanned;
-    }
+    case 'scanned':
+      return scanned(s, msg.scan, msg.left ?? { scroll: 0, reposScroll: 0 });
+    case 'switched':
+      return switched(s, msg.workspaceId, msg.left);
+    case 'workspaceSaved':
+      return s.workspaceId === undefined
+        ? s
+        : { ...s, workspaces: putWorkspace(s.workspaces, s.workspaceId, workspaceState(s, msg.scroll)) };
+    case 'reposScrollRestored':
+      return { ...s, restoreReposScroll: undefined };
     case 'trustRevoked': {
       const repos = s.repos.filter((r) => !msg.paths.includes(r.path));
       const next = {
         ...s,
         repos,
+        workspaces: forgetRead(s.workspaces),
         fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))),
         repoContents: Object.fromEntries(Object.entries(s.repoContents).filter(([p]) => !msg.paths.includes(p))),
         repoGreps: Object.fromEntries(Object.entries(s.repoGreps).filter(([p]) => !msg.paths.includes(p))),

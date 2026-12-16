@@ -6,6 +6,7 @@ import { appendTrustedDir, insideAny } from '../../core/git/safety';
 import { errorMessage } from '../../core/unknown';
 
 import { trustedRoots, trustTarget } from '../scan';
+import { pickActive } from '../workspace';
 
 import type { HandlerContext } from './context';
 
@@ -14,9 +15,15 @@ export const registerRepos = ({ orca, registry, updateStatusBar }: HandlerContex
 
   registry.handle('repos.list', async () => {
     const t0 = Date.now();
-    const { root, source, workspacePath, blocked, repos, skipped } = await registry.scan();
+    const { root, source, workspacePath, workspaceId, blocked, repos, skipped } = await registry.scan();
     void updateStatusBar(repos);
-    return { root, source, workspacePath, blocked, repos, skipped, tookMs: Date.now() - t0 };
+    const id = workspaceId === undefined ? {} : { workspaceId };
+    return { root, source, workspacePath, ...id, blocked, repos, skipped, tookMs: Date.now() - t0 };
+  });
+
+  registry.handle('workspace.active', async () => {
+    const pick = await pickActive(orca);
+    return pick.kind === 'found' ? { workspaceId: pick.ws.id } : {};
   });
 
   registry.handle('repo.status', async ({ path }) => {

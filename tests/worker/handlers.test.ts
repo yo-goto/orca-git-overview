@@ -1041,11 +1041,16 @@ test('repos.list: tells same-named workspaces apart by their terminals', async (
 
   await withOrcaCli({ result: { terminals: [{ handle: 'term_2', worktreePath: two }] } }, async () => {
     const w = await mount(one, {}, results);
-    assert.equal((await w.request('repos.list')).workspacePath, two);
+    const found = await w.request('repos.list');
+    assert.equal(found.workspacePath, two);
+    assert.equal(found.workspaceId, 'w2');
+    assert.deepEqual(await w.request('workspace.active'), { workspaceId: 'w2' });
   });
   await withOrcaCli({ result: { terminals: [] } }, async () => {
     const w = await mount(one, {}, results);
-    assert.equal((await w.request('repos.list')).source, 'ambiguous');
+    const unsure = await w.request('repos.list');
+    assert.equal(unsure.source, 'ambiguous');
+    assert.equal(unsure.workspaceId, undefined);
   });
 });
 

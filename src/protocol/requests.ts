@@ -28,11 +28,16 @@ declare module 'orca' {
         root: string;
         source: string;
         workspacePath: string;
+        workspaceId?: string;
         blocked: '' | 'no-trusted-dirs' | 'root-untrusted';
         repos: readonly RepoStatus[];
         skipped: readonly SkippedRepo[];
         tookMs: number;
       };
+    };
+    /** The active workspace alone, without scanning its repos. */
+    'workspace.active': {
+      output: { workspaceId?: string };
     };
     /** One repo of the last scan, read again: after a write, instead of rescanning all of them. */
     'repo.status': {

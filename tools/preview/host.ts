@@ -10,7 +10,7 @@ export type FakeHost = {
   calls: Call[];
   storage: Map<string, unknown>;
   /** Fires an event the panel subscribed to with `orca.on`. */
-  emit: (event: string) => void;
+  emit: (event: string, payload?: unknown) => void;
 };
 
 type Overrides = Record<string, (input: unknown) => unknown>;
@@ -23,7 +23,7 @@ export const fakeOrca = (
   const calls: Call[] = [];
   const storage = new Map<string, unknown>(Object.entries(structuredClone(scenario.storage)));
   const settings: Record<string, unknown> = { refreshSeconds: 0, ...scenario.settings, ...overrides };
-  const listeners = new Map<string, () => void>();
+  const listeners = new Map<string, (payload: unknown) => void>();
   const handlers = { ...scenario.handlers, ...extra } as Record<string, ((input: unknown) => unknown) | undefined>;
   const orca = {
     plugin: {
@@ -48,10 +48,10 @@ export const fakeOrca = (
         return { opened: true };
       },
     },
-    on: (event: string, listener: () => void) => {
+    on: (event: string, listener: (payload: unknown) => void) => {
       listeners.set(event, listener);
       return { dispose: () => {} };
     },
   };
-  return { orca, calls, storage, emit: (event) => listeners.get(event)?.() };
+  return { orca, calls, storage, emit: (event, payload = {}) => listeners.get(event)?.(payload) };
 };
