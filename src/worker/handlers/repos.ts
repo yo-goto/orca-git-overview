@@ -6,6 +6,7 @@ import { appendTrustedDir, insideAny } from '../../core/git/safety';
 import { errorMessage } from '../../core/unknown';
 
 import { trustedRoots, trustTarget } from '../scan';
+import { pickActive } from '../workspace';
 
 import type { HandlerContext } from './context';
 
@@ -18,6 +19,11 @@ export const registerRepos = ({ orca, registry, updateStatusBar }: HandlerContex
     void updateStatusBar(repos);
     const id = workspaceId === undefined ? {} : { workspaceId };
     return { root, source, workspacePath, ...id, blocked, repos, skipped, tookMs: Date.now() - t0 };
+  });
+
+  registry.handle('workspace.active', async () => {
+    const pick = await pickActive(orca);
+    return pick.kind === 'found' ? { workspaceId: pick.ws.id } : {};
   });
 
   registry.handle('repo.status', async ({ path }) => {

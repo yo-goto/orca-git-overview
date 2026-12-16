@@ -36,19 +36,17 @@ import { afterScan } from './selection';
 import { skipKey } from './skipped';
 import {
   putWorkspace,
+  type FileTree,
   type PaneScroll,
+  type Scan,
   type WorkspaceSession,
   type Workspaces,
   type WorkspaceState,
 } from './workspace-state';
 
-export const GRAPH_PAGE = 300;
+export { type FileTree, type Scan } from './workspace-state';
 
-export type FileTree = {
-  readonly paths: readonly string[];
-  readonly dirs: readonly string[];
-  readonly total: number;
-};
+export const GRAPH_PAGE = 300;
 
 export type FileSelection = {
   readonly path: string;
@@ -76,18 +74,6 @@ export type ContentSearch = {
 export type GraphView = GraphData & {
   readonly session: number;
   readonly load: number;
-};
-
-export type Scan = {
-  readonly root: string;
-  readonly source: string;
-  readonly workspacePath: string;
-  /** Absent when the active workspace is not recognized. */
-  readonly workspaceId?: string | undefined;
-  readonly blocked: string;
-  readonly repos: readonly RepoStatus[];
-  readonly skipped: readonly SkippedRepo[];
-  readonly tookMs: number;
 };
 
 export type PanelState = {
@@ -306,6 +292,7 @@ export type Msg =
   | { readonly type: 'start'; readonly values: Startup }
   | { readonly type: 'pref'; readonly values: Prefs }
   | { readonly type: 'scanned'; readonly scan: Scan; readonly left?: PaneScroll }
+  | { readonly type: 'switched'; readonly workspaceId: string; readonly left: PaneScroll }
   | { readonly type: 'workspaceSaved'; readonly scroll: PaneScroll }
   | { readonly type: 'reposScrollRestored' }
   | { readonly type: 'trustRevoked'; readonly paths: readonly string[] }
@@ -424,6 +411,19 @@ const workspaceState = (s: PanelState, { scroll, reposScroll }: PaneScroll): Wor
     searchedRepos: Object.fromEntries(Object.entries(s.repoGreps).map(([path, g]) => [path, g.query])),
     selFile: s.selFile,
     graph: s.graph,
+    cached: {
+      scan: {
+        root: s.root,
+        source: s.source,
+        workspacePath: s.workspacePath,
+        workspaceId: s.workspaceId,
+        blocked: s.blocked,
+        repos: s.repos,
+        skipped: s.skipped,
+        tookMs: s.tookMs,
+      },
+      pane: { files: s.files, tree: s.tree, branches: s.branches, pr: s.pr },
+    },
   },
 });
 
@@ -484,8 +484,28 @@ const restoreWorkspace = (s: PanelState, { view, session = EMPTY_SESSION }: Work
     ),
     selFile: unlisted ? undefined : session.selFile,
     graph: unlisted ? undefined : resumedGraph(session.graph, id),
+    ...(unlisted ? {} : session.cached?.pane),
   };
 };
+
+/** Brings back a workspace as it was read last, before it is scanned again. */
+const switched = (s: PanelState, workspaceId: string, left: PaneScroll): PanelState => {
+  const saved = s.workspaces.get(workspaceId);
+  const scan = saved?.session?.cached?.scan;
+  if (workspaceId === s.workspaceId || !saved || !scan) return s;
+  const workspaces =
+    s.workspaceId === undefined ? s.workspaces : putWorkspace(s.workspaces, s.workspaceId, workspaceState(s, left));
+  return restoreWorkspace({ ...s, ...scan, workspaceId, workspaces, notice: '', failure: undefined }, saved);
+};
+
+/** A repo whose trust is revoked must not come back from what was read before. */
+const forgetRead = (all: Workspaces): Workspaces =>
+  new Map(
+    [...all].map(([id, { view, session }]) => [
+      id,
+      { view, ...(session ? { session: { ...session, cached: undefined } } : {}) },
+    ]),
+  );
 
 /** A workspace seen for the first time starts from what is on screen, with nothing searched. */
 const freshWorkspace = (s: PanelState): PanelState => ({
@@ -618,6 +638,8 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       return { ...s, ...msg.values };
     case 'scanned':
       return scanned(s, msg.scan, msg.left ?? { scroll: 0, reposScroll: 0 });
+    case 'switched':
+      return switched(s, msg.workspaceId, msg.left);
     case 'workspaceSaved':
       return s.workspaceId === undefined
         ? s
@@ -629,6 +651,7 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const next = {
         ...s,
         repos,
+        workspaces: forgetRead(s.workspaces),
         fetching: new Set([...s.fetching].filter((p) => !msg.paths.includes(p))),
         repoContents: Object.fromEntries(Object.entries(s.repoContents).filter(([p]) => !msg.paths.includes(p))),
         repoGreps: Object.fromEntries(Object.entries(s.repoGreps).filter(([p]) => !msg.paths.includes(p))),

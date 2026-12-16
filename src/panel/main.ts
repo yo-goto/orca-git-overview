@@ -3,7 +3,7 @@ import { parsePrefs, parseViewSettings } from '../core/panel/prefs';
 import { parseWorkspaces } from '../core/panel/workspace-state';
 
 import { h } from './dom';
-import { refresh, trustChanged } from './loaders';
+import { refresh, showActiveWorkspace, trustChanged } from './loaders';
 import { app, holdScroll, saveView } from './persist';
 import { probe, applyColorScheme, draw } from './render';
 import { S, dispatch, render, setRenderer } from './state';
@@ -79,6 +79,7 @@ void (async () => {
   orca.plugin.on('trust.changed', ({ paths }) => trustChanged(paths));
   let debounce: ReturnType<typeof setTimeout> | undefined;
   orca.on('workspace.changed', () => {
+    void showActiveWorkspace();
     clearTimeout(debounce);
     debounce = setTimeout(() => void refresh(), 300);
   });

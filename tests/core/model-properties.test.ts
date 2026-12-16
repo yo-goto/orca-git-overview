@@ -72,6 +72,9 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
     })),
   fc.constant<Msg>({ type: 'workspaceSaved', scroll: { scroll: 3, reposScroll: 4 } }),
   fc.constant<Msg>({ type: 'reposScrollRestored' }),
+  fc
+    .constantFrom('a', 'b')
+    .map((workspaceId): Msg => ({ type: 'switched', workspaceId, left: { scroll: 1, reposScroll: 2 } })),
   fc.option(path, { nil: undefined }).map((p): Msg => ({ type: 'select', path: p })),
   fc.constant<Msg>({ type: 'filesLoading' }),
   fc.constant<Msg>({ type: 'treeLoading' }),
@@ -680,6 +683,19 @@ test('invariant: model-workspace-round-trip: update: going back to a workspace s
       const a = [inWorkspace('a'), ...inA].reduce(update, initialState);
       const back = [inWorkspace('b'), ...inB, inWorkspace('a')].reduce(update, a);
       assert.deepEqual(remembered(back), remembered(a));
+    }),
+  );
+});
+
+test('invariant: model-workspace-cached-switch: update: a workspace shown before its scan ends where the scan alone ends', () => {
+  fc.assert(
+    fc.property(inPanel, inPanel, (inA, inB) => {
+      const b = [inWorkspace('a'), ...inA, inWorkspace('b'), ...inB].reduce(update, initialState);
+      const scanned = update(b, inWorkspace('a'));
+      const shown = update(b, { type: 'switched', workspaceId: 'a', left: { scroll: 0, reposScroll: 0 } });
+      assert.equal(shown.workspaceId, 'a');
+      assert.deepEqual(remembered(shown), remembered(scanned));
+      assert.deepEqual(remembered(update(shown, inWorkspace('a'))), remembered(scanned));
     }),
   );
 });

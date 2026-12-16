@@ -1,6 +1,7 @@
-import type { ChangeGroup } from '../../protocol/protocol';
+import type { Branch, ChangedFile, ChangeGroup, PrOutcome, RepoStatus, SkippedRepo } from '../../protocol/protocol';
 
 import type { GraphData } from '../graph/state';
+import type { Remote } from '../remote';
 import { isRecord } from '../unknown';
 
 import type { SearchMode, SearchTab, ListTab } from './listquery';
@@ -18,8 +19,36 @@ export type WorkspaceView = PaneScroll & {
   readonly closed: readonly string[];
 };
 
+export type Scan = {
+  readonly root: string;
+  readonly source: string;
+  readonly workspacePath: string;
+  /** Absent when the active workspace is not recognized. */
+  readonly workspaceId?: string | undefined;
+  readonly blocked: string;
+  readonly repos: readonly RepoStatus[];
+  readonly skipped: readonly SkippedRepo[];
+  readonly tookMs: number;
+};
+
+export type FileTree = {
+  readonly paths: readonly string[];
+  readonly dirs: readonly string[];
+  readonly total: number;
+};
+
+/** What was read of the selected repo. */
+export type PaneData = {
+  readonly files: Remote<{ readonly files: readonly ChangedFile[]; readonly total: number }>;
+  readonly tree: Remote<FileTree>;
+  readonly branches: Remote<readonly Branch[]>;
+  readonly pr: Remote<PrOutcome>;
+};
+
 /** What is kept of a workspace only while the panel lives. */
 export type WorkspaceSession = {
+  /** Shown at once when the workspace becomes active again, until it is read anew. */
+  readonly cached?: { readonly scan: Scan; readonly pane: PaneData } | undefined;
   readonly query: Readonly<Record<ListTab, string>>;
   readonly searchMode: Readonly<Record<SearchTab, SearchMode>>;
   readonly searched: Readonly<Record<SearchTab, string | undefined>>;

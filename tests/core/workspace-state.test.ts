@@ -56,3 +56,10 @@ test('workspaces: a new panel does not select the stored repo if it is hidden', 
   assert.equal(next.selected, undefined);
   assert.equal(next.restoreScroll, undefined);
 });
+
+test('workspaces: revoking trust forgets what was read of the workspaces left', () => {
+  const inB = run(initialState, scan('a'), scan('b'), { type: 'trustRevoked', paths: [repo.path] });
+  const next = run(inB, { type: 'switched', workspaceId: 'a', left: { scroll: 0, reposScroll: 0 } });
+  assert.equal(next.workspaceId, 'b');
+  assert.deepEqual(next.repos, []);
+});

@@ -4,7 +4,7 @@ import { PANE_KEYS } from '../core/panel/panes';
 import { loadsFor, type Load } from '../core/panel/selection';
 import { bookmarkedRepos } from '../core/repo/bookmarks';
 
-import { coalesce, pool } from './async';
+import { coalesce, latest, pool } from './async';
 import { holdScroll, paneScroll, saveView, setPref } from './persist';
 import { req, invalidateRequests } from './rpc';
 import { t, GRAPH_PAGE, S, dispatch, msg } from './state';
@@ -74,14 +74,45 @@ export const refreshManually = async (): Promise<void> => {
   if (S.selected !== undefined && S.tab === 'pr') await loadPr(S.selected);
 };
 
+/** Whether what is on screen was read before the workspace was left, and is still to be read again. */
+let showingCached = false;
+/** Counts the switches to a cached workspace: a scan asked before one of them is of the workspace left. */
+let switches = 0;
+const activeRequest = latest();
+
+/** Shows a workspace seen before without waiting for the scan, which takes seconds with many repos. */
+export const showActiveWorkspace = async (): Promise<void> => {
+  const current = activeRequest();
+  let workspaceId: string | undefined;
+  try {
+    ({ workspaceId } = await req('workspace.active'));
+  } catch {
+    return; // the scan that follows shows it, and reports what fails
+  }
+  if (!current() || workspaceId === undefined) return;
+  const before = S.workspaceId;
+  dispatch({ type: 'switched', workspaceId, left: paneScroll() });
+  if (S.workspaceId === before) return;
+  switches++;
+  showingCached = true;
+  saveView();
+};
+
 const refreshOnce = async (): Promise<void> => {
+  const asked = switches;
   try {
     const scan = await req('repos.list');
+    if (asked !== switches && scan.workspaceId !== S.workspaceId) {
+      void refresh(); // queued after this round: it reads the workspace now shown
+      return;
+    }
     const before = { root: S.root, selected: S.selected, workspaceId: S.workspaceId };
     dispatch({ type: 'scanned', scan, left: paneScroll() });
     const switched = S.workspaceId !== before.workspaceId;
+    const opening = switched || showingCached || before.root === '';
+    showingCached = false;
     // A pane that is new on screen is read as a selection reads it, a shown one as a rescan does.
-    if (S.selected !== undefined && (switched || before.root === '')) openSelected(S.selected);
+    if (S.selected !== undefined && opening) openSelected(S.selected);
     else if (S.selected !== undefined) reloadSelected(S.selected);
     if (switched) {
       saveView();

@@ -35,6 +35,10 @@ declare module 'orca' {
         tookMs: number;
       };
     };
+    /** The active workspace alone, without scanning its repos. */
+    'workspace.active': {
+      output: { workspaceId?: string };
+    };
     /** One repo of the last scan, read again: after a write, instead of rescanning all of them. */
     'repo.status': {
       input: { path: string };
