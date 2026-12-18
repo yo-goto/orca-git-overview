@@ -4,7 +4,7 @@ import { SORT_KEYS, type ListTab, type SearchTab, type SortKey } from '../core/p
 import { type Child, h, iconBtn, muted, svgIcon } from './dom';
 import { searchContents } from './loaders';
 import { setPref } from './persist';
-import { t, S, dispatch, dispatchQuietly } from './state';
+import { t, S, dispatch, dispatchQuietly, renderNow } from './state';
 
 const LABEL: Record<SortKey, Key> = { path: 'sortPath', name: 'sortName', ext: 'sortExt', status: 'sortStatus' };
 
@@ -86,6 +86,22 @@ export const searchTools = (tools: SearchTools, ...extra: Child[]): HTMLElement 
   );
 };
 
+/**
+ * Redraws for new results, and shows them from the first one: with the search box stuck to the top, the
+ * kept scroll position would leave the start of the new list above the pane.
+ */
+const redrawFromListStart = (id: string): void => {
+  renderNow();
+  const tools = document.getElementById(id)?.closest<HTMLElement>('.list-tools');
+  const body = tools?.closest('.pane-body');
+  if (!tools || !body) return;
+  // While stuck the box reports the top of the pane: unstuck for a moment, it tells where it belongs.
+  tools.style.position = 'static';
+  const above = body.getBoundingClientRect().top - tools.getBoundingClientRect().top;
+  tools.style.position = '';
+  if (above > 0) body.scrollTop -= above;
+};
+
 const isSearchTab = (tab: ListTab): tab is SearchTab => tab !== 'changes';
 
 const tabContents = (tab: SearchTab): NonNullable<SearchTools['contents']> => {
@@ -93,7 +109,10 @@ const tabContents = (tab: SearchTab): NonNullable<SearchTools['contents']> => {
   return {
     on,
     toggle: () => dispatch({ type: 'searchMode', tab, mode: on ? 'path' : 'content' }),
-    search: () => void searchContents(tab),
+    search: () => {
+      void searchContents(tab);
+      redrawFromListStart(`q-${tab}`);
+    },
   };
 };
 
@@ -104,8 +123,13 @@ export const listTools = (tab: ListTab, ...extra: Child[]): HTMLElement =>
       query: S.query[tab],
       onQuery: (text, composing) => {
         const change = { type: 'query', tab, text } as const;
-        if (composing) dispatchQuietly(change);
-        else dispatch(change);
+        if (composing) {
+          dispatchQuietly(change);
+          return;
+        }
+        dispatch(change);
+        // In content mode typing does not change the list: Enter does.
+        if (!isSearchTab(tab) || S.searchMode[tab] !== 'content') redrawFromListStart(`q-${tab}`);
       },
       sort: S.sort[tab],
       onSort: (key) => {
