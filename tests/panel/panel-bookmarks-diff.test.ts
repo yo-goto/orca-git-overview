@@ -20,7 +20,6 @@ const CHANGES: Readonly<Record<string, readonly ChangedFile[]>> = {
   ],
 };
 const SHOW = 'Show the diff in the panel';
-const NATIVE = "Native diff: Orca's diff view in a tab";
 const PATHS = ['README.md', 'src/auth/refresh.ts', 'src/auth/session.ts', 'src/auth/user.ts'];
 
 type Input = { readonly path: string };
@@ -52,7 +51,7 @@ const body = (): Element => panel.document.querySelector('.pane-repo > .pane-bod
 const row = (name: string, within: Element = body()): Element =>
   [...within.querySelectorAll('.row')].find((r) => r.querySelector('.fname')?.textContent === name)!;
 const button = (el: Element, label: string): Element | null => el.querySelector(`button[aria-label="${label}"]`);
-const diffButtons = (el: Element): boolean[] => [button(el, SHOW) !== null, button(el, NATIVE) !== null];
+const hasDiffButton = (el: Element): boolean => button(el, SHOW) !== null;
 const request = (repo: string, file: string, changeGroup: string, engine = 'plugin') => ({
   path: `${ROOT}/${repo}`,
   file,
@@ -62,7 +61,7 @@ const request = (repo: string, file: string, changeGroup: string, engine = 'plug
 
 test('bookmarks: the diff button opens the diff of a changed file', async () => {
   await panel.click(button(row('refresh.ts'), SHOW));
-  await panel.click(button(row('refresh.ts'), NATIVE));
+  await panel.fromMenu(row('refresh.ts'), 'Open Native Diff');
   assert.deepEqual(panel.requests('file.diff.open'), [
     request('api', 'src/auth/refresh.ts', 'staged'),
     request('api', 'src/auth/refresh.ts', 'staged', 'native'),
@@ -76,8 +75,8 @@ test('bookmarks: a file with both staged and unstaged changes opens the unstaged
 });
 
 test('bookmarks: an unchanged file has no diff button', () => {
-  assert.deepEqual(diffButtons(row('user.ts')), [false, false]);
-  assert.deepEqual(diffButtons(row('README.md')), [false, false]);
+  assert.equal(hasDiffButton(row('user.ts')), false);
+  assert.equal(hasDiffButton(row('README.md')), false);
 });
 
 test('explorer: the diff button opens the diff of a changed file', async () => {

@@ -14,7 +14,7 @@ export const STYLE = `
   --radius:6px; --radius-sm:4px; --radius-pill:999px;
   --pane-pad:14px; --pane-head:28px; --pane-action:22px; --pane-min:90px; --pane-min-repo:200px; --list-tools-h:32px }
 
-.menu { position:fixed; z-index:900; min-width:160px; max-width:280px; padding:4px; border-radius:var(--radius); display:flex; flex-direction:column;
+.menu { position:fixed; z-index:900; min-width:160px; max-width:280px; max-height:calc(100vh - 16px); overflow-y:auto; padding:4px; border-radius:var(--radius); display:flex; flex-direction:column;
   color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
 .menu-dialog { gap:6px; padding:8px; width:260px; max-width:calc(100vw - 24px) }
 .menu-path { overflow-wrap:anywhere; font-size:var(--text-2xs) }
