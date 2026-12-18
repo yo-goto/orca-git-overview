@@ -39,7 +39,12 @@ export type FolderView = {
 
 export type FolderGroupView = {
   readonly folders: readonly FolderView[];
-  readonly repos: readonly RepoStatus[];
+  readonly repos: readonly RepoNodeView[];
+};
+
+export type RepoNodeView = {
+  readonly repo: RepoStatus;
+  readonly nested: FolderGroupView;
 };
 
 /** The folder the pane offers to trust. */
@@ -90,7 +95,7 @@ const folderGroupView = (g: FolderGroup, hidden: ReadonlySet<string>): FolderGro
       folderGroup: folderGroupView(sub, hidden),
     };
   }),
-  repos: g.repos,
+  repos: g.repos.map((n) => ({ repo: n.repo, nested: folderGroupView(n.nested, hidden) })),
 });
 
 /** The open notice has its own button: the empty list offers one only when nothing else does. */

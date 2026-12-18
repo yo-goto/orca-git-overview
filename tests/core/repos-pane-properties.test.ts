@@ -73,11 +73,14 @@ const states: fc.Arbitrary<ReposPaneState> = repoNames
 const withView = fc.tuple(states, fc.boolean());
 
 const treeRepos = (g: FolderGroupView): readonly ReadableRepo[] => [
-  ...g.repos.filter((r): r is ReadableRepo => r.error === undefined),
+  ...g.repos.flatMap((n) => [...(n.repo.error === undefined ? [n.repo] : []), ...treeRepos(n.nested)]),
   ...g.folders.flatMap((f) => treeRepos(f.folderGroup)),
 ];
 
-const folders = (g: FolderGroupView): readonly FolderView[] => g.folders.flatMap((f) => [f, ...folders(f.folderGroup)]);
+const folders = (g: FolderGroupView): readonly FolderView[] => [
+  ...g.repos.flatMap((n) => folders(n.nested)),
+  ...g.folders.flatMap((f) => [f, ...folders(f.folderGroup)]),
+];
 
 test('invariant: repos-pane-body-lists-shown-repos: the body lists exactly the repos the filters leave, once each, and is empty only when none are left', () => {
   fc.assert(

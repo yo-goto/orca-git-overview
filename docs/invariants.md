@@ -41,6 +41,7 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | revocation-rejects-invalid-rules | core/revocation-properties.test.ts |
 | revocation-restoration-identifies-same-rule | core/revocation-properties.test.ts |
 | repotree-holds-every-repo-once | core/repotree-properties.test.ts |
+| repotree-nests-inside-parents | core/repotree-properties.test.ts |
 | grep-words-only-as-e-values | core/grep-properties.test.ts |
 | grep-paths-after-double-dash | core/grep-properties.test.ts |
 | grep-parse-reads-back-git-output | core/grep-properties.test.ts |

@@ -46,7 +46,7 @@ const state = (over: Partial<ReposPaneState> = {}): ReposPaneState => ({
 });
 
 const names = (g: FolderGroupView): string[] => [
-  ...g.repos.map((r) => r.name),
+  ...g.repos.flatMap((n) => [n.repo.name, ...names(n.nested)]),
   ...g.folders.flatMap((f) => names(f.folderGroup)),
 ];
 
@@ -73,7 +73,7 @@ test('the tree puts the repos under their folders, with counts, changes and the 
   assert.equal(view.body.type, 'tree');
   if (view.body.type !== 'tree') return;
   assert.deepEqual(
-    view.body.folderGroup.repos.map((r) => r.name),
+    view.body.folderGroup.repos.map((n) => n.repo.name),
     ['top'],
   );
   const [sub, ...rest] = view.body.folderGroup.folders;
@@ -202,4 +202,30 @@ test('the hidden button counts the hidden repos, and is active while they are sh
     ?.hidden;
   assert.deepEqual(hidden, { count: 1, active: true });
   assert.equal(reposPaneView(state({ repos }), false).actions?.hidden, undefined);
+});
+
+const treeOf = (over: Partial<ReposPaneState>): FolderGroupView => {
+  const { body } = reposPaneView(state({ repoView: 'tree', ...over }), false);
+  assert.ok(body.type === 'tree');
+  return body.folderGroup;
+};
+
+test('reposPaneView: a nested repo falls back to a folder group when its parent is not shown', () => {
+  const repos = [repo('kid'), repo('kid/deep', { unstaged: 1 })];
+  for (const over of [{ hidden: new Set(['/w/kid']) }, { onlyDirty: true }]) {
+    const tree = treeOf({ repos, ...over });
+    assert.deepEqual(tree.repos, []);
+    assert.deepEqual(
+      tree.folders.map((f) => [f.title, names(f.folderGroup)]),
+      [['kid', ['kid/deep']]],
+    );
+  }
+});
+
+test('reposPaneView: a folder group counts and hides nested repos too', () => {
+  const repos = [repo('sub/kid'), repo('sub/kid/deep', { unstaged: 1 })];
+  const [sub] = treeOf({ repos }).folders;
+  assert.equal(sub?.count, 2);
+  assert.equal(sub?.dirty, 1);
+  assert.deepEqual(sub?.hide.paths, ['/w/sub/kid', '/w/sub/kid/deep']);
 });
