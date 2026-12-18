@@ -5,7 +5,7 @@ import { agentChoice, openOutcomeNotice } from '../core/panel/present';
 
 import { showAgentMenu } from './menu';
 import { call } from './rpc';
-import { t, dispatch } from './state';
+import { t, dispatch, S } from './state';
 
 type DiffTarget = {
   readonly file: string;
@@ -76,4 +76,15 @@ const sendPath = async (repo: RepoStatus, f: FileRef, terminalId: string): Promi
   if (r) {
     dispatch({ type: 'notice', notice: r.accepted ? '' : t('agentRejected') });
   }
+};
+
+export const isBookmarked = (repo: RepoStatus, path: string): boolean =>
+  S.bookmarks[repo.path]?.includes(path) ?? false;
+
+export const toggleBookmark = (repo: RepoStatus, path: string): void => {
+  dispatch({ type: 'bookmark', repo: repo.path, path });
+  void orca.storage.set(
+    'bookmarks',
+    Object.fromEntries(Object.entries(S.bookmarks).map(([repo, list]) => [repo, [...list]])),
+  );
 };

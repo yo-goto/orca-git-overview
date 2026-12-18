@@ -16,14 +16,16 @@ import {
   stageable,
 } from '../../core/repo/changes';
 
-import { previewDiff, openDiff, openFile, noticeError } from '../actions';
+import { previewDiff, openDiff, openFile, noticeError, isBookmarked } from '../actions';
 import { confirmRow } from '../confirm';
 import { type Child, h, iconBtn, rowBtn, muted } from '../dom';
+import { bookmarkAction } from '../entry-menu';
 import { bookmarkBtn } from '../explorer-row';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
 import { refreshRepo } from '../loaders';
 import { setPref } from '../persist';
+import { closing, openRowMenu, type MenuAction } from '../row-menu';
 import { call } from '../rpc';
 import { section } from '../section';
 import { stageFiles } from '../stage';
@@ -111,37 +113,77 @@ const clickChanged = (repo: RepoStatus, f: ChangedFile): void => {
   else showDiff(repo, f);
 };
 
-const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
-  const histOpen = historyShown(S.hist, S.selFile, f);
-  return [
-    bookmarkBtn(repo, f.path, 'act-btn'),
+const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => [
+  isBookmarked(repo, f.path) && bookmarkBtn(repo, f.path, 'act-btn'),
+  opensFile(f, S.clickOpens)
+    ? rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => showDiff(repo, f) }, 'act-btn')
+    : rowBtn({ icon: 'file', title: t('tipOpenFile'), onclick: () => void openFile(repo, f) }, 'act-btn'),
+  discardable(f) &&
     rowBtn(
-      {
-        icon: 'split',
-        title: t('tipNativeDiff'),
-        onclick: () => void openDiff(repo, { file: f.path, changeGroup: f.changeGroup }, 'native'),
-      },
+      { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), expanded: sameFile(S.discard, f) },
       'act-btn',
     ),
-    opensFile(f, S.clickOpens)
-      ? rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => showDiff(repo, f) }, 'act-btn')
-      : rowBtn({ icon: 'file', title: t('tipOpenFile'), onclick: () => void openFile(repo, f) }, 'act-btn'),
-    hasHistory(f) &&
-      rowBtn(
-        { icon: 'history', title: t('tipHistory'), onclick: () => toggleHistory(repo, f), expanded: histOpen },
-        'act-btn',
-      ),
-    discardable(f) &&
-      rowBtn(
-        { icon: 'undo', title: t('tipDiscard'), onclick: () => askDiscard(f), expanded: sameFile(S.discard, f) },
-        'act-btn',
-      ),
-    f.changeGroup !== 'conflict' &&
-      (f.changeGroup === 'staged'
-        ? rowBtn({ icon: 'minus', title: t('tipUnstage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')
-        : rowBtn({ icon: 'plus', title: t('tipStage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')),
-  ];
+  f.changeGroup !== 'conflict' &&
+    (f.changeGroup === 'staged'
+      ? rowBtn({ icon: 'minus', title: t('tipUnstage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')
+      : rowBtn({ icon: 'plus', title: t('tipStage'), onclick: () => void stageFiles(repo, [f]) }, 'act-btn')),
+];
+
+const historyAction = (repo: RepoStatus, f: ChangedFile): MenuAction | undefined => {
+  if (!hasHistory(f)) return undefined;
+  const label = historyShown(S.hist, S.selFile, f) ? 'menuCloseHistory' : 'menuHistory';
+  return closing({ label: t(label), title: t('tipHistory') }, () => toggleHistory(repo, f));
 };
+
+const fileMenu =
+  (repo: RepoStatus, f: ChangedFile) =>
+  (e: MouseEvent): void => {
+    const target = { file: f.path, changeGroup: f.changeGroup };
+    const stage = closing(
+      { label: t(f.changeGroup === 'staged' ? 'menuUnstage' : 'menuStage') },
+      () => void stageFiles(repo, [f]),
+    );
+    openRowMenu(e, f.path, {
+      'open-file':
+        f.statusLetter === 'D' ? undefined : closing({ label: t('menuOpenFile') }, () => void openFile(repo, f)),
+      diff: closing({ label: t('menuDiff'), title: t('tipShowDiff') }, () => showDiff(repo, f)),
+      'native-diff': closing(
+        { label: t('menuNativeDiff'), title: t('tipNativeDiff') },
+        () => void openDiff(repo, target, 'native'),
+      ),
+      history: historyAction(repo, f),
+      ...(f.changeGroup === 'conflict' ? {} : { [f.changeGroup === 'staged' ? 'unstage' : 'stage']: stage }),
+      bookmark: bookmarkAction(repo, f.path),
+      // The row button toggles the confirmation; the menu only asks.
+      discard: discardable(f)
+        ? closing({ label: t('menuDiscard'), danger: true }, () => {
+            if (!sameFile(S.discard, f)) askDiscard(f);
+          })
+        : undefined,
+    });
+  };
+
+type FolderScope = DiscardScope & { readonly dir: string };
+
+const folderMenu =
+  (repo: RepoStatus, { key, open, files, dir }: FolderScope) =>
+  (e: MouseEvent): void => {
+    const list = stageable(files);
+    const unstage = list[0]?.changeGroup === 'staged';
+    const stage = closing(
+      { label: t(unstage ? 'menuUnstageFolder' : 'menuStageFolder') },
+      () => void stageFiles(repo, list),
+    );
+    openRowMenu(e, dir, {
+      ...(list.length === 0 ? {} : { [unstage ? 'unstage' : 'stage']: stage }),
+      bookmark: bookmarkAction(repo, dir),
+      discard: files.some(discardable)
+        ? closing({ label: t('menuDiscardFolder'), danger: true }, () => {
+            if (S.discardDir !== key) askDiscardDir(key, open);
+          })
+        : undefined,
+    });
+  };
 
 const shownChanges = (repo: RepoStatus, files: readonly ChangedFile[]): readonly ChangedFile[] => {
   const list = S.changesBookmarked ? filterBookmarked(files, S.bookmarks[repo.path] ?? []) : files;
@@ -198,6 +240,8 @@ const changesList = (repo: RepoStatus, files: readonly ChangedFile[], total: num
         isSelected: isSelFile,
         onSelect: (f) => clickChanged(repo, f),
         actions: (f) => fileActions(repo, f),
+        menu: (f) => fileMenu(repo, f),
+        dirMenu: (files, dir) => folderMenu(repo, { key: dirKey(dir), open: `t:${scope}:${dir}`, files, dir }),
         below: (f) => viewDiscard(repo, f) ?? viewHistory(repo, f),
         dirActions: (files, dir) => [
           bulkDiscardBtn({ key: dirKey(dir), open: `t:${scope}:${dir}`, files, dir }),

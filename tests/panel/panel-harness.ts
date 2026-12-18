@@ -8,6 +8,8 @@ export type MountedPanel = FakeHost & {
   document: Document;
   requests: (name: string) => unknown[];
   click: (el: Element | null) => Promise<void>;
+  /** Right-clicks `el` and presses the menu item labeled `label`. */
+  fromMenu: (el: Element | null, label: string) => Promise<void>;
   type: (el: Element | null, text: string) => Promise<void>;
   choose: (el: Element | null, value: string) => Promise<void>;
   pick: (repo: string) => Promise<void>;
@@ -63,6 +65,11 @@ export const mountPanel = async (
     document,
     requests: (n) => host.calls.filter((c) => c.name === n).map((c) => c.input),
     click,
+    fromMenu: async (el, label) => {
+      if (!el) throw new Error('fromMenu: element not found');
+      el.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true }) as unknown as Event);
+      await click([...document.querySelectorAll('.menu-item')].find((b) => b.textContent === label) ?? null);
+    },
     type: async (el, text) => {
       if (!el) throw new Error('type: element not found');
       const input = el as HTMLTextAreaElement;

@@ -37,6 +37,7 @@ const section = (name: string): Element | undefined =>
     (d) => d.querySelector(':scope > summary > .stitle')?.textContent === name,
   );
 const fileStar = (name: string): Element | null => row(name)?.querySelector('button[aria-label*="ookmark"]') ?? null;
+const markFile = (name: string): Promise<void> => panel.fromMenu(row(name) ?? null, 'Bookmark');
 const folderStar = (name: string): Element | null =>
   folder(name)?.querySelector(':scope > summary button[aria-label*="ookmark"]') ?? null;
 const marked = (star: Element | null): boolean => star?.classList.contains('bm-on') === true;
@@ -45,25 +46,25 @@ const stored = (): readonly string[] =>
 const hiddenNotice = (): string | undefined =>
   body().querySelector('.commit-box .hidden-staged')?.textContent ?? undefined;
 
-test('changes: the star adds and removes a bookmark', async () => {
-  await panel.click(fileStar('session.ts'));
+test('changes: the menu adds a bookmark, and the star removes it', async () => {
+  await markFile('session.ts');
   await panel.click(folderStar('routes'));
   assert.deepEqual(stored(), ['src/auth/session.ts', 'src/routes/']);
   assert.equal(marked(fileStar('session.ts')), true);
   assert.equal(marked(folderStar('routes')), true);
   // A file under a bookmarked folder has no mark of its own.
-  assert.equal(marked(fileStar('login.ts')), false);
+  assert.equal(fileStar('login.ts'), null);
   await tab('Bookmarks');
   assert.ok(row('session.ts') !== undefined);
   assert.ok(folder('src/routes') !== undefined);
   await tab('Changes');
   await panel.click(fileStar('session.ts'));
   assert.deepEqual(stored(), ['src/routes/']);
-  assert.equal(marked(fileStar('session.ts')), false);
+  assert.equal(fileStar('session.ts'), null);
 });
 
 test('changes: the filter lists the bookmarked changes, on top of the path search', async () => {
-  await panel.click(fileStar('session.ts'));
+  await markFile('session.ts');
   await panel.click(folderStar('routes'));
   await panel.click(filterToggle());
   assert.deepEqual(names(), ['login.ts', 'session.ts']);
@@ -79,7 +80,7 @@ test('changes: says so when no change is bookmarked', async () => {
 });
 
 test('changes: staging a filtered section leaves hidden files alone', async () => {
-  await panel.click(fileStar('session.ts'));
+  await markFile('session.ts');
   await panel.click(filterToggle());
   await panel.click(section('Changes')?.querySelector(':scope > summary button[aria-label="Stage all"]') ?? null);
   assert.deepEqual(panel.requests('file.stage'), [{ path: API, files: ['src/auth/session.ts'], op: 'stage' }]);
@@ -87,12 +88,12 @@ test('changes: staging a filtered section leaves hidden files alone', async () =
 
 test('changes: warns when the filter hides staged changes', async () => {
   assert.equal(hiddenNotice(), undefined);
-  await panel.click(fileStar('refresh.ts'));
+  await markFile('refresh.ts');
   await panel.click(filterToggle());
   assert.equal(hiddenNotice(), '1 staged file is hidden by the filter. Commit includes it.');
   await panel.click(filterToggle());
   assert.equal(hiddenNotice(), undefined);
-  await panel.click(fileStar('token.test.ts'));
+  await markFile('token.test.ts');
   await panel.click(filterToggle());
   assert.equal(hiddenNotice(), undefined);
   await panel.type(body().querySelector('#q-changes'), 'session');

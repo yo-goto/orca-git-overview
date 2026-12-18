@@ -61,7 +61,7 @@ test('panel: a changed file row stages, opens and shows the native diff', async 
   assert.deepEqual(panel.requests('file.stage'), [{ path: API, op: 'stage', files: ['src/auth/session.ts'] }]);
   await panel.click(button('Open file', rowNamed('session.ts')));
   assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'src/auth/session.ts' }]);
-  await panel.click(button("Native diff: Orca's diff view in a tab", rowNamed('session.ts')));
+  await panel.fromMenu(rowNamed('session.ts'), 'Open Native Diff');
   assert.deepEqual(panel.requests('file.diff.open'), [
     { path: API, file: 'src/auth/session.ts', changeGroup: 'unstaged', engine: 'native' },
   ]);
@@ -87,7 +87,7 @@ test('panel: the list and tree buttons are remembered for files and repos', asyn
 test('panel: an explorer file can be opened, revealed and dragged', async () => {
   await tab('Explorer');
   await panel.click(rowNamed('README.md'));
-  await panel.click(button("Reveal in Orca's Explorer (also opens the file)", rowNamed('README.md')));
+  await panel.fromMenu(rowNamed('README.md'), 'Reveal in Explorer');
   assert.deepEqual(panel.requests('file.open'), [{ repoPath: API, file: 'README.md' }]);
   assert.deepEqual(panel.requests('file.reveal'), [{ repoPath: API, file: 'README.md' }]);
   const data: Record<string, string> = {};
@@ -98,7 +98,7 @@ test('panel: an explorer file can be opened, revealed and dragged', async () => 
 });
 
 test('panel: sending a file goes to the only agent, or asks which one', async () => {
-  const send = () => panel.click(rowNamed('README.md').querySelector('button'));
+  const send = () => panel.fromMenu(rowNamed('README.md'), 'Send to Agent');
   await send();
   assert.match(text(), /agent/i);
   assert.deepEqual(panel.requests('file.sendToAgent'), []);
@@ -192,14 +192,13 @@ test('panel: "only with changes" in the Repositories header hides clean repos', 
 
 test('panel: only toggle buttons have a pressed state, and disclosure buttons an expanded one', async () => {
   assert.equal(button('Refresh all repos')!.hasAttribute('aria-pressed'), false);
-  const history = () =>
-    button('File history: commits that touched this file (follows renames)', rowNamed('session.ts'))!;
-  assert.equal(history().getAttribute('aria-expanded'), 'false');
-  assert.equal(history().hasAttribute('aria-pressed'), false);
-  await panel.click(history());
-  assert.equal(history().getAttribute('aria-expanded'), 'true');
-  await panel.click(history());
-  assert.equal(history().getAttribute('aria-expanded'), 'false');
+  const discard = () => button('Discard changes', rowNamed('session.ts'))!;
+  assert.equal(discard().getAttribute('aria-expanded'), 'false');
+  assert.equal(discard().hasAttribute('aria-pressed'), false);
+  await panel.click(discard());
+  assert.equal(discard().getAttribute('aria-expanded'), 'true');
+  await panel.click(discard());
+  assert.equal(discard().getAttribute('aria-expanded'), 'false');
 });
 
 test('panel: trusting a skipped folder adds it and rescans', async () => {

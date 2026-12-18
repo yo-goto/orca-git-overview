@@ -54,7 +54,7 @@ const explorerList = (repo: RepoStatus, tree: FileTree): HTMLElement => {
         ...pathStageBtns(repo, path, { cls: 'sum-btn', query }),
         bookmarkBtn(repo, path, 'sum-btn'),
       ],
-      menu: entryMenu(repo, path),
+      menu: entryMenu(repo, path, { stageQuery: query, bookmark: true }),
     };
   };
   return h(
