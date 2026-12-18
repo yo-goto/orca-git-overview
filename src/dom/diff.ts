@@ -1,6 +1,9 @@
+import { isMarkdownPath } from '../core/diff/blocks';
 import { openableRepo, parseUnified, type DiffMode, type DiffPayload, type Row } from '../core/diff/diff';
 // Side-by-side/unified renderer, shared by the .gitdiff editor and the panel.
 import { t } from '../core/i18n/i18n';
+
+import { RENDERED_CSS, renderedDiff } from './rendered-diff';
 
 const FOLD_MIN = 14;
 const FOLD_KEEP = 3;
@@ -40,7 +43,8 @@ tr.fold:hover td { opacity:1 }
 .pick { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:0 16px }
 .pick button { font:inherit; padding:2px 8px; border:1px solid var(--diff-line-strong); border-radius:4px; color:inherit; background:none; cursor:pointer; text-align:left }
 .msg.warn { opacity:1; padding:8px 16px; background:var(--diff-warn-bg) }
-`;
+header.dh .dl button:disabled { opacity:.4; cursor:default }
+${RENDERED_CSS}`;
 
 const cell = (cls: string, text: string): HTMLTableCellElement => {
   const td = document.createElement('td');
@@ -90,11 +94,20 @@ const rowEl = (r: Row): HTMLTableRowElement => {
 };
 
 export const markMode = (root: HTMLElement, mode: DiffMode): void => {
-  for (const b of root.querySelectorAll<HTMLButtonElement>('header.dh .dl button'))
+  for (const b of root.querySelectorAll<HTMLButtonElement>('header.dh .modes button'))
     b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
 };
 
+export type DocView = 'text' | 'rendered';
+
+export type ViewSwitch = {
+  readonly current: DocView;
+  readonly onView: (view: DocView) => void;
+};
+
 type DiffView = {
+  /** Given for the files that have a rendered view. */
+  readonly view?: ViewSwitch | undefined;
   readonly mode?: DiffMode;
   readonly onMode?: (mode: DiffMode) => void;
   /** Opens the file of the diff; resolves to the text to show when it could not be opened ('' when it was). */
@@ -117,10 +130,30 @@ const openButton = (p: DiffPayload, onOpenFile: () => Promise<string>, notice: H
   return btn;
 };
 
+const viewButtons = ({ current, onView }: ViewSwitch, available: boolean): HTMLElement => {
+  const buttons = document.createElement('div');
+  buttons.className = 'dl';
+  for (const view of ['text', 'rendered'] as const) {
+    const btn = document.createElement('button');
+    btn.textContent = t(view === 'text' ? 'diffViewText' : 'diffViewRendered');
+    btn.disabled = view === 'rendered' && !available;
+    btn.setAttribute('aria-pressed', String(view === current));
+    btn.addEventListener('click', () => onView(view));
+    buttons.append(btn);
+  }
+  return buttons;
+};
+
+/** Whether the diff has a rendered view to switch to. */
+export const hasRenderedView = (p: DiffPayload): boolean => {
+  const { rows, binary } = parseUnified(p.diff);
+  return isMarkdownPath(p.file) && !binary && rows.length > 0;
+};
+
 export const renderDiff = (
   root: HTMLElement,
   p: DiffPayload,
-  { mode = 'split', onMode, onOpenFile }: DiffView = {},
+  { mode = 'split', onMode, onOpenFile, view }: DiffView = {},
 ): void => {
   root.replaceChildren();
   const { rows, binary, added, deleted } = parseUnified(p.diff);
@@ -150,7 +183,7 @@ export const renderDiff = (
   if (p.truncated === true) {
     const w = document.createElement('div');
     w.className = 'msg warn';
-    w.textContent = t('diffTruncated');
+    w.textContent = view ? `${t('diffTruncated')} ${t('diffRenderedTruncated')}` : t('diffTruncated');
     root.append(w);
   }
   if (binary || rows.length === 0) {
@@ -160,9 +193,14 @@ export const renderDiff = (
     root.append(m);
     return;
   }
+  if (view) actions.append(viewButtons(view, p.truncated !== true));
+  if (view?.current === 'rendered') {
+    root.append(renderedDiff(rows));
+    return;
+  }
   if (onMode) {
     const dl = document.createElement('div');
-    dl.className = 'dl';
+    dl.className = 'dl modes';
     for (const m of ['split', 'unified'] as const) {
       const btn = document.createElement('button');
       btn.dataset.mode = m;

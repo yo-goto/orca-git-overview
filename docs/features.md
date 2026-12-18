@@ -91,6 +91,9 @@ graph).
 - The diff shows the two versions side by side (split) or in one column (unified).
 - With `diffLayout` set to `auto`, it is split only when the tab is wide enough, and switches as the tab is resized.
 - The **Split** / **Unified** buttons in the tab header switch the open tab.
+- A markdown file (`.md`, `.markdown`) also has **Text** / **Rendered** buttons. Rendered shows the old version on the left and the new one on the right (one above the other in a narrow tab), with mermaid diagrams and tables drawn and the changed blocks marked.
+- Rendered keeps each changed block, one block around it and the heading above it, and folds the rest. **Show all** opens the whole document.
+- Of the HTML in the document, Rendered shows only tables (without attributes other than the spans) and the alt text of images. It loads no image and follows no link. A diff cut at 400 KB cannot be rendered.
 
 ## File history
 

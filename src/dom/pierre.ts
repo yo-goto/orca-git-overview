@@ -2,11 +2,13 @@ import { parseUnified, resolveMode, type DiffMode, type DiffPayload } from '../c
 
 import { FileDiff, canUseWASM } from '../../vendor/pierre-diffs.js';
 
-import { markMode, renderDiff } from './diff';
+import { hasRenderedView, markMode, renderDiff, type DocView } from './diff';
 
-let current: FileDiff | undefined;
+let drawn: FileDiff | undefined;
 let observer: ResizeObserver | undefined;
 let chosen: DiffMode | undefined;
+// Kept like the chosen mode: it stays for the next document of the tab.
+let chosenView: DocView = 'text';
 
 const isDark = (): boolean => {
   const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
@@ -17,8 +19,8 @@ const isDark = (): boolean => {
 
 /** Stops the drawn diff from redrawing into its root, before something else is shown there. */
 export const disposeDiff = (): void => {
-  current?.cleanUp();
-  current = undefined;
+  drawn?.cleanUp();
+  drawn = undefined;
   observer?.disconnect();
 };
 
@@ -26,7 +28,13 @@ export const renderWithPierre = (root: HTMLElement, p: DiffPayload, onOpenFile?:
   disposeDiff();
   const pick = (): DiffMode => chosen ?? resolveMode(p.layout ?? 'split', root.clientWidth, p.splitMinWidth);
   let mode = pick();
-  let apply = (next: DiffMode): void => renderDiff(root, p, { mode: next, onMode: choose, onOpenFile });
+  const current: DocView = p.truncated === true ? 'text' : chosenView;
+  const onView = (next: DocView): void => {
+    chosenView = next;
+    renderWithPierre(root, p, onOpenFile);
+  };
+  const view = hasRenderedView(p) ? { current, onView } : undefined;
+  let apply = (next: DiffMode): void => renderDiff(root, p, { mode: next, onMode: choose, onOpenFile, view });
   const update = (): void => {
     const next = pick();
     if (next === mode) return;
@@ -40,6 +48,12 @@ export const renderWithPierre = (root: HTMLElement, p: DiffPayload, onOpenFile?:
   observer = new ResizeObserver(update);
   observer.observe(root);
   apply(mode);
+  if (view?.current === 'rendered') {
+    // Only the layout follows the width, so that the opened folds stay open.
+    apply = (next) => void root.querySelector('.md-doc')?.classList.toggle('stacked', next === 'unified');
+    apply(mode);
+    return;
+  }
   if (!canUseWASM()) return;
   const { rows, binary } = parseUnified(p.diff);
   const table = root.querySelector('table');
@@ -68,13 +82,13 @@ export const renderWithPierre = (root: HTMLElement, p: DiffPayload, onOpenFile?:
       colored = true;
       requestAnimationFrame(() =>
         setTimeout(() => {
-          if (current === instance) instance.render({ oldFile, newFile });
+          if (drawn === instance) instance.render({ oldFile, newFile });
         }),
       );
     },
   } as const;
   const instance: FileDiff = new FileDiff(options);
-  current = instance;
+  drawn = instance;
   apply = (next) => {
     markMode(root, next);
     instance.setOptions({ ...options, diffStyle: next });
