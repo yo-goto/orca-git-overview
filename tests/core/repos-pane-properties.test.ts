@@ -66,6 +66,10 @@ const states: fc.Arbitrary<ReposPaneState> = repoNames
       source: fc.constantFrom('', 'ambiguous', 'setting'),
       skipped: skippedRepos,
       skippedOpen: fc.boolean(),
+      repoSearch: fc.oneof(
+        fc.constant<ReposPaneState['repoSearch']>({ type: 'closed' }),
+        fc.constantFrom('', 'a', 'main', 'a 1').map((query): ReposPaneState['repoSearch'] => ({ type: 'open', query })),
+      ),
     }),
   )
   .chain((s) => fc.subarray(s.skipped.map(skipKey)).map((seen): ReposPaneState => ({ ...s, skipSeen: new Set(seen) })));
@@ -86,7 +90,12 @@ test('invariant: repos-pane-body-lists-shown-repos: the body lists exactly the r
   fc.assert(
     fc.property(withView, ([s, collapsed]) => {
       const view = reposPaneView(s, collapsed);
-      const shown = shownRepos(s.repos, s).map((r) => r.path);
+      const words = s.repoSearch.type === 'open' ? s.repoSearch.query.split(' ').filter(Boolean) : [];
+      const found = (text: string): boolean => words.every((w) => text.includes(w));
+      const unsearched = shownRepos(s.repos, s);
+      const shown = unsearched
+        .filter((r) => found(r.name) || (r.error === undefined && found(r.branch)))
+        .map((r) => r.path);
       assert.equal(view.count, shown.length);
       const listed =
         view.body.type === 'flat'
@@ -95,7 +104,8 @@ test('invariant: repos-pane-body-lists-shown-repos: the body lists exactly the r
             ? treeRepos(view.body.folderGroup).map((r) => r.path)
             : [];
       assert.deepEqual([...listed].sort(), [...shown].sort());
-      assert.equal(view.body.type === 'empty', shown.length === 0);
+      assert.equal(view.body.type === 'empty', unsearched.length === 0);
+      assert.equal(view.body.type === 'no-match', unsearched.length > 0 && shown.length === 0);
       if (shown.length > 0) assert.equal(view.body.type, s.repoView);
     }),
   );
@@ -154,6 +164,22 @@ test('invariant: repos-pane-actions-follow-state: a collapsed pane has no button
       assert.equal(actions?.hidden?.count, hiddenRepos > 0 ? hiddenRepos : undefined);
       if (actions?.hidden) assert.equal(actions.hidden.active, s.showHidden);
       if (s.skippedOpen && s.skipped.length > 0) assert.equal(actions?.skipped?.open, true);
+    }),
+  );
+});
+
+test('invariant: repos-pane-search-only-narrows: a search shows a part of the list without it', () => {
+  fc.assert(
+    fc.property(states, (s) => {
+      const paths = (v: ReposPaneState): readonly string[] => {
+        const { body } = reposPaneView(v, false);
+        if (body.type === 'flat') return body.repos.map((r) => r.path);
+        return body.type === 'tree' ? treeRepos(body.folderGroup).map((r) => r.path) : [];
+      };
+      const all = paths({ ...s, repoSearch: { type: 'closed' } });
+      const some = paths(s);
+      assert.ok(some.every((p) => all.includes(p)));
+      assert.equal(reposPaneView(s, false).count, some.length);
     }),
   );
 });

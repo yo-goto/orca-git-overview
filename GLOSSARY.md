@@ -139,6 +139,9 @@ _Avoid_: star filter
 A bookmark path with folders left out or cut to their first letter so that it fits. The last name stays whole.
 _Avoid_: truncated path, abbreviated path
 
+**Repo search**:
+The search box that a button in the Repositories pane header opens. It lists the repos whose name or branch matches.
+
 **Summary chip**:
 A bordered count of unreadable or conflicted repos in the header. The repo total is plain text.
 _Avoid_: badge, pill

@@ -401,3 +401,36 @@ test('update: emptying the box or leaving the content search drops the results o
   const revoked = update(searched, { type: 'trustRevoked', paths: ['/w/a'] });
   assert.deepEqual(Object.keys(revoked.repoGreps), ['/w/b']);
 });
+
+test('model: a new repo search opens the folders closed in an earlier one, and keeps the others', () => {
+  const s = [
+    { type: 'section', key: 'r:a', closed: true },
+    { type: 'section', key: 'rs:a', closed: true },
+    { type: 'repoSearch', search: { type: 'open', query: 'a' } },
+  ].reduce((state, m) => update(state, m as Msg), initialState);
+  assert.deepEqual([...s.closed], ['r:a']);
+});
+
+test('model: each workspace keeps its own repo search', () => {
+  const scan = (workspaceId: string): Msg => ({
+    type: 'scanned',
+    scan: {
+      root: '/w',
+      source: '',
+      workspacePath: '/w',
+      workspaceId,
+      blocked: '',
+      repos: [],
+      skipped: [],
+      tookMs: 1,
+    },
+  });
+  const left = { scroll: 0, reposScroll: 0 };
+  const run = (msgs: readonly Msg[]): PanelState => msgs.reduce(update, initialState);
+  const msgs: readonly Msg[] = [scan('a'), { type: 'repoSearch', search: { type: 'open', query: 'x' } }, scan('b')];
+  assert.deepEqual(run(msgs).repoSearch, { type: 'closed' });
+  assert.deepEqual(run([...msgs, { type: 'switched', workspaceId: 'a', left }]).repoSearch, {
+    type: 'open',
+    query: 'x',
+  });
+});
