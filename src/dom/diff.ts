@@ -37,6 +37,8 @@ tr.del td.nw, tr.add td.o { background:var(--diff-blank-bg) }
 tr.fold td { text-align:center; padding:2px; cursor:pointer; opacity:.7; background:var(--diff-fold-bg) }
 tr.fold:hover td { opacity:1 }
 .msg { padding:16px; opacity:.7 }
+.pick { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:0 16px }
+.pick button { font:inherit; padding:2px 8px; border:1px solid var(--diff-line-strong); border-radius:4px; color:inherit; background:none; cursor:pointer; text-align:left }
 .msg.warn { opacity:1; padding:8px 16px; background:var(--diff-warn-bg) }
 `;
 

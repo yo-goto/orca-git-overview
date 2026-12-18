@@ -129,4 +129,5 @@ export const FIGURES: readonly Figure[] = [
 /** Terms under Screen and Markers in GLOSSARY.md that no image shows, each with the reason. */
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'Repo search': 'shown only after its header button is pressed',
+  'Editor diff view': "Chosen in Orca's editor, which the preview does not draw.",
 };

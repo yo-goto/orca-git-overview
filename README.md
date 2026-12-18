@@ -43,6 +43,7 @@ graph).
 - **Changes**: the changed files, with diff, stage, unstage and discard per file, folder or section.
 - **Commit**: commit the staged files, and undo the last commit.
 - **Diff**: side by side or in one column, in an editor tab.
+- **Diff from the editor**: in common source files, pick **Repo Deck Diff** beside Source to see the changes of the saved file.
 - **File history**: the commits that touched a file, following renames.
 - **Branches**: local and remote branches, with a switch that is never forced.
 - **Graph**: the commit graph, with the files and diffs of each commit.

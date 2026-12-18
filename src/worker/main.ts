@@ -1,6 +1,7 @@
 import type { OrcaWorkerApi } from 'orca/worker';
 
 import { registerAgents } from './handlers/agents';
+import { registerFinding } from './handlers/finding';
 import { registerOpening } from './handlers/opening';
 import { registerPr } from './handlers/pr';
 import { registerReading } from './handlers/reading';
@@ -17,7 +18,15 @@ const activate = (orca: OrcaWorkerApi): void => {
   const registry = createRegistry(orca);
   const updateStatusBar = createStatusBar(orca, registry);
   const context = { orca, registry, updateStatusBar };
-  for (const register of [registerRepos, registerReading, registerWriting, registerOpening, registerAgents, registerPr])
+  for (const register of [
+    registerRepos,
+    registerReading,
+    registerWriting,
+    registerOpening,
+    registerFinding,
+    registerAgents,
+    registerPr,
+  ])
     register(context);
 
   // Periodic update (read-only: `git status`, no fetch) even with the panel closed.

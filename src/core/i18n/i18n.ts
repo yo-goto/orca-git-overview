@@ -328,6 +328,10 @@ const en = {
   diffUnified: 'Unified',
   diffOpenFile: 'Open file',
   diffOpenFileGone: 'The file is not in the working tree.',
+  fileDiffFinding: 'Looking for the changed file...',
+  fileDiffNotFound:
+    'No changed file of this workspace has these contents. The file may have no changes or have unsaved edits.',
+  fileDiffPick: 'Several changed files have these contents. Pick one:',
 };
 
 export type Key = keyof typeof en;
