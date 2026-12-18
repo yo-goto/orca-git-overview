@@ -226,6 +226,8 @@ type Requests = {
   readonly branches: number;
   readonly pr: number;
   readonly history: number;
+  /** Loads numbered up to here were asked for a workspace left since. */
+  readonly left: number;
   readonly contents: Readonly<Record<string, number>>;
   readonly grep: { readonly explorer: number; readonly bookmarks: number };
 };
@@ -391,13 +393,15 @@ const checkInvariants = (s: PanelState) => {
 
 // An answer is applied only when it is for the selected repo and the latest request of its kind
 const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) => {
+  const current = (load: number, latest: number) => load === latest && latest > r.left;
   if (msg.type === 'filesLoaded') {
-    if (msg.path === prev.selected && msg.load === r.files)
+    if (msg.path === prev.selected && current(msg.load, r.files))
       assert.deepEqual(next.files, { type: 'ready', value: msg.value });
     else assert.equal(next, prev);
   }
-  if (msg.type === 'filesFailed' && (msg.path !== prev.selected || msg.load !== r.files)) assert.equal(next, prev);
-  if (msg.type === 'treeLoaded' && (msg.path !== prev.selected || msg.load !== r.tree)) assert.equal(next, prev);
+  if (msg.type === 'filesFailed' && (msg.path !== prev.selected || !current(msg.load, r.files)))
+    assert.equal(next, prev);
+  if (msg.type === 'treeLoaded' && (msg.path !== prev.selected || !current(msg.load, r.tree))) assert.equal(next, prev);
   if (msg.type === 'contentsLoaded' || msg.type === 'contentsFailed') {
     if (msg.load !== r.contents[msg.path]) assert.equal(next, prev);
     else assert.notEqual(next.repoContents[msg.path]?.contents.type, 'loading');
@@ -412,29 +416,29 @@ const checkAnswer = (prev: PanelState, next: PanelState, r: Requests, msg: Msg) 
     else assert.equal(next, prev);
   }
   if (msg.type === 'branchesLoaded') {
-    if (msg.path === prev.selected && msg.load === r.branches)
+    if (msg.path === prev.selected && current(msg.load, r.branches))
       assert.deepEqual(next.branches, { type: 'ready', value: msg.branches });
     else assert.equal(next, prev);
   }
-  if (msg.type === 'branchesFailed' && (msg.path !== prev.selected || msg.load !== r.branches))
+  if (msg.type === 'branchesFailed' && (msg.path !== prev.selected || !current(msg.load, r.branches)))
     assert.equal(next, prev);
   if (msg.type === 'prLoaded') {
-    if (msg.path === prev.selected && msg.load === r.pr)
+    if (msg.path === prev.selected && current(msg.load, r.pr))
       assert.deepEqual(next.pr, { type: 'ready', value: msg.outcome });
     else assert.equal(next, prev);
   }
-  if (msg.type === 'prFailed' && (msg.path !== prev.selected || msg.load !== r.pr)) assert.equal(next, prev);
+  if (msg.type === 'prFailed' && (msg.path !== prev.selected || !current(msg.load, r.pr))) assert.equal(next, prev);
   if (msg.type === 'historyLoaded' || msg.type === 'historyFailed') {
-    if (prev.hist === undefined || msg.load !== r.history) assert.equal(next, prev);
+    if (prev.hist === undefined || !current(msg.load, r.history)) assert.equal(next, prev);
     else assert.equal(next.hist?.notice, msg.notice);
   }
   if (msg.type === 'graphLoaded' || msg.type === 'graphFailed') {
-    if (prev.graph === undefined || msg.load !== r.graph) assert.equal(next, prev);
+    if (prev.graph === undefined || !current(msg.load, r.graph)) assert.equal(next, prev);
     else assert.equal(next.graph?.loading, false);
   }
   if (msg.type === 'commitLoaded' && prev.graph?.session !== msg.session) assert.equal(next, prev);
   if (msg.type === 'grepLoaded' || msg.type === 'grepFailed') {
-    if (msg.path !== prev.selected || msg.load !== r.grep[msg.tab] || prev.grep[msg.tab] === undefined)
+    if (msg.path !== prev.selected || !current(msg.load, r.grep[msg.tab]) || prev.grep[msg.tab] === undefined)
       assert.equal(next, prev);
     else if (msg.type === 'grepLoaded')
       assert.deepEqual(next.grep[msg.tab]?.result, { type: 'ready', value: msg.value });
@@ -472,10 +476,17 @@ const START: Run = {
     branches: 0,
     pr: 0,
     history: 0,
+    left: -1,
     contents: {},
     grep: { explorer: 0, bookmarks: 0 },
   },
 };
+
+// Leaving a known workspace, or bringing a remembered one back, drops what was asked before
+const leaves = (prev: PanelState, next: PanelState, msg: Msg) =>
+  (msg.type === 'scanned' || msg.type === 'switched') &&
+  next.workspaceId !== prev.workspaceId &&
+  (prev.workspaceId !== undefined || (next.workspaceId !== undefined && prev.workspaces.has(next.workspaceId)));
 
 const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = START): Run =>
   steps.reduce(({ s, r }, st) => {
@@ -484,10 +495,25 @@ const replay = (steps: readonly Step[], check: Check = () => {}, from: Run = STA
     const next = update(s, msg);
     check(s, next, r, msg);
     const started = (msg.type === 'grepStart' || msg.type === 'repoGrepStart') && next !== s;
-    return { s: next, r: requested(r, msg, started) };
+    const after = requested(r, msg, started);
+    return { s: next, r: leaves(s, next, msg) ? { ...after, last: after.last + 1, left: after.last + 1 } : after };
   }, from);
 
 const steps = fc.array(step, { maxLength: 40, size: 'large' });
+
+const scanOfC = (workspaceId: string | undefined): Msg => ({
+  type: 'scanned',
+  scan: {
+    root: '/w',
+    source: '',
+    workspacePath: '/w',
+    workspaceId,
+    blocked: '',
+    repos: [repo('/w/c')],
+    skipped: [],
+    tookMs: 1,
+  },
+});
 
 test('invariant: model-state-invariants-and-latest-answer-only: update: invariants hold, and only answers to the latest request for the selected repo apply', () => {
   fc.assert(
@@ -500,6 +526,15 @@ test('invariant: model-state-invariants-and-latest-answer-only: update: invarian
     {
       numRuns: 300,
       examples: [
+        [
+          [
+            { kind: 'msg', msg: { type: 'select', path: '/w/c' } },
+            { kind: 'msg', msg: scanOfC('a') },
+            { kind: 'msg', msg: { type: 'filesLoading' } },
+            { kind: 'msg', msg: scanOfC(undefined) },
+            { kind: 'filesLoaded', path: '/w/c', which: 'latest', value: { files: [], total: 0 } },
+          ],
+        ],
         [
           [
             { kind: 'msg', msg: { type: 'showHidden', on: true } },
