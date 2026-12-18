@@ -148,6 +148,17 @@ export type SkippedRepo = {
 
 export type ChangeGroup = 'staged' | 'unstaged' | 'untracked' | 'conflict';
 
+/** What identifies the text of an editor document without sending it. */
+export type TextDigest = { readonly length: number; readonly hash: string };
+
+/** A changed file whose working-tree text is that of the editor document. */
+export type DiffCandidate = {
+  readonly repoPath: string;
+  readonly repoName: string;
+  readonly file: string;
+  readonly changeGroup: ChangeGroup;
+};
+
 /** A file with its state. */
 export type FileEntry = {
   readonly path: string;

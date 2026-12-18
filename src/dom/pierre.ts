@@ -15,10 +15,15 @@ const isDark = (): boolean => {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 };
 
-export const renderWithPierre = (root: HTMLElement, p: DiffPayload, onOpenFile?: () => Promise<string>): void => {
+/** Stops the drawn diff from redrawing into its root, before something else is shown there. */
+export const disposeDiff = (): void => {
   current?.cleanUp();
   current = undefined;
   observer?.disconnect();
+};
+
+export const renderWithPierre = (root: HTMLElement, p: DiffPayload, onOpenFile?: () => Promise<string>): void => {
+  disposeDiff();
   const pick = (): DiffMode => chosen ?? resolveMode(p.layout ?? 'split', root.clientWidth, p.splitMinWidth);
   let mode = pick();
   let apply = (next: DiffMode): void => renderDiff(root, p, { mode: next, onMode: choose, onOpenFile });

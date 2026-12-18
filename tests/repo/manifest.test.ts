@@ -5,7 +5,7 @@ import { test } from 'vitest';
 type Manifest = {
   contributes: {
     settings: { key: string }[];
-    customEditors: { id: string; icon?: string }[];
+    customEditors: { id: string; icon?: string; priority?: string }[];
   };
 };
 
@@ -16,6 +16,12 @@ test('the manifest offers no language setting, because the panel is English only
     manifest.contributes.settings.some((s) => s.key === 'language'),
     false,
   );
+});
+
+// `default` would take files such as `.rs` away from Source.
+test('the diff view of a source file is only offered beside Source', () => {
+  const view = manifest.contributes.customEditors.find((e) => e.id === 'filediff');
+  assert.equal(view?.priority, 'option');
 });
 
 // Without its own icon, Orca draws the square plugin icon on the editor tab.

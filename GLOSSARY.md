@@ -115,6 +115,9 @@ _Avoid_: directory section, folder section
 A message block that reports a result or a problem.
 _Avoid_: note, banner, alert
 
+**Editor diff view**:
+The "Repo Deck Diff" choice beside Source in Orca's editor: the working-tree diff of the changed file that has the same contents as the open one.
+
 ## Markers
 
 **Tab drop marker**:

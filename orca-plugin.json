@@ -185,6 +185,16 @@
         "entry": "src/editor/main.ts",
         "icon": "assets/tab-icon.png",
         "frame": "isolated"
+      },
+      {
+        "id": "filediff",
+        "title": "Repo Deck Diff",
+        "extensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json", ".md", ".mdx", ".yaml", ".yml", ".toml", ".css", ".scss", ".html", ".rs", ".go", ".py", ".rb", ".sh", ".nu", ".java", ".kt", ".swift", ".c", ".h", ".cpp", ".lua", ".vue", ".svelte"],
+        "filenames": ["Makefile", "Dockerfile", ".gitignore", "justfile"],
+        "entry": "src/editor/file-diff.ts",
+        "icon": "assets/tab-icon.png",
+        "priority": "option",
+        "frame": "isolated"
       }
     ],
     "statusBarItems": [
