@@ -48,6 +48,7 @@ graph).
 - **Graph**: the commit graph, with the files and diffs of each commit.
 - **Explorer**: the files of the repository, with their state, diff, stage, new file and delete, and sending a file to an agent.
 - **Bookmarks**: starred files and folders, per repository or all repositories at once, with the diff of changed files.
+- **Context menu**: right-click a file or folder for the actions that have no button on its row.
 - **Search and sort**: filter by path, search the contents and sort the file lists.
 
 [Features and settings](docs/features.md) describes each of them.

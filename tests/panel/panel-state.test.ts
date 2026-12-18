@@ -95,7 +95,6 @@ const rowNamed = (name: string): Element | null =>
     (i) => (i.querySelector('.fname') ?? i.querySelector('.title'))?.textContent === name,
   ) ?? null;
 const text = () => $('#app')!.textContent ?? '';
-const HISTORY = 'File history: commits that touched this file (follows renames)';
 
 test('panel: a diff or file that does not open says why', async () => {
   await refresh();
@@ -109,11 +108,11 @@ test('panel: a diff or file that does not open says why', async () => {
   assert.match(text(), /No Orca workspace registered for \/Users\/dev\/work\/api/);
 });
 
-test('panel: the history button opens and closes the file history', async () => {
-  await panel.click(button(HISTORY, rowNamed('session.ts')!));
+test('panel: the menu opens and closes the file history', async () => {
+  await panel.fromMenu(rowNamed('session.ts'), 'File History');
   assert.match(text(), /History of src\/auth\/session\.ts/);
   assert.match(text(), /No commits for this file\./);
-  await panel.click(button(HISTORY, rowNamed('session.ts')!));
+  await panel.fromMenu(rowNamed('session.ts'), 'Close File History');
   assert.doesNotMatch(text(), /History of/);
 });
 

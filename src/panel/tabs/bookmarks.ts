@@ -84,10 +84,11 @@ export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }:
   // Content search shows only the files with hits, so a folder button would reach further than what is listed.
   const folderStageBtns = (path: string): HTMLElement[] =>
     hits ? [] : pathStageBtns(repo, path, { cls: 'sum-btn', query });
+  const folderActions = hits ? {} : { stageQuery: query };
   const look = (_: TreeNode<ExplorerFile>, name: string, path: string): DirLook => ({
     open: S.bookmarksChanged || !!query.trim() || hits !== undefined,
     title: letteredDirTitle(name, statusLetters.get(path.slice(0, -1))),
-    menu: entryMenu(repo, path),
+    menu: entryMenu(repo, path, folderActions),
     extra: [addEntryBtn(repo, path), ...folderStageBtns(path)],
   });
   const all = bookmarkViews(list, { files, dirs: tree.dirs }, S.bookmarksChanged);
@@ -135,7 +136,7 @@ export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }:
       count: b.files.length,
       extra: [addEntryBtn(repo, b.path), ...folderStageBtns(b.path), bookmarkBtn(repo, b.path, 'sum-btn')],
     });
-    section.addEventListener('contextmenu', entryMenu(repo, b.path));
+    section.addEventListener('contextmenu', entryMenu(repo, b.path, { ...folderActions, bookmark: true }));
     const box = section.querySelector<HTMLElement>(':scope > summary > .stitle');
     if (box) shortenPath(box, { path: name, peers, label });
     return [section];

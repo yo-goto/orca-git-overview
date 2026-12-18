@@ -30,7 +30,8 @@ afterAll(() => panel.close());
 
 const tab = (name: string): Element | null =>
   [...panel.document.querySelectorAll('.tab')].find((t) => t.textContent?.startsWith(name)) ?? null;
-const historyButton = (): Element | null => panel.document.querySelector('.row [aria-label^="File history"]');
+const openHistory = (): Promise<void> =>
+  panel.fromMenu(panel.document.querySelector('.row[data-key^="file:"]'), 'File History');
 const answer = async (queue: Answer[], i: number, value: unknown): Promise<void> => {
   queue[i]!(value);
   for (let n = 0; n < 20; n++) await new Promise((r) => setTimeout(r, 0));
@@ -46,9 +47,9 @@ const branchList = (name: string) => ({ branches: [{ name, remote: false, curren
 test('history: a late answer for another repo does not show under the same file name', async () => {
   await panel.pick('api');
   await panel.click(tab('Changes'));
-  await panel.click(historyButton());
+  await openHistory();
   await panel.pick('web');
-  await panel.click(historyButton());
+  await openHistory();
   await answer(logs, 0, commitList('commit of api'));
   assert.deepEqual(titles(), []);
   await answer(logs, 1, commitList('commit of web'));

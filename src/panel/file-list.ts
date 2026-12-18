@@ -64,15 +64,20 @@ type RowState = {
   readonly selected: boolean;
   readonly onclick: () => void;
   readonly actions?: Child[] | undefined;
+  readonly menu?: ((e: MouseEvent) => void) | undefined;
 };
 
 /** A file row: icon colored by state, name, folder (flat list only), state letter on the right. */
-const fileRow = (f: FileEntry, tree: boolean, { key, selected, onclick, actions = [] }: RowState): HTMLElement => {
+const fileRow = (
+  f: FileEntry,
+  tree: boolean,
+  { key, selected, onclick, actions = [], menu }: RowState,
+): HTMLElement => {
   const i = f.path.lastIndexOf('/');
   const desc = rowDir(f.path, tree, f.origPath);
   return h(
     'div',
-    { class: 'row' + (selected ? ' cur' : ''), 'data-key': key, onclick },
+    { class: 'row' + (selected ? ' cur' : ''), 'data-key': key, onclick, ...(menu && { oncontextmenu: menu }) },
     h(
       'div',
       { class: 'title frow' },
@@ -91,19 +96,22 @@ export type FileListView<T> = {
   readonly onSelect: (f: T) => void;
   readonly actions?: (f: T) => Child[];
   readonly below?: (f: T) => Node | undefined;
+  readonly menu?: (f: T) => (e: MouseEvent) => void;
+  readonly dirMenu?: (files: readonly T[], path: string) => (e: MouseEvent) => void;
   readonly dirActions?: (files: readonly T[], path: string) => Child[];
   readonly dirBelow?: (files: readonly T[], path: string) => Node | undefined;
 };
 
 /** File list, flat or as a tree, according to `S.fileView`. */
 export const fileList = <T extends FileEntry>(files: readonly T[], view: FileListView<T>): HTMLElement => {
-  const { scope, isSelected, onSelect, actions, below, dirActions, dirBelow } = view;
+  const { scope, isSelected, onSelect, actions, below, menu, dirActions, dirBelow, dirMenu } = view;
   const row = (f: T, tree: boolean): Node[] => {
     const r = fileRow(f, tree, {
       key: `file:${JSON.stringify([scope, f.path])}`,
       selected: isSelected(f),
       onclick: () => onSelect(f),
       actions: actions?.(f),
+      menu: menu?.(f),
     });
     const b = below?.(f);
     return b ? [r, b] : [r];
@@ -112,12 +120,14 @@ export const fileList = <T extends FileEntry>(files: readonly T[], view: FileLis
     const all = allFiles(n);
     const extra = dirActions?.(all, path);
     const head = dirBelow?.(all, path);
+    const onMenu = dirMenu?.(all, path);
     return {
       open: true,
       title: dirTitle(name, name),
       count: all.length,
       ...(extra ? { extra } : {}),
       ...(head ? { head } : {}),
+      ...(onMenu ? { menu: onMenu } : {}),
     };
   };
   return h(
