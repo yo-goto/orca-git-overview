@@ -54,6 +54,15 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
     .shuffledSubarray([...TABS], { minLength: TABS.length })
     .map((tabOrder): Msg => ({ type: 'pref', values: { tabOrder } })),
   fc.subarray(PATHS).map((paths): Msg => ({ type: 'trustRevoked', paths })),
+  fc
+    .record({
+      prEnabled: fc.boolean(),
+      changesLayout: fc.constantFrom('vscode' as const, 'split' as const),
+      clickOpens: fc.boolean(),
+      fileIcons: fc.boolean(),
+      bookmarkPathDisplay: fc.constantFrom('start' as const, 'middle' as const),
+    })
+    .map((values): Msg => ({ type: 'viewSettings', values })),
   readRepo.map((r): Msg => ({ type: 'repoRead', repo: r })),
   fc
     .tuple(fc.subarray(PATHS, { minLength: 1 }), fc.constantFrom(undefined, 'a', 'b'))

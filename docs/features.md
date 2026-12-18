@@ -34,7 +34,9 @@ graph).
 - **Fetch** runs `git fetch` in every repository that is not hidden, without tags.
 - The result of Fetch has one line per repository. It goes away by itself only when every repository succeeded.
 - The panel scans again when the Orca workspaces change.
-- With `refreshSeconds` set, the panel also scans again at that interval.
+- With `refreshSeconds` set, the panel also scans again at that interval, while it is shown.
+- Orca keeps the panel while another sidebar tab is shown. Coming back shows it as it was left and scans again. Orca keeps
+  only a few hidden panels, so it may load from the start.
 - The Orca status bar shows how many repositories are unreadable, in conflict, changed or behind.
 - The status bar is updated every 120 seconds, also while the panel is closed.
 
@@ -177,7 +179,8 @@ graph).
 ## Known limitations
 
 - The interface is English only (`src/core/i18n/i18n.ts`).
-- A change of `changesLayout`, `changesClick`, `fileIcons` or `bookmarkPathDisplay` needs a panel reload.
+- A change of `changesLayout`, `changesClick`, `fileIcons` or `bookmarkPathDisplay` applies when the panel is shown again
+  (pick another sidebar tab and come back).
 - The active workspace is found by the id Orca reports. Without it (older Orca), workspaces with the same name and branch are ambiguous when mapping the active workspace to a folder.
 - Diffs larger than 400 KB are truncated.
 - The Changes tab lists at most 2000 changed files.

@@ -55,7 +55,7 @@ graph).
 
 ## Requirements
 
-- Orca `>= 1.4.248`
+- Orca `>= 1.4.291`
 - `git` >= 2.36 on `PATH` (`git worktree list -z`, `rev-parse --path-format`, `config --show-scope`)
 
 ## Install

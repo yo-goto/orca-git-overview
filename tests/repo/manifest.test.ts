@@ -27,3 +27,12 @@ test('the diff editor tab has its own PNG icon with transparent corners', () => 
   // IHDR colour type 6 is RGBA.
   assert.equal(png[25], 6);
 });
+
+test('manifest: the panel is kept while hidden, on an Orca that can keep it', () => {
+  const raw = JSON.parse(readFileSync(new URL('../../orca-plugin.json', import.meta.url), 'utf8'));
+  assert.deepEqual(
+    raw.contributes.panels.map((p: { whenHidden?: string }) => p.whenHidden),
+    ['keep'],
+  );
+  assert.equal(raw.engines.orca, '>=1.4.291');
+});

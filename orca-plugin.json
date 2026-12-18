@@ -39,7 +39,7 @@
   "description": "See and work on every git repository in your Orca workspace from one panel: status, diffs, history, stage and commit.",
   "repository": "https://github.com/yo-goto/orca-repo-deck",
   "engines": {
-    "orca": ">=1.4.248"
+    "orca": ">=1.4.291"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -50,14 +50,15 @@
         "id": "overview",
         "title": "Repo Deck",
         "icon": "layers",
-        "entry": "src/panel/main.ts"
+        "entry": "src/panel/main.ts",
+        "whenHidden": "keep"
       }
     ],
     "settings": [
       {
         "key": "pullRequests",
         "title": "Pull requests",
-        "description": "Read GitHub pull requests with your gh login in trusted repositories, when opening the tab or refreshing manually. Reload the panel after changing this setting.",
+        "description": "Read GitHub pull requests with your gh login in trusted repositories, when opening the tab or refreshing manually. A change applies when the panel is shown again.",
         "type": "string",
         "enum": ["on", "off"],
         "enumLabels": ["On", "Off"],
@@ -116,7 +117,7 @@
       {
         "key": "changesClick",
         "title": "Click on a changed file",
-        "description": "What clicking a file in the Changes tab does. Deleted files always show the diff. The row buttons offer the other action. Takes effect when the panel reloads.",
+        "description": "What clicking a file in the Changes tab does. Deleted files always show the diff. The row buttons offer the other action. Takes effect when the panel is shown again.",
         "type": "string",
         "enum": ["diff", "open"],
         "enumLabels": ["Show the diff in the panel", "Open the file"],
@@ -152,7 +153,7 @@
       {
         "key": "fileIcons",
         "title": "File icons",
-        "description": "Icons of the file lists (Changes, Explorer and commit files). Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel reloads.",
+        "description": "Icons of the file lists (Changes, Explorer and commit files). Material Icon Theme shows the file and folder icons of Orca's Material Icons theme, with its light variant on light themes. They are bundled with this plugin, so they do not follow the icon theme chosen in Orca. Takes effect when the panel is shown again.",
         "type": "string",
         "enum": ["off", "material"],
         "enumLabels": ["Generic", "Material Icon Theme"],
@@ -161,7 +162,7 @@
       {
         "key": "bookmarkPathDisplay",
         "title": "Long bookmark paths",
-        "description": "How the Bookmarks tab and the bookmarks of all repos shorten a path that does not fit. The full path is in the tooltip. Takes effect when the panel reloads.",
+        "description": "How the Bookmarks tab and the bookmarks of all repos shorten a path that does not fit. The full path is in the tooltip. Takes effect when the panel is shown again.",
         "type": "string",
         "enum": ["start", "middle", "initials"],
         "enumLabels": ["Cut the front (…/components/table)", "Cut the middle (packages/…/table)", "First letters (p/w/s/table)"],
