@@ -130,4 +130,6 @@ export const FIGURES: readonly Figure[] = [
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'Repo search': 'shown only after its header button is pressed',
   'Editor diff view': "Chosen in Orca's editor, which the preview does not draw.",
+  'Rendered diff': 'Shown in the Git Diff tab, which these images do not cover.',
+  Block: 'A part of a rendered document, not of the panel.',
 };

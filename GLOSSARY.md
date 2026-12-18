@@ -115,6 +115,12 @@ _Avoid_: directory section, folder section
 A message block that reports a result or a problem.
 _Avoid_: note, banner, alert
 
+**Rendered diff**:
+The view of a markdown diff that shows both versions rendered, block by block, instead of their lines. Switched to with the Text / Rendered buttons.
+
+**Block**:
+A top-level part of a markdown document (heading, paragraph, list, table, diagram), the unit the rendered diff pairs, marks and folds.
+
 **Editor diff view**:
 The "Repo Deck Diff" choice beside Source in Orca's editor: the working-tree diff of the changed file that has the same contents as the open one.
 

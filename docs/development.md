@@ -22,6 +22,8 @@ It fails if an SVG contains scripts, event handlers or external references.
 
 To regenerate the Pierre diff bundle and its license notices after installing dependencies, run
 `node tools/pierre/build.mjs` and commit the updated files in `vendor/`.
+The bundle of markdown-it and Pele (the rendered diff) is regenerated the same way with
+`node tools/markdown/build.mjs`.
 
 ## Anatomy images
 

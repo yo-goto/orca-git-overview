@@ -145,3 +145,7 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | repos-pane-trust-offer | core/repos-pane-properties.test.ts |
 | repos-pane-actions-follow-state | core/repos-pane-properties.test.ts |
 | repos-pane-search-only-narrows | core/repos-pane-properties.test.ts |
+| rendered-blocks-complete | core/diff-blocks-properties.test.ts |
+| rendered-folds-keep-changes | core/diff-blocks-properties.test.ts |
+| rendered-sides-rebuild-versions | core/diff-blocks-properties.test.ts |
+| rendered-frontmatter-is-closed | core/diff-blocks-properties.test.ts |
