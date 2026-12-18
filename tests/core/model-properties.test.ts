@@ -110,6 +110,8 @@ const plainMsg: fc.Arbitrary<Msg> = fc.oneof(
   fc.tuple(path, fc.constantFrom('', 'old')).map(([repo, message]): Msg => ({ type: 'undone', repo, message })),
   fc.boolean().map((on): Msg => ({ type: 'committing', on })),
   fc.constant<Msg>({ type: 'skippedOpen' }),
+  fc.constantFrom('', 'a').map((query): Msg => ({ type: 'repoSearch', search: { type: 'open', query } })),
+  fc.constant<Msg>({ type: 'repoSearch', search: { type: 'closed' } }),
   fc.constant<Msg>({ type: 'skippedClose' }),
   fc.constantFrom('h1', 'h2').map((hash): Msg => ({ type: 'commitOpen', hash })),
   fc.constant<Msg>({ type: 'commitClose' }),

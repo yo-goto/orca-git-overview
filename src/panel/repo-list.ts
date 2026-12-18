@@ -12,13 +12,14 @@ import {
 } from '../core/panel/repos-pane';
 
 import { noticeError } from './actions';
-import { type Child, type IconButton, h, iconBtn, rowBtn, pill, statusClass, viewToggle } from './dom';
+import { type Child, type IconButton, h, iconBtn, muted, rowBtn, pill, statusClass, viewToggle } from './dom';
+import { searchBox } from './list-tools';
 import { refresh, select } from './loaders';
 import { viewPane } from './pane';
 import { saveView, setPref } from './persist';
 import { call } from './rpc';
 import { folderDisclosure } from './section';
-import { t, S, dispatch } from './state';
+import { t, S, dispatch, dispatchQuietly, renderNow } from './state';
 import { repoTrustButton } from './trust-menu';
 
 export const SKIP_KEYS: Record<SkippedRepo['reason'], Key> = {
@@ -108,6 +109,7 @@ const repoNodes = ({ repo, nested }: RepoNodeView): Node[] => [
 ];
 
 const viewRepos = (body: ReposBody): HTMLElement => {
+  if (body.type === 'no-match') return muted(t('noRepoMatch', { q: body.query }));
   if (body.type === 'empty')
     return h(
       'div',
@@ -185,10 +187,53 @@ const changesFilter = (active: boolean): HTMLElement =>
     onclick: () => setPref('onlyDirty', !S.onlyDirty),
   });
 
+const SEARCH_ID = 'q-repos';
+
+const openSearch = (): void => {
+  dispatch({ type: 'repoSearch', search: { type: 'open', query: '' } });
+  renderNow();
+  document.getElementById(SEARCH_ID)?.focus();
+};
+
+const closeSearch = (): void => {
+  dispatch({ type: 'repoSearch', search: { type: 'closed' } });
+  renderNow();
+  document.querySelector<HTMLElement>('.repo-search-btn')?.focus();
+};
+
+const searchToggle = (open: boolean): HTMLElement => {
+  const b = iconBtn({
+    icon: 'search',
+    title: t('tipRepoSearch'),
+    expanded: open,
+    onclick: open ? closeSearch : openSearch,
+  });
+  b.classList.add('repo-search-btn');
+  return b;
+};
+
+const repoSearchRow = (query: string): HTMLElement =>
+  h(
+    'div',
+    { class: 'hstack list-tools' },
+    searchBox({
+      id: SEARCH_ID,
+      query,
+      label: t('searchRepos'),
+      onQuery: (text, composing) => {
+        const change = { type: 'repoSearch', search: { type: 'open', query: text } } as const;
+        if (composing) dispatchQuietly(change);
+        else dispatch(change);
+      },
+      onDismiss: closeSearch,
+    }),
+  );
+
 const repoActions = (a: ReposActions | undefined): Child[] =>
   a === undefined
     ? []
     : [
+        searchToggle(a.searchOpen),
         a.skipped && skippedCounter(a.skipped),
         a.hidden && hiddenCounter(a.hidden),
         changesFilter(a.onlyDirty),
@@ -197,12 +242,14 @@ const repoActions = (a: ReposActions | undefined): Child[] =>
 
 export const viewReposPane = (size: PaneSize): HTMLElement => {
   const v = reposPaneView(S, size.type === 'collapsed');
+  const { query } = v;
   return viewPane({
     id: 'repos',
     size,
     title: t('paneRepos'),
     count: v.count,
     actions: repoActions(v.actions),
+    ...(query !== undefined && { lead: () => [repoSearchRow(query)] }),
     body: () => viewRepos(v.body),
     scrollKey: 'repos',
   });

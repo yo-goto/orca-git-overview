@@ -142,3 +142,4 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | repos-pane-folder-counts | core/repos-pane-properties.test.ts |
 | repos-pane-trust-offer | core/repos-pane-properties.test.ts |
 | repos-pane-actions-follow-state | core/repos-pane-properties.test.ts |
+| repos-pane-search-only-narrows | core/repos-pane-properties.test.ts |

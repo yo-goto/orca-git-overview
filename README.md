@@ -38,7 +38,7 @@ The panel has a header and up to three panes: **Repositories**, **Details** (the
 with the Explorer, Bookmarks, Changes, Branches and Graph tabs) and **Commit** (the commit picked in the
 graph).
 
-- **Repositories**: branch, change counts, ahead/behind and stashes of every repository, grouped by folder, with filtering and hiding.
+- **Repositories**: branch, change counts, ahead/behind and stashes of every repository, grouped by folder, with search by path or branch, filtering and hiding.
 - **Header and status bar**: Fetch and refresh for all repositories, and a summary in Orca's status bar.
 - **Changes**: the changed files, with diff, stage, unstage and discard per file, folder or section.
 - **Commit**: commit the staged files, and undo the last commit.

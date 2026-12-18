@@ -507,6 +507,14 @@ export const SCENARIOS = {
     click: 'button[aria-label="Search the contents of the files"]',
     search: 'token',
   },
+  'repos-search': {
+    title: 'Repo search',
+    storage: {},
+    settings: {},
+    handlers: base(REPOS),
+    click: 'button[aria-label="Search repos"]',
+    search: 'feat',
+  },
   'sort-explorer': {
     title: 'Explorer sorted by status',
     storage: selected('api', 'explorer', { sort: { explorer: 'status' } }),

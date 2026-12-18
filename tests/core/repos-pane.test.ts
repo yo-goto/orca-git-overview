@@ -42,6 +42,7 @@ const state = (over: Partial<ReposPaneState> = {}): ReposPaneState => ({
   skipped: [],
   skipSeen: new Set(),
   skippedOpen: false,
+  repoSearch: { type: 'closed' },
   ...over,
 });
 
@@ -179,6 +180,7 @@ test('the header buttons: skipped, hidden, changes filter and the view toggle', 
     hidden: { count: 1, active: false },
     onlyDirty: true,
     repoView: 'tree',
+    searchOpen: false,
   });
 });
 
@@ -228,4 +230,54 @@ test('reposPaneView: a folder group counts and hides nested repos too', () => {
   assert.equal(sub?.count, 2);
   assert.equal(sub?.dirty, 1);
   assert.deepEqual(sub?.hide.paths, ['/w/sub/kid', '/w/sub/kid/deep']);
+});
+
+const open = (query: string) => ({ type: 'open', query }) as const;
+const found = (over: Partial<ReposPaneState>): string[] => {
+  const { body } = reposPaneView(state(over), false);
+  return body.type === 'flat' ? body.repos.map((r) => r.name).sort() : [];
+};
+
+test('repos pane: the search matches any part of the relative path', () => {
+  const repos = [repo('repo-deck/repos/sticky-tools'), repo('flint')];
+  for (const query of ['repos', 'STICKY', 'deck sticky'])
+    assert.deepEqual(found({ repos, repoSearch: open(query) }), ['repo-deck/repos/sticky-tools'], query);
+  assert.deepEqual(found({ repos, repoSearch: open('/w') }), []);
+});
+
+test('repos pane: the search matches the branch name', () => {
+  const repos = [
+    repo('a', { branch: 'feat/login' }),
+    repo('b', { branch: 'feat/login', detached: true }),
+    { name: 'c', path: '/w/c', error: 'e' },
+  ];
+  assert.deepEqual(found({ repos, repoSearch: open('login') }), ['a']);
+  assert.deepEqual(found({ repos, repoSearch: open('c') }), ['c']);
+});
+
+test('repos pane: the search combines with the other filters', () => {
+  const repos = [repo('x1', { unstaged: 1 }), repo('x2'), repo('x3', { unstaged: 1 }), repo('y', { unstaged: 1 })];
+  const over = { repos, repoSearch: open('x'), onlyDirty: true, hidden: new Set(['/w/x3']) };
+  assert.deepEqual(found(over), ['x1']);
+  assert.deepEqual(found({ ...over, showHidden: true }), ['x1', 'x3']);
+  assert.equal(reposPaneView(state(over), false).count, 1);
+});
+
+test('repos pane: a search without matches says so', () => {
+  const view = reposPaneView(state({ repos: [repo('a')], repoSearch: open(' zz ') }), false);
+  assert.deepEqual(view.body, { type: 'no-match', query: 'zz' });
+  assert.equal(view.count, 0);
+  assert.equal(reposPaneView(state({ repoSearch: open('zz') }), false).body.type, 'empty');
+});
+
+test('repos pane: an open search marks its button, and folders get keys of their own while it has a query', () => {
+  const repos = [repo('g/a')];
+  const view = (query: string) => reposPaneView(state({ repos, repoView: 'tree', repoSearch: open(query) }), false);
+  const keys = (query: string): string[] => {
+    const { body } = view(query);
+    return body.type === 'tree' ? body.folderGroup.folders.map((f) => f.key) : [];
+  };
+  assert.equal(view('').actions?.searchOpen, true);
+  assert.deepEqual(keys(''), ['r:g']);
+  assert.deepEqual(keys('a'), ['rs:g']);
 });

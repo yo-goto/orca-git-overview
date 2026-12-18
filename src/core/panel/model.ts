@@ -32,6 +32,7 @@ import { losesSelection } from '../repo/repotree';
 import { DEFAULT_SORTS, type ListTab, type SearchMode, type SearchTab, type Sorts } from './listquery';
 import type { PathDisplay } from './pathfit';
 import { TABS, type ListView, type Tab } from './prefs';
+import type { RepoSearch } from './repos-pane';
 import { afterScan } from './selection';
 import { skipKey } from './skipped';
 import {
@@ -95,6 +96,7 @@ export type PanelState = {
   /** Repos with a fetch running (spinner on the row). */
   readonly fetching: ReadonlySet<string>;
   readonly onlyDirty: boolean;
+  readonly repoSearch: RepoSearch;
   readonly hidden: ReadonlySet<string>;
   readonly showHidden: boolean;
   readonly repoView: ListView;
@@ -191,6 +193,7 @@ export const initialState: PanelState = {
   notice: '',
   fetching: new Set(),
   onlyDirty: false,
+  repoSearch: { type: 'closed' },
   hidden: new Set(),
   showHidden: false,
   repoView: 'tree',
@@ -328,6 +331,7 @@ export type Msg =
   | { readonly type: 'fetchDone'; readonly notice: string }
   | { readonly type: 'showHidden'; readonly on: boolean }
   | { readonly type: 'hide'; readonly paths: readonly string[]; readonly hide: boolean }
+  | { readonly type: 'repoSearch'; readonly search: RepoSearch }
   | { readonly type: 'skippedOpen' }
   | { readonly type: 'skippedClose' }
   | { readonly type: 'section'; readonly key: string; readonly closed: boolean }
@@ -404,6 +408,7 @@ const workspaceState = (s: PanelState, { scroll, reposScroll }: PaneScroll): Wor
   },
   session: {
     query: s.query,
+    repoSearch: s.repoSearch,
     searchMode: s.searchMode,
     searched: { explorer: s.grep.explorer?.query, bookmarks: s.grep.bookmarks?.query },
     allBookmarksQuery: s.allBookmarksQuery,
@@ -429,6 +434,7 @@ const workspaceState = (s: PanelState, { scroll, reposScroll }: PaneScroll): Wor
 
 const EMPTY_SESSION: WorkspaceSession = {
   query: initialState.query,
+  repoSearch: initialState.repoSearch,
   searchMode: initialState.searchMode,
   searched: { explorer: undefined, bookmarks: undefined },
   allBookmarksQuery: '',
@@ -475,6 +481,7 @@ const restoreWorkspace = (s: PanelState, { view, session = EMPTY_SESSION }: Work
     restoreScroll: unlisted ? undefined : view.scroll,
     restoreReposScroll: view.reposScroll,
     query: session.query,
+    repoSearch: session.repoSearch,
     searchMode: session.searchMode,
     grep: { explorer: search(session.searched.explorer), bookmarks: search(session.searched.bookmarks) },
     allBookmarksQuery: session.allBookmarksQuery,
@@ -511,6 +518,7 @@ const forgetRead = (all: Workspaces): Workspaces =>
 const freshWorkspace = (s: PanelState): PanelState => ({
   ...dropLoads(resetRepoPane(s, s.selected), s.lastId + 1),
   query: initialState.query,
+  repoSearch: initialState.repoSearch,
   searchMode: initialState.searchMode,
   allBookmarksQuery: '',
   allBookmarksSearchMode: 'path',
@@ -745,6 +753,8 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
       const next = { ...s, hidden };
       return losesSelection(s.selected, hidden, s.showHidden) ? resetRepoPane(next, undefined) : next;
     }
+    case 'repoSearch':
+      return { ...s, repoSearch: msg.search, closed: new Set([...s.closed].filter((key) => !key.startsWith('rs:'))) };
     case 'skippedOpen':
       return { ...s, skippedOpen: true };
     case 'skippedClose':
