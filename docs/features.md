@@ -16,6 +16,7 @@ graph).
 - In the flat list, and within a folder group, the repositories with the most changes come first.
 - **Only with changes** hides the clean repositories.
 - Repositories are grouped by folder. A chain of folders with a single child is one group, such as `projects/app/.worktrees`.
+- In the tree, a repository inside another repository's folder is shown under that repository's row. The root repository is the exception.
 - A folder group shows how many of its repositories have changes.
 - A folder group can be collapsed.
 - A button switches between the folder tree and a flat list.

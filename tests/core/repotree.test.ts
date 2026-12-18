@@ -23,7 +23,9 @@ const repo = (name: string, unstaged = 0): RepoStatus => ({
 
 const shape = (g: FolderGroup): unknown => ({
   name: g.name,
-  repos: g.repos.map((r) => r.name),
+  repos: g.repos.map(({ repo: r, nested }) =>
+    nested.repos.length + nested.folderGroups.length > 0 ? { name: r.name, nested: shape(nested) } : r.name,
+  ),
   folderGroups: g.folderGroups.map(shape),
 });
 
@@ -69,4 +71,55 @@ test('folderGroupRepos and leafName', () => {
   );
   assert.equal(leafName(repo('a/b/c')), 'c');
   assert.equal(leafName(repo('solo')), 'solo');
+});
+
+test('repoTree: a nested repo sits under its parent repo', () => {
+  const tree = repoTree([
+    repo('kid'),
+    repo('kid/deep'),
+    repo('kid/deep/er'),
+    repo('kid/sub/lib', 1),
+    repo('kid/.worktrees/topic'),
+    repo('other'),
+  ]);
+  assert.deepEqual(shape(tree), {
+    name: '',
+    repos: [
+      {
+        name: 'kid',
+        nested: {
+          name: 'kid',
+          repos: [{ name: 'kid/deep', nested: { name: 'kid/deep', repos: ['kid/deep/er'], folderGroups: [] } }],
+          folderGroups: [
+            { name: '.worktrees', repos: ['kid/.worktrees/topic'], folderGroups: [] },
+            { name: 'sub', repos: ['kid/sub/lib'], folderGroups: [] },
+          ],
+        },
+      },
+      'other',
+    ],
+    folderGroups: [],
+  });
+  assert.equal(tree.repos[0]!.nested.folderGroups[1]!.path, 'kid/sub');
+});
+
+test('repoTree: the root repo does not take the other repos under it', () => {
+  // the root repo is labeled with its folder name, the others relative to it
+  const root = { ...repo('ws'), path: '/w/ws' };
+  const kid = { ...repo('kid'), path: '/w/ws/kid' };
+  const namesake = { ...repo('ws/x'), path: '/w/ws/ws/x' };
+  assert.deepEqual(shape(repoTree([root, kid, namesake])), {
+    name: '',
+    repos: ['kid', 'ws'],
+    folderGroups: [{ name: 'ws', repos: ['ws/x'], folderGroups: [] }],
+  });
+});
+
+test('repoTree: a worktree outside the root does not take repos of a folder with its name', () => {
+  const outside = { ...repo('kid'), path: '/elsewhere/kid' };
+  assert.deepEqual(shape(repoTree([outside, repo('kid/a')])), {
+    name: '',
+    repos: ['kid'],
+    folderGroups: [{ name: 'kid', repos: ['kid/a'], folderGroups: [] }],
+  });
 });

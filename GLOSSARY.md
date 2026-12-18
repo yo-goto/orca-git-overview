@@ -36,6 +36,9 @@ A git worktree, never an Orca workspace.
 A folder between the root and some repos, shown as one level of the repo tree.
 _Avoid_: group, directory section
 
+**Nested repo**:
+A repo whose folder is inside the folder of another repo, its parent repo. The repo tree shows it under the parent repo's row. The root repo is not treated as a parent.
+
 **Change**:
 One file of a repo that differs from the last commit.
 

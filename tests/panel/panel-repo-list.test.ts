@@ -10,9 +10,10 @@ import { mountPanel, type MountedPanel } from './panel-harness';
 
 const ROOT = '/Users/dev/work';
 const base = SCENARIOS.changes.handlers['repos.list']!();
-const repos: RepoStatus[] = base.repos.map((r) =>
-  r.name === 'packages/ui' && r.error === undefined ? { ...r, unstaged: 1 } : r,
-);
+const repos: RepoStatus[] = [
+  ...base.repos.map((r) => (r.name === 'packages/ui' && r.error === undefined ? { ...r, unstaged: 1 } : r)),
+  { name: 'api/lib', path: `${ROOT}/api/lib`, error: 'e' },
+];
 
 let panel: MountedPanel;
 beforeAll(async () => {
@@ -80,4 +81,17 @@ test('panel: hiding a folder hides its repos, and Fetch leaves hidden repos out'
       .map((r) => r.path)
       .sort(),
   );
+});
+
+test('panel: nested repo rows are drawn under the parent row and hiding the parent hides only it', async () => {
+  const nestedRows = () => row('api')?.nextElementSibling;
+  assert.equal(nestedRows()?.classList.contains('tree'), true);
+  assert.deepEqual(
+    all('.row.repo .fname', nestedRows() as ParentNode).map((e) => e.textContent),
+    ['lib'],
+  );
+  await panel.click(row('api')?.querySelector('.hide-btn') ?? null);
+  assert.equal(row('api') === undefined, true);
+  assert.equal((panel.storage.get('hidden') as string[]).includes(`${ROOT}/api/lib`), false);
+  assert.equal(folderGroup('api').querySelector('.row.repo .fname')?.textContent, 'lib');
 });

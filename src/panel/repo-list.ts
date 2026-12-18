@@ -3,7 +3,13 @@ import { type RepoStatus, type SkippedRepo } from '../protocol/protocol';
 import { type Key } from '../core/i18n/i18n';
 import { PANE_KEYS, type PaneSize } from '../core/panel/panes';
 import { repoRowView, type RepoRowLead, type RepoRowStatusLine } from '../core/panel/repo-row';
-import { reposPaneView, type FolderGroupView, type ReposActions, type ReposBody } from '../core/panel/repos-pane';
+import {
+  reposPaneView,
+  type FolderGroupView,
+  type RepoNodeView,
+  type ReposActions,
+  type ReposBody,
+} from '../core/panel/repos-pane';
 
 import { noticeError } from './actions';
 import { type Child, type IconButton, h, iconBtn, rowBtn, pill, statusClass, viewToggle } from './dom';
@@ -91,7 +97,14 @@ const folderGroupNodes = (g: FolderGroupView): Node[] => [
       ],
     }),
   ),
-  ...g.repos.map((r) => repoRow(r, true)),
+  ...g.repos.flatMap(repoNodes),
+];
+
+const repoNodes = ({ repo, nested }: RepoNodeView): Node[] => [
+  repoRow(repo, true),
+  ...(nested.repos.length + nested.folders.length === 0
+    ? []
+    : [h('div', { class: 'tree', 'data-key': `nested:${repo.path}` }, ...folderGroupNodes(nested))]),
 ];
 
 const viewRepos = (body: ReposBody): HTMLElement => {
