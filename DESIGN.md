@@ -34,6 +34,17 @@ Guidelines for the look and interaction of the Repo Deck panel (`src/panel/`) an
 - During tab reordering, highlight the hovered tab and show a vertical Tab drop marker at the insertion edge. Keep the tabs still until drop so the target does not move under the pointer
 - Write tooltips with the `title` attribute. Orca's panels do not show the native `title`, so `src/panel/tooltip.ts` picks it up and displays it
 
+## Row buttons and context menus
+
+For the file and folder rows of the Explorer, Bookmarks and Changes tabs.
+
+- A new action on a file goes into the context menu. A button on the row is the exception
+- A row button is for an action pressed often (stage, unstage, diff, discard) or for showing a state (the star of a bookmarked path)
+- A file or folder row has at most four buttons (`tests/panel/row-button-limit.test.ts`). Move one into the menu before adding another
+- Every action of a row button is also in the menu of that row
+- The menu is separated into open, git, other, create and destroy, in that order (`src/core/panel/rowmenu.ts`). What cannot be undone comes last
+- An item that does not apply to the row is left out, not dimmed
+
 ## Do / Don't
 
 | Do | Don't |
