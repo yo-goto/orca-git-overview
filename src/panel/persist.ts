@@ -22,7 +22,7 @@ export const holdScroll = (scroll: PaneScroll): void => {
 export const paneScroll = (): PaneScroll =>
   S.allBookmarks ? held : { scroll: paneBody('repo')?.scrollTop ?? 0, reposScroll: paneBody('repos')?.scrollTop ?? 0 };
 
-/** Saves the selected repo, scrolls and closed sections: the panel is recreated when Orca switches tab. */
+/** Saves the selected repo, scrolls and closed sections: Orca can drop a hidden panel at any time. */
 let saveTimer: number | undefined;
 
 export const saveView = (): void => {

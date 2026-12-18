@@ -31,7 +31,7 @@ import { losesSelection } from '../repo/repotree';
 
 import { DEFAULT_SORTS, type ListTab, type SearchMode, type SearchTab, type Sorts } from './listquery';
 import type { PathDisplay } from './pathfit';
-import { TABS, type ListView, type Tab } from './prefs';
+import { TABS, type ListView, type Tab, type ViewSettings } from './prefs';
 import type { RepoSearch } from './repos-pane';
 import { afterScan } from './selection';
 import { skipKey } from './skipped';
@@ -294,6 +294,7 @@ type Startup = Pick<
 export type Msg =
   | { readonly type: 'start'; readonly values: Startup }
   | { readonly type: 'pref'; readonly values: Prefs }
+  | { readonly type: 'viewSettings'; readonly values: ViewSettings }
   | { readonly type: 'scanned'; readonly scan: Scan; readonly left?: PaneScroll }
   | { readonly type: 'switched'; readonly workspaceId: string; readonly left: PaneScroll }
   | { readonly type: 'workspaceSaved'; readonly scroll: PaneScroll }
@@ -643,6 +644,8 @@ export const update = (s: PanelState, msg: Msg): PanelState => {
     case 'start':
       return { ...s, ...msg.values };
     case 'pref':
+      return { ...s, ...msg.values };
+    case 'viewSettings':
       return { ...s, ...msg.values };
     case 'scanned':
       return scanned(s, msg.scan, msg.left ?? { scroll: 0, reposScroll: 0 });

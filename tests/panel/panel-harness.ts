@@ -13,6 +13,8 @@ export type MountedPanel = FakeHost & {
   type: (el: Element | null, text: string) => Promise<void>;
   choose: (el: Element | null, value: string) => Promise<void>;
   pick: (repo: string) => Promise<void>;
+  /** Reports the panel as hidden or shown, as an IntersectionObserver does in Orca. */
+  setShown: (shown: boolean) => Promise<void>;
   close: () => Promise<void>;
 };
 
@@ -52,6 +54,14 @@ export const mountPanel = async (
   const win = new Win({ url: 'https://panel.test/' });
   install(win);
   (globalThis as Record<string, unknown>).orca = host.orca;
+  // happy-dom lays nothing out, so its observer never reports.
+  const observers: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
+  (globalThis as Record<string, unknown>).IntersectionObserver = class {
+    constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+      observers.push(report);
+    }
+    observe(): void {}
+  };
   await import('../../src/panel/main');
   await settle();
   const document = win.document as unknown as Document;
@@ -89,6 +99,10 @@ export const mountPanel = async (
         [...document.querySelectorAll('.row.repo')].find((r) => r.querySelector('.fname')?.textContent === repo) ??
           null,
       ),
+    setShown: async (shown) => {
+      for (const report of observers) report([{ isIntersecting: shown }]);
+      await settle();
+    },
     close: async () => {
       await win.happyDOM.close();
     },

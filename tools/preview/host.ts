@@ -9,6 +9,7 @@ export type FakeHost = {
   orca: unknown;
   calls: Call[];
   storage: Map<string, unknown>;
+  settings: Record<string, unknown>;
   /** Fires an event the panel subscribed to with `orca.on`. */
   emit: (event: string, payload?: unknown) => void;
 };
@@ -53,5 +54,5 @@ export const fakeOrca = (
       return { dispose: () => {} };
     },
   };
-  return { orca, calls, storage, emit: (event, payload = {}) => listeners.get(event)?.(payload) };
+  return { orca, calls, storage, settings, emit: (event, payload = {}) => listeners.get(event)?.(payload) };
 };
