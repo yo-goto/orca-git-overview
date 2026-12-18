@@ -46,8 +46,8 @@ graph).
 - **File history**: the commits that touched a file, following renames.
 - **Branches**: local and remote branches, with a switch that is never forced.
 - **Graph**: the commit graph, with the files and diffs of each commit.
-- **Explorer**: the files of the repository, with their state, stage, new file and delete, and sending a file to an agent.
-- **Bookmarks**: starred files and folders, per repository or all repositories at once.
+- **Explorer**: the files of the repository, with their state, diff, stage, new file and delete, and sending a file to an agent.
+- **Bookmarks**: starred files and folders, per repository or all repositories at once, with the diff of changed files.
 - **Search and sort**: filter by path, search the contents and sort the file lists.
 
 [Features and settings](docs/features.md) describes each of them.

@@ -31,6 +31,13 @@ export const previewDiff = async (repo: RepoStatus, input: DiffTarget): Promise<
   }
 };
 
+export const openDiff = async (repo: RepoStatus, input: DiffTarget, engine: 'native' | 'plugin'): Promise<void> => {
+  const r = await call('file.diff.open', { path: repo.path, engine, ...input }, { label: t('lblDiff') });
+  if (r) {
+    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
+  }
+};
+
 const reportOpen = async (pending: Promise<OpenOutcome | undefined>, repoPath: string): Promise<void> => {
   const r = await pending;
   if (r) {
