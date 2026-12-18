@@ -12,7 +12,7 @@ export const STYLE = `
   --font-ui:var(--orca-font-sans, system-ui, sans-serif); --font-mono:var(--orca-font-mono, ui-monospace,SFMono-Regular,Menlo,monospace);
   --text-2xs:11px; --text-xs:11.5px; --text-sm:12px; --text-md:12.5px; --text-base:13px; --text-lg:14px;
   --radius:6px; --radius-sm:4px; --radius-pill:999px;
-  --pane-pad:14px; --pane-head:28px; --pane-action:22px; --pane-min:90px; --pane-min-repo:200px }
+  --pane-pad:14px; --pane-head:28px; --pane-action:22px; --pane-min:90px; --pane-min-repo:200px; --list-tools-h:32px }
 
 .menu { position:fixed; z-index:900; min-width:160px; max-width:280px; max-height:calc(100vh - 16px); overflow-y:auto; padding:4px; border-radius:var(--radius); display:flex; flex-direction:column;
   color:var(--on-popup); background:var(--popup); border:1px solid var(--line); box-shadow:var(--shadow-popup) }
@@ -179,6 +179,8 @@ details.pr-files > summary { position:sticky; top:0; z-index:1; background:var(-
 .list-tools > .search:focus { outline:1px solid var(--ring); outline-offset:-1px }
 .select { position:relative; display:inline-flex }
 .list-tools > .sort-control { flex:none }
+.pane-body .list-tools { position:sticky; top:0; z-index:2; margin:0 calc(-1 * var(--pane-pad)); padding:0 var(--pane-pad) 4px; background:var(--surface) }
+.pane-body .list-tools ~ * * { scroll-margin-top:var(--list-tools-h) }
 .sort-icon { position:absolute; left:7px; top:50%; transform:translateY(-50%); display:inline-flex; color:var(--dim); pointer-events:none }
 .hits { margin:0 0 2px 22px }
 .hit { display:flex; gap:6px; padding:1px 8px 1px 4px; cursor:pointer; font-size:var(--text-xs); border-radius:var(--radius-sm) } .hit:hover { background:var(--hover) }
