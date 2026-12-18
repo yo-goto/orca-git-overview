@@ -8,7 +8,7 @@ import { subtree, type TreeNode } from '../../core/repo/filetree';
 import { contentHint, contentView, pathQuery, searchingContents, type HitRows } from '../content-search';
 import { h, iconBtn, muted } from '../dom';
 import { addEntryBtn, entryMenu, missingMenu } from '../entry-menu';
-import { bookmarkBtn, explorerRow } from '../explorer-row';
+import { bookmarkBtn, diffBtns, explorerRow } from '../explorer-row';
 import { letteredDirTitle } from '../file-icons';
 import { type DirLook, remoteView, treeNodes, treeCapped } from '../file-list';
 import { listTools, noMatch, searchScope } from '../list-tools';
@@ -111,6 +111,7 @@ export const bookmarkRows = ({ repo, list, tree, hits, sort, scope, ...search }:
             { class: 'title frow' },
             name,
             h('span', { class: 'muted' }, t('bookmarkMissing')),
+            ...diffBtns(repo, b.path),
             bookmarkBtn(repo, b.path, 'act-btn'),
             ...pathStageBtns(repo, b.path, { cls: 'act-btn' }),
           ),

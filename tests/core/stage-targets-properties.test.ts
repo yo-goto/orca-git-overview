@@ -4,7 +4,7 @@ import { test } from 'vitest';
 
 import type { ChangedFile } from '../../src/protocol/protocol';
 
-import { stagedState, stageTargets } from '../../src/core/repo/changes';
+import { diffTarget, stagedState, stageTargets } from '../../src/core/repo/changes';
 
 const path = fc.constantFrom('a', 'ab', 'a/b', 'a/c/d', 'ab/e', 'x/a/b');
 const change: fc.Arbitrary<ChangedFile> = fc.record({
@@ -37,6 +37,23 @@ test('invariant: staged-state-matches-file-buttons: stagedState: agrees with wha
       const { stage, unstage } = stageTargets(changes, file);
       const expected = unstage.length === 0 ? undefined : stage.length === 0 ? 'all' : 'some';
       assert.equal(stagedState(changes, file), expected);
+    }),
+  );
+});
+
+test('invariant: diff-target-unstaged-first: diffTarget: a change of the path itself, staged only when all of its changes are', () => {
+  fc.assert(
+    fc.property(fc.array(change), target, (changes, file) => {
+      const own = changes.filter((c) => c.path === file);
+      const found = diffTarget(changes, file);
+      if (own.length === 0) assert.equal(found, undefined);
+      else {
+        assert.ok(found !== undefined && own.includes(found));
+        assert.equal(
+          found.changeGroup === 'staged',
+          own.every((c) => c.changeGroup === 'staged'),
+        );
+      }
     }),
   );
 });

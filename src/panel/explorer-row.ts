@@ -1,9 +1,9 @@
 import { type RepoStatus } from '../protocol/protocol';
 
-import { stagedState } from '../core/repo/changes';
+import { diffTarget, stagedState } from '../core/repo/changes';
 import { agentRef, type ExplorerFile } from '../core/repo/explorer';
 
-import { openFile, revealFile, sendToAgent } from './actions';
+import { openDiff, openFile, previewDiff, revealFile, sendToAgent } from './actions';
 import { h, rowBtn } from './dom';
 import { entryMenu } from './entry-menu';
 import { stCls, rowIcon, viewStatusLetter } from './file-icons';
@@ -24,6 +24,20 @@ export const bookmarkBtn = (repo: RepoStatus, path: string, cls: string): HTMLEl
     { icon: 'star', title: t(on ? 'tipUnbookmark' : 'tipBookmark'), onclick: () => setBookmark(repo, path) },
     on ? 'bm-on' : cls,
   );
+};
+
+/** The diff buttons of a path that has a change: none for a folder or an unchanged file. */
+export const diffBtns = (repo: RepoStatus, path: string): HTMLElement[] => {
+  const change = diffTarget(repoChanges(repo.path), path);
+  if (!change) return [];
+  const input = { file: change.path, changeGroup: change.changeGroup };
+  return [
+    rowBtn(
+      { icon: 'split', title: t('tipNativeDiff'), onclick: () => void openDiff(repo, input, 'native') },
+      'act-btn',
+    ),
+    rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => void previewDiff(repo, input) }, 'act-btn'),
+  ];
 };
 
 const stagedMark = (repo: string, path: string): HTMLElement | false => {
@@ -61,6 +75,7 @@ export const explorerRow = (repo: RepoStatus, f: ExplorerFile, withDir = false):
       h('span', { class: `fname ${cls}` }, f.path.slice(i + 1)),
       send,
       rowBtn({ icon: 'folder', title: t('tipReveal'), onclick: () => void revealFile(repo, f) }, 'act-btn'),
+      ...diffBtns(repo, f.path),
       bookmarkBtn(repo, f.path, 'act-btn'),
       ...pathStageBtns(repo, f.path, { cls: 'act-btn' }),
       stagedMark(repo.path, f.path),

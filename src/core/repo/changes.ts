@@ -73,6 +73,12 @@ export const stageable = (files: readonly ChangedFile[]): readonly ChangedFile[]
 export const changesUnder = (files: readonly ChangedFile[], path: string): readonly ChangedFile[] =>
   files.filter((f) => (path.endsWith('/') ? f.path.startsWith(path) : f.path === path));
 
+/** The change whose diff a file row opens: what is not staged yet wins over what is. */
+export const diffTarget = (files: readonly ChangedFile[], path: string): ChangedFile | undefined => {
+  const list = files.filter((f) => f.path === path);
+  return list.find((f) => f.changeGroup !== 'staged') ?? list[0];
+};
+
 export const stageTargets = (
   files: readonly ChangedFile[],
   path: string,

@@ -1,7 +1,7 @@
 import { type ChangedFile, type ReadableRepo, type RepoStatus } from '../../protocol/protocol';
 
 import { filterBookmarked, filterFiles } from '../../core/panel/listquery';
-import { bulkTip, openOutcomeNotice } from '../../core/panel/present';
+import { bulkTip } from '../../core/panel/present';
 import {
   changeSections,
   discardable,
@@ -16,7 +16,7 @@ import {
   stageable,
 } from '../../core/repo/changes';
 
-import { previewDiff, openFile, noticeError } from '../actions';
+import { previewDiff, openDiff, openFile, noticeError } from '../actions';
 import { confirmRow } from '../confirm';
 import { type Child, h, iconBtn, rowBtn, muted } from '../dom';
 import { bookmarkBtn } from '../explorer-row';
@@ -37,22 +37,6 @@ const isSelFile = (f: ChangedFile): boolean => sameFile(S.selFile, f);
 const showDiff = (repo: RepoStatus, f: ChangedFile): void => {
   dispatch({ type: 'showDiff', file: { path: f.path, changeGroup: f.changeGroup } });
   void previewDiff(repo, { file: f.path, changeGroup: f.changeGroup });
-};
-
-const openDiff = async (repo: RepoStatus, f: ChangedFile, engine: 'native' | 'plugin'): Promise<void> => {
-  const r = await call(
-    'file.diff.open',
-    {
-      path: repo.path,
-      file: f.path,
-      changeGroup: f.changeGroup,
-      engine,
-    },
-    { label: t('lblDiff') },
-  );
-  if (r) {
-    dispatch({ type: 'notice', notice: openOutcomeNotice(r, repo.path, t) });
-  }
 };
 
 const askDiscard = (f: ChangedFile): void => {
@@ -131,7 +115,14 @@ const fileActions = (repo: RepoStatus, f: ChangedFile): Child[] => {
   const histOpen = historyShown(S.hist, S.selFile, f);
   return [
     bookmarkBtn(repo, f.path, 'act-btn'),
-    rowBtn({ icon: 'split', title: t('tipNativeDiff'), onclick: () => void openDiff(repo, f, 'native') }, 'act-btn'),
+    rowBtn(
+      {
+        icon: 'split',
+        title: t('tipNativeDiff'),
+        onclick: () => void openDiff(repo, { file: f.path, changeGroup: f.changeGroup }, 'native'),
+      },
+      'act-btn',
+    ),
     opensFile(f, S.clickOpens)
       ? rowBtn({ icon: 'diff', title: t('tipShowDiff'), onclick: () => showDiff(repo, f) }, 'act-btn')
       : rowBtn({ icon: 'file', title: t('tipOpenFile'), onclick: () => void openFile(repo, f) }, 'act-btn'),

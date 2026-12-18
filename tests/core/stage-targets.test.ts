@@ -3,7 +3,7 @@ import { test } from 'vitest';
 
 import type { ChangedFile } from '../../src/protocol/protocol';
 
-import { changesUnder, stagedState, stageTargets } from '../../src/core/repo/changes';
+import { changesUnder, diffTarget, stagedState, stageTargets } from '../../src/core/repo/changes';
 
 const change = (path: string, changeGroup: ChangedFile['changeGroup'], statusLetter = 'M'): ChangedFile => ({
   path,
@@ -42,4 +42,13 @@ test('stagedState: tells whether all or only some of the changes of a file are s
   assert.equal(stagedState(CHANGES, 'docs/new.md'), undefined);
   assert.equal(stagedState(CHANGES, 'docs/clash.md'), undefined);
   assert.equal(stagedState(CHANGES, 'clean.md'), undefined);
+});
+
+test('diffTarget: the change that is not staged wins, and a folder has none', () => {
+  const staged: ChangedFile = { path: 'docs/a.md', statusLetter: 'M', changeGroup: 'staged' };
+  const unstaged: ChangedFile = { path: 'docs/a.md', statusLetter: 'M', changeGroup: 'unstaged' };
+  assert.equal(diffTarget([staged, unstaged], 'docs/a.md'), unstaged);
+  assert.equal(diffTarget([staged], 'docs/a.md'), staged);
+  assert.equal(diffTarget([unstaged], 'docs/b.md'), undefined);
+  assert.equal(diffTarget([unstaged], 'docs/'), undefined);
 });
