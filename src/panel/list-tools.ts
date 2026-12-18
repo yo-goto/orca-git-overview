@@ -49,37 +49,61 @@ const contentsToggle = (id: string, contents: NonNullable<SearchTools['contents'
     },
   });
 
-export const searchTools = (tools: SearchTools, ...extra: Child[]): HTMLElement => {
-  const { id, query, onQuery, sort, onSort, contents } = tools;
-  const label = contents?.on === true ? t('searchContents') : t('searchFiles');
+export type SearchBox = {
+  readonly id: string;
+  readonly query: string;
+  readonly label: string;
+  readonly onQuery: SearchTools['onQuery'];
+  readonly onEnter?: (() => void) | undefined;
+  /** Escape on an empty box. */
+  readonly onDismiss?: (() => void) | undefined;
+};
+
+export const searchBox = ({ id, query, label, onQuery, onEnter, onDismiss }: SearchBox): HTMLElement => {
   const input = (e: Event): void => {
     if (e.target instanceof HTMLInputElement) onQuery(e.target.value, 'isComposing' in e && e.isComposing === true);
   };
+  return h('input', {
+    id,
+    'data-key': id,
+    class: 'search',
+    type: 'search',
+    value: query,
+    placeholder: label,
+    'aria-label': label,
+    oninput: input,
+    oncompositionend: input,
+    onkeydown: (e: KeyboardEvent) => {
+      // Enter and Escape also end a Japanese conversion: only those outside one act on the box.
+      if (e.key === 'Enter' && !e.isComposing && onEnter) {
+        e.preventDefault();
+        onEnter();
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (query) {
+        e.stopPropagation();
+        onQuery('', false);
+      } else if (onDismiss && !e.isComposing) {
+        e.stopPropagation();
+        onDismiss();
+      }
+    },
+  });
+};
+
+export const searchTools = (tools: SearchTools, ...extra: Child[]): HTMLElement => {
+  const { id, query, onQuery, sort, onSort, contents } = tools;
   return h(
     'div',
     { class: 'hstack list-tools' },
     contents && contentsToggle(id, contents),
-    h('input', {
+    searchBox({
       id,
-      'data-key': id,
-      class: 'search',
-      type: 'search',
-      value: query,
-      placeholder: label,
-      'aria-label': label,
-      oninput: input,
-      oncompositionend: input,
-      onkeydown: (e: KeyboardEvent) => {
-        // Enter also ends a Japanese conversion: only an Enter outside one searches.
-        if (e.key === 'Enter' && !e.isComposing && contents?.on === true) {
-          e.preventDefault();
-          contents.search();
-          return;
-        }
-        if (e.key !== 'Escape' || !query) return;
-        e.stopPropagation();
-        onQuery('', false);
-      },
+      query,
+      label: contents?.on === true ? t('searchContents') : t('searchFiles'),
+      onQuery,
+      onEnter: contents?.on === true ? contents.search : undefined,
     }),
     sortSelect(sort, onSort),
     ...extra,
