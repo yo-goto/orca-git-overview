@@ -317,6 +317,20 @@ export const SCENARIOS = {
     handlers: base(REPOS, { skipped: SKIPPED }),
     click: '.notice.warn button[aria-label="Dismiss"]',
   },
+  nestedRepos: {
+    title: 'Repos inside other repos',
+    storage: selected('api', 'changes', {
+      view: { selected: `${ROOT}/api`, scroll: 0, closed: ['pane:repo'] },
+    }),
+    settings: {},
+    handlers: base([
+      ...REPOS,
+      repo('api/lib', { unstaged: 1 }),
+      repo('api/lib/core'),
+      repo('api/.worktrees/topic', { branch: 'topic', linkedWorktree: true }),
+      repo('api/plugins/auth'),
+    ]),
+  },
   conflict: {
     title: 'Repo with conflicts, flat lists',
     storage: selected('infra', 'changes', { repoView: 'flat', fileView: 'flat' }),
