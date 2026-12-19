@@ -5,7 +5,16 @@ import { filterFiles } from '../core/panel/listquery';
 import { changesUnder, diffTarget, stageTargets } from '../core/repo/changes';
 import { entryKind, newEntryPath, targetDir, type NameProblem, type NewKind } from '../core/repo/newentry';
 
-import { isBookmarked, openDiff, openFile, previewDiff, revealFile, sendToAgent, toggleBookmark } from './actions';
+import {
+  isBookmarked,
+  openDiff,
+  openFile,
+  previewDiff,
+  revealFile,
+  revealInFinder,
+  sendToAgent,
+  toggleBookmark,
+} from './actions';
 import { h, rowBtn } from './dom';
 import { openFromAllBookmarks, refresh } from './loaders';
 import { openPopup, type Popup } from './menu';
@@ -123,6 +132,9 @@ const stageActions = (repo: RepoStatus, path: string, query: string): RowActions
   };
 };
 
+export const finderAction = (repo: RepoStatus, path: string): MenuAction =>
+  closing({ label: t('menuRevealInFinder') }, () => void revealInFinder(repo, path));
+
 export const bookmarkAction = (repo: RepoStatus, path: string): MenuAction =>
   closing({ label: t(isBookmarked(repo, path) ? 'menuUnbookmark' : 'menuBookmark') }, () => toggleBookmark(repo, path));
 
@@ -171,6 +183,7 @@ export const entryMenu = (repo: RepoStatus, path: string, folder: FolderActions 
     openRowMenu(e, where, {
       ...(isFile ? { ...diffActions(repo, path), ...fileOnlyActions(repo, path, row) } : {}),
       ...(stageQuery === undefined ? {} : stageActions(repo, path, stageQuery)),
+      'reveal-in-finder': finderAction(repo, path),
       'show-in-changes': showChangesAction(repo, path),
       bookmark: isFile || folder.bookmark === true ? bookmarkAction(repo, path) : undefined,
       'new-file': create('file'),

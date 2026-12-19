@@ -149,3 +149,4 @@ The name of a property test (`tests/**/*-properties.test.ts`) starts with `invar
 | rendered-folds-keep-changes | core/diff-blocks-properties.test.ts |
 | rendered-sides-rebuild-versions | core/diff-blocks-properties.test.ts |
 | rendered-frontmatter-is-closed | core/diff-blocks-properties.test.ts |
+| on-disk | core/ondisk-properties.test.ts |

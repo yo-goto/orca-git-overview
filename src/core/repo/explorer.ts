@@ -22,19 +22,37 @@ const strongest = (entries: readonly (readonly [string, string])[]): ReadonlyMap
   );
 };
 
-export const explorerFiles = (paths: readonly string[], changes: readonly ChangedFile[]): readonly ExplorerFile[] => {
-  const statusLetters = strongest(
-    changes.filter((c) => c.statusLetter !== 'D').map((c) => [c.path, c.statusLetter] as const),
-  );
+/** The paths the changes say are no longer in the working tree. */
+const gonePaths = (changes: readonly ChangedFile[]): ReadonlySet<string> => {
   const untracked = new Set(changes.filter((c) => c.statusLetter === '?').map((c) => c.path));
   // `git add -N` leaves the old path in the index, and status reports no `D` for it.
   const movedAway = changes.flatMap((c) =>
     c.statusLetter === 'R' && c.changeGroup === 'unstaged' && c.origPath !== undefined ? [c.origPath] : [],
   );
-  const gone = new Set([
+  return new Set([
     ...changes.filter((c) => c.statusLetter === 'D' && !untracked.has(c.path)).map((c) => c.path),
     ...movedAway,
   ]);
+};
+
+type Listing = { readonly paths: readonly string[]; readonly dirs: readonly string[]; readonly total: number };
+
+/** Whether a file, or a folder (`path` ends with `/`), is still on disk. A cut-short listing cannot rule a folder out. */
+export const onDisk = (path: string, tree: Listing, changes: readonly ChangedFile[]): boolean => {
+  const gone = gonePaths(changes);
+  if (!path.endsWith('/')) return !gone.has(path);
+  return (
+    tree.total > tree.paths.length ||
+    tree.dirs.some((d) => d.startsWith(path)) ||
+    [...tree.paths, ...changes.map((c) => c.path)].some((p) => p.startsWith(path) && !gone.has(p))
+  );
+};
+
+export const explorerFiles = (paths: readonly string[], changes: readonly ChangedFile[]): readonly ExplorerFile[] => {
+  const statusLetters = strongest(
+    changes.filter((c) => c.statusLetter !== 'D').map((c) => [c.path, c.statusLetter] as const),
+  );
+  const gone = gonePaths(changes);
   return [...new Set(paths)]
     .filter((path) => !gone.has(path))
     .map((path) => ({ path, statusLetter: statusLetters.get(path) }))

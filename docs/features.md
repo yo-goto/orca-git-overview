@@ -131,6 +131,7 @@ graph).
 - While the list is filtered by path, a folder button acts on the matching changes only.
 - Hovering a file offers **Send to agent**, which types the file's path into an agent terminal.
 - Hovering a file offers **Reveal in Orca's Explorer**.
+- **Reveal in Finder** in the context menu of a file, a folder or the empty area of the list (the repository) selects it in Finder. macOS only.
 - Dragging a file gives its path (an `@` mention inside the workspace).
 - A new file or folder can be created from the context menu or the add button of a folder. A name ending in `/` makes a folder.
 - **Delete** in the context menu asks first, then moves the file or folder to the Trash.
