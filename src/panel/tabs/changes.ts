@@ -15,11 +15,12 @@ import {
   sameFile,
   stageable,
 } from '../../core/repo/changes';
+import { onDisk } from '../../core/repo/explorer';
 
 import { previewDiff, openDiff, openFile, noticeError, isBookmarked } from '../actions';
 import { confirmRow } from '../confirm';
 import { type Child, h, iconBtn, rowBtn, muted } from '../dom';
-import { bookmarkAction } from '../entry-menu';
+import { bookmarkAction, finderAction } from '../entry-menu';
 import { bookmarkBtn } from '../explorer-row';
 import { fileList, fileViewToggle, remoteView } from '../file-list';
 import { listTools, noMatch } from '../list-tools';
@@ -29,7 +30,7 @@ import { closing, openRowMenu, type MenuAction } from '../row-menu';
 import { call } from '../rpc';
 import { section } from '../section';
 import { stageFiles } from '../stage';
-import { t, S, dispatch } from '../state';
+import { t, S, dispatch, repoChanges } from '../state';
 
 import { viewCommitBox } from './commit-box';
 import { toggleHistory, viewHistory } from './history';
@@ -135,6 +136,10 @@ const historyAction = (repo: RepoStatus, f: ChangedFile): MenuAction | undefined
   return closing({ label: t(label), title: t('tipHistory') }, () => toggleHistory(repo, f));
 };
 
+/** Nothing for what the changes deleted: Finder has nothing to select. */
+const onDiskFinderAction = (repo: RepoStatus, path: string): MenuAction | undefined =>
+  S.tree.type !== 'ready' || onDisk(path, S.tree.value, repoChanges(repo.path)) ? finderAction(repo, path) : undefined;
+
 const fileMenu =
   (repo: RepoStatus, f: ChangedFile) =>
   (e: MouseEvent): void => {
@@ -152,6 +157,7 @@ const fileMenu =
         () => void openDiff(repo, target, 'native'),
       ),
       history: historyAction(repo, f),
+      'reveal-in-finder': onDiskFinderAction(repo, f.path),
       ...(f.changeGroup === 'conflict' ? {} : { [f.changeGroup === 'staged' ? 'unstage' : 'stage']: stage }),
       bookmark: bookmarkAction(repo, f.path),
       // The row button toggles the confirmation; the menu only asks.
@@ -176,6 +182,7 @@ const folderMenu =
     );
     openRowMenu(e, dir, {
       ...(list.length === 0 ? {} : { [unstage ? 'unstage' : 'stage']: stage }),
+      'reveal-in-finder': onDiskFinderAction(repo, dir),
       bookmark: bookmarkAction(repo, dir),
       discard: files.some(discardable)
         ? closing({ label: t('menuDiscardFolder'), danger: true }, () => {

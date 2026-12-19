@@ -51,6 +51,12 @@ export const openFile = (repo: RepoStatus, f: FileRef): Promise<void> =>
 export const revealFile = (repo: RepoStatus, f: FileRef): Promise<void> =>
   reportOpen(call('file.reveal', { repoPath: repo.path, file: f.path }, { label: t('lblReveal') }), repo.path);
 
+export const revealInFinder = async (repo: RepoStatus, path: string): Promise<void> => {
+  const file = path.replace(/\/$/, '');
+  const r = await call('file.revealInFinder', { path: repo.path, file }, { label: t('lblRevealInFinder') });
+  if (r && !r.ok) noticeError('lblRevealInFinder', r.error);
+};
+
 export const openRepo = (repo: RepoStatus): Promise<void> =>
   reportOpen(call('repo.open', { path: repo.path }, { label: t('lblOpenWorkspace') }), repo.path);
 

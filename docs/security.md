@@ -65,7 +65,7 @@ in the plugin settings.
 ## Security notes
 
 The plugin runs as a `trusted-worker`: its worker has your user's access and executes `git` (and, for
-the native diff, the `orca` CLI, and for **Delete**, `/usr/bin/trash`).
+the native diff, the `orca` CLI, for **Delete**, `/usr/bin/trash`, and for **Reveal in Finder**, `/usr/bin/open -R`).
 
 ### Requests from the panel
 

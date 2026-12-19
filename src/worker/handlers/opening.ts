@@ -1,15 +1,20 @@
-import { join } from 'node:path';
+import { lstat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
-import type { OpenOutcome } from '../../protocol/protocol';
+import type { OpenOutcome, WriteOutcome } from '../../protocol/protocol';
 
+import { t } from '../../core/i18n/i18n';
 import { agentRef } from '../../core/repo/explorer';
+import { newEntryPath } from '../../core/repo/newentry';
+import { errorMessage } from '../../core/unknown';
 
 import { assertRel, commitDiffArgs, diffArgs } from '../args';
 import { cappedDiff } from '../git';
-import { io, operationOptions } from '../operations';
+import { fsIO, io, operationOptions } from '../operations';
 import { nativeDiff } from '../orca-cli';
 import { assertInside } from '../paths';
 import { showPreview } from '../preview';
+import { system } from '../system';
 import { findWorkspace, inWorkspace, pickActive, showWorkspace } from '../workspace';
 
 import { agentTargets } from './agents';
@@ -55,6 +60,26 @@ export const registerOpening = ({ orca, registry }: HandlerContext): void => {
       ),
     );
     return { opened: true };
+  });
+
+  registry.handle('file.revealInFinder', async ({ path, file }): Promise<WriteOutcome> => {
+    const repo = await assertRepo(path);
+    let full: string = repo;
+    if (file !== '') {
+      const target = newEntryPath('', assertRel(file));
+      if (!target.ok) throw new Error('invalid path');
+      full = join(repo, target.value);
+      if (!(await fsIO(() => lstat(full)).catch(() => undefined)))
+        return { ok: false, error: t('trashMissing', { path: target.value }) };
+      // The parent, not the target: a symlink is selected itself, never what it points to.
+      await assertInside(repo, dirname(target.value));
+    }
+    try {
+      await system.reveal(full);
+    } catch (e) {
+      return { ok: false, error: errorMessage(e) };
+    }
+    return { ok: true };
   });
 
   registry.handle('repo.open', async ({ path }): Promise<OpenOutcome> => {

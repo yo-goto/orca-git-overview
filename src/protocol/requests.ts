@@ -140,6 +140,11 @@ declare module 'orca' {
       input: { path: string; file: string; kind: 'file' | 'dir' };
       output: WriteOutcome;
     };
+    /** Selects a file, a folder or (empty `file`) the repository in its parent folder in Finder. macOS only. */
+    'file.revealInFinder': {
+      input: { path: string; file: string };
+      output: WriteOutcome;
+    };
     /** Moves a file or a folder to the system Trash, never deleting it for good: only on an explicit user action. */
     'file.trash': {
       input: { path: string; file: string };

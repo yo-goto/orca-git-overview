@@ -32,6 +32,8 @@ beforeAll(async () => {
     'file.diff.open': () => ({ opened: true }),
     'file.open': () => ({ opened: true }),
     'file.log': () => ({ commits: [], truncated: false }),
+    'file.revealInFinder': (input) =>
+      (input as { file: string }).file === 'README.md' ? { ok: false, error: 'no Finder' } : { ok: true },
   });
 });
 beforeEach(async () => {
@@ -124,6 +126,7 @@ test('panel: the context menu lists only the actions that apply to the row', asy
   await rightClick(row('README.md'));
   assert.deepEqual(menu(), [
     'Reveal in Explorer',
+    'Reveal in Finder',
     '-',
     'Send to Agent',
     'Remove Bookmark',
@@ -143,6 +146,7 @@ test('panel: the context menu separates the actions in order', async () => {
     'Open Diff',
     'Open Native Diff',
     'File History',
+    'Reveal in Finder',
     '-',
     'Stage',
     '-',
@@ -156,6 +160,7 @@ test('panel: the context menu separates the actions in order', async () => {
     'Open Diff',
     'Open Native Diff',
     'Reveal in Explorer',
+    'Reveal in Finder',
     '-',
     'Stage',
     'Show in Changes',
@@ -202,7 +207,7 @@ test('panel: a folder menu runs the same actions as its buttons', async () => {
     'Bookmark: show it in the Bookmarks tab',
   ]);
   await rightClick(src().querySelector('summary')!);
-  assert.deepEqual(menu(), ['Stage Folder', '-', 'Bookmark', '-', 'Discard Folder Changes']);
+  assert.deepEqual(menu(), ['Reveal in Finder', '-', 'Stage Folder', '-', 'Bookmark', '-', 'Discard Folder Changes']);
   await panel.fromMenu(src().querySelector('summary'), 'Stage Folder');
   const staged = panel.requests('file.stage') as { files: string[]; op: string }[];
   assert.deepEqual(
@@ -217,6 +222,8 @@ test('panel: a folder menu runs the same actions as its buttons', async () => {
   await tab('Explorer');
   await rightClick(folder('src').querySelector('summary')!);
   assert.deepEqual(menu(), [
+    'Reveal in Finder',
+    '-',
     'Stage Folder',
     'Unstage Folder',
     'Show in Changes',
@@ -242,4 +249,47 @@ test('panel: a folder menu stages only what the path search lists, like its butt
   await panel.fromMenu(folder('src').querySelector('summary'), 'Stage Folder');
   assert.deepEqual(panel.requests('file.stage'), [{ path: API, files: ['src/auth/session.ts'], op: 'stage' }]);
   await panel.type(body().querySelector('#q-explorer'), '');
+});
+
+const FINDER = 'Reveal in Finder';
+
+test('panel: a file menu reveals the file in Finder', async () => {
+  await tab('Changes');
+  await panel.fromMenu(row('session.ts'), FINDER);
+  await openExplorer();
+  await panel.fromMenu(row('session.ts'), FINDER);
+  const input = { path: API, file: 'src/auth/session.ts' };
+  assert.deepEqual(panel.requests('file.revealInFinder'), [input, input]);
+});
+
+test('panel: a folder menu reveals the folder in Finder', async () => {
+  await openExplorer();
+  await panel.fromMenu(folder('src').querySelector('summary'), FINDER);
+  await tab('Changes');
+  await panel.click(panel.document.querySelector('button[aria-label="Tree by folder"]'));
+  await panel.fromMenu(body().querySelector('details.dir > summary'), FINDER);
+  await panel.click(panel.document.querySelector('button[aria-label="Flat list"]'));
+  const input = { path: API, file: 'src' };
+  assert.deepEqual(panel.requests('file.revealInFinder'), [input, input]);
+});
+
+test('panel: the empty area menu reveals the repository in Finder', async () => {
+  await tab('Explorer');
+  await panel.fromMenu(body().querySelector('.list'), FINDER);
+  assert.deepEqual(panel.requests('file.revealInFinder'), [{ path: API, file: '' }]);
+});
+
+test('panel: a missing entry has no Reveal in Finder item', async () => {
+  await tab('Changes');
+  await rightClick(row('old.ts'));
+  assert.equal(menu().includes(FINDER), false);
+  await tab('Bookmarks');
+  await rightClick(row('src/gone.ts'));
+  assert.equal(menu().includes(FINDER), false);
+});
+
+test('panel: a failed reveal in Finder shows the error', async () => {
+  await openExplorer();
+  await panel.fromMenu(row('README.md'), FINDER);
+  assert.ok(panel.document.body.textContent?.includes('no Finder'));
 });
